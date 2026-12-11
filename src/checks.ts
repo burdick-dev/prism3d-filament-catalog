@@ -2,7 +2,8 @@
 // sheet. They are independent of the reader that took the value: a reader's mistake, or a value
 // Claude made up, fails them.
 //
-//   1. A result's quote is in the sheet's text, word for word.
+//   1. A result's quote is in the sheet's text, word for word. A quote rebuilt from a table's
+//      layout lists its cells apart by " | ", and each cell must be there.
 //   2. The quote holds the result: its value, its ± and its unit, and its direction when it has one.
 //   3. Every value is within what that property can be for a filament.
 //   4. A result agrees with the Open Filament Database's, where both have the same one.
@@ -161,7 +162,8 @@ function disagreement(result: Measurement, ofdb: OfdbFilament | undefined): stri
  */
 export function check(record: DatasheetRecord, text: string | null, ofdb?: OfdbFilament): Problem[] {
   const sheet = text === null ? null : squeeze(normalize(text));
-  const inSheet = (quote: string) => sheet === null || quote.split("; ").every((part) => sheet.includes(squeeze(part)));
+  const inSheet = (quote: string) =>
+    sheet === null || quote.split(/; | \| /).every((part) => sheet.includes(squeeze(part)));
   const problems = settingProblems(record);
   if (record.sheet.sha256 === emptyFile) {
     problems.push({

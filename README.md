@@ -59,6 +59,15 @@ reaches `main`. The checks do not depend on the reader that took the value, so t
 Claude's readings as well as a brand reader's. They catch a value that is not on the sheet, or not
 where its quote says; they cannot catch a sheet that is itself wrong within bounds.
 
+Some sheets' text reads a table a column at a time, or runs a chart's numbers into its rows.
+`src/layout.ts` rebuilds those tables from where their text sits on the page: a table is found by
+its header, a cell is text that starts where a header column starts, and a label the sheet wraps
+is one row. Such a result's `source_quote` lists its cells apart by " | ", and each one must be in
+the sheet's text.
+
+A sheet is taken for a filament when its title names it, or when the maker's own file name does:
+Bambu serves PLA Basic's sheet as `Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf`.
+
 Every maker's results go through one shared row reader, `src/rows.ts`. It takes a row apart
 wherever its columns sit: the label (named from `src/vocabulary.ts`), direction, test standards,
 test conditions such as "50 mm/min" or "@ 23 °C", the unit, and what is left, which must be exactly
@@ -67,7 +76,7 @@ only finds the sheet's tables and says how to read them.
 
 | Brand | Reader | Templates |
 |---|---|---|
-| Bambu Lab | `src/bambu.ts` | Technical Data Sheet V1.0 to V4.0 |
+| Bambu Lab | `src/bambu.ts`, `src/bambu-tds.ts` | Technical Data Sheet V1.0 to V4.0; the newer "TDS of Bambu …" sheets |
 | Fiberlogy | `src/fiberlogy.ts` | Technical Data Sheet with a text layer; results only from its "3D printed" page |
 
 Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 30.
