@@ -81,6 +81,24 @@ describe("a Bambu Lab data sheet", () => {
     ]);
   });
 
+  test("says its test pieces were printed, in the sheet's own words", () => {
+    expect(reading?.specimen).toEqual({
+      process: "printed",
+      source_quote: "Specimen Printing Conditions; Nozzle Temperature 260 °C; Bed Temperature 80 °C",
+    });
+    expect(reading?.excluded).toEqual([]);
+  });
+
+  test("leaves out results that need printed test pieces when the sheet does not say they were", () => {
+    const unsaid = readBambu(sheet.replace(/• Specimen Test[\s\S]*?(?=• Disclaimer)/, ""));
+    expect(unsaid?.specimen).toBeNull();
+    const kept = unsaid?.measurements.map((m) => m.property);
+    expect(kept).toEqual(["melt_flow_rate", "melting_temperature", "water_absorption"]);
+    expect(unsaid?.density).toBe(1.05);
+    expect(unsaid?.excluded).toContain("Tensile Strength (X-Y) ISO 527, GB/T 1040 33 ± 3 MPa");
+    expect(unsaid?.excluded).toContain("Heat Deflection Temperature ISO 75 1.8 MPa 84 °C");
+  });
+
   test("is not read when it is another template", () => {
     expect(readBambu("PLA pure\nTDS\nProperties\nDensity 1.24 g/cm³")).toBeNull();
   });

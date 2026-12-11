@@ -33,15 +33,32 @@ A sheet is held back, and reported, when:
 - its title is not the filament it is linked from (the database sometimes links a sibling's
   sheet, such as PLA Basic's for PLA Basic Gradient).
 
+**Only printed test pieces.** Results from injection-molded bars are not kept: they overstate what
+a printed part does. A result that depends on how its test piece was made (tensile, flexural,
+impact, elongation, heat deflection, Vicat) is kept only when the sheet or its table says the
+pieces were printed, and `specimen` quotes where it says so. Otherwise it is listed under
+`excluded`. Properties of the plastic itself (density, melt flow, melting point, glass transition,
+crystallization, water absorption) do not depend on a test piece and are kept either way.
+
 A row is left for a person, under `unparsed`, when it is not an exact result: a bound such as
 "> 650%", a value without a unit, or a repeated row. Nothing is guessed.
 
 **Review every diff before committing.** A record is published only once a person has checked it
 against its sheet.
 
+Every maker's results go through one shared row reader, `src/rows.ts`. It takes a row apart
+wherever its columns sit: the label (named from `src/vocabulary.ts`), direction, test standards,
+test conditions such as "50 mm/min" or "@ 23 °C", the unit, and what is left, which must be exactly
+one result, or one per column where the maker's table has a column per direction. A brand's reader
+only finds the sheet's tables and says how to read them.
+
 | Brand | Reader | Templates |
 |---|---|---|
 | Bambu Lab | `src/bambu.ts` | Technical Data Sheet V1.0 to V4.0 |
+
+Brands with many sheets get a reader of their own. The long tail, makers with a handful of sheets
+each, will be read by Claude, and kept only where each value's `source_quote` appears word for word
+in the sheet's text and holds that value. Both go through the same review.
 
 ## License
 
