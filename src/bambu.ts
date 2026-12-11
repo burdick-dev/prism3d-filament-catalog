@@ -7,7 +7,7 @@ import { keepPrinted } from "./specimens";
 import { normalize, range, rowsOf, sections } from "./text";
 
 /** Rows that start a recommended setting. Others in that section continue the row above. */
-const settingLabels = [
+export const settingLabels = [
   /^Drying Settings/,
   /^Printing and (Storage|Keeping)/,
   /^Nozzle Size/,
@@ -87,7 +87,7 @@ function specimenOf(lines: string[] | undefined): Specimen | null {
 }
 
 /** One recommended setting into `reading`. */
-function setting(reading: Reading, row: string) {
+export function setting(reading: Reading, row: string) {
   const rangeOf = (pattern: RegExp): Range | null => (pattern.test(row) ? range(row) : null);
   reading.nozzle ??= rangeOf(/^Nozzle Temperature/);
   reading.bed ??= rangeOf(/^Bed Temperature/);
@@ -124,7 +124,7 @@ function results(reading: Reading, lines: string[]) {
   }
 }
 
-function keep(reading: Reading, result: Measurement, seen: Set<string>) {
+export function keep(reading: Reading, result: Measurement, seen: Set<string>) {
   if (result.property === "density") {
     reading.density ??= result.value;
     return;
