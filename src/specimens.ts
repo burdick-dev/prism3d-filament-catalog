@@ -5,7 +5,7 @@ import type { Reading } from "./record";
 import { needsPrintedSpecimen } from "./vocabulary";
 
 /** Moves every result that needs printed test pieces to `excluded`, unless the sheet says so. */
-export function keepPrinted(reading: Reading): void {
+export function keepPrinted(reading: Pick<Reading, "specimen" | "measurements" | "excluded">): void {
   if (reading.specimen?.process === "printed") return;
   const kept = [];
   for (const result of reading.measurements) {

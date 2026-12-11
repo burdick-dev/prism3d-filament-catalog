@@ -1,12 +1,13 @@
 // Which sheets to read, whether a sheet is the filament it is linked from, and how a run's records
 // join the ones already kept. Nothing here touches the network.
 
+import type { OfdbFilament } from "./checks";
 import type { DatasheetRecord } from "./record";
 
 /** The parts of an Open Filament Database snapshot (`all.json`) the scraper reads. */
 export type Snapshot = {
   brands: { id: string; name: string }[];
-  filaments: { id: string; name: string; brand_id: string; data_sheet_url?: string | null }[];
+  filaments: ({ id: string; name: string; brand_id: string; data_sheet_url?: string | null } & OfdbFilament)[];
 };
 
 export type Target = { filament: string; brand: string; name: string; url: string };
@@ -38,7 +39,7 @@ const words = (text: string, brand: string) => {
 /**
  * Whether a sheet titled `title` is for the filament named `name`: every word of the name is in
  * the title. The Open Filament Database sometimes links a sibling's sheet, such as PLA Basic's
- * for PLA Basic Gradient; those are held back for a person to check.
+ * for PLA Basic Gradient; those are held back.
  */
 export function sameProduct(name: string, title: string, brand: string): boolean {
   const titled = words(title, brand);

@@ -2,7 +2,7 @@
 //
 // A row is taken apart piece by piece: its label, direction, test standards, test conditions,
 // unit, and what is left, which must be exactly one result (or, where the maker says so, one per
-// column). Anything else is handed to a person rather than guessed.
+// column). Anything else is left out rather than guessed.
 
 import type { Measurement } from "./record";
 import { normalize } from "./text";
@@ -46,7 +46,7 @@ const result = new RegExp(
 
 /**
  * The measurements in a row. `"skip"` for a row that is not a result the catalog keeps, or one
- * the maker left empty; `null` for one that cannot be taken exactly, so a person checks it.
+ * the maker left empty; `null` for one that cannot be taken exactly, so it is left out.
  */
 export function readRow(source: string, options: RowOptions = {}): Measurement[] | "skip" | null {
   const row = plain(source);
