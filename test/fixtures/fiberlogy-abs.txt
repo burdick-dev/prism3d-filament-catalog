@@ -1,0 +1,53 @@
+T ECHNICAL DATA SHEET
+FIBERLOGY ABS
+TRADE NAME: Fiberlogy ABS
+MANUFACTURER: Fiberlab S.A., Brzezie 387, 32 - 014 Brzezie, Poland
+DESCRIPTION: ABS filament designed for printing in FFF/FDM technology,
+available in different color s , wound on a spool or as refill ,
+vacuum - packed in a plastic bag, placed in a cardboard box.
+TECHNICAL INFORMATION:
+Diameter: 1.75 mm or 2.85 mm
+Diameter Tolerance: +/ - 0.02 mm
+Avg Roundness: + 0.01 mm
+Print Temperature: 250 °C - 265 °C
+Bed Temperature: 90 °C - 110°C
+Physical Properties Test
+Method Unit Typical Value
+Specific Density ISO 1183 g/cm 3 1.05
+Mechanical Properties Test
+Method Unit Typical Value
+Tensile Strength @ Yield ISO 527 MPa 45
+Tensile Modulus ISO 527 MPa 2300
+Elongation @ Yield ISO 527 % 2.5
+Flexular Strength ISO 178 MPa 68
+Flexular Modulus ISO 178 MPa 2300
+Charpy Impact Strength (Notched) @ 23 ℃ ISO 179 kJ/m 2 18
+Thermal Properties Test
+Method Unit Typical Value
+Heat Distortion Temperature @ 1.8 MPa ISO 75 °C 100*
+Vicat Softening Temperature ISO 306 °C 97
+The information set forth herein has been gathered from standard reference materials and/or supplier test data. To the best
+knowledge and belief of Fiberlab S.A. they are accurate and reliable. Information is offered only for your consideration, inv estigat ion
+and verification. Fiberlab S.A. makes no warranties, expressed or implied, with respect to the use of such information or the use of the
+specific material identified herein combination with any other material or process, and assumes no responsibility therefore.
+T ECHNICAL DATA SHEET
+FIBERLOGY ABS
+3D printed
+Mechanical Properties Test Method Unit Typical Value
+Tensile Strength @ Yield ISO 527 MPa 27,8
+Tensile Strength @ Break ISO 527 MPa 21,8
+Tensile Modulus ISO 527 MPa 2305
+Elongation @ Yield ISO 527 % 2,1
+Elongation @ Break ISO 527 % 6,6
+Flexular Strength ISO 178 MPa 52,6
+Flexular Modulus ISO 178 MPa 1914
+Izod Impact Strength (Notched) @ 23 ℃ ISO 180 kJ/m 2 17,6
+Sample Printing Specifications
+Printer: BambuLab X1
+Nozzle: 0.4 mm
+Nozzle Temperature: 265 °C
+Bed Temperature: 100 °C
+Leyer height: 0.2 mm
+Perimeters: 2
+Infill: 100% (Rectilinear)
+Last update: October 5, 2026

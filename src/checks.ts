@@ -25,11 +25,15 @@ export type OfdbFilament = {
 const bounds: Record<string, { unit: string; min: number; max: number }> = {
   tensile_strength: { unit: "MPa", min: 1, max: 250 },
   tensile_modulus: { unit: "MPa", min: 1, max: 25000 },
+  tensile_strength_yield: { unit: "MPa", min: 1, max: 250 },
+  elongation_at_yield: { unit: "%", min: 0.1, max: 100 },
   flexural_strength: { unit: "MPa", min: 1, max: 400 },
   flexural_modulus: { unit: "MPa", min: 1, max: 25000 },
   elongation_at_break: { unit: "%", min: 0.1, max: 1500 },
   impact_strength: { unit: "kJ/m2", min: 0.1, max: 300 },
   impact_strength_notched: { unit: "kJ/m2", min: 0.1, max: 300 },
+  izod_impact_strength: { unit: "kJ/m2", min: 0.1, max: 300 },
+  izod_impact_strength_notched: { unit: "kJ/m2", min: 0.1, max: 300 },
   heat_deflection_18: { unit: "°C", min: 20, max: 350 },
   heat_deflection_045: { unit: "°C", min: 20, max: 350 },
   vicat_softening: { unit: "°C", min: 20, max: 350 },
@@ -66,10 +70,11 @@ const unitKey = (text: string) =>
 /** Every number written in `quote`, read with a decimal point, with a decimal comma, and with thousands separators. */
 function numbersIn(quote: string): number[] {
   const found: number[] = [];
-  for (const match of quote.matchAll(/\d+(?:[.,]\d+)*/g)) {
+  // A minus sign counts only before a number, not as a dash after one, as in "ISO 527-2".
+  for (const match of quote.replaceAll("−", "-").matchAll(/(?:(?<![0-9A-Za-z])-)?\d+(?:[.,]\d+)*/g)) {
     const written = match[0];
     found.push(Number(written.replaceAll(",", "")));
-    if (/^\d+,\d+$/.test(written)) found.push(Number(written.replace(",", ".")));
+    if (/^-?\d+,\d+$/.test(written)) found.push(Number(written.replace(",", ".")));
   }
   return found.filter((number) => Number.isFinite(number));
 }
