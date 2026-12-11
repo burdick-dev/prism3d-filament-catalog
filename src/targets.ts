@@ -25,18 +25,26 @@ export type Target = {
   url: string;
 };
 
-/** Every filament of `brand` that links a data sheet, by name. */
-export function targets(snapshot: Snapshot, brand: string): Target[] {
+/**
+ * A sheet we found for a filament the Open Filament Database links none for, and the maker's page
+ * it is linked from, so the link can be sent upstream. Kept in targets/<brand>.json.
+ */
+export type Found = { filament: string; url: string; found_on: string };
+
+/**
+ * Every filament of `brand` with a sheet, by name: the one the Open Filament Database links, or,
+ * where it links none, one in `found`. The database's link wins once it has one.
+ */
+export function targets(snapshot: Snapshot, brand: string, found: Found[] = []): Target[] {
   const brandIds = new Set(snapshot.brands.filter((known) => known.name === brand).map((known) => known.id));
+  const ours = new Map(found.map((entry) => [entry.filament, entry.url]));
   return snapshot.filaments
-    .filter((filament) => brandIds.has(filament.brand_id) && filament.data_sheet_url)
-    .map((filament) => ({
-      filament: filament.id,
-      brand,
-      name: filament.name,
-      material: filament.material ?? null,
-      url: filament.data_sheet_url as string,
-    }))
+    .filter((filament) => brandIds.has(filament.brand_id))
+    .flatMap((filament) => {
+      const url = filament.data_sheet_url || ours.get(filament.id);
+      if (!url) return [];
+      return [{ filament: filament.id, brand, name: filament.name, material: filament.material ?? null, url }];
+    })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
