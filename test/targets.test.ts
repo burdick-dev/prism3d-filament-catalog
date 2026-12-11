@@ -40,6 +40,17 @@ describe("targets", () => {
       ],
     };
     expect(targets(snapshot, "Bambu Lab").map((target) => target.name)).toEqual(["ABS", "PLA Basic"]);
+    // A sheet we found fills in where the database links none, and never replaces its link.
+    const found = [
+      { filament: "3", url: "https://example.com/silk.pdf", found_on: "https://example.com/silk" },
+      { filament: "1", url: "https://example.com/ours.pdf", found_on: "https://example.com/abs" },
+      { filament: "9", url: "https://example.com/gone.pdf", found_on: "https://example.com/gone" },
+    ];
+    expect(targets(snapshot, "Bambu Lab", found).map((target) => [target.name, target.url])).toEqual([
+      ["ABS", "https://example.com/abs.pdf"],
+      ["PLA Basic", "https://example.com/pla.pdf"],
+      ["PLA Silk", "https://example.com/silk.pdf"],
+    ]);
   });
 });
 

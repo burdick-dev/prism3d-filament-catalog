@@ -102,4 +102,16 @@ describe("a Bambu Lab data sheet", () => {
   test("is not read when it is another template", () => {
     expect(readBambu("PLA pure\nTDS\nProperties\nDensity 1.24 g/cm³")).toBeNull();
   });
+
+  test("ends a row before a V1.0 sheet's specimen note", () => {
+    const v1 = sheet.replace(
+      "Breaking Elongation Rate (X-Y) ISO 527, GB/T 1040 10.5 ± 1.0 %",
+      "$&\nAll the specimens ( 80*10*4 mm ) were printed at the following settings: Nozzle Temperature = 230 °C",
+    );
+    const elongation = readBambu(v1)?.measurements.find(
+      (m) => m.property === "elongation_at_break" && m.direction === "XY",
+    );
+    expect(elongation).toMatchObject({ value: 10.5, plus_minus: 1 });
+    expect(elongation?.source_quote).toBe("Breaking Elongation Rate (X-Y) ISO 527, GB/T 1040 10.5 ± 1.0 %");
+  });
 });

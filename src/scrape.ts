@@ -2,7 +2,8 @@
 //
 //   bun src/scrape.ts <ofdb all.json> [brand]
 //
-// The sheets come from the links in the Open Filament Database snapshot given. They are fetched
+// The sheets come from the links in the Open Filament Database snapshot given, and, for filaments
+// it links none for, from targets/<brand>.json. They are fetched
 // one at a time, with a pause between them. Every value passes the checks in src/checks.ts before
 // it is written; one that fails is held back under `unparsed`, with why.
 
@@ -14,7 +15,7 @@ import { readFiberlogy } from "./fiberlogy";
 import { type Item, itemsOf } from "./layout";
 import type { DatasheetRecord, Reading } from "./record";
 import { fetchSheet, sha256, textOf } from "./sheets";
-import { forFilament, join, type Snapshot, type Target, targets } from "./targets";
+import { type Found, forFilament, join, type Snapshot, type Target, targets } from "./targets";
 
 /** The reader for each brand's sheets. */
 const adapters: Record<string, (text: string, items: Item[]) => Reading | null> = {
@@ -33,7 +34,9 @@ async function main(snapshotPath: string, brand: string) {
   const out = `data/${slug(brand)}.json`;
   const kept: DatasheetRecord[] = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : [];
   const records: DatasheetRecord[] = [];
-  for (const target of targets(snapshot, brand)) {
+  const foundPath = `targets/${slug(brand)}.json`;
+  const found: Found[] = existsSync(foundPath) ? JSON.parse(readFileSync(foundPath, "utf8")) : [];
+  for (const target of targets(snapshot, brand, found)) {
     const ofdb = snapshot.filaments.find((filament) => filament.id === target.filament);
     const result = await scrape(target, read, ofdb).catch((error: Error) => `failed: ${error.message}`);
     if (typeof result === "string") console.log(`${target.name}: ${result}`);
