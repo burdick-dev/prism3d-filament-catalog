@@ -3165,6 +3165,239 @@
     "excluded": []
   },
   {
+    "filament": "9dee3689-0d89-517e-90b4-ed5e659146b0",
+    "brand": "Bambu Lab",
+    "name": "PETG Matte",
+    "sheet": {
+      "url": "https://store.bblcdn.com/s5/default/f235921f9c0e4543a8f99704c577741b/PETG_Matte.pdf",
+      "title": "PETG Matte",
+      "version": "V1.0",
+      "sha256": "de3f989980fc583a7b2e0a287bb8972e03b503199189ef792dfed224320ece01",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.37,
+    "nozzle": {
+      "min": 230,
+      "max": 260
+    },
+    "bed": {
+      "min": 65,
+      "max": 75
+    },
+    "chamber": {
+      "min": 35,
+      "max": 50
+    },
+    "drying": {
+      "temperature": 65,
+      "hours": 8
+    },
+    "fan": null,
+    "print_speed": {
+      "min": null,
+      "max": 250
+    },
+    "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Note The consumables used for testing are PETG Mae iolet, which were; baked in a forcedair drying o ven at 60C for 8 hours before printing. The printing; euipment is the Tuozhu H2 model, using a 0.4 mm hardened steel nozzle, with; the nozzle temperature set at 245C, the hot bed temperature at 70C, the; printing speed at 221 mm/s, and the ll rate at 100%. I f annealing treatment is"
+    },
+    "measurements": [
+      {
+        "property": "melt_flow_rate",
+        "direction": null,
+        "value": 13.9,
+        "plus_minus": 1.5,
+        "unit": "g/10 min",
+        "standard": "235 °C, 2.16 kg",
+        "conditioning": null,
+        "source_quote": "Melt Index | 235 °C, 2.16 kg | 13.9 ± 1.5 g/10 min"
+      },
+      {
+        "property": "water_absorption",
+        "direction": null,
+        "value": 0.29,
+        "plus_minus": null,
+        "unit": "%",
+        "standard": "25 °C, 55% RH",
+        "conditioning": null,
+        "source_quote": "Saturated Water | Absorption Rate | 25 °C, 55% RH | 0.29%"
+      },
+      {
+        "property": "melting_temperature",
+        "direction": null,
+        "value": 160,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "DSC, 10 °C/min",
+        "conditioning": null,
+        "source_quote": "Melting | Temperature | DSC, 10 °C/min | 160 °C"
+      },
+      {
+        "property": "glass_transition",
+        "direction": null,
+        "value": 71,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "DSC, 10 °C/min",
+        "conditioning": null,
+        "source_quote": "Glass Transition | Temperature | DSC, 10 °C/min | 71 °C"
+      },
+      {
+        "property": "vicat_softening",
+        "direction": null,
+        "value": 75.7,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "ISO 306, GB/T 1633",
+        "conditioning": null,
+        "source_quote": "Vicat Softening | Temperature | ISO 306, GB/T 1633 | 75.7 °C"
+      },
+      {
+        "property": "heat_deflection_18",
+        "direction": null,
+        "value": 71.2,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "ISO 75 1.8 MPa",
+        "conditioning": null,
+        "source_quote": "Heat Deflection | Temperature | ISO 75 1.8 MPa | 71.2 °C"
+      },
+      {
+        "property": "heat_deflection_045",
+        "direction": null,
+        "value": 72.3,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "ISO 75 0.45 MPa",
+        "conditioning": null,
+        "source_quote": "Heat Deflection | Temperature | ISO 75 0.45 MPa | 72.3 °C"
+      },
+      {
+        "property": "tensile_modulus",
+        "direction": "XY",
+        "value": 3349,
+        "plus_minus": 130,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Young's Modulus (X-Y) | ISO 527, GB/T 1040 | 3349 ± 130 MPa"
+      },
+      {
+        "property": "tensile_modulus",
+        "direction": "Z",
+        "value": 3174,
+        "plus_minus": 50,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Young's Modulus (Z) | ISO 527, GB/T 1040 | 3174 ± 50 MPa"
+      },
+      {
+        "property": "tensile_strength",
+        "direction": "XY",
+        "value": 42.9,
+        "plus_minus": 1,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Tensile Strength (X-Y) | ISO 527, GB/T 1040 | 42.9 ± 1 MPa"
+      },
+      {
+        "property": "tensile_strength",
+        "direction": "Z",
+        "value": 30.1,
+        "plus_minus": 1,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Tensile Strength (Z) | ISO 527, GB/T 1040 | 30.1 ± 1 MPa"
+      },
+      {
+        "property": "elongation_at_break",
+        "direction": "XY",
+        "value": 13.8,
+        "plus_minus": 2.6,
+        "unit": "%",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Breaking Elongation Rate (X-Y) | ISO 527, GB/T 1040 | 13.8 ± 2.6 %"
+      },
+      {
+        "property": "elongation_at_break",
+        "direction": "Z",
+        "value": 6.5,
+        "plus_minus": 0.5,
+        "unit": "%",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Breaking Elongation Rate (Z) | ISO 527, GB/T 1040 | 6.5 ± 0.5 %"
+      },
+      {
+        "property": "flexural_modulus",
+        "direction": "XY",
+        "value": 1995,
+        "plus_minus": 20,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Modulus (X-Y) | ISO 178, GB/T 9341 | 1995 ± 20 MPa"
+      },
+      {
+        "property": "flexural_modulus",
+        "direction": "Z",
+        "value": 1750,
+        "plus_minus": 46,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Modulus (Z) | ISO 178, GB/T 9341 | 1750 ± 46 MPa"
+      },
+      {
+        "property": "flexural_strength",
+        "direction": "XY",
+        "value": 65,
+        "plus_minus": 2.5,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Strength (X-Y) | ISO 178, GB/T 9341 | 65 ± 2.5 MPa"
+      },
+      {
+        "property": "flexural_strength",
+        "direction": "Z",
+        "value": 47,
+        "plus_minus": 2.3,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Strength (Z) | ISO 178, GB/T 9341 | 47 ± 2.3 MPa"
+      },
+      {
+        "property": "impact_strength",
+        "direction": "XY",
+        "value": 32.6,
+        "plus_minus": 4.1,
+        "unit": "kJ/m2",
+        "standard": "ISO 179, GB/T 1043",
+        "conditioning": null,
+        "source_quote": "Impact Strength (X-Y) | ISO 179, GB/T 1043 | 32.6 ± 4.1 kJ/m²"
+      },
+      {
+        "property": "impact_strength",
+        "direction": "Z",
+        "value": 10,
+        "plus_minus": 1.5,
+        "unit": "kJ/m2",
+        "standard": "ISO 179, GB/T 1043",
+        "conditioning": null,
+        "source_quote": "Impact Strength (Z) | ISO 179, GB/T 1043 | 10.0 ± 1.5 kJ/m²"
+      }
+    ],
+    "unparsed": [],
+    "excluded": []
+  },
+  {
     "filament": "b7fe7a79-421d-5a3f-bce7-4f985eaa11eb",
     "brand": "Bambu Lab",
     "name": "PETG Translucent",
@@ -4129,6 +4362,242 @@
         "standard": "ISO 179, GB/T 1043",
         "conditioning": null,
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 13.8 ± 0.9 kJ/m²"
+      }
+    ],
+    "unparsed": [],
+    "excluded": []
+  },
+  {
+    "filament": "bbe8435d-3402-5f0f-bf51-67f4630fe089",
+    "brand": "Bambu Lab",
+    "name": "PLA Basic Gradient",
+    "sheet": {
+      "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf",
+      "title": "PLA Basic",
+      "version": "V2.0",
+      "sha256": "84f9fde455348a11c3861307bd391a8e4cebdf6f367c19506b56eee413512a50",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.24,
+    "nozzle": {
+      "min": 190,
+      "max": 230
+    },
+    "bed": {
+      "min": 35,
+      "max": 45
+    },
+    "chamber": {
+      "min": 25,
+      "max": 45
+    },
+    "drying": {
+      "temperature": 55,
+      "hours": 8
+    },
+    "fan": {
+      "min": 100,
+      "max": 100
+    },
+    "print_speed": {
+      "min": null,
+      "max": 300
+    },
+    "min_nozzle": null,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "measurements": [
+      {
+        "property": "melt_flow_rate",
+        "direction": null,
+        "value": 45.8,
+        "plus_minus": 6.6,
+        "unit": "g/10 min",
+        "standard": "210 °C, 2.16 kg",
+        "conditioning": null,
+        "source_quote": "Melt Index 210 °C, 2.16 kg 45.8 ± 6.6 g/10 min"
+      },
+      {
+        "property": "melting_temperature",
+        "direction": null,
+        "value": 160,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "DSC, 10 °C/min",
+        "conditioning": null,
+        "source_quote": "Melting Temperature DSC, 10 °C/min 160 °C"
+      },
+      {
+        "property": "glass_transition",
+        "direction": null,
+        "value": 60,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "DSC, 10 °C/min",
+        "conditioning": null,
+        "source_quote": "Glass Transition Temperature DSC, 10 °C/min 60 °C"
+      },
+      {
+        "property": "vicat_softening",
+        "direction": null,
+        "value": 57,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "ISO 306, GB/T 1633",
+        "conditioning": null,
+        "source_quote": "Vicar Softening Temperature ISO 306, GB/T 1633 57 °C"
+      },
+      {
+        "property": "heat_deflection_18",
+        "direction": null,
+        "value": 54,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "ISO 75 1.8 MPa",
+        "conditioning": null,
+        "source_quote": "Heat Deflection Temperature ISO 75 1.8 MPa 54 °C"
+      },
+      {
+        "property": "heat_deflection_045",
+        "direction": null,
+        "value": 57,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "ISO 75 0.45 MPa",
+        "conditioning": null,
+        "source_quote": "Heat Deflection Temperature ISO 75 0.45 MPa 57 °C"
+      },
+      {
+        "property": "water_absorption",
+        "direction": null,
+        "value": 0.43,
+        "plus_minus": null,
+        "unit": "%",
+        "standard": "25 °C, 55% RH",
+        "conditioning": null,
+        "source_quote": "Saturated Water Absorption Rate 25 °C, 55% RH 0.43%"
+      },
+      {
+        "property": "tensile_modulus",
+        "direction": "XY",
+        "value": 2580,
+        "plus_minus": 150,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Young's Modulus (X-Y) ISO 527, GB/T 1040 2580 ± 150 MPa"
+      },
+      {
+        "property": "tensile_modulus",
+        "direction": "Z",
+        "value": 1980,
+        "plus_minus": 100,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Young's Modulus (Z) ISO 527, GB/T 1040 1980 ± 100 MPa"
+      },
+      {
+        "property": "tensile_strength",
+        "direction": "XY",
+        "value": 36,
+        "plus_minus": 2,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Tensile Strength (X-Y) ISO 527, GB/T 1040 36 ± 2 MPa"
+      },
+      {
+        "property": "tensile_strength",
+        "direction": "Z",
+        "value": 32,
+        "plus_minus": 5,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Tensile Strength (Z) ISO 527, GB/T 1040 32 ± 5 MPa"
+      },
+      {
+        "property": "elongation_at_break",
+        "direction": "XY",
+        "value": 15.2,
+        "plus_minus": 0.5,
+        "unit": "%",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Breaking Elongation Rate (X-Y) ISO 527, GB/T 1040 15.2 ± 0.5%"
+      },
+      {
+        "property": "elongation_at_break",
+        "direction": "Z",
+        "value": 8.3,
+        "plus_minus": 0.3,
+        "unit": "%",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Breaking Elongation Rate (Z) ISO 527, GB/T 1040 8.3 ± 0.3%"
+      },
+      {
+        "property": "flexural_modulus",
+        "direction": "XY",
+        "value": 2270,
+        "plus_minus": 60,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Modulus (X-Y) ISO 178, GB/T 9341 2270 ± 60 MPa"
+      },
+      {
+        "property": "flexural_modulus",
+        "direction": "Z",
+        "value": 1990,
+        "plus_minus": 50,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Modulus (Z) ISO 178, GB/T 9341 1990 ± 50 MPa"
+      },
+      {
+        "property": "flexural_strength",
+        "direction": "XY",
+        "value": 73,
+        "plus_minus": 3,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Strength (X-Y) ISO 178, GB/T 9341 73 ± 3 MPa"
+      },
+      {
+        "property": "flexural_strength",
+        "direction": "Z",
+        "value": 68,
+        "plus_minus": 5,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Strength (Z) ISO 178, GB/T 9341 68 ± 5 MPa"
+      },
+      {
+        "property": "impact_strength",
+        "direction": "XY",
+        "value": 61.2,
+        "plus_minus": 2.8,
+        "unit": "kJ/m2",
+        "standard": "ISO 179, GB/T 1043",
+        "conditioning": null,
+        "source_quote": "Impact Strength (X-Y) ISO 179, GB/T 1043 61.2 ± 2.8 kJ/m² *; 20.3 ± 1.2 kJ/m² (notched)"
+      },
+      {
+        "property": "impact_strength_notched",
+        "direction": "XY",
+        "value": 20.3,
+        "plus_minus": 1.2,
+        "unit": "kJ/m2",
+        "standard": "ISO 179, GB/T 1043",
+        "conditioning": null,
+        "source_quote": "Impact Strength (X-Y) ISO 179, GB/T 1043 61.2 ± 2.8 kJ/m² *; 20.3 ± 1.2 kJ/m² (notched)"
       }
     ],
     "unparsed": [],
@@ -5336,6 +5805,482 @@
         "standard": "ISO 179, GB/T 1043",
         "conditioning": null,
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 16.8 ± 1.2 kJ/m²"
+      }
+    ],
+    "unparsed": [],
+    "excluded": []
+  },
+  {
+    "filament": "60c248a0-1b72-58e1-9136-2e7afc1d4363",
+    "brand": "Bambu Lab",
+    "name": "PLA Pure",
+    "sheet": {
+      "url": "https://store.bblcdn.com/s7/default/0e7400b878d84516a1ae605c1edaeab0/pla_pure_-TDS.pdf",
+      "title": "PLA Pure",
+      "version": "V1.0",
+      "sha256": "2324f61a8aba9b0c02b216a84d03559adba51776284fa75e4545a32650113320",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.24,
+    "nozzle": {
+      "min": 190,
+      "max": 230
+    },
+    "bed": {
+      "min": 35,
+      "max": 65
+    },
+    "chamber": {
+      "min": 25,
+      "max": 40
+    },
+    "drying": {
+      "temperature": 50,
+      "hours": 8
+    },
+    "fan": null,
+    "print_speed": {
+      "min": null,
+      "max": 200
+    },
+    "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Note The consumables used in the test are P A Pure Milky Pink, which were; baked in a 50C blast drying o ven for 8 hours before printing. The printing; euipment is the Bambu H2 model, using a 0.4 mm hardened steel nozzle, with; the nozzle temperature set at 220C, the hot bed temperature at 55C, the; printing speed at 147 mm/s, and the lling rate at 100%. I f annealing treatment is"
+    },
+    "measurements": [
+      {
+        "property": "melt_flow_rate",
+        "direction": null,
+        "value": 11.76,
+        "plus_minus": 1.6,
+        "unit": "g/10 min",
+        "standard": "210 °C, 2.16 kg",
+        "conditioning": null,
+        "source_quote": "Melt Index | 210 °C, 2.16 kg | 11.76 ± 1.6 g/10 min"
+      },
+      {
+        "property": "water_absorption",
+        "direction": null,
+        "value": 0.28,
+        "plus_minus": null,
+        "unit": "%",
+        "standard": "25 °C, 55% RH",
+        "conditioning": null,
+        "source_quote": "Saturated Water | Absorption Rate | 25 °C, 55% RH | 0.28%"
+      },
+      {
+        "property": "melting_temperature",
+        "direction": null,
+        "value": 160,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "DSC, 10 °C/min",
+        "conditioning": null,
+        "source_quote": "Melting | Temperature | DSC, 10 °C/min | 160 °C"
+      },
+      {
+        "property": "glass_transition",
+        "direction": null,
+        "value": 55,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "DSC, 10 °C/min",
+        "conditioning": null,
+        "source_quote": "Glass Transition | Temperature | DSC, 10 °C/min | 55 °C"
+      },
+      {
+        "property": "vicat_softening",
+        "direction": null,
+        "value": 63,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "ISO 306, GB/T 1633",
+        "conditioning": null,
+        "source_quote": "Vicat Softening | Temperature | ISO 306, GB/T 1633 | 63 °C"
+      },
+      {
+        "property": "heat_deflection_18",
+        "direction": null,
+        "value": 56,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "ISO 75 1.8 MPa",
+        "conditioning": null,
+        "source_quote": "Heat Deflection | Temperature | ISO 75 1.8 MPa | 56 °C"
+      },
+      {
+        "property": "heat_deflection_045",
+        "direction": null,
+        "value": 60,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "ISO 75 0.45 MPa",
+        "conditioning": null,
+        "source_quote": "Heat Deflection | Temperature | ISO 75 0.45 MPa | 60 °C"
+      },
+      {
+        "property": "tensile_modulus",
+        "direction": "XY",
+        "value": 2481,
+        "plus_minus": 20,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Young's Modulus (X-Y) | ISO 527, GB/T 1040 | 2481 ± 20 MPa"
+      },
+      {
+        "property": "tensile_modulus",
+        "direction": "Z",
+        "value": 2196,
+        "plus_minus": 25,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Young's Modulus (Z) | ISO 527, GB/T 1040 | 2196 ± 25 MPa"
+      },
+      {
+        "property": "tensile_strength",
+        "direction": "XY",
+        "value": 51.5,
+        "plus_minus": 2,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Tensile Strength (X-Y) | ISO 527, GB/T 1040 | 51.5 ± 2 MPa"
+      },
+      {
+        "property": "tensile_strength",
+        "direction": "Z",
+        "value": 30,
+        "plus_minus": 3,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Tensile Strength (Z) | ISO 527, GB/T 1040 | 30.0 ± 3 MPa"
+      },
+      {
+        "property": "elongation_at_break",
+        "direction": "XY",
+        "value": 5.6,
+        "plus_minus": 1,
+        "unit": "%",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Breaking Elongation Rate (X-Y) | ISO 527, GB/T 1040 | 5.6 ± 1.0 %"
+      },
+      {
+        "property": "elongation_at_break",
+        "direction": "Z",
+        "value": 2.8,
+        "plus_minus": 0.5,
+        "unit": "%",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Breaking Elongation Rate (Z) | ISO 527, GB/T 1040 | 2.8 ± 0.5 %"
+      },
+      {
+        "property": "flexural_modulus",
+        "direction": "XY",
+        "value": 2880,
+        "plus_minus": 100,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Modulus (X-Y) | ISO 178, GB/T 9341 | 2880 ± 100 MPa"
+      },
+      {
+        "property": "flexural_modulus",
+        "direction": "Z",
+        "value": 2599,
+        "plus_minus": 71,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Modulus (Z) | ISO 178, GB/T 9341 | 2599 ± 71 MPa"
+      },
+      {
+        "property": "flexural_strength",
+        "direction": "XY",
+        "value": 75,
+        "plus_minus": 2,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Strength (X-Y) | ISO 178, GB/T 9341 | 75 ± 2 MPa"
+      },
+      {
+        "property": "flexural_strength",
+        "direction": "Z",
+        "value": 55,
+        "plus_minus": 5,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Strength (Z) | ISO 178, GB/T 9341 | 55 ± 5 MPa"
+      },
+      {
+        "property": "impact_strength",
+        "direction": "XY",
+        "value": 20.6,
+        "plus_minus": 0.7,
+        "unit": "kJ/m2",
+        "standard": "ISO 179, GB/T 1043",
+        "conditioning": null,
+        "source_quote": "Impact Strength (X-Y) | ISO 179, GB/T 1043 | 20.6 ± 0.7 kJ/m²"
+      },
+      {
+        "property": "impact_strength",
+        "direction": "Z",
+        "value": 10,
+        "plus_minus": 0.7,
+        "unit": "kJ/m2",
+        "standard": "ISO 179, GB/T 1043",
+        "conditioning": null,
+        "source_quote": "Impact Strength (Z) | ISO 179, GB/T 1043 | 10.0 ± 0.7 kJ/m²"
+      }
+    ],
+    "unparsed": [],
+    "excluded": []
+  },
+  {
+    "filament": "0d80431d-5c1e-5e0a-a640-792b11306432",
+    "brand": "Bambu Lab",
+    "name": "PLA Silk Dual Color",
+    "sheet": {
+      "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_PLA_Silk_Dual_Color_Technical_Data_Sheet.pdf?v=1709276099",
+      "title": "PLA Silk",
+      "version": "V3.0",
+      "sha256": "ed62961c3288d08217f80cf27fdfd467f6bfe70b853ab683a40b179731227666",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.32,
+    "nozzle": {
+      "min": 210,
+      "max": 240
+    },
+    "bed": {
+      "min": 35,
+      "max": 45
+    },
+    "chamber": {
+      "min": 25,
+      "max": 45
+    },
+    "drying": {
+      "temperature": 55,
+      "hours": 8
+    },
+    "fan": null,
+    "print_speed": {
+      "min": null,
+      "max": 250
+    },
+    "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 230 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "measurements": [
+      {
+        "property": "melt_flow_rate",
+        "direction": null,
+        "value": 20.5,
+        "plus_minus": 1.2,
+        "unit": "g/10 min",
+        "standard": "210 °C, 2.16 kg",
+        "conditioning": null,
+        "source_quote": "Melt Index 210 °C, 2.16 kg 20.5 ± 1.2 g/10 min"
+      },
+      {
+        "property": "melting_temperature",
+        "direction": null,
+        "value": 152,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "DSC, 10 °C/min",
+        "conditioning": null,
+        "source_quote": "Melting Temperature DSC, 10 °C/min 152 °C"
+      },
+      {
+        "property": "glass_transition",
+        "direction": null,
+        "value": 57,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "DSC, 10 °C/min",
+        "conditioning": null,
+        "source_quote": "Glass Transition Temperature DSC, 10 °C/min 57 °C"
+      },
+      {
+        "property": "vicat_softening",
+        "direction": null,
+        "value": 56,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "ISO 306, GB/T 1633",
+        "conditioning": null,
+        "source_quote": "Vicar Softening Temperature ISO 306, GB/T 1633 56 °C"
+      },
+      {
+        "property": "heat_deflection_18",
+        "direction": null,
+        "value": 50,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "ISO 75 1.8 MPa",
+        "conditioning": null,
+        "source_quote": "Heat Deflection Temperature ISO 75 1.8 MPa 50 °C"
+      },
+      {
+        "property": "heat_deflection_045",
+        "direction": null,
+        "value": 53,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "ISO 75 0.45 MPa",
+        "conditioning": null,
+        "source_quote": "Heat Deflection Temperature ISO 75 0.45 MPa 53 °C"
+      },
+      {
+        "property": "water_absorption",
+        "direction": null,
+        "value": 0.52,
+        "plus_minus": null,
+        "unit": "%",
+        "standard": "25 °C, 55% RH",
+        "conditioning": null,
+        "source_quote": "Saturated Water Absorption Rate 25 °C, 55% RH 0.52%"
+      },
+      {
+        "property": "tensile_modulus",
+        "direction": "XY",
+        "value": 1830,
+        "plus_minus": 210,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Young's Modulus (X-Y) ISO 527, GB/T 1040 1830 ± 210 MPa"
+      },
+      {
+        "property": "tensile_modulus",
+        "direction": "Z",
+        "value": 1250,
+        "plus_minus": 140,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Young's Modulus (Z) ISO 527, GB/T 1040 1250 ± 140 MPa"
+      },
+      {
+        "property": "tensile_strength",
+        "direction": "XY",
+        "value": 27,
+        "plus_minus": 4,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Tensile Strength (X-Y) ISO 527, GB/T 1040 27 ± 4 MPa"
+      },
+      {
+        "property": "tensile_strength",
+        "direction": "Z",
+        "value": 18,
+        "plus_minus": 4,
+        "unit": "MPa",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Tensile Strength (Z) ISO 527, GB/T 1040 18 ± 4 MPa"
+      },
+      {
+        "property": "elongation_at_break",
+        "direction": "XY",
+        "value": 3.5,
+        "plus_minus": 0.6,
+        "unit": "%",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Breaking Elongation Rate (X-Y) ISO 527, GB/T 1040 3.5 ± 0.6 %"
+      },
+      {
+        "property": "elongation_at_break",
+        "direction": "Z",
+        "value": 1.7,
+        "plus_minus": 0.2,
+        "unit": "%",
+        "standard": "ISO 527, GB/T 1040",
+        "conditioning": null,
+        "source_quote": "Breaking Elongation Rate (Z) ISO 527, GB/T 1040 1.7 ± 0.2 %"
+      },
+      {
+        "property": "flexural_modulus",
+        "direction": "XY",
+        "value": 2370,
+        "plus_minus": 150,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Modulus (X-Y) ISO 178, GB/T 9341 2370 ± 150 MPa"
+      },
+      {
+        "property": "flexural_modulus",
+        "direction": "Z",
+        "value": 1840,
+        "plus_minus": 160,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Modulus (Z) ISO 178, GB/T 9341 1840 ± 160 MPa"
+      },
+      {
+        "property": "flexural_strength",
+        "direction": "XY",
+        "value": 66,
+        "plus_minus": 4,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Strength (X-Y) ISO 178, GB/T 9341 66 ± 4 MPa"
+      },
+      {
+        "property": "flexural_strength",
+        "direction": "Z",
+        "value": 21,
+        "plus_minus": 5,
+        "unit": "MPa",
+        "standard": "ISO 178, GB/T 9341",
+        "conditioning": null,
+        "source_quote": "Bending Strength (Z) ISO 178, GB/T 9341 21 ± 5 MPa"
+      },
+      {
+        "property": "impact_strength",
+        "direction": "XY",
+        "value": 24.5,
+        "plus_minus": 1.7,
+        "unit": "kJ/m2",
+        "standard": "ISO 179, GB/T 1043",
+        "conditioning": null,
+        "source_quote": "Impact Strength (X-Y) ISO 179, GB/T 1043 24.5 ± 1.7 kJ/m²; 8.2 ± 0.5 kJ/m² (notched)"
+      },
+      {
+        "property": "impact_strength_notched",
+        "direction": "XY",
+        "value": 8.2,
+        "plus_minus": 0.5,
+        "unit": "kJ/m2",
+        "standard": "ISO 179, GB/T 1043",
+        "conditioning": null,
+        "source_quote": "Impact Strength (X-Y) ISO 179, GB/T 1043 24.5 ± 1.7 kJ/m²; 8.2 ± 0.5 kJ/m² (notched)"
+      },
+      {
+        "property": "impact_strength",
+        "direction": "Z",
+        "value": 4.6,
+        "plus_minus": 1.1,
+        "unit": "kJ/m2",
+        "standard": "ISO 179,GB/T 1043",
+        "conditioning": null,
+        "source_quote": "Impact Strength (Z) ISO 179,GB/T 1043 4.6 ± 1.1 kJ/m²"
       }
     ],
     "unparsed": [],

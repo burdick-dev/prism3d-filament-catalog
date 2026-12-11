@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join as joinPath } from "node:path";
 import { gather } from "../src/gather";
 import type { DatasheetRecord } from "../src/record";
-import { join, sameProduct, targets } from "../src/targets";
+import { fileTitle, forFilament, join, sameProduct, targets } from "../src/targets";
 
 const record = (filament: string, name: string, density: number): DatasheetRecord => ({
   filament,
@@ -64,6 +64,22 @@ describe("a sheet's product", () => {
     expect(sameProduct("PETG CF", "Fiberlogy PE T G+CF", "Fiberlogy", "PETG")).toBe(true);
     expect(sameProduct("Matt PET G Matte PETG", "Fiberlogy MATTE PET - G", "Fiberlogy", "PETG")).toBe(true);
     expect(sameProduct("Refill ABS", "Fiberlogy ABS", "Fiberlogy", "ABS")).toBe(true);
+  });
+});
+
+describe("a sheet for a filament", () => {
+  const target = (name: string, url: string) => ({ filament: "f", brand: "Bambu Lab", name, material: "PLA", url });
+  const gradient = "https://store.bblcdn.com/s7/Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf?v=1";
+  const dual = "https://store.bblcdn.com/s7/Bambu_PLA_Silk_Dual_Color_Technical_Data_Sheet.pdf";
+
+  test("is the maker's when its file is named for the filament, whatever its title", () => {
+    expect(fileTitle(gradient)).toBe("Bambu PLA Basic Gradient Technical Data Sheet");
+    expect(forFilament(target("PLA Basic Gradient", gradient), "PLA Basic")).toBe(true);
+    expect(forFilament(target("PLA Silk Dual Color", dual), "PLA Silk")).toBe(true);
+  });
+
+  test("is held back when neither its title nor its file names the filament", () => {
+    expect(forFilament(target("PLA Silk Multi-Color", dual), "PLA Silk")).toBe(false);
   });
 });
 
