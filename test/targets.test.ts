@@ -19,8 +19,10 @@ const record = (filament: string, name: string, density: number): DatasheetRecor
   fan: null,
   print_speed: null,
   min_nozzle: null,
+  specimen: null,
   measurements: [],
   unparsed: [],
+  excluded: [],
 });
 
 describe("targets", () => {

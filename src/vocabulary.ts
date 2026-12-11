@@ -38,3 +38,19 @@ export function termOf(row: string): { term: Term; start: number; end: number } 
   }
   return undefined;
 }
+
+/**
+ * Properties of the plastic itself, measured on pellets or a melt, not on a test piece. Every
+ * other result depends on how its test piece was made, and is kept only from printed pieces.
+ */
+const material = new Set([
+  "density",
+  "melt_flow_rate",
+  "glass_transition",
+  "crystallization_temperature",
+  "melting_temperature",
+  "water_absorption",
+]);
+
+/** Whether a result is kept only when its test pieces were printed. */
+export const needsPrintedSpecimen = (property: string) => !material.has(property);

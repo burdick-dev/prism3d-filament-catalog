@@ -33,6 +33,13 @@ A sheet is held back, and reported, when:
 - its title is not the filament it is linked from (the database sometimes links a sibling's
   sheet, such as PLA Basic's for PLA Basic Gradient).
 
+**Only printed test pieces.** Results from injection-molded bars are not kept: they overstate what
+a printed part does. A result that depends on how its test piece was made (tensile, flexural,
+impact, elongation, heat deflection, Vicat) is kept only when the sheet or its table says the
+pieces were printed, and `specimen` quotes where it says so. Otherwise it is listed under
+`excluded`. Properties of the plastic itself (density, melt flow, melting point, glass transition,
+crystallization, water absorption) do not depend on a test piece and are kept either way.
+
 A row is left for a person, under `unparsed`, when it is not an exact result: a bound such as
 "> 650%", a value without a unit, or a repeated row. Nothing is guessed.
 
