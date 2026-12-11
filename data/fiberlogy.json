@@ -1,0 +1,845 @@
+[
+  {
+    "filament": "b6266f6a-03e2-5f8e-b542-da379b8dadf2",
+    "brand": "Fiberlogy",
+    "name": "ABS",
+    "sheet": {
+      "url": "https://fiberlogy.com/app/uploads/2026/07/FIBERLOGY_ABS_TDS.pdf",
+      "title": "Fiberlogy ABS",
+      "version": "October 5, 2026",
+      "sha256": "3c2d13226da72de075793e5396381b1f8cf13251c8f66aae597a382003b9e7bb",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.05,
+    "nozzle": {
+      "min": 250,
+      "max": 265
+    },
+    "bed": {
+      "min": 90,
+      "max": 110
+    },
+    "chamber": null,
+    "drying": null,
+    "fan": null,
+    "print_speed": null,
+    "min_nozzle": null,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "3D printed; Sample Printing Specifications; Printer: BambuLab X1; Nozzle: 0.4 mm; Nozzle Temperature: 265 °C; Bed Temperature: 100 °C; Leyer height: 0.2 mm; Perimeters: 2; Infill: 100% (Rectilinear)"
+    },
+    "measurements": [
+      {
+        "property": "tensile_strength_yield",
+        "direction": null,
+        "value": 27.8,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Tensile Strength @ Yield ISO 527 MPa 27,8"
+      },
+      {
+        "property": "tensile_strength",
+        "direction": null,
+        "value": 21.8,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Tensile Strength @ Break ISO 527 MPa 21,8"
+      },
+      {
+        "property": "tensile_modulus",
+        "direction": null,
+        "value": 2305,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Tensile Modulus ISO 527 MPa 2305"
+      },
+      {
+        "property": "elongation_at_yield",
+        "direction": null,
+        "value": 2.1,
+        "plus_minus": null,
+        "unit": "%",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Elongation @ Yield ISO 527 % 2,1"
+      },
+      {
+        "property": "elongation_at_break",
+        "direction": null,
+        "value": 6.6,
+        "plus_minus": null,
+        "unit": "%",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Elongation @ Break ISO 527 % 6,6"
+      },
+      {
+        "property": "flexural_strength",
+        "direction": null,
+        "value": 52.6,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 178",
+        "conditioning": null,
+        "source_quote": "Flexular Strength ISO 178 MPa 52,6"
+      },
+      {
+        "property": "flexural_modulus",
+        "direction": null,
+        "value": 1914,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 178",
+        "conditioning": null,
+        "source_quote": "Flexular Modulus ISO 178 MPa 1914"
+      },
+      {
+        "property": "izod_impact_strength_notched",
+        "direction": null,
+        "value": 17.6,
+        "plus_minus": null,
+        "unit": "kJ/m2",
+        "standard": "@ 23 °C ISO 180",
+        "conditioning": null,
+        "source_quote": "Izod Impact Strength (Notched) @ 23 °C ISO 180 kJ/m 2 17,6"
+      }
+    ],
+    "unparsed": [],
+    "excluded": [
+      "Tensile Strength @ Yield ISO 527 MPa 45",
+      "Tensile Modulus ISO 527 MPa 2300",
+      "Elongation @ Yield ISO 527 % 2.5",
+      "Flexular Strength ISO 178 MPa 68",
+      "Flexular Modulus ISO 178 MPa 2300",
+      "Charpy Impact Strength (Notched) @ 23 °C ISO 179 kJ/m 2 18",
+      "Heat Distortion Temperature @ 1.8 MPa ISO 75 °C 100*",
+      "Vicat Softening Temperature ISO 306 °C 97"
+    ]
+  },
+  {
+    "filament": "a692b857-8201-50c0-84ba-6ac39200eadf",
+    "brand": "Fiberlogy",
+    "name": "ABS ESD",
+    "sheet": {
+      "url": "https://fiberlogy.com/app/uploads/2026/07/FIBERLOGY_ESD-ABS_TDS.pdf",
+      "title": "Fiberlogy ESD ABS",
+      "version": "November 17, 2025",
+      "sha256": "9eb596ada6ef23ffc3110f2a701d307097d22c8727368c0689bb4ced11e7c90c",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.05,
+    "nozzle": {
+      "min": 250,
+      "max": 265
+    },
+    "bed": {
+      "min": 90,
+      "max": 110
+    },
+    "chamber": null,
+    "drying": null,
+    "fan": null,
+    "print_speed": null,
+    "min_nozzle": null,
+    "specimen": null,
+    "measurements": [],
+    "unparsed": [],
+    "excluded": [
+      "Tensile Strength @ Break ISO 527 MPa 55",
+      "Tensile Modulus ISO 527 MPa 2100",
+      "Elongation @ Break ISO 527 % 5",
+      "Izod Impact Strength (Notched) @ 23°C ISO 180 kJ/m2 5"
+    ]
+  },
+  {
+    "filament": "b7d8f9ee-bccb-5fe1-8fd0-556cec62cb21",
+    "brand": "Fiberlogy",
+    "name": "Fibersmooth PVB",
+    "sheet": {
+      "url": "https://fiberlogy.com/app/uploads/2026/07/FIBERLOGY_FIBERSMOOTH_TDS.pdf",
+      "title": "Fiberlogy FiberSmooth",
+      "version": "November 17, 2025",
+      "sha256": "4d7a2bfde6df2615b5909e152538f01a78605d42a0aec6d8d5978482516c8ddf",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.1,
+    "nozzle": {
+      "min": 215,
+      "max": 225
+    },
+    "bed": {
+      "min": 75,
+      "max": 75
+    },
+    "chamber": null,
+    "drying": null,
+    "fan": null,
+    "print_speed": null,
+    "min_nozzle": null,
+    "specimen": null,
+    "measurements": [
+      {
+        "property": "glass_transition",
+        "direction": null,
+        "value": 70,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "ISO 11357-2",
+        "conditioning": null,
+        "source_quote": "Glass Transition Temperature Tg ISO 11357-2 °C 70"
+      },
+      {
+        "property": "melting_temperature",
+        "direction": null,
+        "value": 175,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "DSC",
+        "conditioning": null,
+        "source_quote": "Melting Temperature Tm DSC °C 175"
+      }
+    ],
+    "unparsed": [],
+    "excluded": [
+      "Tensile Strength @ Break ISO 527 MPa 51",
+      "Tensile Modulus ISO 527 MPa 3050",
+      "Elongation @ Break @ 10 mm/min ISO 527 % 88",
+      "Flexular Strength ISO 178 MPa 77",
+      "Flexular Modulus ISO 178 MPa 2350",
+      "Charpy Impact Strength (Unnotched) @ 23°C ISO 179 kJ/m2 110",
+      "Heat Distortion Temperature @ 1.8 MPa ISO 75 °C 55",
+      "Vicat Softening Temperature ISO 306 °C 70"
+    ]
+  },
+  {
+    "filament": "b11c9546-4390-56da-95e5-3d0185d8739b",
+    "brand": "Fiberlogy",
+    "name": "Impact PLA",
+    "sheet": {
+      "url": "https://fiberlogy.com/app/uploads/2026/08/FIBERLOGY_IMPACT-PLA_TDS.pdf",
+      "title": "Fiberlogy IMPACT PLA",
+      "version": "November 17, 2025",
+      "sha256": "d57fb0b76dd54870dfbdae8db83a8366d06f299639fd7cd057431858c1f046a5",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.22,
+    "nozzle": {
+      "min": 220,
+      "max": 245
+    },
+    "bed": {
+      "min": 50,
+      "max": 70
+    },
+    "chamber": null,
+    "drying": null,
+    "fan": null,
+    "print_speed": null,
+    "min_nozzle": null,
+    "specimen": null,
+    "measurements": [],
+    "unparsed": [
+      "Glass Transition Temperature Tg ASTM D3418 °C 55 - 60",
+      "Melting Temperature Tm ASTM D3418 °C 165 - 180 * - data for 3D printed parts, XY axis, 100% infill, annealed at 110°C / 15min"
+    ],
+    "excluded": [
+      "Tensile Strength ASTM D638 MPa 40",
+      "Tensile Modulus ASTM D638 MPa 2870",
+      "Flexular Strength ASTM D790 MPa 73",
+      "Flexular Modulus ASTM D790 MPa 2410",
+      "Izod Impact Strength (Notched) @ 23°C ASTM D256 kJ/m 160",
+      "Heat Distortion Temperature @ 0.45 MPa* ASTM E2092 °C 75 - 85"
+    ]
+  },
+  {
+    "filament": "a3e29e6f-5977-50fc-a6a1-5bdd8b02faee",
+    "brand": "Fiberlogy",
+    "name": "Matt PET G Matte PETG",
+    "sheet": {
+      "url": "https://fiberlogy.com/app/uploads/2026/08/FIBERLOGY_MATTE-PETG_TDS.pdf",
+      "title": "Fiberlogy MATTE PET - G",
+      "version": "October 6, 2026",
+      "sha256": "2a166b6ac37e770c6ecf73163e8b30d3cb15d6b85d524c62e71e81010e84a8dc",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.29,
+    "nozzle": {
+      "min": 250,
+      "max": 270
+    },
+    "bed": {
+      "min": 90,
+      "max": 90
+    },
+    "chamber": null,
+    "drying": null,
+    "fan": null,
+    "print_speed": null,
+    "min_nozzle": null,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "3D printed; Sample Printing Specifications; Printer: BambuLab X1; Nozzle: 0.4 mm; Nozzle Temperature: 2 55°C; Bed Temperature: 9 0 °C; Leyer height: 0.2 mm; Perimeters: 2; Infill: 100% (Rectilinear)"
+    },
+    "measurements": [
+      {
+        "property": "glass_transition",
+        "direction": null,
+        "value": 80,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "ASTM D3418",
+        "conditioning": null,
+        "source_quote": "Glass Transition Temperature Tg ASTM D3418 °C 80"
+      },
+      {
+        "property": "tensile_strength",
+        "direction": null,
+        "value": 36,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Tensile Strength @ Break ISO 527 MPa 36,0"
+      },
+      {
+        "property": "tensile_modulus",
+        "direction": null,
+        "value": 2928,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Tensile Modulus ISO 527 MPa 2928"
+      },
+      {
+        "property": "elongation_at_yield",
+        "direction": null,
+        "value": 3.4,
+        "plus_minus": null,
+        "unit": "%",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Elongation @ Yield ISO 527 % 3,4"
+      },
+      {
+        "property": "elongation_at_break",
+        "direction": null,
+        "value": 4.6,
+        "plus_minus": null,
+        "unit": "%",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Elongation @ Break ISO 527 % 4,6"
+      },
+      {
+        "property": "flexural_strength",
+        "direction": null,
+        "value": 80.5,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 178",
+        "conditioning": null,
+        "source_quote": "Flexular Strength ISO 178 MPa 80,5"
+      },
+      {
+        "property": "flexural_modulus",
+        "direction": null,
+        "value": 2182,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 178",
+        "conditioning": null,
+        "source_quote": "Flexular Modulus ISO 178 MPa 2182"
+      },
+      {
+        "property": "izod_impact_strength_notched",
+        "direction": null,
+        "value": 4.3,
+        "plus_minus": null,
+        "unit": "kJ/m2",
+        "standard": "@ 23 °C ISO 180",
+        "conditioning": null,
+        "source_quote": "Izod Impact Strength (Notched) @ 23 °C ISO 180 kJ/m 2 4,3"
+      }
+    ],
+    "unparsed": [
+      "(held back: 519 MPa is outside 1 to 250) Tensile Strength @ Yield ISO 527 MPa 519"
+    ],
+    "excluded": [
+      "Tensile Strength @ Yield ISO 527 MPa 44",
+      "Elongation @ Yield ISO 527 % 7",
+      "Flexular Strength ISO 178 MPa 45",
+      "Izod Impact Strength (Notched) @ 23°C ISO 180 kJ/m2 2",
+      "Heat Distortion Temperature @ 0.45 MPa ISO 75 °C 68",
+      "Heat Distortion Temperature @ 1.8 MPa ISO 75 °C 62",
+      "Vicat Softening Temperature ISO 306 °C 78"
+    ]
+  },
+  {
+    "filament": "324c1f0a-7748-52d1-a149-b13c225bfb5c",
+    "brand": "Fiberlogy",
+    "name": "PETG CF",
+    "sheet": {
+      "url": "https://fiberlogy.com/app/uploads/2026/08/FIBERLOGY_PETGCF_TDS.pdf",
+      "title": "Fiberlogy PE T G+CF",
+      "version": "October 6, 2026",
+      "sha256": "d6a7693254ef5e8f9120bfc3ccbabf03e4e3979114faaa0555ff2f3cc55a5720",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.32,
+    "nozzle": {
+      "min": 230,
+      "max": 260
+    },
+    "bed": {
+      "min": 90,
+      "max": 90
+    },
+    "chamber": null,
+    "drying": null,
+    "fan": null,
+    "print_speed": null,
+    "min_nozzle": null,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "3D printed; Sample Printing Specifications; Printer: BambuLab P1S; Nozzle: 0.4 mm; Nozzle Temperature: 265°C; Bed Temperature: 9 0 °C; Leyer height: 0.2 mm; Perimeters: 2; Infill: 100% (Rectilinear)"
+    },
+    "measurements": [
+      {
+        "property": "tensile_strength_yield",
+        "direction": null,
+        "value": 59,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Tensile Strength @ Yield ISO 527 MPa 59,0"
+      },
+      {
+        "property": "tensile_strength",
+        "direction": null,
+        "value": 54.4,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Tensile Strength @ Break ISO 527 MPa 54,4"
+      },
+      {
+        "property": "tensile_modulus",
+        "direction": null,
+        "value": 5316,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Tensile Modulus ISO 527 MPa 5316"
+      },
+      {
+        "property": "elongation_at_yield",
+        "direction": null,
+        "value": 2.6,
+        "plus_minus": null,
+        "unit": "%",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Elongation @ Yield ISO 527 % 2,6"
+      },
+      {
+        "property": "elongation_at_break",
+        "direction": null,
+        "value": 3.1,
+        "plus_minus": null,
+        "unit": "%",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Elongation @ Break ISO 527 % 3,1"
+      },
+      {
+        "property": "flexural_strength",
+        "direction": null,
+        "value": 98.6,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 178",
+        "conditioning": null,
+        "source_quote": "Flexular Strength ISO 178 MPa 98,6"
+      },
+      {
+        "property": "flexural_modulus",
+        "direction": null,
+        "value": 3827,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 178",
+        "conditioning": null,
+        "source_quote": "Flexular Modulus ISO 178 MPa 3827"
+      },
+      {
+        "property": "izod_impact_strength_notched",
+        "direction": null,
+        "value": 5.9,
+        "plus_minus": null,
+        "unit": "kJ/m2",
+        "standard": "@ 23 °C ISO 180",
+        "conditioning": null,
+        "source_quote": "Izod Impact Strength (Notched) @ 23 °C ISO 180 kJ/m 2 5,9"
+      }
+    ],
+    "unparsed": [],
+    "excluded": [
+      "Tensile Strength @ Break ISO 527 MPa 105",
+      "Tensile Modulus ISO 527 MPa 9000",
+      "Elongation @ Break ISO 527 % 4",
+      "Charpy Impact Strength (Unnotched) @ 23°C ISO 179 kJ/m2 45",
+      "Charpy Impact Strength (Notched) @ 23°C ISO 179 kJ/m2 6.5",
+      "Heat Distortion Temperature @ 0.45 MPa ISO 75 °C 72",
+      "Heat Distortion Temperature @ 1.8 MPa ISO 75 °C 69",
+      "Vicat Softening Temperature ISO 306 °C 77"
+    ]
+  },
+  {
+    "filament": "38325f41-d46c-5385-aefa-ea2631d7d143",
+    "brand": "Fiberlogy",
+    "name": "PLA FiberSatin",
+    "sheet": {
+      "url": "https://fiberlogy.com/app/uploads/2026/08/FIBERLOGY_FIBERSATIN_TDS.pdf",
+      "title": "Fiberlogy FiberSatin",
+      "version": "November 17, 2025",
+      "sha256": "634301a4277d15b0080d358b4b4408cd8873b306042ff2f6146ad65e94de43b3",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.2,
+    "nozzle": {
+      "min": 200,
+      "max": 230
+    },
+    "bed": {
+      "min": 50,
+      "max": 50
+    },
+    "chamber": null,
+    "drying": null,
+    "fan": null,
+    "print_speed": null,
+    "min_nozzle": null,
+    "specimen": null,
+    "measurements": [],
+    "unparsed": [
+      "Glass Transition Temperature Tg ASTM D3418 °C 55 - 60",
+      "Melting Temperature Tm ASTM D3418 °C 145 - 160"
+    ],
+    "excluded": [
+      "Tensile Strength @ Yield ASTM D882 MPa 48",
+      "Tensile Strength @ Break ASTM D882 MPa 50",
+      "Tensile Modulus ASTM D882 MPa 2500",
+      "Elongation @ Yield ASTM D882 % 4",
+      "Izod Impact Strength (Notched) @ 23°C ISO 180 kJ/m2 4",
+      "Heat Distortion Temperature @ 0.45 MPa ASTM E2092 °C 55"
+    ]
+  },
+  {
+    "filament": "865383ef-5a6b-55fc-aab7-376582555e52",
+    "brand": "Fiberlogy",
+    "name": "PLA FiberSilk",
+    "sheet": {
+      "url": "https://fiberlogy.com/app/uploads/2026/07/FIBERLOGY_FIBERSILK_TDS.pdf",
+      "title": "Fiberlogy FiberSilk",
+      "version": "November 17, 2025",
+      "sha256": "201a0788624de7a7f7c1a70628630a658c1f4cc987e0999bab847d83e26a6b70",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.22,
+    "nozzle": {
+      "min": 210,
+      "max": 230
+    },
+    "bed": {
+      "min": 50,
+      "max": 70
+    },
+    "chamber": null,
+    "drying": null,
+    "fan": null,
+    "print_speed": null,
+    "min_nozzle": null,
+    "specimen": null,
+    "measurements": [],
+    "unparsed": [
+      "Glass Transition Temperature Tg ASTM D3418 °C 55 - 60",
+      "Melting Temperature Tm ASTM D3418 °C 145 - 160"
+    ],
+    "excluded": [
+      "Tensile Strength @ Yield ASTM D882 MPa 43",
+      "Tensile Strength @ Break ASTM D882 MPa 42",
+      "Tensile Modulus ASTM D882 MPa 2300",
+      "Elongation @ Yield ASTM D882 % 5",
+      "Izod Impact Strength (Notched) @ 23°C ISO 180 kJ/m2 5",
+      "Heat Distortion Temperature @ 0.45 MPa ASTM E2092 °C 55"
+    ]
+  },
+  {
+    "filament": "ad96f5f0-da0a-532c-9f1b-32272d7bdb0b",
+    "brand": "Fiberlogy",
+    "name": "PLA FiberWood",
+    "sheet": {
+      "url": "https://fiberlogy.com/app/uploads/2026/08/FIBERLOGY_FIBERWOOD_TDS.pdf",
+      "title": "Fiberlogy Fiber Wood",
+      "version": "October 6, 2026",
+      "sha256": "97c22c331c817461ac7db037f8a6e7ca826fea5068d48fa437b58d02378df8c5",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.3,
+    "nozzle": {
+      "min": 180,
+      "max": 200
+    },
+    "bed": {
+      "min": 50,
+      "max": 70
+    },
+    "chamber": null,
+    "drying": null,
+    "fan": null,
+    "print_speed": null,
+    "min_nozzle": null,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "3D printed; Sample Printing Specifications; Printer: BambuLab X1; Nozzle: 0.4 mm; Nozzle Temperature: 195 °C; Bed Temperature: 55 °C; Leyer height: 0.2 mm; Perimeters: 2; Infill: 100% (Rectilinear)"
+    },
+    "measurements": [],
+    "unparsed": [
+      "Tensile Strength @ Yield ISO 527 MPa",
+      "Tensile Strength @ Break ISO 527 MPa",
+      "Tensile Modulus ISO 527 MPa",
+      "Elongation @ Yield ISO 527 %",
+      "Elongation @ Break ISO 527 %",
+      "Flexular Strength ISO 178 MPa",
+      "Flexular Modulus ISO 178 MPa",
+      "Izod Impact Strength (Notched) @ 23 °C ISO 180 kJ/m 2"
+    ],
+    "excluded": [
+      "Tensile Strength @ Yield ISO 527 MPa 27",
+      "Tensile Strength @ Break ISO 527 MPa 26",
+      "Tensile Modulus ISO 527 MPa 3600",
+      "Elongation @ Yield ISO 527 % 0.9",
+      "Elongation @ Break ISO 527 % 0.9",
+      "Charpy Impact Strength (Unnotched) @ 23°C ISO 179 kJ/m2 14",
+      "Heat Distortion Temperature @ 0.45 MPa ISO 75 °C 50",
+      "Vicat Softening Temperature ISO 306 °C 65"
+    ]
+  },
+  {
+    "filament": "e5923c73-1ede-5740-8e33-b2ae37c235fd",
+    "brand": "Fiberlogy",
+    "name": "PLA Mineral",
+    "sheet": {
+      "url": "https://fiberlogy.com/app/uploads/2026/08/FIBERLOGY_PLA-MINERAL_TDS.pdf",
+      "title": "Fiberlogy PLA MINERAL",
+      "version": "November 17, 2025",
+      "sha256": "398968cdedb0bdd2816d952929b7ca8d809541a7784db8f0446c437e4b968ee2",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.38,
+    "nozzle": {
+      "min": 190,
+      "max": 210
+    },
+    "bed": {
+      "min": 50,
+      "max": 70
+    },
+    "chamber": null,
+    "drying": null,
+    "fan": null,
+    "print_speed": null,
+    "min_nozzle": null,
+    "specimen": null,
+    "measurements": [],
+    "unparsed": [],
+    "excluded": [
+      "Tensile Strength @ Yield ISO 527 MPa 45",
+      "Tensile Strength @ Break ISO 527 MPa 30",
+      "Tensile Modulus ISO 527 MPa 3500",
+      "Elongation @ Yield ISO 527 % 3",
+      "Elongation @ Break ISO 527 % 23",
+      "Charpy Impact Strength (Unnotched) @ 23°C ISO 179 kJ/m2 59",
+      "Heat Distortion Temperature @ 0.45 MPa ISO 75 °C 48"
+    ]
+  },
+  {
+    "filament": "b823c671-ef25-592d-ba55-5dd1df18865e",
+    "brand": "Fiberlogy",
+    "name": "PP",
+    "sheet": {
+      "url": "https://fiberlogy.com/app/uploads/2026/08/FIBERLOGY_PP_TDS.pdf",
+      "title": "Fiberlogy PP",
+      "version": "January 12, 2026",
+      "sha256": "78ed9dff8a41bec17280b0f50ab7aa026405cbfcdebe9cb8068fa3aae74e64a9",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.05,
+    "nozzle": {
+      "min": 220,
+      "max": 250
+    },
+    "bed": null,
+    "chamber": null,
+    "drying": null,
+    "fan": null,
+    "print_speed": null,
+    "min_nozzle": null,
+    "specimen": null,
+    "measurements": [
+      {
+        "property": "glass_transition",
+        "direction": null,
+        "value": -31,
+        "plus_minus": null,
+        "unit": "°C",
+        "standard": "ISO 11357",
+        "conditioning": null,
+        "source_quote": "Glass Transition Temperature Tg ISO 11357 °C -31"
+      }
+    ],
+    "unparsed": [],
+    "excluded": [
+      "Tensile Strength ISO 527 MPa 14",
+      "Tensile Modulus ISO 527 MPa 700",
+      "Elongation @ Break ISO 527 % >100",
+      "Charpy Impact Strength (Notched) @ 23°C ISO 179 kJ/m2 30",
+      "Heat Distortion Temperature @ 1.8 MPa ISO 75 °C 51",
+      "Vicat Softening Temperature ISO 306 A 120 °C 110",
+      "Vicat Softening Temperature ISO 306 B 120 °C 49"
+    ]
+  },
+  {
+    "filament": "48ee4d9d-455b-5fe8-9d89-0114c8850e11",
+    "brand": "Fiberlogy",
+    "name": "Refill ABS",
+    "sheet": {
+      "url": "https://fiberlogy.com/app/uploads/2026/07/FIBERLOGY_ABS_TDS.pdf",
+      "title": "Fiberlogy ABS",
+      "version": "October 5, 2026",
+      "sha256": "3c2d13226da72de075793e5396381b1f8cf13251c8f66aae597a382003b9e7bb",
+      "retrieved": "2026-12-11"
+    },
+    "density": 1.05,
+    "nozzle": {
+      "min": 250,
+      "max": 265
+    },
+    "bed": {
+      "min": 90,
+      "max": 110
+    },
+    "chamber": null,
+    "drying": null,
+    "fan": null,
+    "print_speed": null,
+    "min_nozzle": null,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "3D printed; Sample Printing Specifications; Printer: BambuLab X1; Nozzle: 0.4 mm; Nozzle Temperature: 265 °C; Bed Temperature: 100 °C; Leyer height: 0.2 mm; Perimeters: 2; Infill: 100% (Rectilinear)"
+    },
+    "measurements": [
+      {
+        "property": "tensile_strength_yield",
+        "direction": null,
+        "value": 27.8,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Tensile Strength @ Yield ISO 527 MPa 27,8"
+      },
+      {
+        "property": "tensile_strength",
+        "direction": null,
+        "value": 21.8,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Tensile Strength @ Break ISO 527 MPa 21,8"
+      },
+      {
+        "property": "tensile_modulus",
+        "direction": null,
+        "value": 2305,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Tensile Modulus ISO 527 MPa 2305"
+      },
+      {
+        "property": "elongation_at_yield",
+        "direction": null,
+        "value": 2.1,
+        "plus_minus": null,
+        "unit": "%",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Elongation @ Yield ISO 527 % 2,1"
+      },
+      {
+        "property": "elongation_at_break",
+        "direction": null,
+        "value": 6.6,
+        "plus_minus": null,
+        "unit": "%",
+        "standard": "ISO 527",
+        "conditioning": null,
+        "source_quote": "Elongation @ Break ISO 527 % 6,6"
+      },
+      {
+        "property": "flexural_strength",
+        "direction": null,
+        "value": 52.6,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 178",
+        "conditioning": null,
+        "source_quote": "Flexular Strength ISO 178 MPa 52,6"
+      },
+      {
+        "property": "flexural_modulus",
+        "direction": null,
+        "value": 1914,
+        "plus_minus": null,
+        "unit": "MPa",
+        "standard": "ISO 178",
+        "conditioning": null,
+        "source_quote": "Flexular Modulus ISO 178 MPa 1914"
+      },
+      {
+        "property": "izod_impact_strength_notched",
+        "direction": null,
+        "value": 17.6,
+        "plus_minus": null,
+        "unit": "kJ/m2",
+        "standard": "@ 23 °C ISO 180",
+        "conditioning": null,
+        "source_quote": "Izod Impact Strength (Notched) @ 23 °C ISO 180 kJ/m 2 17,6"
+      }
+    ],
+    "unparsed": [],
+    "excluded": [
+      "Tensile Strength @ Yield ISO 527 MPa 45",
+      "Tensile Modulus ISO 527 MPa 2300",
+      "Elongation @ Yield ISO 527 % 2.5",
+      "Flexular Strength ISO 178 MPa 68",
+      "Flexular Modulus ISO 178 MPa 2300",
+      "Charpy Impact Strength (Notched) @ 23 °C ISO 179 kJ/m 2 18",
+      "Heat Distortion Temperature @ 1.8 MPa ISO 75 °C 100*",
+      "Vicat Softening Temperature ISO 306 °C 97"
+    ]
+  }
+]
