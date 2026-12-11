@@ -35,6 +35,12 @@ export type Sheet = {
   retrieved: string;
 };
 
+/**
+ * How the sheet's test pieces were made, with the sheet's own words for it. Only results measured
+ * on printed pieces are kept; results from injection-molded bars are not.
+ */
+export type Specimen = { process: "printed"; source_quote: string };
+
 /** Everything one maker's data sheet says about one filament. */
 export type DatasheetRecord = {
   /** The Open Filament Database filament this sheet is for. */
@@ -55,9 +61,16 @@ export type DatasheetRecord = {
   print_speed: Range | null;
   /** The smallest nozzle the sheet lists, millimeters. */
   min_nozzle: number | null;
+  /** `null` when the sheet does not say its test pieces were printed. */
+  specimen: Specimen | null;
   measurements: Measurement[];
   /** Rows that look like results but were not taken, such as "> 650%", for a person to check. */
   unparsed: string[];
+  /**
+   * Rows left out on purpose: results that depend on how the test piece was made, from a sheet or
+   * table that does not say it was printed.
+   */
+  excluded: string[];
 };
 
 /** What an adapter reads from a sheet's text; the scraper adds where it came from. */

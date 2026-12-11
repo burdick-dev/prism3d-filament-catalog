@@ -228,7 +228,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 7.4 ± 1.2 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 260 °C; Bed Temperature 80 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "7127f133-b282-5aef-8f54-fb5774cd835b",
@@ -459,7 +464,12 @@
         "source_quote": "Impact Strength (Z) ISO 179,GB/T 1043 5.3 ± 1.4 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 270 °C; Bed Temperature 80 °C; Printing Speed 150 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "3f38fa55-f333-5e4d-8cf0-4662145c313d",
@@ -690,7 +700,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 4.9 ± 0.6 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 260 °C; Bed Temperature 80 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "81b4b43f-bd8d-5903-b5f3-cb45c083ea78",
@@ -921,7 +936,12 @@
         "source_quote": "Impact Strength (Z) ISO 179,GB/T 1043 3.4 ± 0.5 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 225 °C; Bed Temperature 85 °C; Printing Speed 100 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "2c60db33-8517-5894-8f5f-60eca8d8d8f1",
@@ -1149,7 +1169,12 @@
         "source_quote": "Impact Strength (Z) ISO 179,GB/T 1043 9.4 ± 0.6 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "70dec8e5-ef7a-5677-a4da-323d487aa778",
@@ -1400,7 +1425,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 15.5 ± 1.7 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 280 °C; Bed Temperature 100 °C; Printing Speed 100 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "91100c24-4906-5ab9-a860-046d42a85a4f",
@@ -1651,7 +1681,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 4.1 ± 0.7 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 265 °C; Bed Temperature 100 °C; Printing Speed 100 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "80a48b9f-327f-5fd2-81b2-d558fc512c28",
@@ -1902,7 +1937,12 @@
         "source_quote": "Impact Strength (Z) ISO 179,GB/T 1043 13.3 ± 0.8 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 290 °C; Bed Temperature 100 °C; Printing Speed 100 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "de75437e-7cd7-5b58-99d6-3645b8cea32f",
@@ -2143,7 +2183,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 9.0 ± 0.4 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 270 °C; Bed Temperature 100 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "68689960-1355-5ff6-a56a-b59ac8804417",
@@ -2384,7 +2429,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 8.0 ± 0.4 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 270 °C; Bed Temperature 100 °C; Printing Speed 100 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "a1435708-2d4a-5f8f-99d9-bb5010465cb5",
@@ -2635,7 +2685,12 @@
         "source_quote": "Impact Strength (Z) ISO 179,GB/T 1043 4.5 ± 0.6 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 270 °C; Bed Temperature 80 °C; Printing Speed 100 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "f67bb9a8-af35-5bfd-b99d-5711c868d92b",
@@ -2856,7 +2911,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 10.5 ± 1.8 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 255 °C; Bed Temperature 70 °C; Printing Speed 150 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "df6d0b14-a51d-5017-ac68-01edfb4de8b7",
@@ -3097,7 +3157,12 @@
         "source_quote": "Impact Strength (Z) ISO 179,GB/T 1043 10.6 ± 1.2 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 255 °C; Bed Temperature 70 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "b7fe7a79-421d-5a3f-bce7-4f985eaa11eb",
@@ -3338,7 +3403,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 7.2 ± 1.8 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 255 °C; Bed Temperature 70 °C; Printing Speed 150 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "f8f89117-1cd6-56fb-8717-ad88c045e8e5",
@@ -3579,7 +3649,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 10.7 ± 1.6 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 255 °C; Bed Temperature 70 °C; Printing Speed 150 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "d7179f83-3797-5d25-864e-6c8da175c24d",
@@ -3817,7 +3892,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 3.1 ± 0.7 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 210 °C; Bed Temperature 35 °C; Printing Speed 150 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "ce414bd4-ea08-58c5-97f0-0396d2aedb47",
@@ -4055,7 +4135,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 13.8 ± 0.9 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "08669b34-2a88-5350-a17e-1a5ba23a2059",
@@ -4293,7 +4378,12 @@
         "source_quote": "Impact Strength (Z) ISO 179,GB/T 1043 5.8 ± 1.2 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "8de571c7-b58d-5901-8674-b87edf0bde31",
@@ -4531,7 +4621,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 19.8 ± 1.8 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "eade245f-6ee9-5293-bee8-43b91a03d1dd",
@@ -4769,7 +4864,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 6.5 ± 0.8 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "a2bfe033-d88f-54c6-a782-8e7fdfe6099d",
@@ -4806,16 +4906,6 @@
     },
     "min_nozzle": 0.2,
     "measurements": [
-      {
-        "property": "melt_flow_rate",
-        "direction": null,
-        "value": 210,
-        "plus_minus": null,
-        "unit": "°C",
-        "standard": null,
-        "conditioning": null,
-        "source_quote": "Melt Index 210 °C, 2.16 kg 39.4 ± 3.2 g/min"
-      },
       {
         "property": "melting_temperature",
         "direction": null,
@@ -4987,6 +5077,16 @@
         "source_quote": "Impact Strength (X-Y) ISO 179, GB/T 1043 19.2 ± 3.7 kJ/m²; 6.3 ± 1.5 (notched)"
       },
       {
+        "property": "impact_strength_notched",
+        "direction": "XY",
+        "value": 6.3,
+        "plus_minus": 1.5,
+        "unit": "kJ/m2",
+        "standard": "ISO 179, GB/T 1043",
+        "conditioning": null,
+        "source_quote": "Impact Strength (X-Y) ISO 179, GB/T 1043 19.2 ± 3.7 kJ/m²; 6.3 ± 1.5 (notched)"
+      },
+      {
         "property": "impact_strength",
         "direction": "Z",
         "value": 6.6,
@@ -4997,7 +5097,14 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 6.6 ± 1.1 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [
+      "Melt Index 210 °C, 2.16 kg 39.4 ± 3.2 g/min"
+    ],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "26a54ce2-092d-5f6a-b610-4db99c23fe10",
@@ -5235,7 +5342,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 16.8 ± 1.2 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "bd9d1ded-d25a-5c23-9458-f3bd3500d4ff",
@@ -5473,7 +5585,12 @@
         "source_quote": "Impact Strength (Z) ISO 179,GB/T 1043 8.5 ± 1.1 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 230 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "f92c110c-a13a-5a77-ad18-ad65f0b76b3e",
@@ -5706,7 +5823,12 @@
     ],
     "unparsed": [
       "Bending Modulus (Z) ISO 178, GB/T 9341 2150 ± 110"
-    ]
+    ],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "1b98f793-4bde-56fe-9c01-a6bcd8624503",
@@ -5932,19 +6054,16 @@
         "standard": "ISO 179, GB/T 1043",
         "conditioning": null,
         "source_quote": "Impact Strength (X-Y) ISO 179, GB/T 1043 80.6 ± 9.5 kJ/m²; 72.3 ± 6.1 kJ/m² (notched)"
-      },
-      {
-        "property": "impact_strength",
-        "direction": "Z",
-        "value": 18.6,
-        "plus_minus": 2.3,
-        "unit": "kJ/m2",
-        "standard": "ISO 179, GB/T 1043 25.9 ± 3.3 kJ/m²",
-        "conditioning": null,
-        "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 25.9 ± 3.3 kJ/m² 18.6 ± 2.3 kJ/m² (Silver)"
       }
     ],
-    "unparsed": []
+    "unparsed": [
+      "Impact Strength (Z) ISO 179, GB/T 1043 25.9 ± 3.3 kJ/m² 18.6 ± 2.3 kJ/m² (Silver)"
+    ],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 245 °C; Bed Temperature 55 °C; Printing Speed 150 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "b96a1449-537a-5ecd-b4b5-a6693bc5b5ca",
@@ -6182,7 +6301,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 8.5 ± 1.2 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 150 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "74c9d742-ed27-50e8-a291-ad961b373494",
@@ -6420,7 +6544,12 @@
         "source_quote": "Impact Strength (Z) ISO 179,GB/T 1043 5.6 ± 1.2 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "bd5899ba-0adb-51f3-b1ab-e30d84092d5f",
@@ -6650,7 +6779,12 @@
     ],
     "unparsed": [
       "(repeated) Impact Strength (X-Y) ISO 179, GB/T 1043 7.8 ± 0.7 kJ/m²"
-    ]
+    ],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 230 °C; Bed Temperature 35 °C; Printing Speed 180 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "87273838-b81e-54af-9f39-fe9aa5ab1707",
@@ -6898,7 +7032,12 @@
         "source_quote": "Impact Strength (Z) ISO 179,GB/T 1043 4.3 ± 0.4 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 290 °C; Bed Temperature 110 °C; Printing Speed 80 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "48490732-54b0-5448-9902-b70add5d44f7",
@@ -7149,7 +7288,12 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 2.8 ± 0.4 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 320 °C; Bed Temperature 110 °C; Printing Speed 60mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "8c9fd497-f475-5737-9a11-81def19dea52",
@@ -7217,7 +7361,9 @@
         "source_quote": "Saturated Water Absorption Rate 25 °C, 55% RH 6.25%"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": null,
+    "excluded": []
   },
   {
     "filament": "118586c4-41dc-5ca4-9803-b77dcd2ec019",
@@ -7285,7 +7431,9 @@
         "source_quote": "Saturated Water Absorption Rate 25 °C, 55% RH 0.14%"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": null,
+    "excluded": []
   },
   {
     "filament": "ec30a7fe-fa30-5b41-9c0a-1ae85b5777c8",
@@ -7356,7 +7504,9 @@
         "source_quote": "Saturated Water Absorption Rate 25 °C, 55% RH 1.23%"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": null,
+    "excluded": []
   },
   {
     "filament": "45f778ae-3ac8-5e93-a52a-d77adabf5593",
@@ -7424,7 +7574,9 @@
         "source_quote": "Saturated Water Absorption Rate 25 °C, 55% RH 0.43%"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": null,
+    "excluded": []
   },
   {
     "filament": "2ca420bf-357e-553f-ab9d-d1178b9cab0f",
@@ -7492,7 +7644,9 @@
         "source_quote": "Saturated Water Absorption Rate 25 °C, 55% RH 1.02%"
       }
     ],
-    "unparsed": []
+    "unparsed": [],
+    "specimen": null,
+    "excluded": []
   },
   {
     "filament": "dc7fe3db-eef7-5740-9f26-fdecb4d2419b",
@@ -7623,7 +7777,12 @@
     "unparsed": [
       "Breaking Elongation Rate (X-Y) ISO 527, GB/T 1040 > 700%",
       "Breaking Elongation Rate (Z) ISO 527, GB/T 1040 > 350%"
-    ]
+    ],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 225 °C; Bed Temperature 35 °C; Printing Speed 34 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "14302e62-1951-5308-9df7-daa71add9793",
@@ -7754,7 +7913,12 @@
     "unparsed": [
       "Breaking Elongation Rate (X-Y) ISO 527, GB/T 1040 > 650%",
       "Breaking Elongation Rate (Z) ISO 527, GB/T 1040 > 350%"
-    ]
+    ],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 225 °C; Bed Temperature 35 °C; Printing Speed 34 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "1675f0f2-85a9-5232-8371-5b227e84fec6",
@@ -7885,7 +8049,12 @@
     "unparsed": [
       "Breaking Elongation Rate (X-Y) ISO 527, GB/T 1040 > 650%",
       "Breaking Elongation Rate (Z) ISO 527, GB/T 1040 > 480%"
-    ]
+    ],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 230 °C; Bed Temperature 35 °C; Printing Speed 140 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   },
   {
     "filament": "94ab8c80-1baa-56fe-929a-3788be7c4ed8",
@@ -8025,6 +8194,11 @@
     ],
     "unparsed": [
       "Breaking Elongation Rate (X-Y) ISO 527, GB/T 1040 > 650%"
-    ]
+    ],
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 230 °C; Bed Temperature 35 °C; Printing Speed 130 mm/s; Infill Density 100%"
+    },
+    "excluded": []
   }
 ]
