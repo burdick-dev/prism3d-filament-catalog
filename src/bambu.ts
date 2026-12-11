@@ -1,8 +1,9 @@
 // Reads Bambu Lab's technical data sheets (templates V1.0 to V4.0): a title, then sections that
 // each start with "• ", holding two- or three-column tables flattened to one row per line.
 
-import type { Measurement, Range, Reading } from "./record";
+import type { Measurement, Range, Reading, Specimen } from "./record";
 import { readRow } from "./rows";
+import { keepPrinted } from "./specimens";
 import { normalize, range, rowsOf, sections } from "./text";
 
 /** Rows that start a recommended setting. Others in that section continue the row above. */
@@ -66,12 +67,23 @@ export function readBambu(text: string): Reading | null {
     fan: null,
     print_speed: null,
     min_nozzle: null,
+    specimen: specimenOf(parts.get("Specimen Test")),
     measurements: [],
     unparsed: [],
+    excluded: [],
   };
   for (const row of rowsOf(settings, settingLabels)) setting(reading, row);
   results(reading, properties);
+  keepPrinted(reading);
   return reading;
+}
+
+/** The sheet's "Specimen Printing Conditions" table: its test pieces were printed, and how. */
+function specimenOf(lines: string[] | undefined): Specimen | null {
+  const at = lines?.findIndex((line) => /Specimen Printing Conditions/.test(line)) ?? -1;
+  if (lines === undefined || at < 0) return null;
+  const table = lines.slice(at, at + 6).filter((line) => line !== "" && !/^Subjects/.test(line));
+  return { process: "printed", source_quote: table.join("; ") };
 }
 
 /** One recommended setting into `reading`. */
