@@ -8,15 +8,17 @@
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { readBambu } from "./bambu";
+import { readBambuTds } from "./bambu-tds";
 import { check, holdBack, type OfdbFilament } from "./checks";
 import { readFiberlogy } from "./fiberlogy";
+import { type Item, itemsOf } from "./layout";
 import type { DatasheetRecord, Reading } from "./record";
 import { fetchSheet, sha256, textOf } from "./sheets";
-import { join, type Snapshot, sameProduct, type Target, targets } from "./targets";
+import { forFilament, join, type Snapshot, type Target, targets } from "./targets";
 
 /** The reader for each brand's sheets. */
-const adapters: Record<string, (text: string) => Reading | null> = {
-  "Bambu Lab": readBambu,
+const adapters: Record<string, (text: string, items: Item[]) => Reading | null> = {
+  "Bambu Lab": (text, items) => readBambu(text) ?? readBambuTds(text, items),
   Fiberlogy: readFiberlogy,
 };
 
@@ -49,15 +51,15 @@ async function main(snapshotPath: string, brand: string) {
 /** One sheet, or why it was not taken. */
 async function scrape(
   target: Target,
-  read: (text: string) => Reading | null,
+  read: (text: string, items: Item[]) => Reading | null,
   ofdb: OfdbFilament | undefined,
 ): Promise<DatasheetRecord | string> {
   const bytes = await fetchSheet(target.url);
   if (typeof bytes === "string") return bytes;
   const text = await textOf(bytes);
-  const reading = read(text);
+  const reading = read(text, await itemsOf(bytes));
   if (reading === null) return "not a template this reader knows; held back";
-  if (!sameProduct(target.name, reading.title, target.brand, target.material)) {
+  if (!forFilament(target, reading.title)) {
     return `the sheet is for "${reading.title}"; held back`;
   }
   const { title, version, ...values } = reading;

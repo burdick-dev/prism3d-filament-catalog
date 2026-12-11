@@ -75,6 +75,25 @@ export function sameProduct(name: string, title: string, brand: string, material
   );
 }
 
+/** A sheet's file name as words: ".../Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf?v=1" → "Bambu PLA Basic Gradient Technical Data Sheet". */
+export function fileTitle(url: string): string {
+  const file = decodeURIComponent(new URL(url).pathname.split("/").at(-1) ?? "");
+  return file.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ");
+}
+
+/**
+ * Whether the sheet a target links, titled `title`, is for that target's filament: its title
+ * names it, or the maker's own file name does. A maker sometimes serves one sheet for several
+ * products under each one's name, as Bambu serves PLA Basic's sheet as
+ * "Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf"; the file's name is the maker saying so.
+ */
+export function forFilament(target: Target, title: string): boolean {
+  return (
+    sameProduct(target.name, title, target.brand, target.material) ||
+    sameProduct(target.name, fileTitle(target.url), target.brand, target.material)
+  );
+}
+
 /**
  * The records kept after a run: this run's records replace earlier ones for the same filament,
  * and an earlier record this run could not read again is kept, so a site being down never loses

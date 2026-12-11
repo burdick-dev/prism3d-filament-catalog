@@ -1,0 +1,155 @@
+TDS of Bambu PETG Matte
+V1.0
+PETG Matte
+Bambu PETG Matte is a matte PETG filament designed for users seeking a balance of aesthetics and practicality. It
+combines high strength and toughness, excellent layer adhesion, and easy printing with a distinctive soft matte finish,
+making it an ideal choice for applications where both appearance and performance matter.
+Recommended Printing Settings
+Subjects Data
+Drying Settings before Printing
+Blast Drying Oven: 65 °C, 8 h
+
+X Series & P Series & H2 Series Printer Heatbed: 80 °C, 12 h
+
+AMS 2 Pro & AMS HT: Filament inserted state: 60°C, 12h; Filament
+non-inserted state: 65°C, 8h
+Printers Compatibility All Bambu 3D printers
+AMS Compatibility AMS, AMS 2 PRO, AMS HT, AMS Lite
+Printing and Keeping Container's Humidity < 20% RH (Sealed, with desiccant)
+Nozzle Size 0.2, 0.4, 0.6, 0.8 mm
+Nozzle Temperature 230 - 260 °C
+Build Plate Type Textured PEI Plate / Smooth PEI Plate/Cool Plate Supertack
+Bed Temperature 65 - 75 °C
+Cooling Fan Turn on
+Printing Speed < 250 mm/s
+Retraction Length 0.4 - 0.8 mm
+Retraction Speed 30 - 60 mm/s
+Chamber Temperature 35 - 50 °C
+Max Overhang Angle ~ 70 °
+Max Bridging Length ~ 30 mm
+Support Support for PLA/PETG
+Glue Recommended( Glue Stick/Liquid Glue )
+Maximum exposure time for laments in ambient air before noticeable degradation in print quality occurs. After this period, a full re-drying is recommended. The actual interval may vary
+depending on the storage temperature and humidity.
+Physical Properties
+Subjects
+Density
+Melt Index
+Saturated Water
+Absorption Rate
+Testing Methods
+ISO 1183
+235 °C, 2.16 kg
+25 °C, 55% RH
+Data
+1.37 g/cm³
+13.9 ± 1.5 g/10 min
+0.29%
+0.40%
+0.30%
+0.20%
+0.10%
+0%
+Moisture absorption
+0
+Time（day）
+1 2
+humidity
+80
+70
+60
+50
+40
+30
+20
+10
+3 4 5 6 7 8 0
+Test conditions：25~30°C，55~70% RH
+Thermal Properties
+Subjects Testing Methods Data
+Melting
+
+Temperature DSC, 10 °C/min 160 °C
+Deformation
+
+（mm）
+0.4
+0.34
+0.3
+0.45 MPa 1.8 MPa
+≈ 72℃
+≈ 71℃
+Glass Transition
+
+Temperature DSC, 10 °C/min 71 °C 0.2
+Crystallization
+Temperature DSC, 10 °C/min / 0.1
+Vicat Softening
+Temperature ISO 306, GB/T 1633 75.7 °C 0
+Heat Deflection
+Temperature ISO 75 1.8 MPa 71.2 °C
+-0.1
+Temperature（℃）
+45 50 55 60 65 70 75
+Heat Deflection
+Temperature ISO 75 0.45 MPa 72.3 °C
+Mechanical Properties
+Subjects Testing Methods Data
+Young's Modulus (X-Y) ISO 527, GB/T 1040 3349 ± 130 MPa
+Young's Modulus (Z) ISO 527, GB/T 1040 3174 ± 50 MPa
+Tensile Strength (X-Y) ISO 527, GB/T 1040 42.9 ± 1 MPa
+Tensile Strength (Z) ISO 527, GB/T 1040 30.1 ± 1 MPa
+Breaking Elongation Rate (X-Y) ISO 527, GB/T 1040 13.8 ± 2.6 %
+Breaking Elongation Rate (Z) ISO 527, GB/T 1040 6.5 ± 0.5 %
+Bending Modulus (X-Y) ISO 178, GB/T 9341 1995 ± 20 MPa
+Bending Modulus (Z)
+Bending Strength (X-Y)
+Bending Strength (Z)
+Impact Strength (X-Y)
+Impact Strength (Z)
+ISO 178, GB/T 9341
+ISO 178, GB/T 9341
+ISO 178, GB/T 9341
+ISO 179, GB/T 1043
+ISO 179, GB/T 1043
+1750 ± 46 MPa
+65 ± 2.5 MPa
+47 ± 2.3 MPa
+32.6 ± 4.1 kJ/m²
+10.0 ± 1.5 kJ/m²
+Note The consumables used for testing are PETG Mae iolet, which were
+baked in a forcedair drying o ven at 60C for 8 hours before printing. The printing
+euipment is the Tuozhu H2 model, using a 0.4 mm hardened steel nozzle, with
+the nozzle temperature set at 245C, the hot bed temperature at 70C, the
+printing speed at 221 mm/s, and the ll rate at 100%. I f annealing treatment is
+reuired for the printed parts, it is recommended to control the annealing
+temperature between 60 and 70C, and the annealing duration bet ween 6 and 12
+hours. It should be noted that some models may deform or warp after annealing,
+and the actual annealing eect is aected by factors such as annealing
+temperature, holding time, model size, structural complexity, and ll seings.
+When drying consumables or annealing models, it is recommended to use
+euipment with uniform temperature distribution and large volume (such as a
+forcedair o ven), and ensure that the model or material tray is kept away from the
+heat source to avoid local overheating. o not use a micro wave oven or kitchen
+oven for processing to prevent damage to the laments, material trays, or printed
+parts.
+Other Physical and Chemical Properties
+Subjects Data Subjects Data
+Color and State solid Resistance to Acid Not resistant
+Odor Odorless Resistance to Alkali Not resistant
+Composition
+Skin Hazards
+PETG
+No hazard
+Resistance to Organic
+Solvent
+Resistance to Oil and
+Grease
+Not resistant to some
+organic solvents
+Resistant to most kinds
+of oil and grease
+Chemical Stability Stable under normal storage
+and handling conditions Flammability Flammable
+Solubility Insoluble in water Combustion Products Water, carbon oxides
+Odor of Combustion Products plasticky smell
