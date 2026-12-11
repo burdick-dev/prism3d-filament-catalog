@@ -71,6 +71,16 @@ describe("the checks", () => {
     expect(reasons(record, `${sheet}\n${quote}`)).toEqual([]);
   });
 
+  test("read a value below zero as below zero", () => {
+    const record = abs();
+    const quote = "Glass Transition Temperature Tg ISO 11357 °C -31";
+    const melt = record.measurements.find((result) => result.property === "melting_temperature") as Measurement;
+    Object.assign(melt, { property: "glass_transition", value: -31, standard: "ISO 11357", source_quote: quote });
+    expect(reasons(record, `${sheet}\n${quote}`)).toEqual([]);
+    Object.assign(melt, { value: 31 });
+    expect(reasons(record, `${sheet}\n${quote}`)).toEqual(["the quote does not hold 31"]);
+  });
+
   test("fail a value outside what the property can be", () => {
     const record = abs();
     const quote = "Melt Index 210 °C, 2.16 kg 210 g/10 min";
