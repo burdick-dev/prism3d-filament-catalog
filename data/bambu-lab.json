@@ -7,7 +7,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0645/5876/0155/files/Bambu_ABS_Technical_Data_Sheet_V3.pdf",
       "title": "ABS",
       "version": "V3.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "371323063447db7c7c390bdcf66ef6e902a680bafa0f757b75c417c26cae3fb5",
       "retrieved": "2026-12-11"
     },
     "density": 1.05,
@@ -36,6 +36,10 @@
       "max": 300
     },
     "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 260 °C; Bed Temperature 80 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -229,10 +233,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 260 °C; Bed Temperature 80 °C; Printing Speed 200 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -243,7 +243,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0574/3116/2995/files/Bambu_ABS-GF_Technical_Data_Sheet.pdf?v=1713428682",
       "title": "ABS-GF",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "0d506ed63d1c831a9cb0645ecba3fc0ec4cba09614df2d0f3a957f00cb103b44",
       "retrieved": "2026-12-11"
     },
     "density": 1.08,
@@ -272,6 +272,10 @@
       "max": 180
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 270 °C; Bed Temperature 80 °C; Printing Speed 150 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -465,10 +469,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 270 °C; Bed Temperature 80 °C; Printing Speed 150 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -479,7 +479,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0645/5876/0155/files/Bambu_ASA_Technical_Data_Sheet.pdf",
       "title": "ASA",
       "version": "V3.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "9927eba5def39ebb3ffe7e7d2f99aafc6784b654371adca35d55f81bea4eacf0",
       "retrieved": "2026-12-11"
     },
     "density": 1.05,
@@ -508,6 +508,10 @@
       "max": 250
     },
     "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 260 °C; Bed Temperature 80 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -701,10 +705,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 260 °C; Bed Temperature 80 °C; Printing Speed 200 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -715,7 +715,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_ASA_Aero_Technical_Data_Sheet.pdf?v=1712823163",
       "title": "ASA Aero",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e4ed2ed2e4371942272b4488993ab60de05eecb38a04a27b738633052d7f3eaa",
       "retrieved": "2026-12-11"
     },
     "density": 0.99,
@@ -744,6 +744,10 @@
       "max": 150
     },
     "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 225 °C; Bed Temperature 85 °C; Printing Speed 100 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -937,10 +941,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 225 °C; Bed Temperature 85 °C; Printing Speed 100 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -951,7 +951,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambus_ASA-CF_Technical_Data_Sheet.pdf?v=1726741601",
       "title": "ASA-CF",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "d244e24b49638f08317eb93b941b9b55d8232f5bc957b296a4a9678c6dd03b2a",
       "retrieved": "2026-12-11"
     },
     "density": 1.02,
@@ -977,6 +977,10 @@
       "max": 250
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -1170,10 +1174,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -1184,7 +1184,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0651/1555/4032/files/Bambu_PA6-CF_Technical_Data_Sheet-v2.pdf",
       "title": "PA6-CF",
       "version": "V3.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "9308b0da339853daae60a37c109c73a8eb75b2d630f841c3e2b72bc32b00313e",
       "retrieved": "2026-12-11"
     },
     "density": 1.09,
@@ -1213,6 +1213,10 @@
       "max": 100
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 280 °C; Bed Temperature 100 °C; Printing Speed 100 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -1426,10 +1430,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 280 °C; Bed Temperature 100 °C; Printing Speed 100 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -1440,7 +1440,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0574/3116/2995/files/Bambu_PA6-GF_Technical_Data_Sheet.pdf?v=1710923932",
       "title": "PA6-GF",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "0e7397acf2007ff23291004bc1d38f1809dd51a512602b2b6205c23cbe14ea26",
       "retrieved": "2026-12-11"
     },
     "density": 1.14,
@@ -1469,6 +1469,10 @@
       "max": 130
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 265 °C; Bed Temperature 100 °C; Printing Speed 100 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -1682,10 +1686,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 265 °C; Bed Temperature 100 °C; Printing Speed 100 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -1696,7 +1696,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_PAHT-CF_Technical_Data_Sheet_V2.pdf",
       "title": "PAHT-CF",
       "version": "V3.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "6bacdcd4acd3f7ca650217d1c2352f5dbc3c4f676f9196a564a05f5da8ef5f11",
       "retrieved": "2026-12-11"
     },
     "density": 1.06,
@@ -1725,6 +1725,10 @@
       "max": 100
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 290 °C; Bed Temperature 100 °C; Printing Speed 100 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -1938,10 +1942,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 290 °C; Bed Temperature 100 °C; Printing Speed 100 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -1952,7 +1952,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0645/5876/0155/files/Bambu_PC_Technical_Data_Sheet.pdf",
       "title": "PC",
       "version": "V3.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "f0d45692b13f8b602267c0ca40db67d496ad74487681ec67e98a2df9e5b6af7c",
       "retrieved": "2026-12-11"
     },
     "density": 1.2,
@@ -1981,6 +1981,10 @@
       "max": 300
     },
     "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 270 °C; Bed Temperature 100 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -2184,10 +2188,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 270 °C; Bed Temperature 100 °C; Printing Speed 200 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -2198,7 +2198,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_PC_FR_Technical_Data_Sheet.pdf?v=1734509576",
       "title": "PC FR",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "9270695083ba583121736306b8e60fda24402a156a1883771aecd5ddc612be8f",
       "retrieved": "2026-12-11"
     },
     "density": 1.18,
@@ -2227,6 +2227,10 @@
       "max": 300
     },
     "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 270 °C; Bed Temperature 100 °C; Printing Speed 100 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -2430,10 +2434,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 270 °C; Bed Temperature 100 °C; Printing Speed 100 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -2444,7 +2444,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0645/5876/0155/files/Bambu_PET-CF_Technical_Data_Sheet.pdf?v=1718702203",
       "title": "PET-CF",
       "version": "V3.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "7045c5d57f9bcfab43799a6e3606ff405ae33143b3c44cf8da2520da089c2f02",
       "retrieved": "2026-12-11"
     },
     "density": 1.29,
@@ -2473,6 +2473,10 @@
       "max": 100
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 270 °C; Bed Temperature 80 °C; Printing Speed 100 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -2686,10 +2690,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 270 °C; Bed Temperature 80 °C; Printing Speed 100 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -2700,7 +2700,7 @@
       "url": "https://store.bblcdn.com/s1/default/cb94589bf7994fdcbfa833badefae9cd/Bambu_PETG_Basic_Technical_Data_Sheet.pdf",
       "title": "PETG Basic",
       "version": "V3.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "fc23b725a4632bd931f28d0076461180e0ba87b7c2ddb6b1f16478ad5c5db6c6",
       "retrieved": "2026-12-11"
     },
     "density": 1.25,
@@ -2729,6 +2729,10 @@
       "max": 200
     },
     "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 255 °C; Bed Temperature 70 °C; Printing Speed 150 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -2912,10 +2916,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 255 °C; Bed Temperature 70 °C; Printing Speed 150 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -2926,7 +2926,7 @@
       "url": "https://store.bblcdn.com/ce12d65176a94f1086e6aefa238e62e2.pdf",
       "title": "PETG HF",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "51981f734b941947f3fe696cc370c1a4b7419f4eb4cffa77ea97c3d5d4b53ab4",
       "retrieved": "2026-12-11"
     },
     "density": 1.28,
@@ -2955,6 +2955,10 @@
       "max": 300
     },
     "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 255 °C; Bed Temperature 70 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -3158,10 +3162,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 255 °C; Bed Temperature 70 °C; Printing Speed 200 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -3172,7 +3172,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0574/3116/2995/files/Bambu_PETG_Translucent_Technical_Data_Sheet.pdf?v=1704680051",
       "title": "PETG Translucent",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "c10469d003d22c496a7f6d05912f7d28583c72d2208a869cd0b1bf07fc780901",
       "retrieved": "2026-12-11"
     },
     "density": 1.25,
@@ -3201,6 +3201,10 @@
       "max": 220
     },
     "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 255 °C; Bed Temperature 70 °C; Printing Speed 150 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -3281,16 +3285,6 @@
         "standard": "ISO 527, GB/T 1040",
         "conditioning": null,
         "source_quote": "Young's Modulus (X-Y) ISO 527, GB/T 1040 1420 ± 160 MPa"
-      },
-      {
-        "property": "tensile_modulus",
-        "direction": "Z",
-        "value": 1230,
-        "plus_minus": 1430,
-        "unit": "MPa",
-        "standard": "ISO 527, GB/T 1040",
-        "conditioning": null,
-        "source_quote": "Young's Modulus (Z) ISO 527, GB/T 1040 1230 ± 1430 MPa"
       },
       {
         "property": "tensile_strength",
@@ -3403,11 +3397,9 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 7.2 ± 1.8 kJ/m²"
       }
     ],
-    "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 255 °C; Bed Temperature 70 °C; Printing Speed 150 mm/s; Infill Density 100%"
-    },
+    "unparsed": [
+      "(held back: ± 1430 is larger than the value) Young's Modulus (Z) ISO 527, GB/T 1040 1230 ± 1430 MPa"
+    ],
     "excluded": []
   },
   {
@@ -3418,7 +3410,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_PETG-CF_Technical_Data_Sheet_V2.pdf",
       "title": "PETG-CF",
       "version": "V3.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "18ca4ea88470343cd76173c44e5d9e71e6d7e538a6287816a62d80660329bba6",
       "retrieved": "2026-12-11"
     },
     "density": 1.25,
@@ -3447,6 +3439,10 @@
       "max": 200
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 255 °C; Bed Temperature 70 °C; Printing Speed 150 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -3650,10 +3646,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 255 °C; Bed Temperature 70 °C; Printing Speed 150 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -3664,7 +3656,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0574/3116/2995/files/Bambu_PLA_Aero_Technical_Data_Sheet.pdf?v=1715335547",
       "title": "PLA Aero",
       "version": "V4.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "c7730c4bac6f58d8660bbc5bd580fa00f18b956033b9768a5a543d546d15c592",
       "retrieved": "2026-12-11"
     },
     "density": 1.21,
@@ -3690,6 +3682,10 @@
       "max": 180
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 210 °C; Bed Temperature 35 °C; Printing Speed 150 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -3893,10 +3889,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 210 °C; Bed Temperature 35 °C; Printing Speed 150 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -3907,7 +3899,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_PLA_Basic_Technical_Data_Sheet_bf3411ce-be39-4db7-9669-1b4671d2196b.pdf?v=1734060943",
       "title": "PLA Basic",
       "version": "V3.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "3e29a29bc0a01fb36a156bc22f81655976678d017876dcea051f6250cb7892e2",
       "retrieved": "2026-12-11"
     },
     "density": 1.24,
@@ -3933,6 +3925,10 @@
       "max": 300
     },
     "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -4136,10 +4132,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -4150,7 +4142,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_PLA_Galaxy_Technical_Data_Sheet.pdf?v=1709278402",
       "title": "PLA Galaxy",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "75cfdf621cfe629d80e0bffcad327c5088a1ddcd891cfb24cac0cc717cf63e21",
       "retrieved": "2026-12-11"
     },
     "density": 1.19,
@@ -4176,6 +4168,10 @@
       "max": 250
     },
     "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -4379,10 +4375,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -4393,7 +4385,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0573/5320/7868/files/Bambu_PLA_Glow_Technical_Data_Sheet.pdf?v=1701764565",
       "title": "PLA Glow",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "7ebb92f0abcb8ebfe225d1fda4556454eaaf20bc27c42a06831d67d56e3ae919",
       "retrieved": "2026-12-11"
     },
     "density": 1.26,
@@ -4419,6 +4411,10 @@
       "max": 250
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -4622,10 +4618,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -4636,7 +4628,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0645/5876/0155/files/Bambu_PLA_Marble_Technical_Data_Sheet.pdf",
       "title": "PLA Marble",
       "version": "V3.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "5e5b81ceef7fe995c3e31e42ee6e12f79606619eabdd6d4438f00bb797bbdcf1",
       "retrieved": "2026-12-11"
     },
     "density": 1.22,
@@ -4662,6 +4654,10 @@
       "max": 250
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -4865,10 +4861,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -4879,7 +4871,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_PLA_Matte_Technical_Data_Sheet_60a941f9-8495-48ec-b1b0-52e07ff0f4c2.pdf?v=1734060943",
       "title": "PLA Matte",
       "version": "V3.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "64d8e7a167e2c1261678fbad48ca80b5d0b654a850b1efda8be5dfbd94987e03",
       "retrieved": "2026-12-11"
     },
     "density": 1.31,
@@ -4905,6 +4897,10 @@
       "max": 300
     },
     "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melting_temperature",
@@ -5100,10 +5096,6 @@
     "unparsed": [
       "Melt Index 210 °C, 2.16 kg 39.4 ± 3.2 g/min"
     ],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -5114,7 +5106,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0645/5876/0155/files/Bambu_PLA_Metal_Technical_Data_Sheet.pdf?v=1695182427",
       "title": "PLA Metal",
       "version": "V3.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "89844096f35cf7a7bf44b8ac80cfd7f191b99fbcf8b839a4fa24bcb712e3f161",
       "retrieved": "2026-12-11"
     },
     "density": 1.25,
@@ -5140,6 +5132,10 @@
       "max": 300
     },
     "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -5343,10 +5339,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -5357,7 +5349,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_PLA_Silk__Technical_Data_Sheet.pdf?v=1733472353",
       "title": "PLA Silk+",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "336eab9b2bd1b8e1768880cc82b44da4ab16f8de4ccc434d9d47b2beebb22ea6",
       "retrieved": "2026-12-11"
     },
     "density": 1.27,
@@ -5383,6 +5375,10 @@
       "max": 250
     },
     "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 230 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -5586,10 +5582,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 230 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -5600,7 +5592,7 @@
       "url": "https://cdn.shopifycdn.net/s/files/1/0584/7236/6216/files/Bambu_PLA_Sparkle-Technical_Data_Sheet.pdf",
       "title": "PLA Sparkle",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "aff0134b09ee327c60a7b5a0966aad140cbaa4373952abb7a633e5f7aacd6550",
       "retrieved": "2026-12-11"
     },
     "density": 1.26,
@@ -5629,6 +5621,10 @@
       "max": 250
     },
     "min_nozzle": null,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -5824,10 +5820,6 @@
     "unparsed": [
       "Bending Modulus (Z) ISO 178, GB/T 9341 2150 ± 110"
     ],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -5838,7 +5830,7 @@
       "url": "https://store.bblcdn.eu/s8/default/f0d6e1c73b9e42c3abeb9540f3433225/new_Bambu_PLA_Tough_Technical_Data_Sheet.pdf",
       "title": "PLA Tough+",
       "version": "V3.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "b71340d09d13a5c78080a4831787f6768c631ded42344aaa7274ce9542263c8a",
       "retrieved": "2026-12-11"
     },
     "density": 1.21,
@@ -5864,6 +5856,10 @@
       "max": 300
     },
     "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 245 °C; Bed Temperature 55 °C; Printing Speed 150 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -6059,10 +6055,6 @@
     "unparsed": [
       "Impact Strength (Z) ISO 179, GB/T 1043 25.9 ± 3.3 kJ/m² 18.6 ± 2.3 kJ/m² (Silver)"
     ],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 245 °C; Bed Temperature 55 °C; Printing Speed 150 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -6073,7 +6065,7 @@
       "url": "https://store.bblcdn.com/s7/default/729a8bf233e9474db25c8d5be1e64a00/Bambu_PLA_Translucent_Technical_Data_Sheet.pdf",
       "title": "PLA Translucent",
       "version": "V3.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "9a0d6356bb2c0839e1586c256e8b38b2f69dd60b86ae044607af19a72e3e379b",
       "retrieved": "2026-12-11"
     },
     "density": 1.22,
@@ -6099,6 +6091,10 @@
       "max": 150
     },
     "min_nozzle": 0.2,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 150 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -6302,10 +6298,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 150 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -6316,7 +6308,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambus_PLA_Wood_Technical_Data_Sheet.pdf?v=1731406725",
       "title": "PLA Wood",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "75e7b676916ea3e634b5d8a22dbaab843cce52245fddb4482866efe8eabb4211",
       "retrieved": "2026-12-11"
     },
     "density": 1.21,
@@ -6342,6 +6334,10 @@
       "max": 250
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -6545,10 +6541,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 220 °C; Bed Temperature 35 °C; Printing Speed 200 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -6559,7 +6551,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_PLA-CF_Technical_Data_Sheet_V3.pdf",
       "title": "PLA-CF",
       "version": "V2.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "1939edfb494813529cd5324854975b0248e662af8adc11045599257f08bffae3",
       "retrieved": "2026-12-11"
     },
     "density": 1.22,
@@ -6585,6 +6577,10 @@
       "max": 200
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 230 °C; Bed Temperature 35 °C; Printing Speed 180 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -6780,10 +6776,6 @@
     "unparsed": [
       "(repeated) Impact Strength (X-Y) ISO 179, GB/T 1043 7.8 ± 0.7 kJ/m²"
     ],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 230 °C; Bed Temperature 35 °C; Printing Speed 180 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -6794,7 +6786,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambus_PPA-CF_Technical_Data_Sheet_2ab26420-79f5-4692-888e-090006814050.pdf?v=1724815044",
       "title": "PPA-CF",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "bfc041b0898b8d0a183e0622143d6978cfb95df12ccf51a7515b4a0934e45951",
       "retrieved": "2026-12-11"
     },
     "density": 1.25,
@@ -6820,6 +6812,10 @@
       "max": 100
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 290 °C; Bed Temperature 110 °C; Printing Speed 80 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -7033,10 +7029,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 290 °C; Bed Temperature 110 °C; Printing Speed 80 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -7047,7 +7039,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0574/3116/2995/files/Bambu_PPS-CF_Technical_Data_Sheet.pdf?v=1724381950",
       "title": "PPS-CF",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "d0246a1d2acd61802385e8f9d8a1e3a3e6db5b426337f6c56993402d4c2f2cd0",
       "retrieved": "2026-12-11"
     },
     "density": 1.26,
@@ -7076,6 +7068,10 @@
       "max": 100
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 320 °C; Bed Temperature 110 °C; Printing Speed 60mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -7289,10 +7285,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 320 °C; Bed Temperature 110 °C; Printing Speed 60mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -7303,7 +7295,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0651/1555/4032/files/Bambu_PVA_Technical_Data_Sheet.pdf?v=1715140818",
       "title": "PVA",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "7ca185263fec71442794b3f34409233557bd30995613b759e810532616fe955b",
       "retrieved": "2026-12-11"
     },
     "density": 1.27,
@@ -7329,6 +7321,7 @@
       "max": 200
     },
     "min_nozzle": 0.2,
+    "specimen": null,
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -7362,7 +7355,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": null,
     "excluded": []
   },
   {
@@ -7373,7 +7365,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambus_Support_for_ABS_Technical_Data_Sheet.pdf?v=1721786140",
       "title": "Support for ABS",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "35f3f69ae2f5097c2d9ef0d7a928a48dc25b478fb01d8b5cf0ac2a9d9904e655",
       "retrieved": "2026-12-11"
     },
     "density": 1.16,
@@ -7399,6 +7391,7 @@
       "max": 100
     },
     "min_nozzle": 0.4,
+    "specimen": null,
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -7432,7 +7425,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": null,
     "excluded": []
   },
   {
@@ -7443,7 +7435,7 @@
       "url": "https://cdn.shopifycdn.net/s/files/1/0584/7236/6216/files/Bambu_Support_for_PA_and_PET_Technical_Data_Sheet.pdf",
       "title": "Support for PA/PET",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "8aa9c8a2a4572bf5e15ae2b4752254b498449e55cab8bc1628f9cf9f024994b7",
       "retrieved": "2026-12-11"
     },
     "density": 1.17,
@@ -7472,6 +7464,7 @@
       "max": 100
     },
     "min_nozzle": null,
+    "specimen": null,
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -7505,7 +7498,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": null,
     "excluded": []
   },
   {
@@ -7516,7 +7508,7 @@
       "url": "https://store.bblcdn.com/s2/default/200ef29f5cd04b20ba6c2c86f0cc3ec0/Bambus_Support_for_PLA_Technical_Data_Sheet.pdf",
       "title": "Support for PLA",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "4e070b33f2d0ff9c6169519635e7c2d508fd0760e2379dfc5cbd525ee89bdf2d",
       "retrieved": "2026-12-11"
     },
     "density": 1.33,
@@ -7542,6 +7534,7 @@
       "max": 200
     },
     "min_nozzle": 0.2,
+    "specimen": null,
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -7575,7 +7568,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": null,
     "excluded": []
   },
   {
@@ -7586,7 +7578,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_Support_for_PLA_PETG_Technical_Data_Sheet.pdf?v=1721103305",
       "title": "Support for PLA/PETG",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "a2f6e88e520e18592333c35da3fd43b89838d14ee6934b617b326fd017e62d54",
       "retrieved": "2026-12-11"
     },
     "density": 1.28,
@@ -7612,6 +7604,7 @@
       "max": 100
     },
     "min_nozzle": 0.2,
+    "specimen": null,
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -7645,7 +7638,6 @@
       }
     ],
     "unparsed": [],
-    "specimen": null,
     "excluded": []
   },
   {
@@ -7656,7 +7648,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0645/5876/0155/files/Bambu_TPU_85A_Technical_Data_Sheet_a7233668-497b-487f-af8a-3adb49fafaa1.pdf?v=1741314674",
       "title": "TPU 85A",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "70f480e450f416c4df7a0a0445c4fb356da782382c4308bddcb76ae4b401e4ae",
       "retrieved": "2026-12-11"
     },
     "density": 1.18,
@@ -7682,6 +7674,10 @@
       "max": 200
     },
     "min_nozzle": 0.6,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 225 °C; Bed Temperature 35 °C; Printing Speed 34 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -7778,10 +7774,6 @@
       "Breaking Elongation Rate (X-Y) ISO 527, GB/T 1040 > 700%",
       "Breaking Elongation Rate (Z) ISO 527, GB/T 1040 > 350%"
     ],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 225 °C; Bed Temperature 35 °C; Printing Speed 34 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -7792,7 +7784,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0645/5876/0155/files/Bambu_TPU_90A_Technical_Data_Sheet_582bf8f6-1f0a-474c-aeda-9e72af3689dc.pdf",
       "title": "TPU 90A",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "1bd702da7bb1dd6c8b56816d2469f29f5c3d9943524b7d84b779b064203effb0",
       "retrieved": "2026-12-11"
     },
     "density": 1.24,
@@ -7818,6 +7810,10 @@
       "max": 200
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 225 °C; Bed Temperature 35 °C; Printing Speed 34 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -7914,10 +7910,6 @@
       "Breaking Elongation Rate (X-Y) ISO 527, GB/T 1040 > 650%",
       "Breaking Elongation Rate (Z) ISO 527, GB/T 1040 > 350%"
     ],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 225 °C; Bed Temperature 35 °C; Printing Speed 34 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -7928,7 +7920,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_TPU_95A_HF_Technical_Data_Sheet.pdf?v=1700101819",
       "title": "TPU 95A HF",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "531bd68e500ca41b635584f19d637a3f48e26e31cbe560e80c8020e200f07fb9",
       "retrieved": "2026-12-11"
     },
     "density": 1.22,
@@ -7954,6 +7946,10 @@
       "max": 200
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 230 °C; Bed Temperature 35 °C; Printing Speed 140 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -8050,10 +8046,6 @@
       "Breaking Elongation Rate (X-Y) ISO 527, GB/T 1040 > 650%",
       "Breaking Elongation Rate (Z) ISO 527, GB/T 1040 > 480%"
     ],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 230 °C; Bed Temperature 35 °C; Printing Speed 140 mm/s; Infill Density 100%"
-    },
     "excluded": []
   },
   {
@@ -8064,7 +8056,7 @@
       "url": "https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_TPU_for_AMS_Technical_Data_Sheet.pdf?v=1730944629",
       "title": "TPU for AMS",
       "version": "V1.0",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "587ca053a17fdeb1b40d5e639b178c5d980f4c440789d8c2842d67057a0b9b8c",
       "retrieved": "2026-12-11"
     },
     "density": 1.26,
@@ -8090,6 +8082,10 @@
       "max": 250
     },
     "min_nozzle": 0.4,
+    "specimen": {
+      "process": "printed",
+      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 230 °C; Bed Temperature 35 °C; Printing Speed 130 mm/s; Infill Density 100%"
+    },
     "measurements": [
       {
         "property": "melt_flow_rate",
@@ -8195,10 +8191,6 @@
     "unparsed": [
       "Breaking Elongation Rate (X-Y) ISO 527, GB/T 1040 > 650%"
     ],
-    "specimen": {
-      "process": "printed",
-      "source_quote": "Specimen Printing Conditions; Nozzle Temperature 230 °C; Bed Temperature 35 °C; Printing Speed 130 mm/s; Infill Density 100%"
-    },
     "excluded": []
   }
 ]
