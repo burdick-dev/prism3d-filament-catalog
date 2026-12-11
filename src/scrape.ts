@@ -9,6 +9,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { readBambu } from "./bambu";
 import { check, holdBack, type OfdbFilament } from "./checks";
+import { readFiberlogy } from "./fiberlogy";
 import type { DatasheetRecord, Reading } from "./record";
 import { fetchSheet, sha256, textOf } from "./sheets";
 import { join, type Snapshot, sameProduct, type Target, targets } from "./targets";
@@ -16,6 +17,7 @@ import { join, type Snapshot, sameProduct, type Target, targets } from "./target
 /** The reader for each brand's sheets. */
 const adapters: Record<string, (text: string) => Reading | null> = {
   "Bambu Lab": readBambu,
+  Fiberlogy: readFiberlogy,
 };
 
 const pauseMs = 2000;
@@ -55,7 +57,7 @@ async function scrape(
   const text = await textOf(bytes);
   const reading = read(text);
   if (reading === null) return "not a template this reader knows; held back";
-  if (!sameProduct(target.name, reading.title, target.brand)) {
+  if (!sameProduct(target.name, reading.title, target.brand, target.material)) {
     return `the sheet is for "${reading.title}"; held back`;
   }
   const { title, version, ...values } = reading;

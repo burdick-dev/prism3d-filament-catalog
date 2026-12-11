@@ -10,7 +10,7 @@ const term = (pattern: RegExp, property: string | null, kind: Kind = "other"): T
 
 export const vocabulary: Term[] = [
   // Rows that look like results but are not ones the catalog keeps.
-  term(/deflection at|hardness|rockwell|shore|\bodou?r\b|composition|\bcolou?r\b/i, null),
+  term(/deflection at|hardness|rockwell|shore|\bodou?r\b|composition|\bcolou?r\b|resistivity|conductivity/i, null),
   term(/melt\s*(mass[- ]?flow|flow|volume)?\s*(rate|index)|\bMF[RI]\b/i, "melt_flow_rate"),
   term(/glass\s*transition|\bTg\b/i, "glass_transition", "thermal"),
   term(/crystalli[sz]ation/i, "crystallization_temperature", "thermal"),

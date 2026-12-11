@@ -53,6 +53,18 @@ describe("a sheet's product", () => {
     expect(sameProduct("PLA Basic Gradient", "PLA Basic", "Bambu Lab")).toBe(false);
     expect(sameProduct("PLA Silk Multi-Color", "PLA Silk", "Bambu Lab")).toBe(false);
   });
+
+  test("allows a title without the filament's own material, unless it names another", () => {
+    expect(sameProduct("PLA FiberSilk", "Fiberlogy FiberSilk", "Fiberlogy", "PLA")).toBe(true);
+    expect(sameProduct("PLA FiberSilk", "Fiberlogy FiberSilk", "Fiberlogy")).toBe(false);
+    expect(sameProduct("PETG HF", "PLA HF", "Bambu Lab", "PETG")).toBe(false);
+  });
+
+  test("reads a title whose words the PDF split, and ignores refills", () => {
+    expect(sameProduct("PETG CF", "Fiberlogy PE T G+CF", "Fiberlogy", "PETG")).toBe(true);
+    expect(sameProduct("Matt PET G Matte PETG", "Fiberlogy MATTE PET - G", "Fiberlogy", "PETG")).toBe(true);
+    expect(sameProduct("Refill ABS", "Fiberlogy ABS", "Fiberlogy", "ABS")).toBe(true);
+  });
 });
 
 describe("joining a run", () => {

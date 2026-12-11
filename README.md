@@ -68,6 +68,10 @@ only finds the sheet's tables and says how to read them.
 | Brand | Reader | Templates |
 |---|---|---|
 | Bambu Lab | `src/bambu.ts` | Technical Data Sheet V1.0 to V4.0 |
+| Fiberlogy | `src/fiberlogy.ts` | Technical Data Sheet with a text layer; results only from its "3D printed" page |
+
+Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 30.
+No reader can take values from those yet; they are left for the long tail.
 
 Brands with many sheets get a reader of their own. The long tail, makers with a handful of sheets
 each, will be read by Claude, and kept only where each value's `source_quote` appears word for word

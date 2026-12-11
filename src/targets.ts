@@ -7,10 +7,23 @@ import type { DatasheetRecord } from "./record";
 /** The parts of an Open Filament Database snapshot (`all.json`) the scraper reads. */
 export type Snapshot = {
   brands: { id: string; name: string }[];
-  filaments: ({ id: string; name: string; brand_id: string; data_sheet_url?: string | null } & OfdbFilament)[];
+  filaments: ({
+    id: string;
+    name: string;
+    brand_id: string;
+    material?: string | null;
+    data_sheet_url?: string | null;
+  } & OfdbFilament)[];
 };
 
-export type Target = { filament: string; brand: string; name: string; url: string };
+export type Target = {
+  filament: string;
+  brand: string;
+  name: string;
+  /** The filament's material in the database, such as `PLA`, when it says. */
+  material: string | null;
+  url: string;
+};
 
 /** Every filament of `brand` that links a data sheet, by name. */
 export function targets(snapshot: Snapshot, brand: string): Target[] {
@@ -21,13 +34,21 @@ export function targets(snapshot: Snapshot, brand: string): Target[] {
       filament: filament.id,
       brand,
       name: filament.name,
+      material: filament.material ?? null,
       url: filament.data_sheet_url as string,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Materials a sheet's title may name. A title naming another one is a different filament. */
+const materials = new Set(
+  "pla petg pet abs asa hips pc pa pa6 pa12 paht ppa pps tpu tpe pctg cpe pvb pva pp pei peek bvoh".split(" "),
+);
+
+const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9+]+/g, "");
+
 const words = (text: string, brand: string) => {
-  const own = new Set(brand.toLowerCase().split(/[^a-z0-9+]+/));
+  const own = new Set([...brand.toLowerCase().split(/[^a-z0-9+]+/), "refill"]);
   return new Set(
     text
       .toLowerCase()
@@ -37,13 +58,21 @@ const words = (text: string, brand: string) => {
 };
 
 /**
- * Whether a sheet titled `title` is for the filament named `name`: every word of the name is in
- * the title. The Open Filament Database sometimes links a sibling's sheet, such as PLA Basic's
+ * Whether a sheet titled `title` is for the filament named `name`. Every word of the name must be
+ * in the title, as a word or, where the PDF split it ("PE T G+CF"), with spaces and punctuation
+ * left out. The filament's own `material` may be missing from the title, as in Fiberlogy's
+ * "FiberSilk" for "PLA FiberSilk", unless the title names another material. "Refill" is packaging,
+ * not a product. The Open Filament Database sometimes links a sibling's sheet, such as PLA Basic's
  * for PLA Basic Gradient; those are held back.
  */
-export function sameProduct(name: string, title: string, brand: string): boolean {
+export function sameProduct(name: string, title: string, brand: string, material: string | null = null): boolean {
   const titled = words(title, brand);
-  return [...words(name, brand)].every((word) => titled.has(word));
+  const flat = squash([...titled].join(" "));
+  const own = material === null ? null : squash(material);
+  const otherMaterial = [...titled].some((word) => materials.has(word) && word !== own);
+  return [...words(name, brand)].every(
+    (word) => titled.has(word) || flat.includes(squash(word)) || (squash(word) === own && !otherMaterial),
+  );
 }
 
 /**
