@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/burdick-dev/filament-datasheets/schema/record.schema.json",
+  "title": "Published filament data sheets",
+  "type": "object",
+  "required": ["version", "license", "records"],
+  "properties": {
+    "version": { "type": "string", "description": "YYYY.MM.DD" },
+    "license": { "const": "MIT" },
+    "records": { "type": "array", "items": { "$ref": "#/$defs/record" } }
+  },
+  "$defs": {
+    "range": {
+      "type": ["object", "null"],
+      "required": ["min", "max"],
+      "properties": { "min": { "type": ["number", "null"] }, "max": { "type": ["number", "null"] } }
+    },
+    "record": {
+      "type": "object",
+      "required": ["filament", "brand", "name", "sheet", "measurements"],
+      "properties": {
+        "filament": { "type": "string", "description": "The Open Filament Database filament id." },
+        "brand": { "type": "string" },
+        "name": { "type": "string" },
+        "sheet": {
+          "type": "object",
+          "required": ["url", "title", "sha256", "retrieved"],
+          "properties": {
+            "url": { "type": "string", "format": "uri" },
+            "title": { "type": "string" },
+            "version": { "type": ["string", "null"] },
+            "sha256": { "type": "string" },
+            "retrieved": { "type": "string", "format": "date" }
+          }
+        },
+        "density": { "type": ["number", "null"], "description": "g/cm³" },
+        "nozzle": { "$ref": "#/$defs/range", "description": "°C" },
+        "bed": { "$ref": "#/$defs/range", "description": "°C" },
+        "chamber": { "$ref": "#/$defs/range", "description": "°C" },
+        "drying": {
+          "type": ["object", "null"],
+          "properties": { "temperature": { "type": ["number", "null"] }, "hours": { "type": ["number", "null"] } }
+        },
+        "fan": { "$ref": "#/$defs/range", "description": "percent" },
+        "print_speed": { "$ref": "#/$defs/range", "description": "mm/s" },
+        "min_nozzle": { "type": ["number", "null"], "description": "mm" },
+        "measurements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["property", "direction", "value", "unit"],
+            "properties": {
+              "property": { "type": "string" },
+              "direction": { "enum": ["XY", "Z", null] },
+              "value": { "type": "number" },
+              "plus_minus": { "type": ["number", "null"] },
+              "unit": { "type": "string" },
+              "standard": { "type": ["string", "null"] },
+              "conditioning": { "type": ["string", "null"] },
+              "source_quote": { "type": "string" }
+            }
+          }
+        },
+        "unparsed": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+# Filament data sheets
+
+Filament values taken from makers' own technical data sheets: print settings, density and test
+results such as tensile strength and heat deflection. It fills what the open filament databases
+lack. [Prism3D](https://github.com/burdick-dev/prism3d) reads it, and ranks a maker's own sheet
+above every open catalog.
+
+## The data
+
+`data/<brand>.json` holds one record per filament, keyed by its
+[Open Filament Database](https://openfilamentdatabase.org) id. Each record names the sheet it came
+from (address, title, version, SHA-256 and the day it was read), and every result keeps the row it
+was read from as `source_quote`. Property names, units and directions follow the Open Filament
+Database's `mechanical` entries, so a record can go upstream as it is.
+
+`bun src/gather.ts dist/datasheets.json` gathers every brand into the one file Prism3D reads:
+`{version, license, records}`. [schema/record.schema.json](schema/record.schema.json) describes it.
+
+## Reading sheets
+
+```sh
+bun install
+bun src/scrape.ts path/to/ofdb/all.json "Bambu Lab"
+git diff data/
+```
+
+The sheets are the ones the Open Filament Database links. They are fetched one at a time with a
+pause between them. A run replaces a filament's record when its sheet is read, and keeps the old
+record when it is not, so a site being down loses nothing.
+
+A sheet is held back, and reported, when:
+- its template is not one a reader knows,
+- its title is not the filament it is linked from (the database sometimes links a sibling's
+  sheet, such as PLA Basic's for PLA Basic Gradient).
+
+A row is left for a person, under `unparsed`, when it is not an exact result: a bound such as
+"> 650%", a value without a unit, or a repeated row. Nothing is guessed.
+
+**Review every diff before committing.** A record is published only once a person has checked it
+against its sheet.
+
+| Brand | Reader | Templates |
+|---|---|---|
+| Bambu Lab | `src/bambu.ts` | Technical Data Sheet V1.0 to V4.0 |
+
+## License
+
+MIT, for this collection, its format and its code. The values are the makers' own published
+measurements; each record links the sheet it came from, and the makers are credited wherever the
+data is shown.

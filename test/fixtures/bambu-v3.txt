@@ -1,0 +1,55 @@
+Bambu Filament
+Technical Data Sheet V3.0
+ABS
+• Basic Info
+A short description of the filament.
+• Specifications
+Subjects Data
+Diameter 1.75 mm
+• Recommended Printing Settings
+Subjects Data
+Drying Settings before Printing Blast Drying Oven: 80 °C, 8 h
+X1 Series Printer Heatbed: 90 - 100 °C, 12 h
+Printing and Storage Humidity < 20% RH (Sealed, with desiccant)
+Nozzle Size 0.2, 0.4, 0.6, 0.8 mm
+Nozzle Temperature 240 - 270 °C
+Bed Temperature 80 - 100 °C
+Cooling Fan 0 - 80%
+Printing Speed ＜ 300 mm/s
+Chamber Temperature 45 – 60 °C
+• Properties
+The maker's introduction to its results.
+Physical Properties
+Subjects Testing Methods Data
+Density ISO 1183 1.05 g/cm³
+Melt Index 260 °C, 2.16 kg 34.2 ± 3.8 g/10 min
+Melting Temperature DSC, 10 °C/min 200 °C
+Glass Transition Temperature DSC, 10 °C/min N / A
+Crystallization Temperature DSC, 10 °C/min /
+Vicar Softening Temperature ISO 306, GB/T 1633 94 ℃
+Heat Deflection Temperature ISO 75 1.8 MPa 84 °C
+Heat Deflection Temperature ISO 75 0.45 MPa 87 °C
+Saturated Water Absorption Rate 25 °C, 55% RH 0.65%
+Mechanical Properties（Dry state）
+Subjects Testing Methods Data
+Young's Modulus (X-Y) ISO 527, GB/T 1040 2200 ± 190 MPa
+Young's Modulus (Z) ISO 527, GB/T 1040 1960 ± 110 MPA
+Tensile Strength (X-Y) ISO 527, GB/T 1040 33 ± 3 MPa
+Tensile Strength (Z) ISO 527, GB/T 1040 28 MPa ± 2 MPa
+Breaking Elongation Rate (X-Y) ISO 527, GB/T 1040 10.5 ± 1.0 %
+Breaking Elongation Rate (Z) ISO 527, GB/T 1040 > 350%
+Impact Strength (X-Y) ISO 179, GB/T 1043
+39.3 ± 3.6 kJ/m²；
+21.5 ± 2.2 kJ/m²
+（notched）
+Impact Strength (X-Y) ISO 179, GB/T 1043 7.4 ± 1.2 kJ/m²
+Other Physical and Chemical Properties
+Subjects Data
+Odor Odorless
+• Specimen Test
+Specimen Printing Conditions
+Subjects Data
+Nozzle Temperature 260 °C
+Bed Temperature 80 °C
+• Disclaimer
+The maker's disclaimer.
