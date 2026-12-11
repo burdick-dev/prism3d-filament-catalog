@@ -24,7 +24,10 @@ bun src/scrape.ts path/to/ofdb/all.json "Bambu Lab"
 git diff data/
 ```
 
-The sheets are the ones the Open Filament Database links. They are fetched one at a time with a
+The sheets are the ones the Open Filament Database links, and, for a filament it links none for,
+one we found on the maker's own site, listed in `targets/<brand>.json` with the page it was found
+on, so the link can be sent upstream. The database's link wins once it has one. A sheet we found
+passes the same checks, and is held back the same way when its title is not the filament's. They are fetched one at a time with a
 pause between them. A run replaces a filament's record when its sheet is read, and keeps the old
 record when it is not, so a site being down loses nothing.
 

@@ -45,6 +45,8 @@ const propertyLabels = [
   /^Impact Strength/,
   heading,
   /^Subjects/,
+  // V1.0 sheets put their specimen note right under the table; it is not part of the last row.
+  /^All the specimens/,
 ];
 
 /** The sheet's text as read from the PDF, or `null` when it is not this template. */
@@ -113,7 +115,7 @@ function results(reading: Reading, lines: string[]) {
       conditioning = /Dry state/i.test(row) ? "dry" : null;
       continue;
     }
-    if (/^Subjects/.test(row)) continue;
+    if (/^(Subjects|All the specimens)/.test(row)) continue;
     const taken = readRow(row, { conditioning });
     if (taken === "skip") continue;
     if (taken === null) {
