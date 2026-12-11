@@ -55,3 +55,24 @@ export function range(row: string): Range | null {
       return { min: low, max: high ?? low };
   }
 }
+
+/** Full-width punctuation and the sheets' spelling variants, made plain. */
+export function normalize(text: string): string {
+  return (
+    text
+      .replaceAll("＜", "<")
+      .replaceAll("＞", ">")
+      .replaceAll("（", "(")
+      .replaceAll("）", ")")
+      .replaceAll("，", ",")
+      .replaceAll("；", ";")
+      .replaceAll("：", ":")
+      .replace(/[–—]/g, "-")
+      .replaceAll("℃", "°C")
+      // "6.3% ± 1.2%" as "6.3 ± 1.2 %", the way most rows write it.
+      .replace(/(\d+(?:\.\d+)?)\s*(%|MPa|°C|kJ\/m²)\s*±\s*(\d+(?:\.\d+)?)\s*\2/g, "$1 ± $3 $2")
+      .replace(/N\s*\/\s*A/g, "N/A")
+      .replace(/\bMPA\b/g, "MPa")
+      .replaceAll("\r", "")
+  );
+}
