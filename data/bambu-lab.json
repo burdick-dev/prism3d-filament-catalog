@@ -4807,16 +4807,6 @@
     "min_nozzle": 0.2,
     "measurements": [
       {
-        "property": "melt_flow_rate",
-        "direction": null,
-        "value": 210,
-        "plus_minus": null,
-        "unit": "°C",
-        "standard": null,
-        "conditioning": null,
-        "source_quote": "Melt Index 210 °C, 2.16 kg 39.4 ± 3.2 g/min"
-      },
-      {
         "property": "melting_temperature",
         "direction": null,
         "value": 163,
@@ -4987,6 +4977,16 @@
         "source_quote": "Impact Strength (X-Y) ISO 179, GB/T 1043 19.2 ± 3.7 kJ/m²; 6.3 ± 1.5 (notched)"
       },
       {
+        "property": "impact_strength_notched",
+        "direction": "XY",
+        "value": 6.3,
+        "plus_minus": 1.5,
+        "unit": "kJ/m2",
+        "standard": "ISO 179, GB/T 1043",
+        "conditioning": null,
+        "source_quote": "Impact Strength (X-Y) ISO 179, GB/T 1043 19.2 ± 3.7 kJ/m²; 6.3 ± 1.5 (notched)"
+      },
+      {
         "property": "impact_strength",
         "direction": "Z",
         "value": 6.6,
@@ -4997,7 +4997,9 @@
         "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 6.6 ± 1.1 kJ/m²"
       }
     ],
-    "unparsed": []
+    "unparsed": [
+      "Melt Index 210 °C, 2.16 kg 39.4 ± 3.2 g/min"
+    ]
   },
   {
     "filament": "26a54ce2-092d-5f6a-b610-4db99c23fe10",
@@ -5932,19 +5934,11 @@
         "standard": "ISO 179, GB/T 1043",
         "conditioning": null,
         "source_quote": "Impact Strength (X-Y) ISO 179, GB/T 1043 80.6 ± 9.5 kJ/m²; 72.3 ± 6.1 kJ/m² (notched)"
-      },
-      {
-        "property": "impact_strength",
-        "direction": "Z",
-        "value": 18.6,
-        "plus_minus": 2.3,
-        "unit": "kJ/m2",
-        "standard": "ISO 179, GB/T 1043 25.9 ± 3.3 kJ/m²",
-        "conditioning": null,
-        "source_quote": "Impact Strength (Z) ISO 179, GB/T 1043 25.9 ± 3.3 kJ/m² 18.6 ± 2.3 kJ/m² (Silver)"
       }
     ],
-    "unparsed": []
+    "unparsed": [
+      "Impact Strength (Z) ISO 179, GB/T 1043 25.9 ± 3.3 kJ/m² 18.6 ± 2.3 kJ/m² (Silver)"
+    ]
   },
   {
     "filament": "b96a1449-537a-5ecd-b4b5-a6693bc5b5ca",

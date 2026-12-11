@@ -1,9 +1,9 @@
 // Reads Bambu Lab's technical data sheets (templates V1.0 to V4.0): a title, then sections that
 // each start with "• ", holding two- or three-column tables flattened to one row per line.
 
-import { measurement } from "./measurements";
 import type { Measurement, Range, Reading } from "./record";
-import { range, rowsOf, sections } from "./text";
+import { readRow } from "./rows";
+import { normalize, range, rowsOf, sections } from "./text";
 
 /** Rows that start a recommended setting. Others in that section continue the row above. */
 const settingLabels = [
@@ -102,7 +102,7 @@ function results(reading: Reading, lines: string[]) {
       continue;
     }
     if (/^Subjects/.test(row)) continue;
-    const taken = measurement(row, conditioning);
+    const taken = readRow(row, { conditioning });
     if (taken === "skip") continue;
     if (taken === null) {
       reading.unparsed.push(row);
@@ -124,25 +124,4 @@ function keep(reading: Reading, result: Measurement, seen: Set<string>) {
   }
   seen.add(key);
   reading.measurements.push(result);
-}
-
-/** Full-width punctuation and the sheets' spelling variants, made plain. */
-export function normalize(text: string): string {
-  return (
-    text
-      .replaceAll("＜", "<")
-      .replaceAll("＞", ">")
-      .replaceAll("（", "(")
-      .replaceAll("）", ")")
-      .replaceAll("，", ",")
-      .replaceAll("；", ";")
-      .replaceAll("：", ":")
-      .replace(/[–—]/g, "-")
-      .replaceAll("℃", "°C")
-      // "6.3% ± 1.2%" as "6.3 ± 1.2 %", the way most rows write it.
-      .replace(/(\d+(?:\.\d+)?)\s*(%|MPa|°C|kJ\/m²)\s*±\s*(\d+(?:\.\d+)?)\s*\2/g, "$1 ± $3 $2")
-      .replace(/N\s*\/\s*A/g, "N/A")
-      .replace(/\bMPA\b/g, "MPa")
-      .replaceAll("\r", "")
-  );
 }
