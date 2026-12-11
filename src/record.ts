@@ -64,7 +64,7 @@ export type DatasheetRecord = {
   /** `null` when the sheet does not say its test pieces were printed. */
   specimen: Specimen | null;
   measurements: Measurement[];
-  /** Rows that look like results but were not taken, such as "> 650%", for a person to check. */
+  /** Rows that look like results but were not taken, such as "> 650%", or values held back by the checks, with why. */
   unparsed: string[];
   /**
    * Rows left out on purpose: results that depend on how the test piece was made, from a sheet or

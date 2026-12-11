@@ -40,11 +40,24 @@ pieces were printed, and `specimen` quotes where it says so. Otherwise it is lis
 `excluded`. Properties of the plastic itself (density, melt flow, melting point, glass transition,
 crystallization, water absorption) do not depend on a test piece and are kept either way.
 
-A row is left for a person, under `unparsed`, when it is not an exact result: a bound such as
+A row is left out, under `unparsed`, when it is not an exact result: a bound such as
 "> 650%", a value without a unit, or a repeated row. Nothing is guessed.
 
-**Review every diff before committing.** A record is published only once a person has checked it
-against its sheet.
+**Every value is checked, not by a person.** `src/checks.ts` runs on every value as it is read,
+and again in CI on every pull request (`bun src/verify.ts path/to/ofdb/all.json`), against the
+sheet fetched again:
+
+1. A result's quote is in the sheet's text, word for word, and so is the specimen's.
+2. The quote holds the result: its value, its ±, its unit, and its direction when it has one.
+3. Every value, settings included, is within what that property can be for a filament, and a
+   ± is not larger than its value.
+4. A result agrees with the Open Filament Database's where both have the same one.
+
+A result that fails moves to `unparsed` with why, such as "(held back: ± 1430 is larger than the
+value)"; a setting that fails becomes `null`. In CI a failing value fails the run, so it never
+reaches `main`. The checks do not depend on the reader that took the value, so they hold for
+Claude's readings as well as a brand reader's. They catch a value that is not on the sheet, or not
+where its quote says; they cannot catch a sheet that is itself wrong within bounds.
 
 Every maker's results go through one shared row reader, `src/rows.ts`. It takes a row apart
 wherever its columns sit: the label (named from `src/vocabulary.ts`), direction, test standards,
@@ -58,7 +71,7 @@ only finds the sheet's tables and says how to read them.
 
 Brands with many sheets get a reader of their own. The long tail, makers with a handful of sheets
 each, will be read by Claude, and kept only where each value's `source_quote` appears word for word
-in the sheet's text and holds that value. Both go through the same review.
+in the sheet's text and holds that value. Both go through the same checks.
 
 ## License
 
