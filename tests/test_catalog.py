@@ -9,7 +9,7 @@ from catalog.collect import Refused, Snapshots, collect
 from catalog.datasheets import refresh
 from catalog.datasheets.record import DatasheetRecord, Measurement
 from catalog.datasheets.targets import Target
-from catalog.export.artifact import plain_copy
+from catalog.export.artifact import PUBLISHED, SCHEMA, SchemaChanged, plain_copy
 from catalog.gather import gather
 from catalog.jsontext import dumps
 from catalog.storage import plain
@@ -178,6 +178,28 @@ def test_the_published_sqlite_copy_has_every_table_and_row_and_opens_without_dol
     assert plain.read(copy, "select count(*) from colors") == [[100]]
     assert plain.read(copy, "select filament_id from sheet_reads") == [["acme-pla"]]
     assert plain.read(copy, "select count(*) from sqlite_master where name like 'dolt%'") == [[0]]
+
+
+def test_the_published_sqlite_copy_has_exactly_the_published_schema(path: str) -> None:
+    collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
+    db = open_catalog(path)
+    copy = str(Path(path).parent / "catalog.sqlite")
+    plain_copy(db, copy)
+    db.close()
+    names = {row[0] for row in plain.read(copy, "select name from sqlite_master where type = 'table'")}
+    assert names == set(PUBLISHED)
+    assert "sheet_checks" not in names
+    written = sorted(f"{row[0]};" for row in plain.read(copy, "select sql from sqlite_master where sql is not null"))
+    assert written == sorted(SCHEMA)
+
+
+def test_a_copy_whose_schema_changed_is_not_published(path: str) -> None:
+    collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
+    db = open_catalog(path)
+    db.execute("alter table brands add column country text")
+    with pytest.raises(SchemaChanged, match="country"):
+        plain_copy(db, str(Path(path).parent / "catalog.sqlite"))
+    db.close()
 
 
 def test_the_guard_passes_a_change_that_keeps_everything_and_fails_one_that_does_not(path: str, tmp_path: Path) -> None:
