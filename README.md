@@ -17,7 +17,7 @@ from (address, title, version, SHA-256 and the day it was read), and every resul
 was read from as `source_quote`. Property names, units and directions follow the Open Filament
 Database's `mechanical` entries, so a record can go upstream as it is.
 
-`bun src/gather.ts dist/datasheets.json` gathers every data sheet record into the one file
+`uv run catalog-gather dist/datasheets.json` gathers every data sheet record into the one file
 Prism3D's current image build reads: `{version, license, records}`.
 [schema/record.schema.json](schema/record.schema.json) describes a record.
 
@@ -32,11 +32,22 @@ commit or removes a brand, filament or color.
 
 ## Reading sheets
 
+The code is Python 3.13, run with [uv](https://docs.astral.sh/uv/). DoltLite takes the place of
+the library behind Python's `sqlite3`, so it needs a Python that links libsqlite3 dynamically, such
+as Homebrew's, Nix's, a Linux distribution's or `actions/setup-python`'s; uv's own downloads link it
+in, so the project asks uv for a system Python. Point `UV_PYTHON` at one if uv finds none.
+
 ```sh
-bun install
-bun src/scrape.ts path/to/ofdb/all.json "Bambu Lab"
-git show main:catalog.db > ../base.db && bun src/catalog/guard.ts ../base.db
+uv sync
+uv run catalog-scrape path/to/ofdb/all.json "Bambu Lab"
+git show main:catalog.db > ../base.db && uv run catalog-guard ../base.db
+uv run catalog-collect path/to/ofdb/all.json        # refresh OFDB into catalog.db
+uv run catalog-publish dist/catalog 2026.12.12       # the files a catalog-* tag publishes
+uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
 ```
+
+Sheets are read with [pdfplumber](https://github.com/jsvine/pdfplumber): its text in the order the
+page draws it, and each piece of text with where it sits.
 
 The sheets are the ones the Open Filament Database links, and, for a filament it links none for,
 one we found on the maker's own site, listed in `targets/<brand>.json` with the page it was found
@@ -60,8 +71,8 @@ crystallization, water absorption) do not depend on a test piece and are kept ei
 A row is left out, under `unparsed`, when it is not an exact result: a bound such as
 "> 650%", a value without a unit, or a repeated row. Nothing is guessed.
 
-**Every value is checked, not by a person.** `src/checks.ts` runs on every value as it is read,
-and again in CI on every pull request (`bun src/verify.ts path/to/ofdb/all.json`), against the
+**Every value is checked, not by a person.** `src/catalog/checks.py` runs on every value as it is read,
+and again in CI on every pull request (`uv run catalog-verify path/to/ofdb/all.json`), against the
 sheet fetched again:
 
 1. A result's quote is in the sheet's text, word for word, and so is the specimen's.
@@ -77,7 +88,7 @@ Claude's readings as well as a brand reader's. They catch a value that is not on
 where its quote says; they cannot catch a sheet that is itself wrong within bounds.
 
 Some sheets' text reads a table a column at a time, or runs a chart's numbers into its rows.
-`src/layout.ts` rebuilds those tables from where their text sits on the page: a table is found by
+`src/catalog/layout.py` rebuilds those tables from where their text sits on the page: a table is found by
 its header, a cell is text that starts where a header column starts, and a label the sheet wraps
 is one row. Such a result's `source_quote` lists its cells apart by " | ", and each one must be in
 the sheet's text.
@@ -85,16 +96,17 @@ the sheet's text.
 A sheet is taken for a filament when its title names it, or when the maker's own file name does:
 Bambu serves PLA Basic's sheet as `Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf`.
 
-Every maker's results go through one shared row reader, `src/rows.ts`. It takes a row apart
-wherever its columns sit: the label (named from `src/vocabulary.ts`), direction, test standards,
+Every maker's results go through one shared row reader, `src/catalog/rows.py`. It takes a row apart
+wherever its columns sit: the label (named from `src/catalog/vocabulary.py`), direction, test standards,
 test conditions such as "50 mm/min" or "@ 23 °C", the unit, and what is left, which must be exactly
 one result, or one per column where the maker's table has a column per direction. A brand's reader
 only finds the sheet's tables and says how to read them.
 
 | Brand | Reader | Templates |
 |---|---|---|
-| Bambu Lab | `src/bambu.ts`, `src/bambu-tds.ts` | Technical Data Sheet V1.0 to V4.0; the newer "TDS of Bambu …" sheets |
-| Fiberlogy | `src/fiberlogy.ts` | Technical Data Sheet with a text layer; results only from its "3D printed" page |
+| Bambu Lab | `src/catalog/bambu.py`, `src/catalog/bambu_tds.py` | Technical Data Sheet V1.0 to V4.0; the newer "TDS of Bambu …" sheets |
+| Fiberlogy | `src/catalog/fiberlogy.py` | Technical Data Sheet with a text layer; results only from its "3D printed" page |
+| 3DXTech | `src/catalog/threedxtech.py` | TDS Rev 1.0 to 3.1 with "Printed Specimen Conditions"; results keep no direction |
 
 Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 30.
 No reader can take values from those yet; they are left for the long tail.
