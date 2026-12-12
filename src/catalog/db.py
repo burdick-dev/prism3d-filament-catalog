@@ -14,6 +14,7 @@ import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -27,9 +28,15 @@ Row = dict[str, Any]
 Connection = sqlite3.Connection
 
 
-def connect(path: str = PATH) -> Connection:
-    """A connection to a DoltLite file as it is, without the catalog's schema."""
-    db = sqlite3.connect(path, isolation_level=None)
+def connect(path: str = PATH, *, read_only: bool = False) -> Connection:
+    """A connection to a DoltLite file as it is, without the catalog's schema.
+
+    ``read_only`` opens it so that nothing, not even a missing file, can be written.
+    """
+    if read_only:
+        db = sqlite3.connect(f"{Path(path).resolve().as_uri()}?mode=ro", uri=True, isolation_level=None)
+    else:
+        db = sqlite3.connect(path, isolation_level=None)
     db.row_factory = lambda cursor, row: {
         column[0]: value for column, value in zip(cursor.description, row, strict=True)
     }
@@ -37,27 +44,61 @@ def connect(path: str = PATH) -> Connection:
 
 
 def open_catalog(path: str = PATH) -> Connection:
-    """The catalog at ``path``, made with every table if it is not there, ready to commit.
+    """The catalog at ``path`` for a run that writes it: made with every table if it is not there,
+    ready to commit. Only ingestion (collect, scrape) opens it this way; a reader uses
+    :func:`read_committed`, which never creates or changes a file.
 
     A catalog made before the merged tables is opened as it is: a collect run migrates it
     (catalog.schema.migrate) in the commit it makes.
     """
     db = connect(path)
-    created = not rows(db, "select 1 from sqlite_master where type = 'table' and name = 'brands'")
-    db.execute("select dolt_config('user.name', 'filament-catalog')")
-    db.execute("select dolt_config('user.email', 'filament-catalog@users.noreply.github.com')")
-    if created:
-        for statement in statements():
-            db.execute(statement)
-        commit(db, "Create the catalog")
+    try:
+        created = not rows(db, "select 1 from sqlite_master where type = 'table' and name = 'brands'")
+        db.execute("select dolt_config('user.name', 'filament-catalog')")
+        db.execute("select dolt_config('user.email', 'filament-catalog@users.noreply.github.com')")
+        if created:
+            for statement in statements():
+                db.execute(statement)
+            commit(db, "Create the catalog")
+    except BaseException:
+        db.close()
+        raise
     return db
 
 
-def open_existing(path: str = PATH) -> Connection:
-    """The catalog at ``path`` for reading: it must already be there, so a wrong path is not an empty catalog."""
-    if not Path(path).exists():
+@dataclass(frozen=True)
+class Committed:
+    """A catalog read at one Dolt commit: ``db`` sees nothing committed after ``commit``."""
+
+    db: Connection
+    commit: str
+
+
+@contextmanager
+def read_committed(path: str = PATH) -> Iterator[Committed]:
+    """The catalog at ``path`` as its HEAD commit, for reading, closed on leaving.
+
+    It must be there and be a Dolt catalog: a wrong path, or an empty file, is refused rather than
+    read as an empty catalog. It is opened read-only, so it is never created or migrated, and read in
+    one transaction, so every query sees the same commit however many are made meanwhile. Changes no
+    commit holds are refused (:func:`require_clean`): they are no commit to read.
+    """
+    file = Path(path)
+    if not file.is_file():
         raise FileNotFoundError(f"no catalog at {path}")
-    return open_catalog(path)
+    if file.stat().st_size == 0:
+        raise ValueError(f"{path} is an empty file, not a catalog")
+    db = connect(path, read_only=True)
+    try:
+        # A read transaction's first read fixes what every later one sees.
+        db.execute("begin")
+        head = rows(db, "select commit_hash from dolt_log limit 1")
+        if not head:
+            raise ValueError(f"{path} has no Dolt commit to read")
+        require_clean(db)
+        yield Committed(db, str(head[0]["commit_hash"]))
+    finally:
+        db.close()
 
 
 @contextmanager

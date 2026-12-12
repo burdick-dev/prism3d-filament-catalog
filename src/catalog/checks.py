@@ -5,11 +5,16 @@ up, fails them.
 
 1. A result's quote is in the sheet's text, word for word. A quote rebuilt from a table's layout
    lists its cells apart by " | ", and each cell must be there.
-2. The quote holds the result: its value, its ± and its unit, and its direction when it has one.
+2. The quote states the result: its value, its ± and its unit are the row's result, taken apart
+   from its label, standards and test conditions by catalog.rows, and its direction is in the row.
+   A number that is only a test condition, such as the 2.16 kg load of a melt flow rate, is not it.
 3. Every value is within what that property can be for a filament.
 4. A result agrees with the Open Filament Database's, where both have the same one.
+5. A result that depends on how its test piece was made has the sheet's word that the pieces were
+   printed (catalog.vocabulary.needs_printed_specimen).
 
-A value that fails is held back, never published.
+A value that fails is held back, never published. Without the sheet's text, check 1 cannot run: the
+quotes are then unchecked, which :func:`verdict` reports apart from a pass.
 """
 
 import contextlib
@@ -20,8 +25,10 @@ from dataclasses import dataclass
 from typing import Any, NotRequired, TypedDict
 
 from catalog.record import DatasheetRecord, Measurement, Range
+from catalog.rows import results_in
 from catalog.specimens import keep_printed
 from catalog.text import normalize
+from catalog.vocabulary import needs_printed_specimen
 
 
 @dataclass(frozen=True)
@@ -126,26 +133,34 @@ def _same(a: float, b: float) -> bool:
     return abs(a - b) <= 1e-9 * max(1, abs(a))
 
 
-def _writes(quote: str, value: float, unit: str) -> bool:
-    """Whether ``quote`` writes ``value``, allowing for GPa a record holds as MPa."""
-    numbers = numbers_in(quote)
-    if any(_same(number, value) for number in numbers):
-        return True
-    return unit == "MPa" and "GPa" in quote and any(_same(number * 1000, value) for number in numbers)
+def _stated(result: Measurement) -> list[str]:
+    """Check 2 for a result's value, ± and unit: one result its quote states must be all three."""
+    quote, value, pm, unit = result["source_quote"], result["value"], result["plus_minus"], result["unit"]
+    # A row rebuilt from a table's layout lists its cells apart by " | "; the row reads them as one.
+    stated = results_in(quote.replace(" | ", " "))
+    if not stated:
+        return ["the quote cannot be taken apart into one result, its unit and its test conditions"]
+    problems: list[str] = []
+    # The ± and the unit must be the very result's whose value it is.
+    same_value = [found for found in stated if _same(found.value, value)]
+    if not same_value:
+        if any(_same(number, value) for number in numbers_in(quote)):
+            problems.append(f"{_js(value)} is in the quote, but not as its result")
+        else:
+            problems.append(f"the quote does not hold {_js(value)}")
+    candidates = same_value or stated
+    if pm is not None and not any(found.plus_minus is not None and _same(found.plus_minus, pm) for found in candidates):
+        problems.append(f"the quote does not hold ± {_js(pm)}")
+    if not any(_unit_key(found.unit) == _unit_key(unit) for found in candidates):
+        problems.append(f"the quote does not give the unit {unit}")
+    return problems
 
 
 def _result_problems(result: Measurement) -> list[str]:
     """Checks 2 and 3 for one result."""
-    problems: list[str] = []
     quote = result["source_quote"]
     value, pm, unit = result["value"], result["plus_minus"], result["unit"]
-    if not _writes(quote, value, unit):
-        problems.append(f"the quote does not hold {_js(value)}")
-    if pm is not None and not _writes(quote, pm, unit):
-        problems.append(f"the quote does not hold ± {_js(pm)}")
-    unit_written = _unit_key(unit) in _unit_key(quote) or (unit == "MPa" and "GPa" in quote)
-    if not unit_written:
-        problems.append(f"the quote does not give the unit {unit}")
+    problems = _stated(result)
     if result["direction"] == "XY" and not re.search(r"X\s*-?\s*Y", quote):
         problems.append("the quote does not say X-Y")
     if result["direction"] == "Z" and not re.search(r"(?<![A-Za-z])Z(?![A-Za-z])", quote):
@@ -211,11 +226,33 @@ def _disagreement(result: Measurement, ofdb: OfdbFilament | None) -> str | None:
     return None
 
 
+@dataclass(frozen=True)
+class Verdict:
+    """What the checks found: the values that failed, and the quotes no sheet was there to check.
+
+    A record passes only when both are empty: an unchecked quote is not a pass.
+    """
+
+    problems: list[Problem]
+    unchecked: list[str]
+
+
+def verdict(record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None = None) -> Verdict:
+    """Every problem with ``record``, and every quote left unchecked because ``text`` is ``None``."""
+    unchecked: list[str] = []
+    if text is None:
+        unchecked = [result["source_quote"] for result in record["measurements"]]
+        if record["specimen"] is not None:
+            unchecked.append(record["specimen"]["source_quote"])
+    return Verdict(check(record, text, ofdb), unchecked)
+
+
 def check(record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None = None) -> list[Problem]:
     """Every problem with ``record``.
 
     ``text`` is its sheet's text as extracted, or ``None`` when the sheet could not be fetched
-    again, which skips check 1. ``ofdb`` is the database's filament, if it has it.
+    again, which skips check 1: :func:`verdict` then reports those quotes as unchecked. ``ofdb`` is
+    the database's filament, if it has it.
     """
     sheet = None if text is None else _squeeze(normalize(text))
 
@@ -223,6 +260,8 @@ def check(record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None =
         return sheet is None or all(_squeeze(part) in sheet for part in re.split(r"; | \| ", quote))
 
     problems = _setting_problems(record)
+    specimen = record["specimen"]
+    printed = specimen is not None and specimen["process"] == "printed"
     if record["sheet"]["sha256"] == _empty_file:
         problems.append(Problem("sheet", None, "its sha256 is an empty file's, so the sheet read is not pinned"))
     for result in record["measurements"]:
@@ -232,8 +271,9 @@ def check(record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None =
         other = _disagreement(result, ofdb)
         if other:
             reasons.append(other)
+        if needs_printed_specimen(result["property"]) and not printed:
+            reasons.append("it depends on its test piece, and the record does not say the pieces were printed")
         problems.extend(Problem(result["property"], result["source_quote"], reason) for reason in reasons)
-    specimen = record["specimen"]
     if specimen is not None and not in_sheet(specimen["source_quote"]):
         problems.append(Problem("specimen", specimen["source_quote"], "the quote is not in the sheet"))
     return problems
