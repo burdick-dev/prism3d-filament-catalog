@@ -296,6 +296,7 @@ what each row states the same way for every maker.
 | Bambu Lab | `src/catalog/datasheets/readers/bambu.py`, `src/catalog/datasheets/readers/bambu_tds.py` | Technical Data Sheet V1.0 to V4.0; the newer "TDS of Bambu …" sheets |
 | Fiberlogy | `src/catalog/datasheets/readers/fiberlogy.py` | Technical Data Sheet with a text layer; results only from its "3D printed" page |
 | 3DXTech | `src/catalog/datasheets/readers/threedxtech.py` | TDS Rev 1.0 to 3.1; results from pieces only with "Printed Specimen Conditions"; results keep no direction |
+| SUNLU | `src/catalog/datasheets/readers/sunlu.py` | "SL-TE-WI" sheets, in English or in Chinese and English; results from pieces only with note [1], which says how they were printed; the drying temperature only when it is one number |
 
 Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 31,
 the ones it updated in May and June 2025, in the same template as the rest. No reader can take
