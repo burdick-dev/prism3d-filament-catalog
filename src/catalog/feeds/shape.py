@@ -4,11 +4,14 @@ reads it.
 A source's records are TypedDicts: a key without ``NotRequired`` must be there, every key given must
 hold its type, and keys the catalog does not read are let through, so a new field in a source changes
 nothing. ``float`` is any number, ``int`` a whole one, and neither is ``true`` or ``false``. A record
-that does not fit stops the run with a :class:`FeedError` naming its source and where it is.
+that does not fit stops the run with a :class:`FeedError` naming its source and where it is. Records
+the catalog leaves out by a rule of its own (a resin, an unpublished swatch) are left out here
+unchecked (:func:`check_each`), so they cannot stop a run either.
 """
 
 import functools
 import types
+from collections.abc import Callable
 from typing import Any, Union, cast, get_args, get_origin, get_type_hints, is_typeddict
 
 from catalog.sources import SOURCES
@@ -28,6 +31,14 @@ def check[T](source: str, value: object, kind: type[T], where: str = "") -> T:
     """``value`` as ``kind``, once it is checked to be one; else a :class:`FeedError` for ``source``."""
     _check(source, value, kind, where)
     return cast(T, value)
+
+
+def check_each[T](
+    source: str, items: list[dict[str, object]], kind: type[T], where: str, wanted: Callable[[dict[str, object]], bool]
+) -> list[T]:
+    """The items ``wanted`` keeps, each checked to be a ``kind``. The others are left out unchecked: a
+    record the catalog does not read, such as a resin, cannot stop a run."""
+    return [check(source, item, kind, _item(where, at, item)) for at, item in enumerate(items) if wanted(item)]
 
 
 @functools.cache

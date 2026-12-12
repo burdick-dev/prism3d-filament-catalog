@@ -15,10 +15,33 @@ def fixture(name: str) -> Any:
     return json.loads((FIXTURES / "catalog" / f"{name}.json").read_text(encoding="utf-8"))
 
 
-@pytest.mark.parametrize("feed", [ofdb, openprinttag, filamentcolors], ids=lambda feed: feed.__name__)
-def test_a_snapshot_of_the_right_shape_is_itself(feed: Any) -> None:
-    snapshot = fixture(feed.__name__.rsplit(".", 1)[-1])
-    assert feed.decode(snapshot) is snapshot
+def test_a_snapshot_of_the_right_shape_is_itself() -> None:
+    snapshot = fixture("ofdb")
+    assert ofdb.decode(snapshot) is snapshot
+
+
+def test_openprinttag_keeps_its_filaments_and_leaves_its_resins_out() -> None:
+    snapshot = fixture("openprinttag")
+    decoded = openprinttag.decode(snapshot)
+    assert decoded == {**snapshot, "materials": [m for m in snapshot["materials"] if m["class"] == "FFF"]}
+    assert len(decoded.get("materials") or []) == len(snapshot["materials"]) - 1
+
+
+def test_filamentcolors_keeps_its_published_swatches() -> None:
+    snapshot = fixture("filamentcolors")
+    decoded = filamentcolors.decode(snapshot)
+    assert decoded == {"swatches": [swatch for swatch in snapshot["swatches"] if swatch["published"]]}
+    assert len(decoded.get("swatches") or []) == len(snapshot["swatches"]) - 1
+
+
+def test_a_record_the_catalog_leaves_out_cannot_stop_a_run() -> None:
+    # A resin and an unpublished swatch are never read, so what they lack does not matter.
+    tags = fixture("openprinttag")
+    tags["materials"].append({"class": "SLA", "name": 7})
+    assert openprinttag.decode(tags) == openprinttag.decode(fixture("openprinttag"))
+    swatches = fixture("filamentcolors")
+    swatches["swatches"].append({"id": 999, "published": False})
+    assert filamentcolors.decode(swatches) == filamentcolors.decode(fixture("filamentcolors"))
 
 
 @pytest.mark.parametrize("feed", [ofdb, openprinttag, filamentcolors], ids=lambda feed: feed.__name__)

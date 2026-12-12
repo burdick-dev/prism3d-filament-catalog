@@ -2,9 +2,9 @@
 others are let through and not read.
 """
 
-from typing import NotRequired, TypedDict
+from typing import NotRequired, TypedDict, cast
 
-from catalog.feeds.shape import check
+from catalog.feeds.shape import check, check_each
 from catalog.sources import FILAMENTCOLORS
 
 
@@ -37,9 +37,28 @@ class Swatch(TypedDict):
 
 
 class Snapshot(TypedDict):
+    #: Published swatches only.
     swatches: NotRequired[list[Swatch] | None]
 
 
+class _Listed(TypedDict):
+    """The swatches before each is checked: only published ones are."""
+
+    swatches: NotRequired[list[dict[str, object]] | None]
+
+
+def is_published(swatch: dict[str, object]) -> bool:
+    """Whether a swatch is published: the only ones the catalog reads. One that does not say is."""
+    return swatch.get("published", True) is True
+
+
 def decode(raw: object) -> Snapshot:
-    """``raw``, as downloaded or read from a file, checked to be FilamentColors.xyz's swatches."""
-    return check(FILAMENTCOLORS, raw, Snapshot)
+    """``raw``, as downloaded or read from a file, checked to be FilamentColors.xyz's swatches, with its
+    published ones only. An unpublished swatch is left out unchecked."""
+    listed = check(FILAMENTCOLORS, raw, _Listed)
+    swatches = listed.get("swatches")
+    if swatches is None:
+        return cast(Snapshot, listed)
+    return cast(
+        Snapshot, {**listed, "swatches": check_each(FILAMENTCOLORS, swatches, Swatch, "swatches", is_published)}
+    )

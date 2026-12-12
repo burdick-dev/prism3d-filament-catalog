@@ -59,15 +59,23 @@ def _module(path: Path) -> str:
 
 
 def _imports(path: Path) -> set[str]:
-    """The package's modules ``path`` imports, as written."""
+    """The package's modules ``path`` imports, as written, relative imports resolved against its package."""
+    module = _module(path)
+    package = module if path.stem == "__init__" else module.rpartition(".")[0]
     found: set[str] = set()
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if isinstance(node, ast.Import):
             found.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module is not None and node.level == 0:
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                # ``from . import x`` in catalog.merge.build names catalog.merge.x; each further dot goes up one.
+                base = ".".join(package.split(".")[: len(package.split(".")) - node.level + 1])
+                source = f"{base}.{node.module}" if node.module else base
+            else:
+                source = node.module or ""
             # ``from catalog.merge import matching`` imports the module catalog.merge.matching.
-            found.update(f"{node.module}.{alias.name}" for alias in node.names)
-            found.add(node.module)
+            found.update(f"{source}.{alias.name}" for alias in node.names)
+            found.add(source)
     return {name for name in found if name == "catalog" or name.startswith("catalog.")}
 
 
@@ -85,7 +93,7 @@ def test_each_area_imports_only_what_it_depends_on(path: Path) -> None:
     if area is None:
         # The commands at the root put the areas together.
         return
-    allowed = (*ALLOWED[area], "catalog")
+    allowed = ALLOWED[area]
     # ``from catalog.merge import matching`` also names catalog.merge itself, the package: allowed when
     # one of its modules is.
     wrong = sorted(
