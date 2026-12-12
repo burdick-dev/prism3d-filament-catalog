@@ -104,7 +104,8 @@ whose snapshot lists no colors, or drops more than 2% (and more than 50) of the 
 before, and writes nothing. A source given as a file is read from it, whatever it holds. Every
 snapshot, fetched or given, is checked against the fields the catalog reads and their types before
 anything is merged: a record that does not fit stops the run with an error naming its source and
-where the record is, and `--save` still keeps the snapshot to look at. A fetch
+where the record is, and `--save` still keeps the snapshot to look at. Records the catalog leaves out
+anyway, resins and unpublished swatches, are not checked, so they cannot stop a run. A fetch
 stops at a budget far above what the sources serve: 64 MiB a download, 512 MiB unpacked, and
 FilamentColors.xyz's pages at 1,000 or 30 minutes. A catalog.db made before these tables is migrated in the same commit.
 A merge rule changed in the code takes effect on the next collect run, which fetches every source
