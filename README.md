@@ -101,7 +101,10 @@ A collect run fetches the Open Filament Database, OpenPrintTag and FilamentColor
 with the data sheet records already in `sheet_reads`, and writes the merged catalog into the tables
 in one transaction and one Dolt commit. It writes only the rows that changed. It refuses a source
 whose snapshot lists no colors, or drops more than 2% (and more than 50) of the colors it gave
-before, and writes nothing. A source given as a file is read from it, whatever it holds. A fetch
+before, and writes nothing. A source given as a file is read from it, whatever it holds. Every
+snapshot, fetched or given, is checked against the fields the catalog reads and their types before
+anything is merged: a record that does not fit stops the run with an error naming its source and
+where the record is, and `--save` still keeps the snapshot to look at. A fetch
 stops at a budget far above what the sources serve: 64 MiB a download, 512 MiB unpacked, and
 FilamentColors.xyz's pages at 1,000 or 30 minutes. A catalog.db made before these tables is migrated in the same commit.
 A merge rule changed in the code takes effect on the next collect run, which fetches every source
@@ -188,7 +191,7 @@ crystallization, water absorption) do not depend on a test piece and are kept ei
 A row is left out, under `unparsed`, when it is not an exact result: a bound such as
 "> 650%", a value without a unit, or a repeated row. Nothing is guessed.
 
-**Every value is checked, not by a person.** `src/catalog/checks.py` runs on every value as it is read,
+**Every value is checked, not by a person.** `src/catalog/datasheets/checks.py` runs on every value as it is read,
 and again in CI on every pull request (`uv run catalog-verify path/to/ofdb/all.json`), against the
 sheet fetched again:
 
@@ -214,7 +217,7 @@ Claude's readings as well as a brand reader's. They catch a value that is not on
 where its quote says; they cannot catch a sheet that is itself wrong within bounds.
 
 Some sheets' text reads a table a column at a time, or runs a chart's numbers into its rows.
-`src/catalog/layout.py` rebuilds those tables from where their text sits on the page: a table is found by
+`src/catalog/datasheets/layout.py` rebuilds those tables from where their text sits on the page: a table is found by
 its header, a cell is text that starts where a header column starts, and a label the sheet wraps
 is one row. Such a result's `source_quote` lists its cells apart by " | ", and each one must be in
 the sheet's text.
@@ -222,17 +225,18 @@ the sheet's text.
 A sheet is taken for a filament when its title names it, or when the maker's own file name does:
 Bambu serves PLA Basic's sheet as `Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf`.
 
-Every maker's results go through one shared row reader, `src/catalog/rows.py`. It takes a row apart
-wherever its columns sit: the label (named from `src/catalog/vocabulary.py`), direction, test standards,
+Every maker's results go through one shared row reader, `src/catalog/datasheets/rows.py`. It takes a row apart
+wherever its columns sit: the label (named from `src/catalog/datasheets/vocabulary.py`), direction, test standards,
 test conditions such as "50 mm/min" or "@ 23 °C", the unit, and what is left, which must be exactly
 one result, or one per column where the maker's table has a column per direction. A brand's reader
-only finds the sheet's tables and says how to read them.
+only finds the sheet's tables and says how to read them; `src/catalog/datasheets/results.py` keeps
+what each row states the same way for every maker.
 
 | Brand | Reader | Templates |
 |---|---|---|
-| Bambu Lab | `src/catalog/bambu.py`, `src/catalog/bambu_tds.py` | Technical Data Sheet V1.0 to V4.0; the newer "TDS of Bambu …" sheets |
-| Fiberlogy | `src/catalog/fiberlogy.py` | Technical Data Sheet with a text layer; results only from its "3D printed" page |
-| 3DXTech | `src/catalog/threedxtech.py` | TDS Rev 1.0 to 3.1 with "Printed Specimen Conditions"; results keep no direction |
+| Bambu Lab | `src/catalog/datasheets/readers/bambu.py`, `src/catalog/datasheets/readers/bambu_tds.py` | Technical Data Sheet V1.0 to V4.0; the newer "TDS of Bambu …" sheets |
+| Fiberlogy | `src/catalog/datasheets/readers/fiberlogy.py` | Technical Data Sheet with a text layer; results only from its "3D printed" page |
+| 3DXTech | `src/catalog/datasheets/readers/threedxtech.py` | TDS Rev 1.0 to 3.1 with "Printed Specimen Conditions"; results keep no direction |
 
 Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 30.
 No reader can take values from those yet; they are left for the long tail.
@@ -240,6 +244,28 @@ No reader can take values from those yet; they are left for the long tail.
 Brands with many sheets get a reader of their own. The long tail, makers with a handful of sheets
 each, will be read by Claude, and kept only where each value's `source_quote` appears word for word
 in the sheet's text and holds that value. Both go through the same checks.
+
+## Code layout
+
+The package is `src/catalog`, in areas that depend on each other one way only
+(`tests/test_boundaries.py` holds them to it):
+
+| Area | Holds | Depends on |
+|---|---|---|
+| `datasheets/` | fetching a sheet and reading its text (`pdf`, `layout`), each maker's reader (`readers/`), the shared row reader (`rows`, `vocabulary`, `text`, `results`, `specimens`), the checks (`checks`), which sheets to read (`targets`) and the record a sheet becomes (`record`) | nothing else |
+| `feeds/` | downloading the open sources (`download`), and each one's typed records, checked at the edge (`ofdb`, `openprinttag`, `filamentcolors`, `shape`) | `sources` |
+| `merge/` | the in-memory catalog (`model`), matching (`matching`, `combine`), precedence (`precedence`, `maker`), stable ids and aliases (`ids`), the base from the Open Filament Database (`ofdb`), the other sources' offers (`offers`), and putting them together (`build`) | the feeds' typed records and the data sheet record; never an HTTP client or SQLite |
+| `storage/` | catalog.db: DoltLite, transactions and committed snapshots (`dolt`), tables and migrations (`schema`), writing a merged catalog (`tables`), the guard's comparison (`compare`), and the plain SQLite copy, written in a process of its own (`plain`) | `merge` |
+| `export/` | the published files (`artifact`) and the rows as JSON-LD (`jsonld`) | `storage` |
+
+`sources` (the sources, the order they win in and their credits), `web` (the HTTP client),
+`collation` and `jsontext` are shared by every area. `context.jsonld` stays at the package's root:
+each published line names it there, at its release's tag.
+
+The commands, `scrape`, `verify`, `collect`, `guard`, `publish` and `gather`, are thin `argparse`
+entrypoints at the root that put the areas together. A new maker is a module in
+`datasheets/readers/`, its entry in `READERS` there, and its fixtures; a new open source is its typed
+records and download in `feeds/` and its offers in `merge/`.
 
 ## License
 
