@@ -1,0 +1,109 @@
+"""Reads Fiberlogy's technical data sheets.
+
+The first page gives the print settings and the general results, which do not say how their test
+pieces were made. Newer sheets add a page headed "3D printed", with results from printed pieces and
+the "Sample Printing Specifications" they were printed with. Only that page's results that depend
+on a test piece are kept; the first page's are excluded, and its properties of the plastic itself,
+such as density, are kept.
+
+Some sheets are images with no text layer; those are not this reader's.
+"""
+
+import re
+
+from catalog.datasheets.record import Range, Reading, Specimen, reading
+from catalog.datasheets.results import keep, take_row
+from catalog.datasheets.rows import read_row
+from catalog.datasheets.text import normalize, range_of
+from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
+
+#: Lines that are part of no row: table headings, the page header and the printed page's title.
+_furniture = re.compile(
+    r"^((Test|Method|Test Method|Unit Typical Value|Method Unit Typical Value)$|T\s?ECHNICAL DATA SHEET|FIBERLOGY\b"
+    r"|3D printed$|Fiberlab S\.A\.)"
+)
+#: Lines that end a table.
+_table_end = re.compile(r"^(The information set forth|Sample Printing Specifications|Last update)")
+#: A table's heading, "Physical Properties Test", which the PDF may break before "Test".
+_table_start = re.compile(r"Properties(\s+Test|$)")
+
+
+def read_fiberlogy(text: str) -> Reading | None:
+    """The sheet's text as read from the PDF, or ``None`` when it is not Fiberlogy's template."""
+    lines = [line.strip() for line in normalize(text).split("\n")]
+    trade = next((line for line in lines if re.match(r"TRADE NAME:\s*Fiberlogy\b", line, re.IGNORECASE)), None)
+    if trade is None or not any(_table_start.search(line) for line in lines):
+        return None
+    printed_at = lines.index("3D printed") if "3D printed" in lines else -1
+    general = lines if printed_at < 0 else lines[:printed_at]
+    printed = [] if printed_at < 0 else lines[printed_at:]
+    specimen = _specimen_of(printed)
+    updated = next((line for line in lines if line.startswith("Last update:")), None)
+    read = reading(
+        re.sub(r"^TRADE NAME:\s*", "", trade, flags=re.IGNORECASE),
+        None if updated is None else re.sub(r"^Last update:\s*", "", updated),
+        specimen,
+    )
+    read["nozzle"] = _setting(general, r"^Print Temperature:")
+    read["bed"] = _setting(general, r"^Bed Temperature:")
+    seen: set[str] = set()
+    for row in _rows_of(general):
+        taken = read_row(row)
+        if taken == "skip":
+            continue
+        named = term_of(row)
+        # A result that depends on its test piece is not kept from this page, read or not.
+        if needs_printed_specimen("" if named is None or named.term.property is None else named.term.property):
+            read["excluded"].append(row)
+            continue
+        if taken is None:
+            read["unparsed"].append(row)
+        else:
+            for result in taken:
+                keep(read, result, seen)
+    for row in [] if specimen is None else _rows_of(printed):
+        take_row(read, row, seen)
+    return read
+
+
+def _setting(lines: list[str], label: str) -> Range | None:
+    """A setting such as "Print Temperature: 230 °C - 26 0 °C", read without its units.
+
+    The PDF sometimes splits a number's digits with a space; a setting's numbers are always apart
+    by a unit or a dash, so digits apart by only a space are one number.
+    """
+    line = next((candidate for candidate in lines if re.search(label, candidate)), None)
+    if line is None:
+        return None
+    return range_of(re.sub(r"(\d) (?=\d)", r"\1", re.sub(label, "", line, count=1).replace("°C", "")))
+
+
+def _specimen_of(printed: list[str]) -> Specimen | None:
+    """The printed page's "Sample Printing Specifications", which say its pieces were printed."""
+    if "Sample Printing Specifications" not in printed:
+        return None
+    at = printed.index("Sample Printing Specifications")
+    until = next((index for index, line in enumerate(printed) if index > at and line.startswith("Last update")), -1)
+    table = [line for line in printed[at : at + 8 if until < 0 else until] if line != ""]
+    return {"process": "printed", "source_quote": "; ".join(["3D printed", *table])}
+
+
+def _rows_of(lines: list[str]) -> list[str]:
+    """The rows of every results table in ``lines``.
+
+    A line naming a result starts a row, and any other line continues it, as the PDF wraps a cell
+    such as "ISO 306 / A 120 °C 110".
+    """
+    rows: list[str] = []
+    in_table = False
+    for line in lines:
+        if _table_start.search(line):
+            in_table = True
+        elif _table_end.search(line):
+            in_table = False
+        elif in_table and line != "" and not _furniture.search(line):
+            if term_of(line) is not None or not rows:
+                rows.append(line)
+            else:
+                rows[-1] += f" {line}"
+    return rows
