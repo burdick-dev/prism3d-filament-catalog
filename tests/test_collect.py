@@ -11,6 +11,7 @@ import pytest
 from catalog.collect import Refused, Snapshots, collect, main
 from catalog.datasheets.record import DatasheetRecord
 from catalog.export import artifact
+from catalog.export.artifact import check_aliases, plain_copy
 from catalog.export.jsonld import CONTEXT_FILE
 from catalog.feeds.shape import FeedError
 from catalog.merge.ids import id
@@ -131,8 +132,8 @@ def test_a_spools_id_from_a_source_that_no_longer_wins_its_color_still_finds_it(
         saved,
     )
     assert found == [{"id": "elegoo-sky", "origin": "ofdb", "missing_since": None}]
-    # The color it was is kept, marked missing.
-    assert rows(db, "select missing_since from colors where id = ?", saved) == [{"missing_since": "2026-12-13"}]
+    # Its id is an alias of the color it is now, so the row it had goes: an id names one color.
+    assert rows(db, "select count(*) n from colors where id = ?", saved) == [{"n": 0}]
     db.close()
 
 
@@ -582,12 +583,12 @@ class TestARetiredSource:
         assert rows(db, "select missing_since from filaments where id = 'fc-bambu-pla'") == [
             {"missing_since": "2026-12-13"}
         ]
+        # A made-up filament's color a listed filament has by the same name is that color now: its id is
+        # an alias, and its own row goes, since an id names one color. One no listed filament has stays,
+        # marked missing, and keeps finding itself.
         assert rows(db, "select id, missing_since from colors where origin = 'filamentcolors' order by name") == [
-            {"id": JADE_SWATCH, "missing_since": "2026-12-13"},
             {"id": LAVA_SWATCH, "missing_since": "2026-12-13"},
         ]
-        # A made-up filament's color a listed filament has by the same name is that color now; one no
-        # listed filament has keeps finding itself.
         assert finds(db, JADE_SWATCH) == [{"id": JADE, "name": "Jade White", "missing_since": None}]
         assert rows(db, "select source, missing_since from color_aliases where alias = ?", JADE_SWATCH) == [
             {"source": "filamentcolors", "missing_since": None}
@@ -601,6 +602,53 @@ class TestARetiredSource:
         db.close()
         status, summary = guard(base, path)
         assert status == 0, summary
+        assert "1 colors removed, each id now an alias of the color it is" in summary
+
+    def test_keeps_the_alias_its_color_became_in_later_runs(self, path: str, tmp_path: Path) -> None:
+        with_retired_rows(path)
+        collect(snapshots(), "2026-12-13", path)
+        base = copy_of(path, tmp_path)
+        collect(snapshots(), "2026-12-14", path)
+        db = open_catalog(path)
+        # The color it came from has no row to find it from again, so the alias is kept as every id a
+        # retired source gave is: marked missing, and still finding its color.
+        assert finds(db, JADE_SWATCH) == [{"id": JADE, "name": "Jade White", "missing_since": None}]
+        assert rows(db, "select source, missing_since from color_aliases where alias = ?", JADE_SWATCH) == [
+            {"source": "filamentcolors", "missing_since": "2026-12-14"}
+        ]
+        db.close()
+        status, summary = guard(base, path)
+        assert status == 0, summary
+
+    def test_counts_the_sizes_and_store_links_of_a_color_that_became_an_alias(
+        self, path: str, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        with_retired_rows(path)
+        db = open_catalog(path)
+        db.execute("insert into sizes (color_id, diameter, refill, weight) values (?, 1.75, 0, 1000)", (JADE_SWATCH,))
+        db.execute(
+            "insert into store_links (color_id, diameter, refill, weight, store, url, source)"
+            " values (?, 1.75, 0, 1000, 'shop', 'https://example.com', 'filamentcolors')",
+            (JADE_SWATCH,),
+        )
+        commit(db, "A size and a link for the made-up color")
+        db.close()
+        capsys.readouterr()
+        collect(snapshots(), "2026-12-13", path)
+        out = capsys.readouterr().out
+        removed = {line.split(":")[0]: line.rsplit(", ", 1)[1] for line in out.splitlines() if " removed" in line}
+        assert (removed["colors"], removed["sizes"], removed["store_links"]) == ("1 removed",) * 3
+        db = open_catalog(path)
+        assert rows(db, "select count(*) n from sizes where color_id = ?", JADE_SWATCH) == [{"n": 0}]
+        db.close()
+
+    def test_publishes_a_catalog_whose_aliases_prism3d_reads(self, path: str, tmp_path: Path) -> None:
+        with_retired_rows(path)
+        collect(snapshots(), "2026-12-13", path)
+        db = open_catalog(path)
+        check_aliases(db)
+        plain_copy(db, str(tmp_path / "catalog.sqlite"))
+        db.close()
 
     def test_leaves_no_value_on_a_listed_color(self, path: str) -> None:
         with_retired_rows(path)
