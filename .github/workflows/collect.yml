@@ -14,10 +14,24 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-      - run: bun install --frozen-lockfile
-      - run: curl -fsSL https://api.openfilamentdatabase.org/json/all.json.gz | gunzip > "$RUNNER_TEMP/ofdb.json"
-      - run: bun src/catalog/collect.ts "$RUNNER_TEMP/ofdb.json"
+      # A second collect pull request would not descend from the first once it merged, so the
+      # guard would fail it. Wait for the open one instead.
+      - name: Skip while a collect pull request is open
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open=$(gh pr list --state open --json headRefName -q '[.[] | select(.headRefName | startswith("collect/"))] | length')
+          echo "count=$open" >> "$GITHUB_OUTPUT"
+          if [ "$open" != 0 ]; then echo "a collect pull request is still open" >> "$GITHUB_STEP_SUMMARY"; fi
+      - if: steps.open.outputs.count == '0'
+        run: bun install --frozen-lockfile
+      - if: steps.open.outputs.count == '0'
+        run: curl -fsSL https://api.openfilamentdatabase.org/json/all.json.gz | gunzip > "$RUNNER_TEMP/ofdb.json"
+      - if: steps.open.outputs.count == '0'
+        run: bun src/catalog/collect.ts "$RUNNER_TEMP/ofdb.json"
       - name: Open a pull request
+        if: steps.open.outputs.count == '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
