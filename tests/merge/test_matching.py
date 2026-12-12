@@ -31,6 +31,28 @@ def test_a_brand_is_compared_by_its_letters_and_digits() -> None:
     assert matching.brand_key("Bambu Lab") == matching.brand_key("bambu-lab") == "bambulab"
 
 
+@pytest.mark.parametrize(
+    ("one", "other"), [("eSUN 3D", "eSUN"), ("Ambrosia Filament", "Ambrosia"), ("Fusion Filaments", "Fusion")]
+)
+def test_a_brand_is_the_same_with_or_without_a_last_word_that_says_what_it_makes(one: str, other: str) -> None:
+    assert matching.brand_key(one) == matching.brand_key(other)
+
+
+@pytest.mark.parametrize(
+    ("name", "key"), [("Raise3D", "raise3d"), ("R3D", "r3d"), ("3D", "3d"), ("Filament", "filament")]
+)
+def test_an_ending_that_is_part_of_the_name_is_kept(name: str, key: str) -> None:
+    assert matching.brand_key(name) == key
+
+
+def test_a_brands_ending_is_not_a_word_of_its_colors() -> None:
+    assert matching.words(["Fusion Filaments PLA Red"], "Fusion") == matching.words(["PLA Red"], "Fusion Filaments")
+
+
+def test_ids_are_made_from_a_brands_whole_name() -> None:
+    assert matching.id_key("eSUN 3D") == "esun3d"
+
+
 def test_a_hex_is_written_one_way_and_measured_by_its_channels() -> None:
     assert matching.hex("c22e1fff") == "#C22E1F"
     assert matching.hex("#c22e1f") == "#C22E1F"

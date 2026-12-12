@@ -54,7 +54,7 @@ def build(
     # A filament id listed twice is one filament before anything is merged into it, so offers and
     # data sheets land on the filament that is kept.
     filaments = _one_per_id(ofdb.filaments(snapshot))
-    used = merge(filaments, openprinttag_offers(tags) if tags is not None else [])
+    used = merge(filaments, openprinttag_offers(tags) if tags is not None else [], ofdb.brands(snapshot))
     # The open sources fill what they can first; a maker's sheet then replaces what it states.
     taken, strays = maker.apply(filaments, records)
     if taken:
