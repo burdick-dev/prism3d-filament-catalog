@@ -8,7 +8,7 @@ changed since it was read, is reported but does not fail the run: its record pas
 against the sheet when it was read, and the next scrape reads it again.
 """
 
-from catalog.db import open_catalog, records  # isort: skip  (loads DoltLite first)
+from catalog.db import open_existing, records  # isort: skip  (loads DoltLite first)
 
 import json
 import sys
@@ -24,7 +24,7 @@ PAUSE_SECONDS = 2.0
 def verify(snapshot: Snapshot, path: str | None = None) -> int:
     """How many values fail their checks, reporting each."""
     by_id = {filament["id"]: filament for filament in snapshot["filaments"]}
-    db = open_catalog(*([path] if path else []))
+    db = open_existing(*([path] if path else []))
     every = records(db)
     db.close()
     failed = 0
