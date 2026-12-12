@@ -1,6 +1,7 @@
 # Prism3D filament catalog
 
 [![Codecov](https://codecov.io/gh/burdick-dev/prism3d-filament-catalog/graph/badge.svg?branch=main)](https://codecov.io/gh/burdick-dev/prism3d-filament-catalog)
+[![Semgrep](https://github.com/burdick-dev/prism3d-filament-catalog/actions/workflows/semgrep.yml/badge.svg)](https://github.com/burdick-dev/prism3d-filament-catalog/actions/workflows/semgrep.yml)
 [![repowise: Ask this codebase](https://api.repowise.dev/badge/wiki/burdick-dev/prism3d-filament-catalog.svg?label=ask)](https://repowise.dev/repo/burdick-dev/prism3d-filament-catalog?src=badge_ask)
 
 The filament catalog [Prism3D](https://github.com/burdick-dev/prism3d) reads: every brand, filament
@@ -210,6 +211,11 @@ catalog coverage report to Codecov and Repowise. To generate it locally:
 ```sh
 uv run --locked pytest --cov --cov-report=lcov:coverage.lcov
 ```
+
+[Semgrep](.github/workflows/semgrep.yml) scans pull requests, pushes to `main`, and daily. Set the
+`SEMGREP_APP_TOKEN` Actions secret to use the organization's Semgrep policies and dashboard. Runs
+without that secret, including fork pull requests, use the Python and GitHub Actions registry
+rules and fail on findings.
 
 Sheets are read with [pdfplumber](https://github.com/jsvine/pdfplumber): its text in the order the
 page draws it, and each piece of text with where it sits.
