@@ -127,7 +127,8 @@ artifact of type `application/vnd.burdick-dev.filament-catalog.v3`:
 - `context.jsonld`: the lines' `@context`: schema.org for products (`ProductGroup`, `Product`,
   `Brand`) and `Discontinued`, QUDT units in each `QuantitativeValue`'s `unitCode`, and this
   catalog's own vocabulary, the terms named in this README, for the rest. A reader that ignores
-  `@context` reads plain JSON.
+  `@context` reads plain JSON. Each line names the same file at its release's tag, served by
+  jsDelivr as `application/ld+json`, so a later change on `main` never changes how a release reads.
 - `manifest.json`: the version, the license, the credit line, each source's credit, and each file's
   sha256.
 

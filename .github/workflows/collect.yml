@@ -2,6 +2,9 @@ name: collect
 # Collects the merged catalog into catalog.db and opens a pull request with the change. The pull
 # request merges itself once ci passes.
 on:
+  # Daily, at an hour that isn't on the hour, when GitHub's scheduler is busiest.
+  schedule:
+    - cron: "17 6 * * *"
   workflow_dispatch:
 concurrency: collect
 permissions:
@@ -23,15 +26,26 @@ jobs:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       # A second collect pull request would not descend from the first once it merged, so the
-      # guard would fail it. Wait for the open one instead.
+      # guard would fail it. Wait for the open one instead, and finish its handoff: a run stopped
+      # after opening it may not have turned on auto-merge or started its checks, and a token's
+      # pull request starts none by itself. Only this workflow's own pull requests count, so a
+      # branch someone else names collect/ cannot stop collection.
       - name: Skip while a collect pull request is open
         id: open
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          open=$(gh pr list --state open --json headRefName -q '[.[] | select(.headRefName | startswith("collect/"))] | length')
-          echo "count=$open" >> "$GITHUB_OUTPUT"
-          if [ "$open" != 0 ]; then echo "a collect pull request is still open" >> "$GITHUB_STEP_SUMMARY"; fi
+          branches=$(gh pr list --state open --author app/github-actions \
+            --json headRefName,isCrossRepository \
+            -q '.[] | select(.isCrossRepository | not) | select(.headRefName | startswith("collect/")) | .headRefName')
+          count=$(printf '%s' "$branches" | grep -c . || true)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          for branch in $branches; do
+            echo "collect pull request $branch is still open" >> "$GITHUB_STEP_SUMMARY"
+            gh pr merge "$branch" --auto --merge
+            runs=$(gh run list --workflow ci.yml --branch "$branch" --json status -q 'length')
+            if [ "$runs" = 0 ]; then gh workflow run ci.yml --ref "$branch"; fi
+          done
       - if: steps.open.outputs.count == '0'
         run: uv sync --locked
       # Fetches the Open Filament Database, OpenPrintTag and FilamentColors.xyz, and merges them
