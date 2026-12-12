@@ -236,4 +236,3 @@ def credits(db: Connection) -> list[dict[str, Any]]:
     """The sources the catalog holds data from, each with its credit, in the order they win."""
     found = {str(row["id"]): row for row in rows(db, "select * from sources")}
     return [found[key] for key in SOURCES if key in found]
-
