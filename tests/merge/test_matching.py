@@ -45,6 +45,10 @@ def test_an_ending_that_is_part_of_the_name_is_kept(name: str, key: str) -> None
     assert matching.brand_key(name) == key
 
 
+def test_a_brands_ending_is_not_a_word_of_its_colors() -> None:
+    assert matching.words(["Fusion Filaments PLA Red"], "Fusion") == matching.words(["PLA Red"], "Fusion Filaments")
+
+
 def test_ids_are_made_from_a_brands_whole_name() -> None:
     assert matching.id_key("eSUN 3D") == "esun3d"
 
