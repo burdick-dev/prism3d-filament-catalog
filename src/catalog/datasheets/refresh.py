@@ -114,6 +114,11 @@ def check_sheets(
     return found
 
 
+def _why(error: Exception) -> str:
+    """An error's message, or its type's name when it has none."""
+    return str(error) or type(error).__name__
+
+
 def _check(
     target: Target,
     before: LastCheck | None,
@@ -126,7 +131,7 @@ def _check(
     try:
         data = fetch(target.url)
     except Exception as error:  # a transfer that breaks is one sheet's failure, not the run's
-        data = f"the transfer broke: {error or type(error).__name__}"
+        data = f"the transfer broke: {_why(error)}"
     if isinstance(data, str):
         return Checked(target, today, known, None, f"not fetched ({data}); its record is kept", data)
     digest = sha256(data)
@@ -135,7 +140,7 @@ def _check(
     try:
         result = read_fetched(target, READERS[target.brand], ofdb, today, data)
     except Exception as error:  # a sheet a reader trips on is reported, and tried again when next due
-        why = f"not read: {error or type(error).__name__}"
+        why = f"not read: {_why(error)}"
         return Checked(target, today, known, None, f"{why}; its record is kept", why)
     if isinstance(result, str):
         return Checked(target, today, digest, None, result)
