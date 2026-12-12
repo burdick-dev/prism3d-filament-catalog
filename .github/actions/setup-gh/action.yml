@@ -1,0 +1,27 @@
+name: setup-gh
+description: >-
+  Installs a pinned GitHub CLI on a runner whose image has none (the aurora-catalog runners), after
+  checking its sha256. GitHub-hosted runners already have gh, and this does nothing there.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION: 2.107.0
+        SHA256_AMD64: 3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270
+        SHA256_ARM64: 2aa49071b5cc4665ae6f3af7d513f874fa9a648daf0aa4107f0630444ffbca1f
+      run: |
+        if command -v gh >/dev/null; then gh --version | head -1; exit 0; fi
+        case "$(uname -m)" in
+          x86_64) arch=amd64; sum=$SHA256_AMD64 ;;
+          aarch64) arch=arm64; sum=$SHA256_ARM64 ;;
+          *) echo "no gh build for $(uname -m)"; exit 1 ;;
+        esac
+        name="gh_${VERSION}_linux_${arch}"
+        dir="$RUNNER_TEMP/gh"
+        mkdir -p "$dir"
+        curl -fsSL -o "$dir/gh.tar.gz" "https://github.com/cli/cli/releases/download/v${VERSION}/${name}.tar.gz"
+        echo "$sum  $dir/gh.tar.gz" | sha256sum -c -
+        tar -xzf "$dir/gh.tar.gz" -C "$dir"
+        echo "$dir/$name/bin" >> "$GITHUB_PATH"
+        "$dir/$name/bin/gh" --version | head -1
