@@ -6,7 +6,7 @@ license = "MIT"
 readme = "README.md"
 # DoltLite replaces the sqlite3 module's engine, so the interpreter must link libsqlite3
 # dynamically. uv's own Python builds link it statically; see [tool.uv] below.
-requires-python = ">=3.13,<3.14"
+requires-python = ">=3.14,<3.15"
 dependencies = [
   "doltlite==0.51.19",
   "httpx>=0.28",
@@ -43,7 +43,7 @@ python-preference = "only-system"
 
 [tool.ruff]
 line-length = 120
-target-version = "py313"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "PT", "PL", "C4"]

@@ -205,7 +205,7 @@ def statements() -> list[str]:
     return [statement.strip() for statement in SCHEMA.split(";") if statement.strip()]
 
 
-def migrate(db: "Connection") -> None:
+def migrate(db: Connection) -> None:
     """Brings a catalog.db made before the merge to these tables: renames the column that marked what
     the Open Filament Database stopped listing, adds every new column and table, and names the Open
     Filament Database as the origin of every row it had. Does nothing to a catalog already migrated."""

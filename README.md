@@ -141,7 +141,7 @@ record.
 
 ## Reading sheets
 
-The code is Python 3.13, run with [uv](https://docs.astral.sh/uv/). DoltLite takes the place of
+The code is Python 3.14, run with [uv](https://docs.astral.sh/uv/). DoltLite takes the place of
 the library behind Python's `sqlite3`, so it needs a Python that links libsqlite3 dynamically, such
 as Homebrew's, Nix's, a Linux distribution's or `actions/setup-python`'s; uv's own downloads link it
 in, so the project asks uv for a system Python. Point `UV_PYTHON` at one if uv finds none.
