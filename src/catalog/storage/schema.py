@@ -1,5 +1,5 @@
 """The catalog's tables in catalog.db: the merged catalog, the data sheet records it reads, and when
-each source was last checked.
+each source and each sheet was last checked.
 
 Each row of ``filaments``, ``colors`` and ``sizes`` names the source of each of its values in
 ``sources``, a JSON object keyed by the value's name (``nozzle`` for ``nozzle_min`` and ``nozzle_max``,
@@ -195,6 +195,11 @@ create table if not exists sheet_reads (
   primary key (filament_id, sha256));
 -- When each source was last checked, so a run can tell what is stale.
 create table if not exists checks (source text primary key, checked_at text not null);
+-- When each filament's sheet was last fetched, the sha256 it had and, when it could not be fetched or
+-- read, why: a run fetches only the stale ones, and reads again only those that changed.
+create table if not exists sheet_checks (
+  filament_id text not null, url text not null, checked_at text not null, sha256 text, failure text,
+  primary key (filament_id, url));
 """
 
 SCHEMA = ";\n".join(table.create() for table in TABLES) + ";\n" + OTHER_TABLES + INDEXES

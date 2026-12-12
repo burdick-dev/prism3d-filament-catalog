@@ -6,6 +6,7 @@ import pytest
 from catalog import scrape as scraper
 from catalog import verify as verifying
 from catalog.collect import Refused, Snapshots, collect
+from catalog.datasheets import refresh
 from catalog.datasheets.record import DatasheetRecord, Measurement
 from catalog.datasheets.targets import Target
 from catalog.export.artifact import plain_copy
@@ -253,12 +254,16 @@ def test_a_brand_scrape_saves_and_commits_the_sheets_it_reads(
 ) -> None:
     target = Target("1", "Bambu Lab", "PLA", "PLA", "https://example.com/a.pdf")
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(scraper, "PAUSE_SECONDS", 0)
+    monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
     monkeypatch.setattr(scraper, "targets", lambda *_: [target])
-    monkeypatch.setattr(scraper, "read_sheet", lambda *_: record("1", "PLA", 1.24))
+    monkeypatch.setattr(refresh, "fetch_sheet", lambda _: b"sheet")
+    monkeypatch.setattr(refresh, "read_fetched", lambda *_: record("1", "PLA", 1.24))
     assert scraper.scrape_brand({"filaments": []}, "Bambu Lab", path) is not None  # type: ignore[typeddict-item]
     db = open_catalog(path)
     assert [r["density"] for r in records(db)] == [1.24]
+    assert rows(db, "select filament_id, url, failure from sheet_checks") == [
+        {"filament_id": "1", "url": "https://example.com/a.pdf", "failure": None}
+    ]
     assert rows(db, "select count(*) n from dolt_status") == [{"n": 0}]
     db.close()
 

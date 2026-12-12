@@ -153,19 +153,63 @@ def records(db: Connection) -> list[DatasheetRecord]:
 
 
 def put_record(db: Connection, record: DatasheetRecord) -> None:
-    """Puts a filament's record from a sheet just read in place of any it had."""
+    """Puts a filament's record from a sheet just read in place of any it had, in a transaction of its own."""
     db.execute("begin immediate")
     try:
-        for row in rows(db, "select record from sheet_reads where filament_id = ?", record["filament"]):
-            held = loads(row["record"])["brand"]
-            if held != record["brand"]:
-                raise ValueError(f"filament {record['filament']} is {held}'s, not {record['brand']}'s")
-        db.execute("delete from sheet_reads where filament_id = ?", (record["filament"],))
-        db.execute(
-            "insert into sheet_reads values (?, ?, ?, ?)",
-            (record["filament"], record["sheet"]["sha256"], record["sheet"]["url"], dumps(record)),
-        )
+        replace_record(db, record)
     except BaseException:
         db.execute("rollback")
         raise
     db.execute("commit")
+
+
+def replace_record(db: Connection, record: DatasheetRecord) -> None:
+    """Puts a filament's record in place of any it had. The caller holds the transaction; a record of a
+    filament another brand's record holds is refused before anything is written."""
+    for row in rows(db, "select record from sheet_reads where filament_id = ?", record["filament"]):
+        held = loads(row["record"])["brand"]
+        if held != record["brand"]:
+            raise ValueError(f"filament {record['filament']} is {held}'s, not {record['brand']}'s")
+    db.execute("delete from sheet_reads where filament_id = ?", (record["filament"],))
+    db.execute(
+        "insert into sheet_reads values (?, ?, ?, ?)",
+        (record["filament"], record["sheet"]["sha256"], record["sheet"]["url"], dumps(record)),
+    )
+
+
+#: A filament's sheet as last checked: (filament id, url) to (checked on, sha256).
+SheetChecks = dict[tuple[str, str], tuple[str, str | None]]
+
+
+def sheet_checks(db: Connection) -> SheetChecks:
+    """When each filament's sheet was last checked, and its sha256 then. A record read before sheet
+    checks were kept counts as checked on the day it was read, with the sha256 it was read from."""
+    found: SheetChecks = {}
+    for row in rows(db, "select record from sheet_reads"):
+        record: DatasheetRecord = loads(row["record"])
+        found[(record["filament"], record["sheet"]["url"])] = (record["sheet"]["retrieved"], record["sheet"]["sha256"])
+    if rows(db, "select 1 from sqlite_master where type = 'table' and name = 'sheet_checks'"):
+        for row in rows(db, "select filament_id, url, checked_at, sha256 from sheet_checks"):
+            where = (str(row["filament_id"]), str(row["url"]))
+            sha = row["sha256"] or found.get(where, ("", None))[1]
+            found[where] = (str(row["checked_at"]), None if sha is None else str(sha))
+    return found
+
+
+def put_sheet_checks(db: Connection, checks: list[tuple[str, str, str, str | None, str | None]]) -> None:
+    """Records sheets as checked: (filament id, url, checked on, sha256, why it failed). The caller
+    holds the transaction."""
+    db.executemany(
+        "insert into sheet_checks values (?, ?, ?, ?, ?) on conflict (filament_id, url) do update set "
+        "checked_at = excluded.checked_at, sha256 = excluded.sha256, failure = excluded.failure",
+        checks,
+    )
+
+
+#: Tables that hold only when something was checked. A run that changes nothing else commits nothing.
+CHECKED_DATES = frozenset({"checks", "sheet_checks"})
+
+
+def only_dates_changed(db: Connection) -> bool:
+    """Whether everything changed since the last commit is in ``CHECKED_DATES``, nothing at all included."""
+    return all(row["table_name"] in CHECKED_DATES for row in rows(db, "select table_name from dolt_status"))
