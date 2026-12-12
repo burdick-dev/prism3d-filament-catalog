@@ -1,0 +1,254 @@
+"""The daily collect run's data sheets: which are due, what a run does with one that is unchanged,
+changed or gone, and that a run which only checked things commits nothing. No test touches the
+network: every fetch is a fake."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+
+from catalog.collect import Sheets, Snapshots, collect, main
+from catalog.datasheets import refresh
+from catalog.datasheets.pdf import sha256
+from catalog.datasheets.record import DatasheetRecord
+from catalog.datasheets.refresh import LastCheck, due
+from catalog.datasheets.targets import Target
+from catalog.storage.dolt import commit, open_catalog, put_record, records, rows
+from tests.merge.test_merge import fixture
+
+TODAY = "2026-12-12"
+#: The fixture's one Bambu Lab filament with a sheet.
+PLA_BASIC = ("bambu-pla-basic", "https://example.test/pla-basic.pdf")
+SHEET = b"%PDF PLA Basic V3"
+
+
+def target(filament: str) -> Target:
+    return Target(filament, "Bambu Lab", filament, "PLA", f"https://example.test/{filament}.pdf")
+
+
+class TestWhichSheetsAreDue:
+    def test_a_sheet_checked_within_the_limit_waits_and_one_older_or_never_checked_is_due(self) -> None:
+        fresh, old, never = target("fresh"), target("old"), target("never")
+        last = {
+            (fresh.filament, fresh.url): LastCheck("2026-11-13", "a"),
+            (old.filament, old.url): LastCheck("2026-11-12", "b"),
+        }
+        assert due([fresh, old, never], last, TODAY, stale_days=30) == [never, old]
+
+    def test_the_budget_takes_the_longest_unchecked_first(self) -> None:
+        every = [target(f"f{at}") for at in range(6)]
+        last = {(t.filament, t.url): LastCheck(f"2026-0{at + 1}-01", "a") for at, t in enumerate(every)}
+        del last[(every[4].filament, every[4].url)]
+        assert due(every, last, TODAY, stale_days=30, budget=3) == [every[4], every[0], every[1]]
+        assert due(every, last, TODAY, stale_days=30, budget=0) == []
+
+    def test_sheets_checked_the_same_day_are_taken_in_another_order_the_next_day(self) -> None:
+        every = [target(f"f{at}") for at in range(40)]
+        last = {(t.filament, t.url): LastCheck("2026-01-01", "a") for t in every}
+        today = due(every, last, "2026-12-12", budget=5)
+        assert today == due(every, last, "2026-12-12", budget=5)
+        assert today != due(every, last, "2026-12-13", budget=5)
+
+
+@pytest.fixture
+def path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    # targets/ is read from the working folder: the repository's own must not add sheets.
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
+    return str(tmp_path / "catalog.db")
+
+
+def snapshots() -> Snapshots:
+    return Snapshots.of(fixture("ofdb"), fixture("openprinttag"), fixture("filamentcolors"))
+
+
+def sheets(**budget: int) -> Sheets:
+    return Sheets(fixture("ofdb"), **budget)
+
+
+def pla_basic(sha: str, density: float, retrieved: str = "2026-11-01") -> DatasheetRecord:
+    filament, url = PLA_BASIC
+    return {
+        "filament": filament,
+        "brand": "Bambu Lab",
+        "name": "PLA Basic",
+        "sheet": {"url": url, "title": "PLA Basic", "version": "V3.0", "sha256": sha, "retrieved": retrieved},
+        "density": density,
+        "nozzle": None,
+        "bed": None,
+        "chamber": None,
+        "drying": None,
+        "fan": None,
+        "print_speed": None,
+        "min_nozzle": None,
+        "specimen": None,
+        "measurements": [],
+        "unparsed": [],
+        "excluded": [],
+    }
+
+
+def with_record(path: str, record: DatasheetRecord) -> None:
+    """The catalog collected once, with ``record`` read before sheets were checked daily."""
+    db = open_catalog(path)
+    put_record(db, record)
+    commit(db, "Read the sheets")
+    db.close()
+    assert collect(snapshots(), "2026-11-01", path) is not None
+
+
+def fetches(monkeypatch: pytest.MonkeyPatch, served: dict[str, Any]) -> list[str]:
+    """Serves each url's bytes, or its failure: a string the maker answered with, or an error raised."""
+    asked: list[str] = []
+
+    def fetch(url: str) -> bytes | str:
+        asked.append(url)
+        answer = served[url]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer  # type: ignore[no-any-return]
+
+    monkeypatch.setattr(refresh, "fetch_sheet", fetch)
+    return asked
+
+
+def no_reading(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(refresh, "read_fetched", lambda *_: pytest.fail("an unchanged sheet was read again"))
+
+
+def test_an_unchanged_sheet_is_not_read_again_and_the_run_commits_nothing(
+    path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with_record(path, pla_basic(sha256(SHEET), 1.24))
+    before = Path(path).read_bytes()
+    asked = fetches(monkeypatch, {PLA_BASIC[1]: SHEET})
+    no_reading(monkeypatch)
+    assert collect(snapshots(), TODAY, path, sheets()) is None
+    assert asked == [PLA_BASIC[1]]
+    # Only when it was checked changed: the file is as it was, so the workflow opens no pull request.
+    assert Path(path).read_bytes() == before
+
+
+def test_a_changed_sheet_is_read_again_and_its_record_and_check_are_committed(
+    path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with_record(path, pla_basic("old", 1.24))
+    fetches(monkeypatch, {PLA_BASIC[1]: SHEET})
+    read: list[bytes] = []
+
+    def read_fetched(_target: Target, _read: object, _ofdb: object, today: str, data: bytes) -> DatasheetRecord:
+        read.append(data)
+        return pla_basic(sha256(data), 1.25, today)
+
+    monkeypatch.setattr(refresh, "read_fetched", read_fetched)
+    assert collect(snapshots(), TODAY, path, sheets()) is not None
+    assert read == [SHEET]
+    db = open_catalog(path)
+    assert [(r["density"], r["sheet"]["sha256"]) for r in records(db)] == [(1.25, sha256(SHEET))]
+    assert rows(db, "select density, sources from filaments where id = ?", PLA_BASIC[0])[0]["density"] == 1.25
+    assert rows(db, "select * from sheet_checks") == [
+        {
+            "filament_id": PLA_BASIC[0],
+            "url": PLA_BASIC[1],
+            "checked_at": TODAY,
+            "sha256": sha256(SHEET),
+            "failure": None,
+        }
+    ]
+    assert rows(db, "select count(*) n from dolt_status") == [{"n": 0}]
+    db.close()
+    # Checked today, it is not due again tomorrow.
+    asked = fetches(monkeypatch, {})
+    assert collect(snapshots(), "2026-12-13", path, sheets()) is None
+    assert asked == []
+
+
+@pytest.mark.parametrize(
+    "failure",
+    ["HTTP 404", httpx.RemoteProtocolError("peer closed connection without sending complete message body")],
+    ids=["gone", "broken transfer"],
+)
+def test_a_sheet_that_cannot_be_fetched_is_skipped_reported_and_its_record_kept(
+    path: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], failure: object
+) -> None:
+    ofdb = fixture("ofdb")
+    silk = next(f for f in ofdb["filaments"] if f["id"] == "bambu-pla-silk")
+    silk["data_sheet_url"] = "https://example.test/pla-silk.pdf"
+    with_record(path, pla_basic("old", 1.24))
+    fetches(monkeypatch, {PLA_BASIC[1]: failure, silk["data_sheet_url"]: SHEET})
+    monkeypatch.setattr(
+        refresh, "read_fetched", lambda target, *_: {**pla_basic(sha256(SHEET), 1.3), "filament": target.filament}
+    )
+    capsys.readouterr()
+    assert collect(Snapshots.of(ofdb, fixture("openprinttag"), fixture("filamentcolors")), TODAY, path, Sheets(ofdb))
+    out = capsys.readouterr().out
+    assert "1 read again, 0 held back, 0 refused, 1 failed" in out
+    assert f"failed: Bambu Lab PLA Basic <{PLA_BASIC[1]}>:" in out
+    db = open_catalog(path)
+    assert {r["filament"]: r["density"] for r in records(db)} == {"bambu-pla-basic": 1.24, "bambu-pla-silk": 1.3}
+    failed = rows(db, "select sha256, failure from sheet_checks where filament_id = ?", PLA_BASIC[0])
+    assert failed[0]["sha256"] == "old"
+    assert failed[0]["failure"]
+    db.close()
+
+
+def test_the_budget_limits_how_many_sheets_one_run_fetches(path: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    with_record(path, pla_basic(sha256(SHEET), 1.24))
+    asked = fetches(monkeypatch, {PLA_BASIC[1]: SHEET})
+    assert collect(snapshots(), TODAY, path, sheets(budget=0)) is None
+    assert asked == []
+
+
+def test_a_collect_without_sheets_fetches_none_and_merges_as_before(
+    path: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fetches(monkeypatch, {})
+    for name in ("ofdb", "openprinttag", "filamentcolors"):
+        (tmp_path / f"{name}.json").write_text(json.dumps(fixture(name)), encoding="utf-8")
+    given: list[Sheets | None] = []
+    real = collect
+
+    def spy(snapshots: Snapshots, today: str, sheets: Sheets | None) -> str | None:
+        given.append(sheets)
+        return real(snapshots, today, path, sheets)
+
+    monkeypatch.setattr("catalog.collect.collect", spy)
+    args = [f"--{name}={tmp_path / f'{name}.json'}" for name in ("ofdb", "openprinttag", "filamentcolors")]
+    monkeypatch.setattr("sys.argv", ["catalog-collect", *args, "--no-sheets", TODAY])
+    main()
+    assert given == [None]
+    without = str(tmp_path / "without.db")
+    collect(snapshots(), TODAY, without)
+    db, other = open_catalog(path), open_catalog(without)
+    for table in ("brands", "filaments", "colors", "sizes", "measurements", "sheet_reads", "sheet_checks"):
+        query = f"select * from {table} order by 1, 2"
+        assert rows(db, query) == rows(other, query), table
+    db.close()
+    other.close()
+
+
+def test_the_command_line_passes_the_limit_and_budget(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("ofdb", "openprinttag", "filamentcolors"):
+        (tmp_path / f"{name}.json").write_text(json.dumps(fixture(name)), encoding="utf-8")
+    given: list[Sheets | None] = []
+    monkeypatch.setattr("catalog.collect.collect", lambda _s, _t, sheets: given.append(sheets))
+    args = [f"--{name}={tmp_path / f'{name}.json'}" for name in ("ofdb", "openprinttag", "filamentcolors")]
+    monkeypatch.setattr("sys.argv", ["catalog-collect", *args, "--stale-days=7", "--sheet-budget=5", TODAY])
+    main()
+    assert given == [Sheets(fixture("ofdb"), 7, 5)]
+    given.clear()
+    monkeypatch.setattr("sys.argv", ["catalog-collect", *args, TODAY])
+    main()
+    assert given == [Sheets(fixture("ofdb"), refresh.STALE_DAYS, refresh.BUDGET)]
+
+
+def test_a_failure_with_no_message_is_reported_by_its_kind() -> None:
+    sheet = target("silent")
+
+    def fetch(_url: str) -> bytes:
+        raise httpx.ReadError("")
+
+    (checked,) = refresh.check_sheets([sheet], {}, {}, TODAY, fetch=fetch)
+    assert checked.failure == "the transfer broke: ReadError"
