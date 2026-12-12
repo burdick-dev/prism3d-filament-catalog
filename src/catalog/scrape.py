@@ -3,62 +3,106 @@
     catalog-scrape <ofdb all.json> [brand]
 
 The sheets come from the links in the Open Filament Database snapshot given, and, for filaments it
-links none for, from targets/<brand>.json. They are fetched one at a time, with a pause between
-them. Every value passes the checks in catalog.datasheets.checks before it is written; one that
-fails is held back under ``unparsed``, with why.
+links none for, from targets/<brand>.json. Every one is fetched and read again, changed or not, one at
+a time with a pause between them: run it for a new reader's first run, or after a reader changes.
+The daily collect run (catalog-collect) fetches only the stale sheets of every brand, and reads only
+those that changed. Every value passes the checks in catalog.datasheets.checks before it is written;
+one that fails is held back under ``unparsed``, with why.
 """
 
-from catalog.storage.dolt import commit, hold_run, open_catalog, put_record, require_clean  # isort: skip  (loads DoltLite first)
+from catalog.storage.dolt import (  # isort: skip  (loads DoltLite first)
+    Connection,
+    commit,
+    hold_run,
+    only_dates_changed,
+    open_catalog,
+    put_sheet_checks,
+    replace_record,
+    require_clean,
+    sheet_checks,
+)
 
 import argparse
 import datetime
 import json
-import time
+from collections.abc import Mapping
 from contextlib import closing
 
 from catalog.datasheets.checks import OfdbFilament
-from catalog.datasheets.readers import READERS, Reader
-from catalog.datasheets.sheet import read_sheet
+from catalog.datasheets.readers import READERS
+from catalog.datasheets.refresh import UNCHANGED, Checked, Key, LastCheck, check_sheets
 from catalog.datasheets.targets import Snapshot, found_for, targets
-
-PAUSE_SECONDS = 2.0
+from catalog.storage.schema import migrate
 
 
 def _today() -> str:
     return datetime.datetime.now(datetime.UTC).date().isoformat()
 
 
+def last_checks(db: Connection) -> dict[Key, LastCheck]:
+    """When each filament's sheet was last checked, as catalog.db records it."""
+    return {where: LastCheck(at, sha) for where, (at, sha) in sheet_checks(db).items()}
+
+
+def by_id(snapshot: Snapshot) -> Mapping[str, OfdbFilament]:
+    """The snapshot's filaments by id, for the checks."""
+    return {filament["id"]: filament for filament in snapshot.get("filaments") or []}
+
+
+def write_checked(db: Connection, checked: list[Checked]) -> list[str]:
+    """Writes each sheet's new record and when it was checked. The caller holds the transaction.
+    Returns the records refused: one for a filament another brand's record holds."""
+    refused: list[str] = []
+    for each in checked:
+        if each.record is not None:
+            try:
+                replace_record(db, each.record)
+            except ValueError as error:
+                refused.append(f"{each.target.brand} {each.target.name}: refused: {error}")
+    put_sheet_checks(db, [(c.target.filament, c.target.url, c.checked_at, c.sha256, c.failure) for c in checked])
+    return refused
+
+
+def summary(checked: list[Checked], refused: list[str]) -> list[str]:
+    """What a run's sheet checks came to, and every sheet that could not be fetched or read."""
+    failed = [each for each in checked if each.failure is not None]
+    unchanged = sum(each.note == UNCHANGED for each in checked)
+    read = sum(each.record is not None for each in checked) - len(refused)
+    held = sum(each.record is None and each.failure is None and each.note != UNCHANGED for each in checked)
+    lines = [
+        f"sheets: {len(checked)} checked, {unchanged} unchanged, {read} read again, "
+        f"{held} held back, {len(refused)} refused, {len(failed)} failed"
+    ]
+    lines += refused
+    lines += [f"failed: {each.target.brand} {each.target.name} <{each.target.url}>: {each.failure}" for each in failed]
+    return lines
+
+
 def scrape_brand(snapshot: Snapshot, brand: str, path: str | None = None) -> str | None:
     """Reads every sheet of ``brand`` into the catalog at ``path``, and returns the commit."""
-    read = READERS.get(brand)
-    if read is None:
+    if brand not in READERS:
         raise SystemExit(f"no reader for {brand}; known: {', '.join(READERS)}")
-    with hold_run(*([path] if path else [])):
-        return _scrape_brand(snapshot, brand, read, path)
-
-
-def _scrape_brand(snapshot: Snapshot, brand: str, read: Reader, path: str | None) -> str | None:
-    with closing(open_catalog(*([path] if path else []))) as db:
+    with hold_run(*([path] if path else [])), closing(open_catalog(*([path] if path else []))) as db:
         require_clean(db)
-        by_id = {filament["id"]: filament for filament in snapshot["filaments"]}
-        for target in targets(snapshot, brand, found_for(brand)):
-            ofdb: OfdbFilament | None = by_id.get(target.filament)
-            try:
-                result = read_sheet(target, read, ofdb, _today())
-            except Exception as error:  # one sheet's failure is reported, not fatal
-                result = f"failed: {error}"
-            if isinstance(result, str):
-                print(f"{target.name}: {result}", flush=True)
-            else:
-                try:
-                    put_record(db, result)
-                except ValueError as error:  # a record another brand holds is reported, not fatal
-                    print(f"{target.name}: refused: {error}", flush=True)
-                else:
-                    notes = "".join(f"\n    check: {row}" for row in result["unparsed"])
-                    print(f"{target.name}: {len(result['measurements'])} results{notes}", flush=True)
-            time.sleep(PAUSE_SECONDS)
-        return commit(db, f"Read {brand}'s data sheets on {_today()}")
+        today = _today()
+        chosen = targets(snapshot, brand, found_for(brand))
+        checked = check_sheets(chosen, last_checks(db), by_id(snapshot), today, reread=True)
+        db.execute("begin")
+        try:
+            migrate(db)
+            refused = write_checked(db, checked)
+            if only_dates_changed(db):
+                db.execute("rollback")
+                for line in summary(checked, refused):
+                    print(line)
+                return None
+        except BaseException:
+            db.execute("rollback")
+            raise
+        db.execute("commit")
+        for line in summary(checked, refused):
+            print(line)
+        return commit(db, f"Read {brand}'s data sheets on {today}")
 
 
 def main() -> None:

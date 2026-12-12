@@ -10,10 +10,17 @@ from catalog.datasheets.targets import Target, for_filament
 
 
 def read_sheet(target: Target, read: Reader, ofdb: OfdbFilament | None, today: str) -> DatasheetRecord | str:
-    """One sheet, read on ``today``, or why it was not taken. A value that fails a check is held back."""
+    """One sheet, fetched and read on ``today``, or why it was not taken. A value that fails a check is held back."""
     data = fetch_sheet(target.url)
     if isinstance(data, str):
         return data
+    return read_fetched(target, read, ofdb, today, data)
+
+
+def read_fetched(
+    target: Target, read: Reader, ofdb: OfdbFilament | None, today: str, data: bytes
+) -> DatasheetRecord | str:
+    """A sheet already fetched, read on ``today``, or why it was not taken."""
     digest = sha256(data)
     text = text_of(data)
     reading = read(text, items_of(data))
