@@ -4,7 +4,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { collectOfdb } from "../src/catalog/collect";
-import { open, putRecord, records, rows } from "../src/catalog/db";
+import { commit, open, putRecord, records, rows } from "../src/catalog/db";
 import { plainCopy } from "../src/catalog/publish";
 import { gather } from "../src/gather";
 import type { DatasheetRecord } from "../src/record";
@@ -71,11 +71,43 @@ test("a sheet read again replaces its filament's record, and the others stay", (
   db.close();
 });
 
+test("a replacement that fails keeps the record it would have replaced", () => {
+  const db = open(fresh());
+  putRecord(db, record("1", "PLA", 1.2));
+  db.exec(
+    "create trigger refuse before insert on sheet_reads when new.sha256 = 'bad' begin select raise(abort, 'refused'); end",
+  );
+  expect(() => putRecord(db, record("1", "PLA", 1.3, "bad"))).toThrow(/refused/);
+  expect(records(db).map((r) => r.density)).toEqual([1.2]);
+  db.close();
+});
+
+test("two records for one filament are refused", () => {
+  const db = open(fresh());
+  putRecord(db, record("1", "PLA", 1.2));
+  db.prepare("insert into sheet_reads values ('1', '1', 'https://example.com/a.pdf', ?)").run(
+    JSON.stringify(record("1", "PLA", 1.3, "1")),
+  );
+  expect(() => records(db)).toThrow(/more than one record for filament 1/);
+  db.close();
+});
+
+test("a catalog with uncommitted changes is not gathered or collected into", () => {
+  const path = fresh();
+  collectOfdb({ brands, filaments, variants }, "2026-12-11", path);
+  const db = open(path);
+  putRecord(db, record("1", "PLA", 1.2));
+  db.close();
+  expect(() => gather("2026.12.12", path)).toThrow(/uncommitted changes/);
+  expect(() => collectOfdb({ brands, filaments, variants }, "2026-12-12", path)).toThrow(/uncommitted changes/);
+});
+
 test("gathering puts every record in one file with its version and license", () => {
   const path = fresh();
   const db = open(path);
   putRecord(db, record("2", "B", 1));
   putRecord(db, record("1", "A", 1));
+  commit(db, "read");
   db.close();
   const published = gather("2026.12.11", path);
   expect(published.version).toBe("2026.12.11");

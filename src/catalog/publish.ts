@@ -13,7 +13,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import type { DatabaseSync } from "@dolthub/doltlite";
-import { open, rows } from "./db";
+import { open, requireClean, rows } from "./db";
 
 const CONTEXT = "https://github.com/burdick-dev/prism3d-filament-catalog/context.jsonld";
 
@@ -47,6 +47,7 @@ function publish(): void {
     process.exit(2);
   }
   const db = open();
+  requireClean(db);
   const files: Record<string, string> = {};
   const put = (name: string, bytes: Uint8Array) => {
     const gz = gzipSync(bytes, { level: 9 });
