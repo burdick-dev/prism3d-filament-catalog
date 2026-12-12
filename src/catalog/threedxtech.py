@@ -20,6 +20,8 @@ from catalog.vocabulary import term_of
 #: A table's header, such as "Thermal Properties Standard Unit Metric" or
 #: "Fire Testing* Standard Unit Typical Value".
 _header = re.compile(r"\bStandard Unit (Typical Value|Metric)$")
+#: A row whose result is given as none, as in "... °C N/A": it is complete without a number.
+_no_result = re.compile(r"(?:\bN/A|(?:^|\s)[/-])$")
 #: Lines that end a table.
 _table_end = re.compile(
     r"^(www\.3dxtech\.com|Technical Data Sheet|Tech Data Sheet|TDS Rev|Disclaimer|Printed Specimen Conditions)"
@@ -83,7 +85,7 @@ def _rows_of(lines: list[str]) -> list[str]:
         elif _table_end.search(line) or line == "":
             in_table = in_table if line == "" else False
             open = False
-        elif in_table and open and not re.search(r"\d", rows[-1]):
+        elif in_table and open and not re.search(r"\d", rows[-1]) and not _no_result.search(rows[-1]):
             # A label wrapped before its values: "Glass Transition Temperature", then "(Tg) DSC °C 143".
             rows[-1] += f" {line}"
         elif in_table and term_of(line) is not None:

@@ -120,6 +120,30 @@ def test_a_catalog_with_uncommitted_changes_is_not_gathered_or_collected_into(pa
         collect_ofdb(ofdb(VARIANTS), "2026-12-12", path)
 
 
+def test_a_setting_that_is_not_a_finite_number_is_refused(path: str) -> None:
+    db = open_catalog(path)
+    with pytest.raises(ValueError, match="not JSON compliant"):
+        put_record(db, record("1", "PLA", float("nan")))
+    db.execute(
+        "insert into sheet_reads values ('1', '0', 'https://example.com/a.pdf', ?)",
+        (dumps(record("1", "PLA", 1.2)).replace('"density":1.2', '"density":NaN'),),
+    )
+    with pytest.raises(ValueError, match="NaN"):
+        records(db)
+    db.close()
+
+
+def test_a_null_name_from_ofdb_falls_back_as_a_missing_one_does(path: str) -> None:
+    snapshot = ofdb(VARIANTS)
+    snapshot["brands"] = [{"id": "acme", "name": None}]  # type: ignore[typeddict-item]
+    snapshot["filaments"] = [{"id": "acme-pla", "brand_id": None, "name": None, "material": "PLA"}]  # type: ignore[typeddict-item]
+    collect_ofdb(snapshot, "2026-12-11", path)
+    db = open_catalog(path)
+    assert rows(db, "select name from brands") == [{"name": "acme"}]
+    assert rows(db, "select brand_id, name from filaments") == [{"brand_id": "", "name": ""}]
+    db.close()
+
+
 def test_gathering_puts_every_record_in_one_file_with_its_version_and_license(path: str) -> None:
     db = open_catalog(path)
     put_record(db, record("2", "B", 1))

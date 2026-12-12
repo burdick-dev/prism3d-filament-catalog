@@ -8,7 +8,7 @@
 - ``manifest.json``: the version and each file's sha256, as published
 """
 
-from catalog.db import Connection, dumps, open_catalog, require_clean, rows  # isort: skip  (loads DoltLite first)
+from catalog.db import Connection, dumps, loads, open_catalog, require_clean, rows  # isort: skip  (loads DoltLite first)
 
 import hashlib
 import json
@@ -92,7 +92,7 @@ def publish(out: str, version: str, path: str | None = None) -> dict[str, str]:
 
     sheets: dict[str, list[Any]] = {}
     for row in rows(db, "select filament_id, record from sheet_reads"):
-        sheets.setdefault(str(row["filament_id"]), []).append(json.loads(row["record"]))
+        sheets.setdefault(str(row["filament_id"]), []).append(loads(row["record"]))
     for brand in rows(db, "select id from brands order by id"):
         lines = [
             {

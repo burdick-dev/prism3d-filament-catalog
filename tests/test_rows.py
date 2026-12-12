@@ -111,6 +111,8 @@ class TestWhatAResultIsCalled:
         assert one("Izod Impact ISO 180/A kJ/m2 8")["property"] == "izod_impact_strength_notched"
         assert one("Izod Impact ISO 180/1A kJ/m2 8")["property"] == "izod_impact_strength_notched"
         assert one("Izod Impact ISO 180/U kJ/m2 30")["property"] == "izod_impact_strength"
+        assert one("Izod Impact ISO 180/A kJ/m2 8")["standard"] == "ISO 180/A"
+        assert one("Izod Impact ISO 180/1A kJ/m2 8")["standard"] == "ISO 180/1A"
 
     def test_heat_deflection_is_named_by_its_load_wherever_the_load_is_written(self) -> None:
         assert one("Heat Distortion Temperature @ 1.8 MPa ISO 75 °C 100*")["property"] == "heat_deflection_18"

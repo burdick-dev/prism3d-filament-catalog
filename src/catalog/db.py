@@ -82,7 +82,7 @@ def rows(db: Connection, sql: str, *args: str | float | None) -> list[Row]:
 
 def records(db: Connection) -> list[DatasheetRecord]:
     """Every data sheet record, one per filament, ordered by name."""
-    found: list[DatasheetRecord] = [json.loads(row["record"]) for row in rows(db, "select record from sheet_reads")]
+    found: list[DatasheetRecord] = [loads(row["record"]) for row in rows(db, "select record from sheet_reads")]
     seen: set[str] = set()
     for record in found:
         if record["filament"] in seen:
@@ -92,8 +92,20 @@ def records(db: Connection) -> list[DatasheetRecord]:
 
 
 def dumps(value: object) -> str:
-    """JSON as JavaScript's JSON.stringify writes it: no spaces, and other scripts as themselves."""
-    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    """JSON as JavaScript's JSON.stringify writes it: no spaces, and other scripts as themselves.
+
+    A number that is not finite is refused: JSON has none.
+    """
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def _not_json(token: str) -> object:
+    raise ValueError(f"{token} is not a JSON number")
+
+
+def loads(text: str) -> Any:
+    """Strict JSON: NaN and Infinity, which Python would otherwise accept, are refused."""
+    return json.loads(text, parse_constant=_not_json)
 
 
 def put_record(db: Connection, record: DatasheetRecord) -> None:
