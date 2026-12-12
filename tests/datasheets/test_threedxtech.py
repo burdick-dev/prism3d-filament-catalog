@@ -67,7 +67,34 @@ class TestOther3DXTechLayouts:
     def test_reads_iso_180_a_as_izods_notched_test(self) -> None:
         assert values(read("3dxtech-pctg.txt"))["izod_impact_strength_notched"] == 8
 
-    def test_a_sheet_without_printed_specimen_conditions_is_not_this_template(self) -> None:
-        molded = fixture("3dxtech-abs-cf.txt").replace("Printed Specimen Conditions", "Specimen Conditions")
-        assert read_threedxtech(molded) is None
+    def test_another_makers_sheet_is_not_3dxtechs(self) -> None:
         assert read_threedxtech(fixture("bambu-v3.txt")) is None
+        unsigned = fixture("3dxtech-pes.txt").replace("www.3dxtech.com", "www.example.com")
+        assert read_threedxtech(unsigned) is None
+
+
+class TestA3DXTechSheetWithNoPrintedSpecimenConditions:
+    def test_keeps_only_properties_of_the_plastic_itself(self) -> None:
+        pes = read("3dxtech-pes.txt")
+        assert (pes["title"], pes["version"], pes["specimen"]) == ("THERMAX™ PES 3D Printing Filament", "Rev 1.0", None)
+        assert pes["density"] == 1.37
+        assert values(pes) == {"glass_transition": 225}
+        assert pes["excluded"] == [
+            "Tensile Strength, Yield ISO 527 MPa 86",
+            "Tensile Modulus ISO 527 MPa 2640",
+            "Tensile Elongation, Yield ISO 527 % 6.9",
+            "Flexural Strength ISO 178 MPa 86",
+            "Flexural Modulus ISO 178 MPa 2370",
+            "Deflection Temperature at 1.80 MPa (260psi) ISO 75 °C 205",
+        ]
+        assert pes["unparsed"] == []
+        assert check(record_of(pes, "3DXTech"), fixture("3dxtech-pes.txt")) == []
+
+    def test_reads_a_melting_temperature_and_takes_no_print_recommendation_as_a_specimen(self) -> None:
+        pa6 = read("3dxtech-wearx-pa6.txt")
+        assert pa6["specimen"] is None
+        assert pa6["density"] == 1.18
+        assert values(pa6) == {"melting_temperature": 198, "glass_transition": 76}
+        assert "Deflection Temperature at 0.45 MPa (66psi) ISO 75 °C 143" in pa6["excluded"]
+        assert pa6["unparsed"] == []
+        assert check(record_of(pa6, "3DXTech"), fixture("3dxtech-wearx-pa6.txt")) == []

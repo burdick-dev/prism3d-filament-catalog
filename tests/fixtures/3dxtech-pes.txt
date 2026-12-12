@@ -1,0 +1,24 @@
+Physical Properties Standard Unit Typical Value
+Density ISO 1183 g/cc 1.37
+Mechanical Properties Standard Unit Typical Value
+Tensile Strength, Yield ISO 527 MPa 86
+Tensile Modulus ISO 527 MPa 2640
+Tensile Elongation, Yield ISO 527 % 6.9
+Flexural Strength ISO 178 MPa 86
+Flexural Modulus ISO 178 MPa 2370
+Thermal Properties Standard Unit Typical Value
+Glass Transition Temperature (Tg) DSC °C 225
+Deflection Temperature at 1.80
+MPa (260psi)
+ISO 75 °C 205
+Electrical Property Standard Unit Typical Value
+Surface Resistance ASTM D257 Ohm/sq >10 13
+www.3dxtech.com
+Technical Data Sheet: THERMAX™ PES 3D Printing Filament
+TDS Rev 1.0
+Disclaimer: The technical data contained on this data sheet is
+furnished without charge or obligation and accepted at the
+recipient’s sole risk. This data should not be used to establish
+specifications limits or used alone as the basis of design. The data
+provided is not intended to substitute any testing that may be
+required to determine fitness for any specific use.

@@ -1,8 +1,10 @@
 """Reads 3DXTech's technical data sheets (TDS Rev 1.0 to 3.1).
 
-Tables headed "… Properties Standard Unit Typical Value" (or "… Metric"), and a "Printed Specimen
-Conditions" list saying how the test pieces were printed. A sheet without that list is not this
-template.
+Tables headed "… Properties Standard Unit Typical Value" (or "… Metric"), and most often a "Printed
+Specimen Conditions" list saying how the test pieces were printed. A sheet without that list, such as
+THERMAX™ PES's or WearX™ PA6's, does not say how its pieces were made: only its properties of the
+plastic itself, such as density and glass transition, are kept, and the results that depend on a test
+piece are excluded.
 
 The list gives the pieces' orientation ("XY Flat"), but a result's own row does not, so results keep
 no direction: the checks take a direction only from the row it is quoted from.
@@ -38,7 +40,9 @@ def read_threedxtech(text: str) -> Reading | None:
     if title is None and "Tech Data Sheet" in lines and lines.index("Tech Data Sheet") > 0:
         title = lines[lines.index("Tech Data Sheet") - 1]
     specimen = _specimen_of(lines)
-    if title is None or specimen is None or not any(_header.search(line) for line in lines):
+    # The list, or else the maker's address, says the sheet is 3DXTech's.
+    mine = specimen is not None or "www.3dxtech.com" in lines
+    if title is None or not mine or not any(_header.search(line) for line in lines):
         return None
     revision = next((line for line in lines if line.startswith("TDS Rev ")), None)
     read = reading(title, None if revision is None else re.sub(r"^TDS ", "", revision), specimen)
