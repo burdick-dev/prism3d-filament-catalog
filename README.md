@@ -93,7 +93,9 @@ source's) takes the UUIDv5 of its source's own key instead, and the earlier colo
 sizes. An alias whose color becomes an alias itself follows it to the color that has the id now. A
 color a retired source added to a filament it made up is an alias, under the source's name, of the
 one listed color of the same brand with the same name, collated, or, among several, of the one whose
-filament is the same material; with none, or several still, its id keeps finding its own row. Look
+filament is the same material; with none, or several still, its id keeps finding its own row. A
+color whose id becomes an alias gives its row up, with its sizes and store links: an id is never
+both an alias and a color's own, which Prism3D refuses, and the alias still finds the color. Look
 an id up in `color_aliases` first, then in `colors`:
 
 ```sql
@@ -151,7 +153,7 @@ daily, so those days still spread over the whole set rather than fetching the sa
 
 `collect.yml` runs it daily on the aurora runners and opens a pull request that merges itself once `check`, `verify` and
 `guard` pass. `guard` fails a change that does not descend from main's Dolt commit, removes a brand,
-filament or color, leaves a filament without its data sheet record, or leaves an id that resolved
+filament or color (unless the color's id is now an alias, which it warns of), leaves a filament without its data sheet record, or leaves an id that resolved
 on main resolving to nothing: every color's own id and every alias that found a color by the lookup
 above must still find one. An alias may become a color's own id, or follow its color to the id it
 has now. It warns, without failing, of sizes, store links, measurements, aliases or sources removed,

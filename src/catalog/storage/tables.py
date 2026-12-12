@@ -151,6 +151,18 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         today,
         within=("filament_id", {f.id for f in merged.filaments}),
     )
+    # A kept color whose id is now an alias, a retired source's color that became the listed color it
+    # is, gives its row up, with its sizes and store links, once every table is written: an id names
+    # one color, and the alias still finds it. A listed color's id is never an alias (above).
+    for table, delete in (
+        ("colors", "delete from colors where id in (select alias from color_aliases)"),
+        ("sizes", "delete from sizes where color_id in (select alias from color_aliases)"),
+        ("store_links", "delete from store_links where color_id in (select alias from color_aliases)"),
+    ):
+        before = db.total_changes
+        db.execute(delete)
+        added, changed, missing, removed = counts[table]
+        counts[table] = (added, changed, missing, removed + db.total_changes - before)
     # Every source a row names, those kept from earlier runs included, so the credits match the data.
     used = {*merged.used, OFDB, *_named(db)}
     counts["sources"] = _put(
