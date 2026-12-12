@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from catalog import plain
+from catalog import publish as publishing
 from catalog.collect import Refused, Snapshots, collect, main
 from catalog.db import commit, connect, open_catalog, put_record, rows
 from catalog.guard import guard
@@ -392,3 +393,115 @@ def test_the_context_ships_inside_the_package_and_keeps_order_and_roles() -> Non
     assert context["lab"] == {"@container": "@list"}
     assert "@id" not in context["frontPhoto"]
     assert "@id" not in context["backPhoto"]
+
+
+def copy_of(path: str, tmp_path: Path) -> str:
+    """The catalog as it is now, as the base a later change is guarded against."""
+    base = str(tmp_path / "base.db")
+    Path(base).write_bytes(Path(path).read_bytes())
+    return base
+
+
+class TestTheGuardKeepsEverySavedIdResolving:
+    TAG = "7a1d0c2e-0002-4000-8000-000000000001"
+
+    def test_fails_a_change_that_removes_an_alias_no_color_has_as_its_own(self, path: str, tmp_path: Path) -> None:
+        collect(snapshots(), "2026-12-12", path)
+        base = copy_of(path, tmp_path)
+        db = open_catalog(path)
+        assert rows(db, "select count(*) n from colors where id = ?", self.TAG) == [{"n": 0}]
+        db.execute("delete from color_aliases where alias = ?", (self.TAG,))
+        commit(db, "Lose an alias")
+        db.close()
+        status, summary = guard(base, path)
+        assert status == 1
+        assert f"❌ 1 color ids that resolved no longer do: {self.TAG}" in summary
+        # The row count still explains it.
+        assert "⚠️ 1 rows removed from color_aliases" in summary
+
+    def test_fails_a_change_that_points_an_alias_at_no_color(self, path: str, tmp_path: Path) -> None:
+        collect(snapshots(), "2026-12-12", path)
+        base = copy_of(path, tmp_path)
+        db = open_catalog(path)
+        db.execute("update color_aliases set color_id = 'nothing' where alias = ?", (self.TAG,))
+        commit(db, "Break an alias")
+        db.close()
+        assert guard(base, path)[0] == 1
+
+    def test_passes_an_alias_that_becomes_a_colors_own_id(self, path: str, tmp_path: Path) -> None:
+        collect(snapshots(), "2026-12-12", path)
+        base = copy_of(path, tmp_path)
+        ofdb = fixture("ofdb")
+        ofdb["variants"] = [variant for variant in ofdb["variants"] if variant["id"] != RED]
+        collect(Snapshots(ofdb, fixture("openprinttag"), fixture("filamentcolors")), "2026-12-13", path)
+        db = open_catalog(path)
+        assert rows(db, "select count(*) n from color_aliases where alias = ?", self.TAG) == [{"n": 0}]
+        db.close()
+        status, summary = guard(base, path)
+        assert status == 0, summary
+        assert "All guards pass." in summary
+
+    def test_passes_an_alias_that_follows_its_color_to_the_id_it_has_now(self, path: str, tmp_path: Path) -> None:
+        collect(Snapshots(fixture("ofdb"), SKY_TAG, fixture("filamentcolors")), "2026-12-12", path)
+        base = copy_of(path, tmp_path)
+        # As above: the Open Filament Database adds Sky Blue, and FilamentColors.xyz drops its swatch, so
+        # OpenPrintTag's id and the swatch's both become aliases of the database's id.
+        ofdb = fixture("ofdb")
+        ofdb["brands"].append({"id": "brand-elegoo", "name": "Elegoo"})
+        ofdb["filaments"].append({"id": "elegoo-pla", "name": "PLA", "brand_id": "brand-elegoo", "material": "PLA"})
+        ofdb["variants"].append(
+            {"id": "elegoo-sky", "filament_id": "elegoo-pla", "name": "Sky Blue", "color_hex": "#7EC8E3"}
+        )
+        swatches = fixture("filamentcolors")
+        swatches["swatches"] = [swatch for swatch in swatches["swatches"] if swatch["id"] != 103]
+        collect(Snapshots(ofdb, SKY_TAG, swatches), "2026-12-13", path)
+        db = open_catalog(path)
+        assert rows(db, "select color_id from color_aliases where alias = ?", id("filamentcolors:103")) == [
+            {"color_id": "elegoo-sky"}
+        ]
+        db.close()
+        status, summary = guard(base, path)
+        assert status == 0, summary
+
+    def test_passes_the_catalog_against_itself(self, path: str, tmp_path: Path) -> None:
+        collect(snapshots(), "2026-12-12", path)
+        assert guard(copy_of(path, tmp_path), path)[0] == 0
+
+
+class TestPublishingReadsOneCommit:
+    def test_every_file_is_written_from_the_commit_the_run_started_at(
+        self, path: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        collect(snapshots(), "2026-12-12", path)
+        written = publishing.plain_copy
+
+        def then_commit(db: Any, target: str) -> None:
+            written(db, target)
+            # Another run commits between the SQLite copy and the JSON lines.
+            other = open_catalog(path)
+            other.execute("update colors set name = 'New Red' where id = ?", (RED,))
+            assert commit(other, "Rename Red") is not None
+            other.close()
+
+        monkeypatch.setattr(publishing, "plain_copy", then_commit)
+        out = tmp_path / "out"
+        publish(str(out), "2026.12.12", path)
+        copy = str(tmp_path / "catalog.sqlite")
+        Path(copy).write_bytes(gzip.decompress((out / "catalog.sqlite.gz").read_bytes()))
+        assert plain.read(copy, f"select name from colors where id = '{RED}'") == [["Red"]]
+        index = [json.loads(line) for line in gzip.decompress((out / "index.jsonl.gz").read_bytes()).splitlines()]
+        assert next(line["name"] for line in index if line["@id"] == f"color:{RED}") == "Red"
+        brand = gzip.decompress((out / "brands/brand-bambu.jsonl.gz").read_bytes()).decode()
+        assert "New Red" not in brand
+        # The commit did land: the next run publishes it.
+        db = open_catalog(path)
+        assert rows(db, "select name from colors where id = ?", RED) == [{"name": "New Red"}]
+        db.close()
+
+    def test_an_empty_file_is_refused_and_left_empty(self, tmp_path: Path) -> None:
+        empty = tmp_path / "catalog.db"
+        empty.write_bytes(b"")
+        with pytest.raises(ValueError, match="empty file"):
+            publish(str(tmp_path / "out"), "2026.12.12", str(empty))
+        assert empty.read_bytes() == b""
+        assert not (tmp_path / "out").exists()

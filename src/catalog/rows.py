@@ -52,16 +52,30 @@ _result = re.compile(rf"(?P<bound>[<>≤≥~]\s*)?(?P<value>{_number})(?:\s*(?:�
 _directions = re.compile(r"\((?:X-?Y|X-?Z|Z-?X|Z)\)|\b(?:X-Y|X-Z|Z-X)\b")
 
 
-def read_row(
-    source: str, conditioning: str | None = None, columns: list[Direction] | None = None
-) -> list[Measurement] | Literal["skip"] | None:
-    """The measurements in a row.
+@dataclass(frozen=True)
+class Result:
+    """One result a row states, in the unit records hold it in: what is left of the row once its
+    label, direction, standards, test conditions and unit are taken out."""
 
-    ``"skip"`` for a row that is not a result the catalog keeps, or one the maker left empty;
-    ``None`` for one that cannot be taken exactly, so it is left out. ``conditioning`` is how the
-    table's specimens were kept, such as ``dry``, when its heading says; ``columns`` the direction of
-    each value column, for a table with one column per direction.
-    """
+    value: float
+    plus_minus: float | None
+    unit: str
+
+
+@dataclass(frozen=True)
+class _Apart:
+    """A row taken apart."""
+
+    row: str
+    property: str
+    direction: Direction | None
+    method: list[Piece]
+    unit: str
+    values: list[re.Match[str]]
+
+
+def _take_apart(source: str) -> _Apart | Literal["skip"] | None:
+    """The row's pieces; ``"skip"`` and ``None`` as :func:`read_row` gives them."""
     row = plain(source)
     named = term_of(row)
     if named is None or named.term.property is None:
@@ -95,27 +109,63 @@ def read_row(
         return "skip" if re.search(r"\bN/A\b|(^|\s)[/-](\s|$)", rest) else None
     if len(found) != 1 or any(value["bound"] for value in values):
         return None
-    unit = found[0]
     if re.search(r"\d\s*-\s*\d", rest[values[0].start() :]):
         return None
-    directions = _directions_of(len(values), direction, columns, bool(re.search(r"\bnotched\b", row, re.IGNORECASE)))
+    return _Apart(row, property, direction, method, found[0], values)
+
+
+def results_in(source: str) -> list[Result]:
+    """Every exact result ``source`` states, apart from its test conditions: none when the row cannot
+    be taken apart exactly. "Melt Index 210 °C, 2.16 kg 34.2 g/10 min" states 34.2 g/10 min alone."""
+    apart = _take_apart(source)
+    return _results(apart) if isinstance(apart, _Apart) else []
+
+
+def _results(apart: _Apart) -> list[Result]:
+    scale = 1000 if apart.unit == "GPa" else 1
+    unit = "MPa" if apart.unit == "GPa" else apart.unit
+    return [
+        Result(
+            _round(float(value["value"]) * scale),
+            None if value["pm"] is None else _round(float(value["pm"]) * scale),
+            unit,
+        )
+        for value in apart.values
+    ]
+
+
+def read_row(
+    source: str, conditioning: str | None = None, columns: list[Direction] | None = None
+) -> list[Measurement] | Literal["skip"] | None:
+    """The measurements in a row.
+
+    ``"skip"`` for a row that is not a result the catalog keeps, or one the maker left empty;
+    ``None`` for one that cannot be taken exactly, so it is left out. ``conditioning`` is how the
+    table's specimens were kept, such as ``dry``, when its heading says; ``columns`` the direction of
+    each value column, for a table with one column per direction.
+    """
+    apart = _take_apart(source)
+    if not isinstance(apart, _Apart):
+        return apart
+    row, property, values = apart.row, apart.property, apart.values
+    directions = _directions_of(
+        len(values), apart.direction, columns, bool(re.search(r"\bnotched\b", row, re.IGNORECASE))
+    )
     if directions is None:
         return None
     each, notched = directions
-    scale = 1000 if unit == "GPa" else 1
     taken: list[Measurement] = []
-    for at, value in enumerate(values):
-        pm = value["pm"]
+    for at, result in enumerate(_results(apart)):
         # Of an unnotched-then-notched pair, the second is notched.
         name = (f"{property}_notched" if at == 1 else property) if notched else _notched_name(property, row)
         taken.append(
             {
                 "property": name,
                 "direction": each[at] if at < len(each) else None,
-                "value": _round(float(value["value"]) * scale),
-                "plus_minus": None if pm is None else _round(float(pm) * scale),
-                "unit": "MPa" if unit == "GPa" else unit,
-                "standard": _method_of(row, method),
+                "value": result.value,
+                "plus_minus": result.plus_minus,
+                "unit": result.unit,
+                "standard": _method_of(row, apart.method),
                 "conditioning": conditioning,
                 "source_quote": source,
             }
