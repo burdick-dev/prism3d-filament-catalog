@@ -11,6 +11,7 @@ sources serve today, so a source gone wrong stops the run instead of filling the
 
 import io
 import json
+import sys
 import tarfile
 import time
 import zlib
@@ -45,6 +46,11 @@ MOST_FILE = 16 * MIB
 #: about 25 pages of 100 today.
 MOST_PAGES = 1_000
 MOST_SECONDS = 30 * 60
+#: How long to wait before each try again of a request that timed out or that the server could not
+#: answer just then. FilamentColors.xyz sometimes takes over a minute on one page, then answers.
+RETRY_WAITS = (5.0, 15.0, 45.0)
+#: The answers that mean "not now" rather than "no".
+TRANSIENT = frozenset({429, 500, 502, 503, 504})
 
 
 class TooLarge(Exception):
@@ -52,7 +58,28 @@ class TooLarge(Exception):
 
 
 def _get(http: httpx.Client, url: str, redirects: bool = True, most: int = MOST_DOWNLOADED) -> bytes:
-    """The body at ``url``, refused once it is larger than ``most`` bytes."""
+    """The body at ``url``, refused once it is larger than ``most`` bytes.
+
+    A request that times out, cannot connect, or gets a transient answer (``TRANSIENT``) is tried
+    again after each of ``RETRY_WAITS``; the last failure is raised.
+    """
+    for wait in (*RETRY_WAITS, None):
+        try:
+            return _get_once(http, url, redirects, most)
+        except (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError) as error:
+            failure: Exception = error
+        except httpx.HTTPStatusError as error:
+            if error.response.status_code not in TRANSIENT:
+                raise
+            failure = error
+        if wait is None:
+            raise failure
+        print(f"{url}: {failure!r}; trying again in {wait:g}s", file=sys.stderr)
+        time.sleep(wait)
+    raise AssertionError("unreachable")
+
+
+def _get_once(http: httpx.Client, url: str, redirects: bool, most: int) -> bytes:
     with http.stream("GET", url, follow_redirects=redirects) as response:
         response.raise_for_status()
         body = bytearray()
