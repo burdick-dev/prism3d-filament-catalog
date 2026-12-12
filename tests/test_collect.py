@@ -80,13 +80,22 @@ def test_a_collect_writes_every_merged_value_with_its_source(path: str) -> None:
     db.close()
 
 
-def test_a_second_collect_of_the_same_sources_changes_nothing_but_when_they_were_checked(path: str) -> None:
+def test_a_second_collect_of_the_same_sources_commits_nothing_not_even_when_they_were_checked(path: str) -> None:
     collect(snapshots(), "2026-12-12", path)
+    before = Path(path).read_bytes()
     assert collect(snapshots(), "2026-12-12", path) is None
-    assert collect(snapshots(), "2026-12-13", path) is not None
+    assert collect(snapshots(), "2026-12-13", path) is None
+    # The file is as it was, so the workflow's git diff finds nothing and opens no pull request.
+    assert Path(path).read_bytes() == before
     db = open_catalog(path)
-    changed = rows(db, "select table_name from dolt_diff_stat('HEAD~1', 'HEAD') where rows_modified > 0")
-    assert changed == [{"table_name": "checks"}]
+    assert {r["checked_at"] for r in rows(db, "select checked_at from checks")} == {"2026-12-12"}
+    db.close()
+    # A run that changes something else records its own day.
+    renamed = fixture("ofdb")
+    renamed["variants"][0]["name"] = "Renamed"
+    assert collect(Snapshots.of(renamed, fixture("openprinttag"), fixture("filamentcolors")), "2026-12-14", path)
+    db = open_catalog(path)
+    assert rows(db, "select checked_at from checks where source = 'ofdb'") == [{"checked_at": "2026-12-14"}]
     db.close()
 
 
@@ -378,7 +387,7 @@ def test_a_snapshot_given_as_a_file_is_used_even_when_empty(tmp_path: Path, monk
     empty = tmp_path / "empty.json"
     empty.write_text("{}", encoding="utf-8")
     given: list[Snapshots] = []
-    monkeypatch.setattr("catalog.collect.collect", lambda snapshots, today: given.append(snapshots))
+    monkeypatch.setattr("catalog.collect.collect", lambda snapshots, today, sheets: given.append(snapshots))
     args = ["--ofdb", str(empty), "--openprinttag", str(empty), "--filamentcolors", str(empty)]
     monkeypatch.setattr("sys.argv", ["catalog-collect", *args, "2026-12-12"])
     main()
@@ -393,7 +402,7 @@ def test_a_malformed_file_stops_a_collect_run_before_the_merge(tmp_path: Path, m
     empty = tmp_path / "empty.json"
     empty.write_text("{}", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("catalog.collect.collect", lambda *_: pytest.fail("a malformed snapshot was merged"))
+    monkeypatch.setattr("catalog.collect.collect", lambda *_, **__: pytest.fail("a malformed snapshot was merged"))
     args = ["--ofdb", str(given), "--openprinttag", str(empty), "--filamentcolors", str(empty)]
     monkeypatch.setattr("sys.argv", ["catalog-collect", *args, "--save", "saved", "2026-12-12"])
     with pytest.raises(FeedError, match=r"variants\[0\] \(id '[^']+'\)\.traits\.silk is 'yes', not true or false$"):

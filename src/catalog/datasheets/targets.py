@@ -72,15 +72,16 @@ def targets(snapshot: Snapshot, brand: str, found: list[Found] | None = None) ->
     The sheet is the one the Open Filament Database links, or, where it links none, one in
     ``found``. The database's link wins once it has one.
     """
-    brand_ids = {known["id"] for known in snapshot["brands"] if known["name"] == brand}
+    brand_ids = {known["id"] for known in snapshot.get("brands") or [] if known.get("name") == brand}
     ours = {entry["filament"]: entry["url"] for entry in found or []}
     chosen: list[Target] = []
-    for filament in snapshot["filaments"]:
-        if filament["brand_id"] not in brand_ids:
+    for filament in snapshot.get("filaments") or []:
+        name = filament.get("name")
+        if filament.get("brand_id") not in brand_ids or not name:
             continue
         url = filament.get("data_sheet_url") or ours.get(filament["id"])
         if url:
-            chosen.append(Target(filament["id"], brand, filament["name"], filament.get("material"), url))
+            chosen.append(Target(filament["id"], brand, name, filament.get("material"), url))
     return sorted(chosen, key=lambda target: collation_key(target.name))
 
 

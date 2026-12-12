@@ -18,7 +18,7 @@ Only openly licensed sources are used. When more than one has a value, the first
 
 | Source | `sources` id | License | What is read |
 |---|---|---|---|
-| Makers' technical data sheets | `maker` | MIT | `sheet_reads`, filled by `catalog-scrape` (below) |
+| Makers' technical data sheets | `maker` | MIT | the sheets the Open Filament Database links, and those in `targets/`, for every brand with a reader (below); read into `sheet_reads` |
 | [Open Filament Database](https://openfilamentdatabase.org) | `ofdb` | MIT | `all.json` from its API |
 | [OpenPrintTag](https://openprinttag.org) | `openprinttag` | MIT | every YAML file in its database repository's `data/brands`, `data/materials` and `data/material-packages` |
 | [FilamentColors.xyz](https://filamentcolors.xyz) | `filamentcolors` | CC BY 4.0 | every swatch from its API |
@@ -52,7 +52,8 @@ links are kept, so they can be looked up live.
 | `store_links` | store selling a size | the size's key, `store`, `url`, `product_id` (the store's own id, when a source gives it), `source` |
 | `measurements` | test result of a filament | `filament_id`, `position`, `property`, `direction`, `value`, `plus_minus`, `unit`, `standard`, `source` |
 | `sheet_reads` | data sheet record | `filament_id`, the sheet's `sha256` and `url`, and the `record` as JSON |
-| `checks` | source | `checked_at`, the day a collect run last fetched it |
+| `checks` | source | `checked_at`, the day a committed collect run last fetched it |
+| `sheet_checks` | filament's sheet | `filament_id`, `url`, `checked_at` (the day a committed run last fetched it), the `sha256` it had then, and `failure`, why it could not be fetched or read that day |
 
 A data sheet record names the Open Filament Database filament it is for and the sheet it came from
 (address, title, version, SHA-256 and the day it was read), and every result keeps the row it was
@@ -92,14 +93,17 @@ filament's current ones, replaced when its sources change them.
 ### Collecting
 
 ```sh
-uv run catalog-collect                      # fetch every source, merge, and commit catalog.db
+uv run catalog-collect                      # fetch every source and the stale sheets, merge, and commit catalog.db
 uv run catalog-collect --ofdb all.json      # read a source from a file instead of fetching it
 uv run catalog-collect --save snapshots/    # keep each snapshot fetched
+uv run catalog-collect --no-sheets          # fetch no sheet; merge the records sheet_reads has
+uv run catalog-collect --stale-days 30 --sheet-budget 40   # the defaults: which sheets are due, and how many a run fetches
 ```
 
-A collect run fetches the Open Filament Database, OpenPrintTag and FilamentColors.xyz, merges them
-with the data sheet records already in `sheet_reads`, and writes the merged catalog into the tables
-in one transaction and one Dolt commit. It writes only the rows that changed. It refuses a source
+A collect run fetches the Open Filament Database, OpenPrintTag and FilamentColors.xyz, checks the
+makers' sheets that are due against that Open Filament Database snapshot (below), merges them with
+the data sheet records in `sheet_reads`, and writes the merged catalog into the tables in one
+transaction and one Dolt commit. It writes only the rows that changed. It refuses a source
 whose snapshot lists no colors, or drops more than 2% (and more than 50) of the colors it gave
 before, and writes nothing. A source given as a file is read from it, whatever it holds. Every
 snapshot, fetched or given, is checked against the fields the catalog reads and their types before
@@ -111,7 +115,26 @@ FilamentColors.xyz's pages at 1,000 or 30 minutes. A catalog.db made before thes
 A merge rule changed in the code takes effect on the next collect run, which fetches every source
 again.
 
-`collect.yml` runs it and opens a pull request that merges itself once `check`, `verify` and
+**Which sheets a run fetches.** Every sheet a filament links is checked again once `sheet_checks`
+says it was last checked 30 days ago or more (`--stale-days`); a sheet never checked is due at once,
+and a record read before `sheet_checks` existed counts as checked the day it was read. A run fetches
+at most 40 of them (`--sheet-budget`), the longest unchecked first, one at a time with a pause of
+two seconds between them, so the whole set is spread over the days. A sheet whose bytes have the
+sha256 they had is not read again: only its `checked_at` changes. One whose bytes changed is read
+again by its maker's reader and every value runs through the checks, as `catalog-scrape` does, and
+its record replaces the old one. A sheet that cannot be fetched, a 404 or a transfer that breaks, or
+that its reader trips on, is skipped and listed at the end of the run with why, and the record it had
+is kept: a sheet that went missing is never deleted. Fetched sheets are kept under `.cache/sheets`
+by their sha256, not in `catalog.db`.
+
+**A run that only checked things commits nothing.** When nothing changed but `checks` and
+`sheet_checks`, the run rolls its transaction back and leaves `catalog.db` as it was, so the
+workflow finds no change and opens no pull request. The next run that changes something records
+its own day for every source and sheet it checked. The sheets a run that committed nothing checked
+are due again the next day; sheets last checked on the same day are taken in an order that changes
+daily, so those days still spread over the whole set rather than fetching the same sheets again.
+
+`collect.yml` runs it daily on the aurora runners and opens a pull request that merges itself once `check`, `verify` and
 `guard` pass. `guard` fails a change that does not descend from main's Dolt commit, removes a brand,
 filament or color, leaves a filament without its data sheet record, or leaves an id that resolved
 on main resolving to nothing: every color's own id and every alias that found a color by the lookup
@@ -160,7 +183,7 @@ in, so the project asks uv for a system Python. Point `UV_PYTHON` at one if uv f
 
 ```sh
 uv sync
-uv run catalog-scrape path/to/ofdb/all.json "Bambu Lab"
+uv run catalog-scrape path/to/ofdb/all.json "Bambu Lab"  # read every one of a brand's sheets again, now
 git show main:catalog.db > ../base.db && uv run catalog-guard ../base.db
 uv run catalog-collect                               # fetch and merge every source into catalog.db
 uv run catalog-publish dist/catalog 2026.12.12       # the files a catalog-* tag publishes
@@ -176,6 +199,11 @@ on, so the link can be sent upstream. The database's link wins once it has one. 
 passes the same checks, and is held back the same way when its title is not the filament's. They are fetched one at a time with a
 pause between them. A run replaces a filament's record when its sheet is read, and keeps the old
 record when it is not, so a site being down loses nothing. A run is one Dolt commit.
+
+The daily collect run fetches the stale sheets of every brand with a reader and reads only those
+that changed (see Collecting). `catalog-scrape` fetches and reads every sheet of one brand again,
+changed or not: run it for a new reader's first run, or after a reader changes, since the daily run
+does not read an unchanged sheet again.
 
 A sheet is held back, and reported, when:
 - its template is not one a reader knows,
@@ -253,7 +281,7 @@ The package is `src/catalog`, in areas that depend on each other one way only
 
 | Area | Holds | Depends on |
 |---|---|---|
-| `datasheets/` | fetching a sheet and reading its text (`pdf`, `layout`), each maker's reader (`readers/`), the shared row reader (`rows`, `vocabulary`, `text`, `results`, `specimens`), the checks (`checks`), which sheets to read (`targets`) and the record a sheet becomes (`record`) | nothing else |
+| `datasheets/` | fetching a sheet and reading its text (`pdf`, `layout`), each maker's reader (`readers/`), the shared row reader (`rows`, `vocabulary`, `text`, `results`, `specimens`), the checks (`checks`), which sheets to read (`targets`), which are due and what checking each came to (`refresh`), and the record a sheet becomes (`record`) | nothing else |
 | `feeds/` | downloading the open sources (`download`), and each one's typed records, checked at the edge (`ofdb`, `openprinttag`, `filamentcolors`, `shape`) | `sources` |
 | `merge/` | the in-memory catalog (`model`), matching (`matching`, `combine`), precedence (`precedence`, `maker`), stable ids and aliases (`ids`), the base from the Open Filament Database (`ofdb`), the other sources' offers (`offers`), and putting them together (`build`) | the feeds' typed records and the data sheet record; never an HTTP client or SQLite |
 | `storage/` | catalog.db: DoltLite, transactions and committed snapshots (`dolt`), tables and migrations (`schema`), writing a merged catalog (`tables`), the guard's comparison (`compare`), and the plain SQLite copy, written in a process of its own (`plain`) | `merge` |
