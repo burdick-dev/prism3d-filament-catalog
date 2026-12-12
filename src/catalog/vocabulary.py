@@ -1,0 +1,82 @@
+"""What makers call each result, and the names the Open Filament Database gives them.
+
+Checked in order: the first pattern that matches a row names it, so narrower names come first.
+"""
+
+import re
+from dataclasses import dataclass
+from typing import Literal
+
+#: ``thermal`` results are in °C; any other number with °C in their row is a test condition.
+Kind = Literal["thermal", "other"]
+
+
+@dataclass(frozen=True)
+class Term:
+    pattern: re.Pattern[str]
+    property: str | None
+    kind: Kind = "other"
+
+
+def _term(pattern: str, property: str | None, kind: Kind = "other") -> Term:
+    return Term(re.compile(pattern, re.IGNORECASE), property, kind)
+
+
+vocabulary: list[Term] = [
+    # Rows that look like results but are not ones the catalog keeps.
+    _term(r"deflection at|hardness|rockwell|shore|\bodou?r\b|composition|\bcolou?r\b|resistivity|conductivity", None),
+    _term(r"melt\s*(mass[- ]?flow|flow|volume)?\s*(rate|index)|\bMF[RI]\b", "melt_flow_rate"),
+    _term(r"glass\s*transition|\bTg\b", "glass_transition", "thermal"),
+    _term(r"crystalli[sz]ation", "crystallization_temperature", "thermal"),
+    _term(r"melt(ing)?\s*(temperature|point)|\bTm\b", "melting_temperature", "thermal"),
+    _term(r"vica[tr]|\bVST\b", "vicat_softening", "thermal"),
+    _term(r"heat\s*(deflection|distortion)|\bHDT\b|deflection\s*temperature", "heat_deflection", "thermal"),
+    _term(r"(water|moisture)\s*absorption", "water_absorption"),
+    _term(r"density", "density"),
+    _term(r"(flexural|flexular|bending)\s*modulus", "flexural_modulus"),
+    _term(r"(flexural|flexular|bending)\s*strength", "flexural_strength"),
+    _term(r"(young'?s|tensile|elastic|e-)\s*modulus|modulus\s*of\s*elasticity", "tensile_modulus"),
+    _term(r"yield\s*strength|strength\s*(@|at)\s*yield|tensile\s*yield", "tensile_strength_yield"),
+    _term(r"tensile\s*strength", "tensile_strength"),
+    _term(r"elongation\s*(@|at)\s*yield", "elongation_at_yield"),
+    _term(r"elongation", "elongation_at_break"),
+    _term(r"izod", "izod_impact_strength"),
+    _term(r"charpy|impact\s*stre(ngth|nght)", "impact_strength"),
+]
+
+
+@dataclass(frozen=True)
+class Named:
+    """The term naming a row, and where its label sits."""
+
+    term: Term
+    start: int
+    end: int
+
+
+def term_of(row: str) -> Named | None:
+    """The term naming a row, and where its label ends; ``None`` when none does."""
+    for candidate in vocabulary:
+        match = candidate.pattern.search(row)
+        if match:
+            return Named(candidate, match.start(), match.end())
+    return None
+
+
+#: Properties of the plastic itself, measured on pellets or a melt, not on a test piece. Every other
+#: result depends on how its test piece was made, and is kept only from printed pieces.
+_material = frozenset(
+    {
+        "density",
+        "melt_flow_rate",
+        "glass_transition",
+        "crystallization_temperature",
+        "melting_temperature",
+        "water_absorption",
+    }
+)
+
+
+def needs_printed_specimen(property: str) -> bool:
+    """Whether a result is kept only when its test pieces were printed."""
+    return property not in _material

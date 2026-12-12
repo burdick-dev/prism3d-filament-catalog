@@ -1,0 +1,135 @@
+from pathlib import Path
+
+import pytest
+
+from catalog import plain
+from catalog.collect import Ofdb, Refused, collect_ofdb
+from catalog.db import commit, open_catalog, put_record, records, rows
+from catalog.gather import gather
+from catalog.guard import guard
+from catalog.publish import plain_copy
+from catalog.record import DatasheetRecord
+
+BRANDS = [{"id": "acme", "name": "Acme"}]
+FILAMENTS = [{"id": "acme-pla", "brand_id": "acme", "name": "PLA", "material": "PLA"}]
+VARIANTS = [{"id": f"c{i}", "filament_id": "acme-pla", "name": f"Color {i}"} for i in range(100)]
+
+
+def ofdb(variants: list[dict[str, str]]) -> Ofdb:
+    return {"brands": BRANDS, "filaments": FILAMENTS, "variants": variants}  # type: ignore[typeddict-item]
+
+
+@pytest.fixture
+def path(tmp_path: Path) -> str:
+    return str(tmp_path / "catalog.db")
+
+
+def test_a_color_ofdb_stops_listing_stays_marked_with_the_day_it_went_missing(path: str) -> None:
+    collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
+    collect_ofdb(ofdb(VARIANTS[1:]), "2026-12-12", path)
+    db = open_catalog(path)
+    assert rows(db, "select missing_from_ofdb_since m from colors where id = 'c0'") == [{"m": "2026-12-12"}]
+    assert rows(db, "select count(*) n from colors") == [{"n": 100}]
+
+
+def test_a_snapshot_with_no_colors_is_refused_and_nothing_is_committed(path: str) -> None:
+    first = collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
+    with pytest.raises(Refused, match="refusing"):
+        collect_ofdb(ofdb([]), "2026-12-12", path)
+    db = open_catalog(path)
+    assert rows(db, "select commit_hash from dolt_log limit 1") == [{"commit_hash": first}]
+    assert rows(db, "select count(*) n from colors where missing_from_ofdb_since is not null") == [{"n": 0}]
+
+
+def test_a_snapshot_that_drops_many_colors_at_once_is_refused(path: str) -> None:
+    many = [{"id": f"c{i}", "filament_id": "acme-pla"} for i in range(3000)]
+    collect_ofdb(ofdb(many), "2026-12-11", path)
+    with pytest.raises(Refused, match="drops 100"):
+        collect_ofdb(ofdb(many[100:]), "2026-12-12", path)
+
+
+def record(filament: str, name: str, density: float, sha256: str = "0") -> DatasheetRecord:
+    return {
+        "filament": filament,
+        "brand": "Bambu Lab",
+        "name": name,
+        "sheet": {
+            "url": "https://example.com/a.pdf",
+            "title": name,
+            "version": "V3.0",
+            "sha256": sha256,
+            "retrieved": "2026-12-11",
+        },
+        "density": density,
+        "nozzle": None,
+        "bed": None,
+        "chamber": None,
+        "drying": None,
+        "fan": None,
+        "print_speed": None,
+        "min_nozzle": None,
+        "specimen": None,
+        "measurements": [],
+        "unparsed": [],
+        "excluded": [],
+    }
+
+
+def test_a_sheet_read_again_replaces_its_filaments_record_and_the_others_stay(path: str) -> None:
+    db = open_catalog(path)
+    put_record(db, record("1", "PLA", 1.2))
+    put_record(db, record("2", "ABS", 1.0))
+    put_record(db, record("2", "ABS", 1.05, "1"))
+    assert [(r["name"], r["density"]) for r in records(db)] == [("ABS", 1.05), ("PLA", 1.2)]
+    db.close()
+
+
+def test_gathering_puts_every_record_in_one_file_with_its_version_and_license(path: str) -> None:
+    db = open_catalog(path)
+    put_record(db, record("2", "B", 1))
+    put_record(db, record("1", "A", 1))
+    db.close()
+    published = gather("2026.12.11", path)
+    assert published["version"] == "2026.12.11"
+    assert published["license"] == "MIT"
+    assert [r["filament"] for r in published["records"]] == ["1", "2"]
+
+
+def test_the_published_sqlite_copy_has_every_table_and_row_and_opens_without_doltlite(path: str) -> None:
+    collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
+    db = open_catalog(path)
+    put_record(db, record("acme-pla", "PLA", 1.24))
+    copy = str(Path(path).parent / "catalog.sqlite")
+    plain_copy(db, copy)
+    db.close()
+    assert Path(copy).read_bytes()[:16] == b"SQLite format 3\x00"
+    assert plain.read(copy, "select count(*) from colors") == [[100]]
+    assert plain.read(copy, "select filament_id from sheet_reads") == [["acme-pla"]]
+    assert plain.read(copy, "select count(*) from sqlite_master where name like 'dolt%'") == [[0]]
+
+
+def test_the_guard_passes_a_change_that_keeps_everything_and_fails_one_that_does_not(path: str, tmp_path: Path) -> None:
+    collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
+    base = str(tmp_path / "base.db")
+    Path(base).write_bytes(Path(path).read_bytes())
+    collect_ofdb(ofdb(VARIANTS[1:]), "2026-12-12", path)
+    status, summary = guard(base, path)
+    assert status == 0
+    assert "| colors | 0 | 1 | 0 |" in summary
+    assert "All guards pass." in summary
+    db = open_catalog(path)
+    db.execute("delete from colors where id = 'c1'")
+    commit(db, "Lose a color")
+    db.close()
+    status, summary = guard(base, path)
+    assert status == 1
+    assert "1 rows removed from colors" in summary
+
+
+def test_the_guard_fails_a_change_that_does_not_descend_from_its_base(path: str, tmp_path: Path) -> None:
+    collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
+    other = str(tmp_path / "other.db")
+    collect_ofdb(ofdb(VARIANTS[:60]), "2026-12-11", other)
+    status, summary = guard(other, path)
+    assert status == 1
+    assert "does not descend" in summary

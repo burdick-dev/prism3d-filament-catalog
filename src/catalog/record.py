@@ -1,0 +1,167 @@
+"""The record each data sheet becomes.
+
+Prism3D reads these from the published ``datasheets.json``; schema/record.schema.json describes the
+same shape. Records are plain dicts, so they go to JSON with their keys in this order.
+"""
+
+from typing import Literal, TypedDict
+
+Direction = Literal["XY", "Z"]
+
+
+class Range(TypedDict):
+    """The lowest and highest of a setting. Either end can be missing, as in "< 300 mm/s"."""
+
+    min: float | None
+    max: float | None
+
+
+class Measurement(TypedDict):
+    """One test result, in the Open Filament Database's own vocabulary so it can go upstream."""
+
+    #: Such as ``tensile_strength`` or ``heat_deflection_18``.
+    property: str
+    #: ``XY`` or ``Z`` for a printed part; ``None`` when the sheet does not say.
+    direction: Direction | None
+    value: float
+    plus_minus: float | None
+    #: Such as ``MPa``, ``°C``, ``kJ/m2``, ``%`` or ``g/10 min``.
+    unit: str
+    #: The test method as the sheet names it, such as ``ISO 527, GB/T 1040``.
+    standard: str | None
+    #: How the specimens were kept before testing, such as ``dry``, when the sheet says.
+    conditioning: str | None
+    #: The sheet's row this came from, as extracted, for review.
+    source_quote: str
+
+
+class Sheet(TypedDict):
+    """The sheet a record was read from."""
+
+    url: str
+    #: The product the sheet names, such as ``PLA Basic``.
+    title: str
+    #: The sheet's own version, such as ``V3.0``, when it has one.
+    version: str | None
+    #: Of the file as downloaded, so a later run can tell whether it changed.
+    sha256: str
+    #: ``YYYY-MM-DD``.
+    retrieved: str
+
+
+class Specimen(TypedDict):
+    """How the sheet's test pieces were made, in the sheet's own words. Only printed pieces count."""
+
+    process: Literal["printed"]
+    source_quote: str
+
+
+class Drying(TypedDict):
+    temperature: float | None
+    hours: float | None
+
+
+class Reading(TypedDict):
+    """What a reader takes from a sheet's text; the scraper adds where it came from."""
+
+    title: str
+    version: str | None
+    #: g/cm³.
+    density: float | None
+    #: °C.
+    nozzle: Range | None
+    bed: Range | None
+    chamber: Range | None
+    drying: Drying | None
+    #: Part-cooling fan, percent.
+    fan: Range | None
+    #: mm/s.
+    print_speed: Range | None
+    #: The smallest nozzle the sheet lists, millimeters.
+    min_nozzle: float | None
+    #: ``None`` when the sheet does not say its test pieces were printed.
+    specimen: Specimen | None
+    measurements: list[Measurement]
+    #: Rows that look like results but were not taken, such as "> 650%", or values held back by the
+    #: checks, with why.
+    unparsed: list[str]
+    #: Rows left out on purpose: results that depend on how the test piece was made, from a sheet or
+    #: table that does not say it was printed.
+    excluded: list[str]
+
+
+class DatasheetRecord(TypedDict):
+    """Everything one maker's data sheet says about one filament: a reading, and whose it is."""
+
+    #: The Open Filament Database filament this sheet is for.
+    filament: str
+    brand: str
+    name: str
+    sheet: Sheet
+    density: float | None
+    nozzle: Range | None
+    bed: Range | None
+    chamber: Range | None
+    drying: Drying | None
+    fan: Range | None
+    print_speed: Range | None
+    min_nozzle: float | None
+    specimen: Specimen | None
+    measurements: list[Measurement]
+    unparsed: list[str]
+    excluded: list[str]
+
+
+def reading(title: str, version: str | None, specimen: Specimen | None = None) -> Reading:
+    """An empty reading of a sheet, to fill in."""
+    return {
+        "title": title,
+        "version": version,
+        "density": None,
+        "nozzle": None,
+        "bed": None,
+        "chamber": None,
+        "drying": None,
+        "fan": None,
+        "print_speed": None,
+        "min_nozzle": None,
+        "specimen": specimen,
+        "measurements": [],
+        "unparsed": [],
+        "excluded": [],
+    }
+
+
+def as_record(
+    read: Reading, filament: str, brand: str, name: str, url: str, sha256: str, retrieved: str
+) -> DatasheetRecord:
+    """A reading as the record of the filament it is for, with the sheet it came from."""
+    return {
+        "filament": filament,
+        "brand": brand,
+        "name": name,
+        "sheet": {
+            "url": url,
+            "title": read["title"],
+            "version": read["version"],
+            "sha256": sha256,
+            "retrieved": retrieved,
+        },
+        "density": read["density"],
+        "nozzle": read["nozzle"],
+        "bed": read["bed"],
+        "chamber": read["chamber"],
+        "drying": read["drying"],
+        "fan": read["fan"],
+        "print_speed": read["print_speed"],
+        "min_nozzle": read["min_nozzle"],
+        "specimen": read["specimen"],
+        "measurements": read["measurements"],
+        "unparsed": read["unparsed"],
+        "excluded": read["excluded"],
+    }
+
+
+def num(value: float) -> float:
+    """A number as JavaScript writes it to JSON: 1.0 as 1, so records read the same either way."""
+    return int(value) if value == int(value) else value
