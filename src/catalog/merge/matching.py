@@ -10,7 +10,7 @@ import re
 Words = frozenset[str]
 
 #: Words that appear in product names without telling one product from another.
-NOISE = frozenset({"filament", "1.75", "1.75mm", "2.85", "2.85mm", "mm", "1kg", "3d"})
+NOISE = frozenset({"filament", "filaments", "1.75", "1.75mm", "2.85", "2.85mm", "mm", "1kg", "3d"})
 
 #: Hexes closer than this, summed over the three channels, are the same color for matching.
 CLOSE = 60
