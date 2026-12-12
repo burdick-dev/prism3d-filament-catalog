@@ -8,7 +8,7 @@ them. Every value passes the checks in catalog.checks before it is written; one 
 back under ``unparsed``, with why.
 """
 
-from catalog.db import commit, open_catalog, put_record  # isort: skip  (loads DoltLite first)
+from catalog.db import commit, open_catalog, put_record, require_clean  # isort: skip  (loads DoltLite first)
 
 import datetime
 import json
@@ -54,6 +54,7 @@ def scrape_brand(snapshot: Snapshot, brand: str, path: str | None = None) -> str
     if read is None:
         raise SystemExit(f"no reader for {brand}; known: {', '.join(ADAPTERS)}")
     db = open_catalog(*([path] if path else []))
+    require_clean(db)
     found_path = Path("targets") / f"{slug(brand)}.json"
     found: list[Found] = json.loads(found_path.read_text(encoding="utf-8")) if found_path.exists() else []
     by_id = {filament["id"]: filament for filament in snapshot["filaments"]}

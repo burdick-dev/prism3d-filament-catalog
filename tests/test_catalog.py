@@ -4,7 +4,7 @@ import pytest
 
 from catalog import plain
 from catalog.collect import Ofdb, Refused, collect_ofdb
-from catalog.db import commit, open_catalog, put_record, records, rows
+from catalog.db import commit, dumps, open_catalog, put_record, records, rows
 from catalog.gather import gather
 from catalog.guard import guard
 from catalog.publish import plain_copy
@@ -84,10 +84,47 @@ def test_a_sheet_read_again_replaces_its_filaments_record_and_the_others_stay(pa
     db.close()
 
 
+def test_a_replacement_that_fails_keeps_the_record_it_would_have_replaced(path: str) -> None:
+    db = open_catalog(path)
+    put_record(db, record("1", "PLA", 1.2))
+    db.execute(
+        "create trigger refuse before insert on sheet_reads when new.sha256 = 'bad'"
+        " begin select raise(abort, 'refused'); end"
+    )
+    with pytest.raises(Exception, match="refused"):
+        put_record(db, record("1", "PLA", 1.3, "bad"))
+    assert [r["density"] for r in records(db)] == [1.2]
+    db.close()
+
+
+def test_two_records_for_one_filament_are_refused(path: str) -> None:
+    db = open_catalog(path)
+    put_record(db, record("1", "PLA", 1.2))
+    db.execute(
+        "insert into sheet_reads values ('1', '1', 'https://example.com/a.pdf', ?)",
+        (dumps(record("1", "PLA", 1.3, "1")),),
+    )
+    with pytest.raises(ValueError, match="more than one record for filament 1"):
+        records(db)
+    db.close()
+
+
+def test_a_catalog_with_uncommitted_changes_is_not_gathered_or_collected_into(path: str) -> None:
+    collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
+    db = open_catalog(path)
+    put_record(db, record("1", "PLA", 1.2))
+    db.close()
+    with pytest.raises(RuntimeError, match="uncommitted changes"):
+        gather("2026.12.12", path)
+    with pytest.raises(RuntimeError, match="uncommitted changes"):
+        collect_ofdb(ofdb(VARIANTS), "2026-12-12", path)
+
+
 def test_gathering_puts_every_record_in_one_file_with_its_version_and_license(path: str) -> None:
     db = open_catalog(path)
     put_record(db, record("2", "B", 1))
     put_record(db, record("1", "A", 1))
+    commit(db, "read")
     db.close()
     published = gather("2026.12.11", path)
     assert published["version"] == "2026.12.11"

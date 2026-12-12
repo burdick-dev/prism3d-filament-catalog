@@ -49,10 +49,20 @@ def connect(path: str = PATH) -> Connection:
 def open_catalog(path: str = PATH) -> Connection:
     """The catalog at ``path``, made if it is not there, ready to commit."""
     db = connect(path)
+    created = not rows(db, "select 1 from sqlite_master where type = 'table' and name = 'brands'")
     db.executescript(SCHEMA)
     db.execute("select dolt_config('user.name', 'filament-catalog')")
     db.execute("select dolt_config('user.email', 'filament-catalog@users.noreply.github.com')")
+    if created:
+        commit(db, "Create the catalog")
     return db
+
+
+def require_clean(db: Connection) -> None:
+    """Refuses a catalog with changes no Dolt commit holds: a run must not adopt or publish another run's work."""
+    pending = rows(db, "select * from dolt_status")
+    if pending:
+        raise RuntimeError(f"catalog.db has uncommitted changes ({len(pending)}); commit or reset them first")
 
 
 def commit(db: Connection, message: str) -> str | None:
@@ -73,6 +83,11 @@ def rows(db: Connection, sql: str, *args: str | float | None) -> list[Row]:
 def records(db: Connection) -> list[DatasheetRecord]:
     """Every data sheet record, one per filament, ordered by name."""
     found: list[DatasheetRecord] = [json.loads(row["record"]) for row in rows(db, "select record from sheet_reads")]
+    seen: set[str] = set()
+    for record in found:
+        if record["filament"] in seen:
+            raise ValueError(f"more than one record for filament {record['filament']}")
+        seen.add(record["filament"])
     return sorted(found, key=lambda record: (collation_key(record["name"]), record["filament"]))
 
 
@@ -83,8 +98,14 @@ def dumps(value: object) -> str:
 
 def put_record(db: Connection, record: DatasheetRecord) -> None:
     """Puts a filament's record from a sheet just read in place of any it had."""
-    db.execute("delete from sheet_reads where filament_id = ?", (record["filament"],))
-    db.execute(
-        "insert into sheet_reads values (?, ?, ?, ?)",
-        (record["filament"], record["sheet"]["sha256"], record["sheet"]["url"], dumps(record)),
-    )
+    db.execute("begin immediate")
+    try:
+        db.execute("delete from sheet_reads where filament_id = ?", (record["filament"],))
+        db.execute(
+            "insert into sheet_reads values (?, ?, ?, ?)",
+            (record["filament"], record["sheet"]["sha256"], record["sheet"]["url"], dumps(record)),
+        )
+    except BaseException:
+        db.execute("rollback")
+        raise
+    db.execute("commit")
