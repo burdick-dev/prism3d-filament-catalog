@@ -1,6 +1,4 @@
-"""Compares a change to the reference dataset with the one it is based on.
-
-    catalog-guard <base.db> [summary.md]
+"""Compares a change to the reference dataset with the one it is based on, for catalog-guard.
 
 Fails when the change does not descend from the base's Dolt commit, when an id a saved spool can
 hold stops resolving, when a color, filament or brand disappears, or when a filament loses its data
@@ -14,11 +12,8 @@ alias may become a color's own id, or follow its color to the id it has now; it 
 The row counts explain a change; this lookup is what enforces it.
 """
 
-from catalog.db import PATH, Connection, read_committed, rows  # isort: skip  (loads DoltLite first)
-
-import sys
-
-from catalog.schema import BY_NAME
+from catalog.storage.dolt import PATH, Connection, read_committed, rows
+from catalog.storage.schema import BY_NAME
 
 #: Tables the catalog never loses a row from.
 _kept = ("brands", "filaments", "colors")
@@ -100,22 +95,3 @@ def guard(base_path: str, path: str = PATH) -> tuple[int, str]:
             lines += ["", *(f"- ⚠️ {warning}" for warning in warnings)]
         lines += ["", "\n".join(f"- ❌ {failure}" for failure in failures) if failures else "All guards pass."]
         return (1 if failures else 0), "\n".join(lines) + "\n"
-
-
-def main() -> None:
-    args = sys.argv[1:]
-    if not args:
-        sys.exit("usage: catalog-guard <base.db> [summary.md]")
-    status, text = guard(args[0])
-    if status and text.startswith("the change does not descend"):
-        print(text, end="", file=sys.stderr)
-        sys.exit(status)
-    print(text)
-    if len(args) > 1:
-        with open(args[1], "a", encoding="utf-8") as summary:
-            summary.write(text)
-    sys.exit(status)
-
-
-if __name__ == "__main__":
-    main()

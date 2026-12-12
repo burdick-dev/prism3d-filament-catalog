@@ -1,9 +1,8 @@
 import re
 
-from catalog.layout import Item, items_of, table_rows
-from catalog.sheets import text_of
-
-from .helpers import pdf
+from catalog.datasheets.layout import Item, items_of, table_rows
+from catalog.datasheets.pdf import text_of
+from tests.helpers import pdf
 
 
 def at(y: float, x: float, text: str, h: float = 10) -> Item:

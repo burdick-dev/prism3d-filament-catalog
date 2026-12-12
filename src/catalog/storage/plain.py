@@ -3,7 +3,7 @@
 Once DoltLite is loaded it is the engine behind every ``sqlite3`` connection in the process, and it
 writes its own format, so the plain copy is written by a fresh interpreter that never loads it:
 
-    python -m catalog.plain <out.sqlite> < tables.json
+    python -m catalog.storage.plain <out.sqlite> < tables.json
 
 The tables come on stdin as JSON: ``[{"sql": "create table …", "name": …, "columns": […], "rows": [[…]]}]``.
 """
@@ -24,7 +24,7 @@ def write(path: str, tables: list[dict[str, Any]]) -> None:
     """Writes ``tables`` to a new plain SQLite file at ``path``, in another process."""
     env = {key: value for key, value in os.environ.items() if key not in _LOADERS}
     subprocess.run(
-        [sys.executable, "-m", "catalog.plain", path], input=json.dumps(tables), text=True, env=env, check=True
+        [sys.executable, "-m", "catalog.storage.plain", path], input=json.dumps(tables), text=True, env=env, check=True
     )
 
 
@@ -47,7 +47,7 @@ def read(path: str, sql: str) -> list[list[Any]]:
     """The rows of a query on a plain SQLite file, read in another process. For tests."""
     env = {key: value for key, value in os.environ.items() if key not in _LOADERS}
     out = subprocess.run(
-        [sys.executable, "-m", "catalog.plain", "--read", path, sql],
+        [sys.executable, "-m", "catalog.storage.plain", "--read", path, sql],
         capture_output=True,
         text=True,
         env=env,

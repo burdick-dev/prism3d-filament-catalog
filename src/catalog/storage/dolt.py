@@ -4,12 +4,11 @@ Every change to it is a Dolt commit, so its history answers what we knew and whe
 
 Importing this module makes DoltLite the engine behind Python's ``sqlite3`` for the whole process
 (on macOS by starting the process again with it loaded), so a plain SQLite file is written by
-another process: see catalog.plain.
+another process: see catalog.storage.plain.
 """
 
 import doltlite  # noqa: F401  # isort: skip  (must load before sqlite3 does)
 
-import json
 import os
 import sqlite3
 from collections.abc import Iterator
@@ -18,9 +17,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from catalog.record import DatasheetRecord
-from catalog.schema import statements
-from catalog.targets import collation_key
+from catalog.collation import collation_key
+from catalog.datasheets.record import DatasheetRecord
+from catalog.jsontext import dumps, loads
+from catalog.storage.schema import statements
 
 PATH = "catalog.db"
 
@@ -49,7 +49,7 @@ def open_catalog(path: str = PATH) -> Connection:
     :func:`read_committed`, which never creates or changes a file.
 
     A catalog made before the merged tables is opened as it is: a collect run migrates it
-    (catalog.schema.migrate) in the commit it makes.
+    (catalog.storage.schema.migrate) in the commit it makes.
     """
     db = connect(path)
     try:
@@ -150,23 +150,6 @@ def records(db: Connection) -> list[DatasheetRecord]:
             raise ValueError(f"more than one record for filament {record['filament']}")
         seen.add(record["filament"])
     return sorted(found, key=lambda record: (collation_key(record["name"]), record["filament"]))
-
-
-def dumps(value: object) -> str:
-    """JSON as JavaScript's JSON.stringify writes it: no spaces, and other scripts as themselves.
-
-    A number that is not finite is refused: JSON has none.
-    """
-    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-
-
-def _not_json(token: str) -> object:
-    raise ValueError(f"{token} is not a JSON number")
-
-
-def loads(text: str) -> Any:
-    """Strict JSON: NaN and Infinity, which Python would otherwise accept, are refused."""
-    return json.loads(text, parse_constant=_not_json)
 
 
 def put_record(db: Connection, record: DatasheetRecord) -> None:

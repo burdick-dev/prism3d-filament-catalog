@@ -2,8 +2,8 @@
 
 import pytest
 
-from catalog.record import Direction, Measurement
-from catalog.rows import read_row
+from catalog.datasheets.record import Direction, Measurement
+from catalog.datasheets.rows import read_row
 
 
 def one(row: str, columns: list[Direction] | None = None) -> Measurement:

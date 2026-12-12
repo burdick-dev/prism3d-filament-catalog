@@ -1,9 +1,8 @@
 import re
 
-from catalog.bambu import read_bambu
-from catalog.record import Measurement, Reading
-
-from .helpers import fixture
+from catalog.datasheets.readers.bambu import read_bambu
+from catalog.datasheets.record import Measurement, Reading
+from tests.helpers import fixture
 
 SHEET = fixture("bambu-v3.txt")
 READING = read_bambu(SHEET)

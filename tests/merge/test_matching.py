@@ -1,8 +1,8 @@
 import pytest
 
-from catalog import matching
-from catalog.families import families, family
-from catalog.offers import id
+from catalog.merge import matching
+from catalog.merge.families import families, family
+from catalog.merge.ids import id
 
 
 def test_names_are_compared_as_words_without_the_brand_and_noise() -> None:

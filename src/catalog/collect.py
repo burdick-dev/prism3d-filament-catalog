@@ -12,7 +12,7 @@ snapshot drops more than a small share of the colors it gave before is refused, 
 written.
 """
 
-from catalog.db import PATH, Connection, commit, hold_run, open_catalog, records, require_clean  # isort: skip  (loads DoltLite first)
+from catalog.storage.dolt import PATH, Connection, commit, hold_run, open_catalog, records, require_clean  # isort: skip  (loads DoltLite first)
 
 import argparse
 import datetime
@@ -21,10 +21,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from catalog import fetch, tables
-from catalog.build import Merged, build
-from catalog.schema import migrate
+from catalog.feeds import download
+from catalog.merge.build import Merged, build
 from catalog.sources import FILAMENTCOLORS, OFDB, OPENPRINTTAG, SOURCES
+from catalog.storage import tables
+from catalog.storage.schema import migrate
 
 #: More of a source's colors than this going missing at once is a broken snapshot, not the source's
 #: own changes.
@@ -117,9 +118,9 @@ def main() -> None:
     parser.add_argument("--save", help="a folder to keep each snapshot in")
     args = parser.parse_args()
     snapshots = Snapshots(
-        fetch.ofdb() if args.ofdb is None else _read(args.ofdb),
-        fetch.openprinttag() if args.openprinttag is None else _read(args.openprinttag),
-        fetch.filamentcolors() if args.filamentcolors is None else _read(args.filamentcolors),
+        download.ofdb() if args.ofdb is None else _read(args.ofdb),
+        download.openprinttag() if args.openprinttag is None else _read(args.openprinttag),
+        download.filamentcolors() if args.filamentcolors is None else _read(args.filamentcolors),
     )
     if args.save:
         folder = Path(args.save)

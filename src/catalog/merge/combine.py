@@ -8,10 +8,11 @@ so later sources match it instead of adding it again.
 
 from dataclasses import dataclass, field
 
-from catalog import matching
-from catalog.matching import Words
-from catalog.model import Brand, Color, Filament, add_size
-from catalog.offers import Offer, id
+from catalog.merge import matching
+from catalog.merge.ids import id
+from catalog.merge.matching import Words
+from catalog.merge.model import Brand, Color, Filament, add_size
+from catalog.merge.offers import Offer
 
 
 @dataclass

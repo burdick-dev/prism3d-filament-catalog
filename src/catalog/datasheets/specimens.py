@@ -4,8 +4,8 @@ A result that depends on how its test piece was made, from a sheet that does not
 printed, is left out and listed.
 """
 
-from catalog.record import DatasheetRecord, Measurement, Reading
-from catalog.vocabulary import needs_printed_specimen
+from catalog.datasheets.record import DatasheetRecord, Measurement, Reading
+from catalog.datasheets.vocabulary import needs_printed_specimen
 
 
 def keep_printed(reading: Reading | DatasheetRecord) -> None:

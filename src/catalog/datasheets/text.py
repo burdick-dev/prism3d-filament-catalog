@@ -2,7 +2,7 @@
 
 import re
 
-from catalog.record import Range, num
+from catalog.datasheets.record import Range, num
 
 
 def sections(lines: list[str]) -> dict[str, list[str]]:

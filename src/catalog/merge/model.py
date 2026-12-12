@@ -1,12 +1,12 @@
 """The merged catalog as the merge builds it: each filament with its brand, settings, results and
 colors, each color with its sizes and store links, and each value naming its source (ADR 0016).
 
-The merge works on these; catalog.tables writes them to catalog.db.
+The merge works on these; catalog.storage.tables writes them to catalog.db.
 """
 
 from dataclasses import dataclass, field
 
-from catalog.sources import Sources
+from catalog.merge.precedence import Sources
 
 
 @dataclass(frozen=True)

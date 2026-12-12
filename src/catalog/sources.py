@@ -1,4 +1,4 @@
-"""The sources the merged catalog is built from, and which of them each value came from (ADR 0016).
+"""The sources the merged catalog is built from, the order they win in, and their credits (ADR 0016).
 
 When more than one source has a value, the one listed first in ``ORDER`` wins: a maker's own data
 sheet, then the Open Filament Database, then OpenPrintTag, then FilamentColors.xyz. Only openly
@@ -6,7 +6,6 @@ licensed sources are used, and each is credited wherever its data is shown.
 """
 
 from dataclasses import dataclass
-from typing import TypeVar
 
 MAKER = "maker"
 OFDB = "ofdb"
@@ -75,42 +74,3 @@ def attribution(used: set[str]) -> str:
         f"Catalog data from {listed}. Each value names the catalog it came from. "
         "Wrong color or setting? Correct it at that catalog."
     )
-
-
-T = TypeVar("T")
-
-
-class Sources(dict[str, str]):
-    """Which source each value came from, by the value's field name. A value no source has is not listed."""
-
-    def fill(self, field: str, value: T | None, offered: T | None, source: str) -> T | None:
-        """``offered`` when ``value`` has nothing yet, recording where it came from; else ``value``."""
-        if value is None and offered is not None:
-            self[field] = source
-            return offered
-        return value
-
-    def claim(self, field: str, value: T | None, offered: T | None, source: str) -> T | None:
-        """``offered`` whatever ``value`` holds, recording where it came from. For the source that wins
-        every value it has: a maker's own data sheet."""
-        if offered is not None:
-            self[field] = source
-            return offered
-        return value
-
-    def prefer(self, field: str, value: T | None, offered: T | None, source: str) -> T | None:
-        """``offered`` when ``value`` has nothing yet or came from a source that wins less often. For
-        values gathered in no particular source order, such as a filament's sizes across its colors."""
-        known = self.get(field)
-        better = value is None or (known is not None and rank(source) < rank(known))
-        if better and offered is not None:
-            self[field] = source
-            return offered
-        return value
-
-    def fill_list(self, field: str, value: list[T], offered: list[T], source: str) -> list[T]:
-        """``offered`` when ``value`` is empty, recording where it came from."""
-        if not value and offered:
-            self[field] = source
-            return offered
-        return value

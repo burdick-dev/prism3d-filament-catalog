@@ -11,7 +11,8 @@ from pathlib import Path
 import httpx
 import pdfplumber
 
-USER_AGENT = "prism3d-filament-catalog (+https://github.com/burdick-dev/prism3d-filament-catalog)"
+from catalog.web import client
+
 CACHE = Path(".cache/sheets")
 
 
@@ -22,10 +23,6 @@ def sha256(data: bytes) -> str:
 def cached(known: str) -> bool:
     """Whether the sheet with this sha256 is already in the cache."""
     return (CACHE / f"{known}.pdf").exists()
-
-
-def client(transport: httpx.BaseTransport | None = None) -> httpx.Client:
-    return httpx.Client(headers={"user-agent": USER_AGENT}, follow_redirects=True, timeout=60, transport=transport)
 
 
 def fetch_sheet(url: str, known: str | None = None) -> bytes | str:

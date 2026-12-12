@@ -8,8 +8,8 @@ import tarfile
 import httpx
 import pytest
 
-from catalog import fetch
-from catalog.sheets import client
+from catalog.feeds import download
+from catalog.web import client
 
 
 def tarball(files: dict[str, bytes]) -> bytes:
@@ -24,7 +24,7 @@ def tarball(files: dict[str, bytes]) -> bytes:
 
 def test_the_openprinttag_tarball_is_read_folder_by_folder() -> None:
     data = tarball({"data/brands/acme.yaml": b"slug: acme\n", "data/materials/acme/pla.yaml": b"slug: acme-pla\n"})
-    assert fetch.openprinttag_from_tarball(data) == {
+    assert download.openprinttag_from_tarball(data) == {
         "brands": [{"slug": "acme"}],
         "materials": [{"slug": "acme-pla"}],
         "packages": [],
@@ -42,35 +42,35 @@ def test_the_openprinttag_tarball_is_read_folder_by_folder() -> None:
 def test_an_openprinttag_tarball_over_budget_is_refused(
     monkeypatch: pytest.MonkeyPatch, budget: str, value: int, message: str
 ) -> None:
-    monkeypatch.setattr(fetch, budget, value)
+    monkeypatch.setattr(download, budget, value)
     data = tarball({f"data/brands/b{at}.yaml": b"slug: a-long-slug\n" for at in range(3)})
-    with pytest.raises(fetch.TooLarge, match=message):
-        fetch.openprinttag_from_tarball(data)
+    with pytest.raises(download.TooLarge, match=message):
+        download.openprinttag_from_tarball(data)
 
 
 def test_a_download_over_budget_is_refused() -> None:
     http = client(httpx.MockTransport(lambda request: httpx.Response(200, content=b"x" * 100)))
-    with http, pytest.raises(fetch.TooLarge, match="larger than"):
-        fetch._get(http, "https://example.test/all.json.gz", most=10)
+    with http, pytest.raises(download.TooLarge, match="larger than"):
+        download._get(http, "https://example.test/all.json.gz", most=10)
 
 
 def test_a_snapshot_that_unpacks_over_budget_is_refused() -> None:
     packed = gzip.compress(json.dumps({"brands": ["x" * 1000]}).encode())
-    assert json.loads(fetch._gunzip(packed)) == {"brands": ["x" * 1000]}
-    with pytest.raises(fetch.TooLarge, match="unpacks to more than"):
-        fetch._gunzip(packed, most=100)
+    assert json.loads(download._gunzip(packed)) == {"brands": ["x" * 1000]}
+    with pytest.raises(download.TooLarge, match="unpacks to more than"):
+        download._gunzip(packed, most=100)
 
 
 def test_filamentcolors_paging_stops_past_its_page_budget(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(fetch, "MOST_PAGES", 3)
+    monkeypatch.setattr(download, "MOST_PAGES", 3)
 
     def page(request: httpx.Request) -> httpx.Response:
         at = int(request.url.params.get("page", "1"))
         next = f"https://filamentcolors.xyz/api/swatch/?page={at + 1}"
         return httpx.Response(200, json={"results": [{"id": at}], "next": next})
 
-    with pytest.raises(fetch.TooLarge, match="more than 3 pages"):
-        fetch.filamentcolors(client(httpx.MockTransport(page)))
+    with pytest.raises(download.TooLarge, match="more than 3 pages"):
+        download.filamentcolors(client(httpx.MockTransport(page)))
 
 
 def test_filamentcolors_reads_every_page_within_budget() -> None:
@@ -79,5 +79,5 @@ def test_filamentcolors_reads_every_page_within_budget() -> None:
         next = f"https://filamentcolors.xyz/api/swatch/?page={at + 1}" if at < 3 else None
         return httpx.Response(200, json={"results": [{"id": at}], "next": next})
 
-    swatches = fetch.filamentcolors(client(httpx.MockTransport(page)))
+    swatches = download.filamentcolors(client(httpx.MockTransport(page)))
     assert swatches == {"swatches": [{"id": 1}, {"id": 2}, {"id": 3}]}

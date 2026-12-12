@@ -1,12 +1,14 @@
 """Which sheets to read, and whether a sheet is the filament it is linked from. Nothing here touches the network."""
 
+import json
 import re
-import unicodedata
 from dataclasses import dataclass
+from pathlib import Path
 from typing import NotRequired, TypedDict
 from urllib.parse import unquote, urlparse
 
-from catalog.checks import OfdbResult
+from catalog.collation import collation_key
+from catalog.datasheets.checks import OfdbResult
 
 
 class SnapshotBrand(TypedDict):
@@ -49,10 +51,19 @@ class Found(TypedDict):
     found_on: str
 
 
-def collation_key(text: str) -> tuple[str, str]:
-    """A key that sorts names much as a person's locale does: by letter first, then by case."""
-    folded = unicodedata.normalize("NFKD", text).casefold()
-    return (folded, text.swapcase())
+#: Where the sheets we found are kept, one file per brand.
+FOUND = Path("targets")
+
+
+def slug(brand: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", brand.lower())
+
+
+def found_for(brand: str) -> list[Found]:
+    """The sheets we found for ``brand``'s filaments, from targets/<brand>.json; none when it has no file."""
+    path = FOUND / f"{slug(brand)}.json"
+    found: list[Found] = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    return found
 
 
 def targets(snapshot: Snapshot, brand: str, found: list[Found] | None = None) -> list[Target]:

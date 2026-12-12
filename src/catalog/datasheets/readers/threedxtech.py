@@ -10,12 +10,11 @@ no direction: the checks take a direction only from the row it is quoted from.
 
 import re
 
-from catalog.bambu import keep
-from catalog.record import Reading, Specimen, reading
-from catalog.rows import read_row
-from catalog.specimens import keep_printed
-from catalog.text import normalize
-from catalog.vocabulary import term_of
+from catalog.datasheets.record import Reading, Specimen, reading
+from catalog.datasheets.results import take_row
+from catalog.datasheets.specimens import keep_printed
+from catalog.datasheets.text import normalize
+from catalog.datasheets.vocabulary import term_of
 
 #: A table's header, such as "Thermal Properties Standard Unit Metric" or
 #: "Fire Testing* Standard Unit Typical Value".
@@ -45,14 +44,7 @@ def read_threedxtech(text: str) -> Reading | None:
     read = reading(title, None if revision is None else re.sub(r"^TDS ", "", revision), specimen)
     seen: set[str] = set()
     for row in _rows_of(lines):
-        taken = read_row(row)
-        if taken == "skip":
-            continue
-        if taken is None:
-            read["unparsed"].append(row)
-        else:
-            for result in taken:
-                keep(read, result, seen)
+        take_row(read, row, seen)
     keep_printed(read)
     return read
 
