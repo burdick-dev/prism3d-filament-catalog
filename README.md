@@ -109,9 +109,11 @@ again.
 
 `collect.yml` runs it and opens a pull request that merges itself once `check`, `verify` and
 `guard` pass. `guard` fails a change that does not descend from main's Dolt commit, removes a brand,
-filament or color, or leaves a filament without its data sheet record. It warns, without failing,
-of sizes, store links, measurements, aliases or sources removed, and of entries a source stopped
-listing.
+filament or color, leaves a filament without its data sheet record, or leaves an id that resolved
+on main resolving to nothing: every color's own id and every alias that found a color by the lookup
+above must still find one. An alias may become a color's own id, or follow its color to the id it
+has now. It warns, without failing, of sizes, store links, measurements, aliases or sources removed,
+and of entries a source stopped listing.
 
 ### Publishing
 
@@ -131,6 +133,12 @@ artifact of type `application/vnd.burdick-dev.filament-catalog.v3`:
   jsDelivr as `application/ld+json`, so a later change on `main` never changes how a release reads.
 - `manifest.json`: the version, the license, the credit line, each source's credit, and each file's
   sha256.
+
+Every file is written from one Dolt commit, `catalog.db`'s HEAD when the run starts, read in one
+read-only transaction: a commit made during the run reaches none of them. `catalog-publish`,
+`catalog-gather`, `catalog-verify` and `catalog-guard` read a catalog this way, and refuse a missing
+or empty file, or one with uncommitted changes, rather than create or migrate it; only
+`catalog-collect` and `catalog-scrape` create or migrate one.
 
 Version 3 changed `catalog.sqlite`'s tables from version 2's three Open Filament Database tables to
 the merged tables above.
@@ -185,10 +193,19 @@ and again in CI on every pull request (`uv run catalog-verify path/to/ofdb/all.j
 sheet fetched again:
 
 1. A result's quote is in the sheet's text, word for word, and so is the specimen's.
-2. The quote holds the result: its value, its ±, its unit, and its direction when it has one.
+2. The quote states the result: its value, ± and unit are one result of the row, taken apart from
+   its label, standards and test conditions by the shared row reader (below), and its direction is
+   in the row. A number that is only a condition, such as the 2.16 kg load in "Melt Index 210 °C,
+   2.16 kg 34.2 g/10 min", is not a result.
 3. Every value, settings included, is within what that property can be for a filament, and a
    ± is not larger than its value.
 4. A result agrees with the Open Filament Database's where both have the same one.
+5. A result that depends on its test piece has the sheet's word that the pieces were printed.
+
+A sheet that cannot be fetched again, or has changed since it was read, leaves its quotes
+**unchecked**. That is not a pass: `catalog-verify` lists them apart from failures and exits 2 when
+nothing failed but something is unchecked (1 when a value failed), so CI fails either way. Fetch it
+again, or scrape a changed sheet again.
 
 A result that fails moves to `unparsed` with why, such as "(held back: ± 1430 is larger than the
 value)"; a setting that fails becomes `null`. In CI a failing value fails the run, so it never

@@ -2,13 +2,19 @@
 
     catalog-guard <base.db> [summary.md]
 
-Fails when the change does not descend from the base's Dolt commit, when a color, filament or
-brand disappears, or when a filament loses its data sheet record. Writes a summary of what changed,
-and warns of what a run may change on purpose but a person should see: sizes, store links,
-results, aliases or credits removed, and entries a source stopped listing.
+Fails when the change does not descend from the base's Dolt commit, when an id a saved spool can
+hold stops resolving, when a color, filament or brand disappears, or when a filament loses its data
+sheet record. Writes a summary of what changed, and warns of what a run may change on purpose but a
+person should see: sizes, store links, results, aliases or credits removed, and entries a source
+stopped listing.
+
+The ids are Prism3D's contract: every id that found a color in the base, a color's own or an alias,
+must find one in the change, by the README's lookup (``color_aliases`` first, then ``colors``). An
+alias may become a color's own id, or follow its color to the id it has now; it may not lead nowhere.
+The row counts explain a change; this lookup is what enforces it.
 """
 
-from catalog.db import PATH, Connection, connect, rows  # isort: skip  (loads DoltLite first)
+from catalog.db import PATH, Connection, read_committed, rows  # isort: skip  (loads DoltLite first)
 
 import sys
 
@@ -18,7 +24,8 @@ from catalog.schema import BY_NAME
 _kept = ("brands", "filaments", "colors")
 
 #: Tables a run may remove rows from (a store link or result a source dropped, an alias that became
-#: a color's own id), which the summary warns of without failing. Sizes are kept, marked missing,
+#: a color's own id), which the summary warns of without failing; an alias whose id then resolves to
+#: nothing fails on its own, by :func:`resolving`. Sizes are kept, marked missing,
 #: but a size whose weight or diameter a source corrects is a removal and an addition.
 _reported = ("sizes", "store_links", "measurements", "color_aliases", "sources")
 
@@ -37,15 +44,32 @@ def _missing(db: Connection, table: str) -> set[tuple[object, ...]]:
     return set()
 
 
+def _tables(db: Connection) -> set[str]:
+    return {str(row["name"]) for row in rows(db, "select name from sqlite_master where type = 'table'")}
+
+
+def resolving(db: Connection) -> set[str]:
+    """Every id the README's lookup finds a color for: an alias leads to its color, which must be
+    there; any other id must be a color's own."""
+    tables = _tables(db)
+    colors = {str(row["id"]) for row in rows(db, "select id from colors")} if "colors" in tables else set()
+    aliases: dict[str, str] = {}
+    if "color_aliases" in tables:
+        aliases = {
+            str(row["alias"]): str(row["color_id"]) for row in rows(db, "select alias, color_id from color_aliases")
+        }
+    return {id for id in colors | aliases.keys() if aliases.get(id, id) in colors}
+
+
 def guard(base_path: str, path: str = PATH) -> tuple[int, str]:
     """The exit status and the summary, for the catalog at ``path`` against the one at ``base_path``."""
-    base_db = connect(base_path)
-    base = str(rows(base_db, "select commit_hash from dolt_log limit 1")[0]["commit_hash"])
-    base_sheets = [str(row["filament_id"]) for row in rows(base_db, "select filament_id from sheet_reads")]
-    base_missing = {table: _missing(base_db, table) for table in _marked}
-    base_db.close()
-    db = connect(path)
-    try:
+    with read_committed(base_path) as committed:
+        base_db, base = committed.db, committed.commit
+        base_sheets = [str(row["filament_id"]) for row in rows(base_db, "select filament_id from sheet_reads")]
+        base_missing = {table: _missing(base_db, table) for table in _marked}
+        base_ids = resolving(base_db)
+    with read_committed(path) as committed:
+        db = committed.db
         if not rows(db, "select 1 from dolt_log where commit_hash = ?", base):
             return 1, f"the change does not descend from the base's Dolt commit {base}\n"
         lines = [f"Changes since {base[:12]}:", "", "| Table | Added | Modified | Removed |", "|---|---|---|---|"]
@@ -68,12 +92,14 @@ def guard(base_path: str, path: str = PATH) -> tuple[int, str]:
         lost = [id for id in base_sheets if id not in held]
         if lost:
             failures.append(f"data sheet records removed for {', '.join(lost)}")
+        unresolved = sorted(base_ids - resolving(db))
+        if unresolved:
+            shown = ", ".join(unresolved[:20]) + (f" and {len(unresolved) - 20} more" if len(unresolved) > 20 else "")
+            failures.append(f"{len(unresolved)} color ids that resolved no longer do: {shown}")
         if warnings:
             lines += ["", *(f"- ⚠️ {warning}" for warning in warnings)]
         lines += ["", "\n".join(f"- ❌ {failure}" for failure in failures) if failures else "All guards pass."]
         return (1 if failures else 0), "\n".join(lines) + "\n"
-    finally:
-        db.close()
 
 
 def main() -> None:

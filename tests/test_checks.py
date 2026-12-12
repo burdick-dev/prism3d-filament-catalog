@@ -1,7 +1,7 @@
 import copy
 
 from catalog.bambu import read_bambu
-from catalog.checks import OfdbFilament, check, hold_back
+from catalog.checks import OfdbFilament, check, hold_back, verdict
 from catalog.record import DatasheetRecord, Measurement
 from catalog.sheets import sha256, text_of
 
@@ -96,6 +96,52 @@ class TestTheChecks:
         assert [problem.reason for problem in check(abs_(), SHEET, ofdb)] == ["the Open Filament Database gives 35 MPa"]
         ofdb = {"mechanical": [{"property": "tensile_strength", "direction": "XY", "value": 33, "unit": "MPa"}]}
         assert check(abs_(), SHEET, ofdb) == []
+
+    def test_fail_a_number_the_quote_gives_as_a_test_condition_not_as_its_result(self) -> None:
+        record = abs_()
+        quote = "Melt Index 210 °C, 2.16 kg 34.2 g/10 min"
+        melt = first(record, "melt_flow_rate")
+        melt.update({"value": 2.16, "plus_minus": None, "source_quote": quote})
+        # 2.16 and g/10 min are each in the quote, but 2.16 is the test's load in kg, not the result.
+        assert reasons(record, f"{SHEET}\n{quote}") == ["2.16 is in the quote, but not as its result"]
+        melt.update({"value": 35})
+        assert reasons(record, f"{SHEET}\n{quote}") == ["the quote does not hold 35"]
+        melt.update({"value": 34.2})
+        assert reasons(record, f"{SHEET}\n{quote}") == []
+
+    def test_fail_a_pm_or_unit_that_belongs_to_another_of_the_rows_results(self) -> None:
+        record = abs_()
+        quote = "Impact Strength (X-Y) ISO 179, GB/T 1043 55.4 ± 3.7 kJ/m²; 17.6 ± 2.2 kJ/m² (notched)"
+        result = tensile_xy(record)
+        result.update({"property": "impact_strength", "value": 55.4, "plus_minus": 2.2, "unit": "kJ/m2"})
+        result["source_quote"] = quote
+        assert reasons(record, f"{SHEET}\n{quote}") == ["the quote does not hold ± 2.2"]
+
+    def test_fail_a_result_that_depends_on_its_test_piece_when_the_record_does_not_say_it_was_printed(self) -> None:
+        record = abs_()
+        record["specimen"] = None
+        failed = {problem.field for problem in check(record, SHEET)}
+        assert "tensile_strength" in failed
+        assert {problem.reason for problem in check(record, SHEET)} == {
+            "it depends on its test piece, and the record does not say the pieces were printed"
+        }
+        # Properties of the plastic itself need no test piece.
+        assert failed.isdisjoint({"melt_flow_rate", "melting_temperature", "water_absorption"})
+        held = hold_back(record, check(record, SHEET))
+        assert sorted(r["property"] for r in held["measurements"]) == [
+            "melt_flow_rate",
+            "melting_temperature",
+            "water_absorption",
+        ]
+
+    def test_report_quotes_as_unchecked_not_passed_without_the_sheet(self) -> None:
+        record = abs_()
+        found = verdict(record, None)
+        assert found.problems == []
+        specimen = record["specimen"]
+        assert specimen is not None
+        assert found.unchecked == [r["source_quote"] for r in record["measurements"]] + [specimen["source_quote"]]
+        assert verdict(record, SHEET).unchecked == []
 
     def test_fail_a_sheet_whose_sha256_is_an_empty_files(self) -> None:
         record = abs_()
