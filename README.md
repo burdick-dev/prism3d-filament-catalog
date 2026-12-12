@@ -1,5 +1,8 @@
 # Prism3D filament catalog
 
+[![Codecov](https://codecov.io/gh/burdick-dev/prism3d-filament-catalog/graph/badge.svg?branch=main)](https://codecov.io/gh/burdick-dev/prism3d-filament-catalog)
+[![repowise: Ask this codebase](https://api.repowise.dev/badge/wiki/burdick-dev/prism3d-filament-catalog.svg?label=ask)](https://repowise.dev/repo/burdick-dev/prism3d-filament-catalog?src=badge_ask)
+
 The filament catalog [Prism3D](https://github.com/burdick-dev/prism3d) reads: every brand, filament
 and color the open filament catalogs list, merged into one, with makers' own technical data sheets
 over them. Data sheets give what the open catalogs lack: print settings, density and test results
@@ -189,6 +192,13 @@ git show main:catalog.db > ../base.db && uv run catalog-guard ../base.db
 uv run catalog-collect                               # fetch and merge every source into catalog.db
 uv run catalog-publish dist/catalog 2026.12.12       # the files a catalog-* tag publishes
 uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
+```
+
+[Main coverage](.github/workflows/main-coverage.yml) runs on pushes to `main` and sends the same
+catalog coverage report to Codecov and Repowise. To generate it locally:
+
+```sh
+uv run --locked pytest --cov --cov-report=lcov:coverage.lcov
 ```
 
 Sheets are read with [pdfplumber](https://github.com/jsvine/pdfplumber): its text in the order the
