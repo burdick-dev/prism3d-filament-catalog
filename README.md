@@ -296,6 +296,7 @@ what each row states the same way for every maker.
 | Bambu Lab | `src/catalog/datasheets/readers/bambu.py`, `src/catalog/datasheets/readers/bambu_tds.py` | Technical Data Sheet V1.0 to V4.0; the newer "TDS of Bambu …" sheets |
 | Fiberlogy | `src/catalog/datasheets/readers/fiberlogy.py` | Technical Data Sheet with a text layer; results only from its "3D printed" page |
 | 3DXTech | `src/catalog/datasheets/readers/threedxtech.py` | TDS Rev 1.0 to 3.1; results from pieces only with "Printed Specimen Conditions"; results keep no direction |
+| Polymaker | `src/catalog/datasheets/readers/polymaker.py` | Technical Data Sheet V5.x; results from pieces only with "HOW TO MAKE SPECIMENS"; results keep X-Y and Z apart; dry results over wet. Not the V6.0, V1.x HT-PLA, PETG V3.0 or Panchroma sheets, whose text reads column by column |
 
 Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 31,
 the ones it updated in May and June 2025, in the same template as the rest. No reader can take
