@@ -202,6 +202,16 @@ def test_a_copy_whose_schema_changed_is_not_published(path: str) -> None:
     db.close()
 
 
+def test_a_published_column_whose_type_changed_is_not_published(path: str) -> None:
+    collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
+    db = open_catalog(path)
+    db.execute("alter table checks rename to checks_old")
+    db.execute("create table checks (source text primary key, checked_at integer not null)")
+    with pytest.raises(SchemaChanged, match="checked_at"):
+        plain_copy(db, str(Path(path).parent / "catalog.sqlite"))
+    db.close()
+
+
 def test_the_guard_passes_a_change_that_keeps_everything_and_fails_one_that_does_not(path: str, tmp_path: Path) -> None:
     collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
     base = str(tmp_path / "base.db")
