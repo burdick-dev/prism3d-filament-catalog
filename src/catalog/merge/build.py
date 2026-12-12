@@ -4,9 +4,10 @@ that keeps naming it (catalog.merge.ids).
 """
 
 from dataclasses import dataclass, field
-from typing import Any
 
 from catalog.datasheets.record import DatasheetRecord
+from catalog.feeds import filamentcolors, openprinttag
+from catalog.feeds import ofdb as ofdb_feed
 from catalog.merge import maker, ofdb
 from catalog.merge.combine import merge
 from catalog.merge.ids import History, aliases_of, claim_ids
@@ -42,9 +43,9 @@ class Merged:
 
 
 def build(
-    snapshot: dict[str, Any],
-    openprinttag: dict[str, Any] | None,
-    filamentcolors: dict[str, Any] | None,
+    snapshot: ofdb_feed.Snapshot,
+    tags: openprinttag.Snapshot | None,
+    swatches: filamentcolors.Snapshot | None,
     records: list[DatasheetRecord],
     history: History | None = None,
 ) -> Merged:
@@ -55,8 +56,8 @@ def build(
     # data sheets land on the filament that is kept.
     filaments = _one_per_id(ofdb.filaments(snapshot))
     offers = [
-        *(openprinttag_offers(openprinttag) if openprinttag is not None else []),
-        *(filamentcolors_offers(filamentcolors) if filamentcolors is not None else []),
+        *(openprinttag_offers(tags) if tags is not None else []),
+        *(filamentcolors_offers(swatches) if swatches is not None else []),
     ]
     used = merge(filaments, offers)
     # The open sources fill what they can first; a maker's sheet then replaces what it states.

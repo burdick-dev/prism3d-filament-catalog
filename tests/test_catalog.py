@@ -26,7 +26,7 @@ def ofdb(variants: list[dict[str, str]]) -> dict[str, Any]:
 
 def collect_ofdb(snapshot: dict[str, Any], today: str, path: str) -> str | None:
     """Collects the Open Filament Database alone."""
-    return collect(Snapshots(snapshot), today, path)
+    return collect(Snapshots.of(snapshot), today, path)
 
 
 @pytest.fixture
