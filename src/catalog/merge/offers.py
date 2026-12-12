@@ -1,9 +1,12 @@
 """OpenPrintTag and FilamentColors.xyz each read as a list of offers: one color, with what that source
-knows about it and its filament, ready to merge (ADR 0016)."""
+knows about it and its filament, ready to merge (ADR 0016). The snapshots come checked
+(catalog.feeds.openprinttag, catalog.feeds.filamentcolors).
+"""
 
 from dataclasses import dataclass, field
-from typing import Any
 
+from catalog.feeds import filamentcolors as swatch_feed
+from catalog.feeds import openprinttag as tag_feed
 from catalog.merge import matching
 from catalog.merge.ids import id
 from catalog.merge.matching import Words
@@ -62,21 +65,21 @@ class Offer:
     sizes: list[Size]
 
 
-def _code(value: Any) -> str | None:
+def _code(value: object) -> str | None:
     """A code YAML may have read as a number, such as a GTIN without quotes, kept as text."""
     if value is None or isinstance(value, bool):
         return None
     return str(value)
 
 
-def _number(value: Any) -> float | None:
+def _number(value: object) -> float | None:
     return value if isinstance(value, int | float) and not isinstance(value, bool) else None
 
 
-def openprinttag_offers(database: dict[str, Any]) -> list[Offer]:
+def openprinttag_offers(database: tag_feed.Snapshot) -> list[Offer]:
     """Every filament material in the OpenPrintTag database, each one color of one product."""
     brands = {brand["slug"]: brand.get("name") or brand["slug"] for brand in database.get("brands") or []}
-    packages: dict[str, list[dict[str, Any]]] = {}
+    packages: dict[str, list[tag_feed.Package]] = {}
     for package in database.get("packages") or []:
         material = (package.get("material") or {}).get("slug")
         if material is not None:
@@ -88,7 +91,7 @@ def openprinttag_offers(database: dict[str, Any]) -> list[Offer]:
     ]
 
 
-def _openprinttag_offer(material: dict[str, Any], brand: str, packages: dict[str, list[dict[str, Any]]]) -> Offer:
+def _openprinttag_offer(material: tag_feed.Material, brand: str, packages: dict[str, list[tag_feed.Package]]) -> Offer:
     kind = material.get("type") or material.get("abbreviation") or ""
     primary = material.get("primary_color") or {}
     sold = packages.get(material["slug"], [])
@@ -137,28 +140,27 @@ def _openprinttag_offer(material: dict[str, Any], brand: str, packages: dict[str
     )
 
 
-def _rgba(color: dict[str, Any]) -> str | None:
+def _rgba(color: tag_feed.Color) -> str | None:
     rgba = color.get("color_rgba")
     return matching.hex(rgba) if isinstance(rgba, str) else None
 
 
-def _openprinttag_facts(properties: dict[str, Any]) -> Facts:
-    get = properties.get
-    minutes = get("drying_time")
+def _openprinttag_facts(properties: tag_feed.Properties) -> Facts:
+    minutes = properties.get("drying_time")
     return Facts(
-        density=get("density"),
-        nozzle=Range.of(get("min_print_temperature"), get("max_print_temperature")),
-        bed=Range.of(get("min_bed_temperature"), get("max_bed_temperature")),
+        density=properties.get("density"),
+        nozzle=Range.of(properties.get("min_print_temperature"), properties.get("max_print_temperature")),
+        bed=Range.of(properties.get("min_bed_temperature"), properties.get("max_bed_temperature")),
         chamber=Range.of(
-            _first(get("min_chamber_temperature"), get("chamber_temperature")),
-            _first(get("max_chamber_temperature"), get("chamber_temperature")),
+            _first(properties.get("min_chamber_temperature"), properties.get("chamber_temperature")),
+            _first(properties.get("max_chamber_temperature"), properties.get("chamber_temperature")),
         ),
-        drying=Drying.of(get("drying_temperature"), None if minutes is None else minutes / 60.0),
-        shore_hardness=Hardness.of(get("hardness_shore_a"), get("hardness_shore_d")),
+        drying=Drying.of(properties.get("drying_temperature"), None if minutes is None else minutes / 60.0),
+        shore_hardness=Hardness.of(properties.get("hardness_shore_a"), properties.get("hardness_shore_d")),
     )
 
 
-def filamentcolors_offers(swatches: dict[str, Any]) -> list[Offer]:
+def filamentcolors_offers(swatches: swatch_feed.Snapshot) -> list[Offer]:
     """Every published FilamentColors.xyz swatch, each a printed sample of one color."""
     offers: list[Offer] = []
     for swatch in swatches.get("swatches") or []:
@@ -168,7 +170,8 @@ def filamentcolors_offers(swatches: dict[str, Any]) -> list[Offer]:
         product = swatch["filament_type"]["name"]
         raw = swatch.get("hex_color")
         hex = matching.hex(raw) if isinstance(raw, str) else None
-        lab = swatch.get("lab_l"), swatch.get("lab_a"), swatch.get("lab_b")
+        lab_l, lab_a, lab_b = swatch.get("lab_l"), swatch.get("lab_a"), swatch.get("lab_b")
+        lab = None if lab_l is None or lab_a is None or lab_b is None else (lab_l, lab_a, lab_b)
         key = id(f"filamentcolors:{swatch['id']}")
         offers.append(
             Offer(
@@ -183,7 +186,7 @@ def filamentcolors_offers(swatches: dict[str, Any]) -> list[Offer]:
                 hex=hex,
                 filament=Facts(),
                 color=Shade(
-                    lab=lab if None not in lab else None,
+                    lab=lab,
                     ral=(swatch.get("closest_ral_1") or {}).get("code"),
                     pantone=(swatch.get("closest_pms_1") or {}).get("code"),
                     measured=Measured(
@@ -200,5 +203,5 @@ def filamentcolors_offers(swatches: dict[str, Any]) -> list[Offer]:
     return offers
 
 
-def _first(*values: Any) -> Any:
+def _first(*values: float | None) -> float | None:
     return next((value for value in values if value is not None), None)

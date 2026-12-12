@@ -7,6 +7,9 @@ from typing import Any
 import pytest
 
 from catalog.datasheets.record import DatasheetRecord
+from catalog.feeds import filamentcolors as swatch_feed
+from catalog.feeds import ofdb as ofdb_feed
+from catalog.feeds import openprinttag as tag_feed
 from catalog.merge.build import Merged, build
 from catalog.merge.ids import History, Kept, id
 from catalog.merge.model import Color, Filament
@@ -34,11 +37,14 @@ def merged(
     filamentcolors: dict[str, Any] | bool | None = True,
     records: list[DatasheetRecord] | None = None,
 ) -> Merged:
-    """The fixtures merged; ``True`` takes a source's fixture, ``None`` leaves it out."""
+    """The fixtures merged; ``True`` takes a source's fixture, ``None`` leaves it out. Each is
+    checked at the edge first, as a collect run checks what it fetches."""
+    tags = fixture("openprinttag") if openprinttag is True else openprinttag or None
+    swatches = fixture("filamentcolors") if filamentcolors is True else filamentcolors or None
     return build(
-        fixture("ofdb"),
-        fixture("openprinttag") if openprinttag is True else openprinttag or None,
-        fixture("filamentcolors") if filamentcolors is True else filamentcolors or None,
+        ofdb_feed.decode(fixture("ofdb")),
+        None if tags is None else tag_feed.decode(tags),
+        None if swatches is None else swatch_feed.decode(swatches),
         sheets() if records is None else records,
     )
 
@@ -387,7 +393,7 @@ def test_a_sheet_lands_on_the_filament_kept_when_the_database_lists_its_id_twice
     # A second entry with PETG's id, listed after it, whose name sorts after it.
     ofdb["filaments"].append({**ofdb["filaments"][0], "name": "Tough PETG"})
     assert ofdb["filaments"][0]["id"] == "prusa-petg"
-    catalog = build(ofdb, None, None, sheets())
+    catalog = build(ofdb_feed.decode(ofdb), None, None, sheets())
     (kept,) = [found for found in catalog.filaments if found.id == "prusa-petg"]
     assert kept.name == "PETG"
     assert kept.density == 1.28
@@ -475,7 +481,7 @@ REUSED = "7a1d0c2e-0009-4000-8000-000000000001"
 def test_an_id_that_named_another_color_before_is_not_given_to_a_new_one() -> None:
     tag = acme_tags([("acme-pla-orange", "PLA Orange", "#ff8000ff")])
     tag["materials"][0]["uuid"] = REUSED
-    catalog = build(fixture("ofdb"), tag, None, [], teal_history())
+    catalog = build(ofdb_feed.decode(fixture("ofdb")), tag_feed.decode(tag), None, [], teal_history())
     orange = only_color(brand(catalog, "acme"))
     assert orange.id == id("openprinttag:acme-pla-orange")
     assert catalog.moved == {REUSED: orange.id}
@@ -485,7 +491,7 @@ def test_an_id_that_named_another_color_before_is_not_given_to_a_new_one() -> No
 def test_the_same_color_returning_keeps_its_id() -> None:
     tag = acme_tags([("acme-pla-teal", "PLA Teal", "#008282ff")])
     tag["materials"][0]["uuid"] = REUSED
-    catalog = build(fixture("ofdb"), tag, None, [], teal_history())
+    catalog = build(ofdb_feed.decode(fixture("ofdb")), tag_feed.decode(tag), None, [], teal_history())
     assert only_color(brand(catalog, "acme")).id == REUSED
     assert catalog.moved == {}
 
@@ -508,7 +514,7 @@ def test_an_alias_that_named_another_color_before_gives_way_to_its_sources_own_k
         ],
         "packages": [],
     }
-    catalog = build(fixture("ofdb"), tag, None, [], teal_history())
+    catalog = build(ofdb_feed.decode(fixture("ofdb")), tag_feed.decode(tag), None, [], teal_history())
     fallback = id("openprinttag:bambu-lab-pla-basic-jade-white")
     assert REUSED not in catalog.aliases
     assert catalog.aliases[fallback] == (JADE, OPENPRINTTAG)

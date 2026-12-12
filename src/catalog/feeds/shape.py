@@ -1,0 +1,146 @@
+"""Checking a snapshot against the typed records that describe it, at the edge, before the merge
+reads it.
+
+A source's records are TypedDicts: a key without ``NotRequired`` must be there, every key given must
+hold its type, and keys the catalog does not read are let through, so a new field in a source changes
+nothing. ``float`` is any number, ``int`` a whole one, and neither is ``true`` or ``false``. A record
+that does not fit stops the run with a :class:`FeedError` naming its source and where it is.
+"""
+
+import functools
+import types
+from typing import Any, Union, cast, get_args, get_origin, get_type_hints, is_typeddict
+
+from catalog.sources import SOURCES
+
+
+class FeedError(ValueError):
+    """A snapshot that is not the shape its source publishes."""
+
+    def __init__(self, source: str, where: str, problem: str) -> None:
+        super().__init__(f"{SOURCES[source].name}: {where or 'the snapshot'} {problem}")
+        self.source = source
+        self.where = where
+        self.problem = problem
+
+
+def check[T](source: str, value: object, kind: type[T], where: str = "") -> T:
+    """``value`` as ``kind``, once it is checked to be one; else a :class:`FeedError` for ``source``."""
+    _check(source, value, kind, where)
+    return cast(T, value)
+
+
+@functools.cache
+def _fields(kind: type) -> tuple[dict[str, Any], frozenset[str]]:
+    hints = get_type_hints(kind)
+    required = frozenset(cast(frozenset[str], getattr(kind, "__required_keys__", frozenset())))
+    return hints, required
+
+
+def _describe(kind: Any) -> str:
+    if kind is float:
+        return "a number"
+    if kind is int:
+        return "a whole number"
+    if kind is str:
+        return "text"
+    if kind is bool:
+        return "true or false"
+    if kind is type(None):
+        return "null"
+    if is_typeddict(kind):
+        return "an object"
+    origin = get_origin(kind)
+    if origin is list:
+        return "a list"
+    if origin is dict:
+        return "an object"
+    if origin in (Union, types.UnionType):
+        named = [_describe(arg) for arg in get_args(kind)]
+        return f"{', '.join(named[:-1])} or {named[-1]}"
+    return str(kind)
+
+
+def _shown(value: object) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if value is None:
+        return "null"
+    if isinstance(value, dict):
+        return "an object"
+    if isinstance(value, list):
+        return "a list"
+    text = repr(value)
+    return text if len(text) <= 40 else f"{text[:37]}..."
+
+
+def _item(where: str, at: int | str, value: object) -> str:
+    """Where a list's item or an object's value is, with the record's own id when it has one."""
+    place = f"{where}[{at}]" if isinstance(at, int) else f"{where}.{at}" if where else at
+    if isinstance(value, dict):
+        for key in ("id", "slug"):
+            own = value.get(key)
+            if isinstance(own, str | int) and not isinstance(own, bool):
+                return f"{place} ({key} {own!r})"
+    return place
+
+
+def _check(source: str, value: object, kind: Any, where: str) -> None:
+    if kind is Any or kind is object:
+        return
+    if kind is float:
+        if not isinstance(value, int | float) or isinstance(value, bool):
+            raise FeedError(source, where, f"is {_shown(value)}, not a number")
+        return
+    if kind is int or kind is str or kind is bool:
+        if not isinstance(value, kind) or (kind is int and isinstance(value, bool)):
+            raise FeedError(source, where, f"is {_shown(value)}, not {_describe(kind)}")
+        return
+    if kind is type(None):
+        if value is not None:
+            raise FeedError(source, where, f"is {_shown(value)}, not null")
+        return
+    if is_typeddict(kind):
+        if not isinstance(value, dict):
+            raise FeedError(source, where, f"is {_shown(value)}, not an object")
+        hints, required = _fields(kind)
+        missing = sorted(required - value.keys())
+        if missing:
+            raise FeedError(source, where, f"has no {missing[0]}")
+        for key, hint in hints.items():
+            if key in value:
+                _check(source, value[key], hint, _item(where, key, value[key]))
+        return
+    origin = get_origin(kind)
+    if origin in (Union, types.UnionType):
+        options = get_args(kind)
+        if value is None and type(None) in options:
+            return
+        rest = [option for option in options if option is not type(None)]
+        if len(rest) == 1:
+            _check(source, value, rest[0], where)
+            return
+        for option in rest:
+            try:
+                _check(source, value, option, where)
+            except FeedError:
+                continue
+            return
+        raise FeedError(source, where, f"is {_shown(value)}, not {_describe(kind)}")
+    if origin is list:
+        if not isinstance(value, list):
+            raise FeedError(source, where, f"is {_shown(value)}, not a list")
+        (item,) = get_args(kind)
+        for at, found in enumerate(value):
+            _check(source, found, item, _item(where, at, found))
+        return
+    if origin is dict:
+        if not isinstance(value, dict):
+            raise FeedError(source, where, f"is {_shown(value)}, not an object")
+        _, item = get_args(kind)
+        for key, found in value.items():
+            if not isinstance(key, str):
+                raise FeedError(source, where, f"has the key {_shown(key)}, not text")
+            _check(source, found, item, _item(where, key, found))
+        return
+    raise TypeError(f"{kind!r} is not a kind a snapshot is checked against")

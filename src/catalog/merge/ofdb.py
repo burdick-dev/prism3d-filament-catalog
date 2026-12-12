@@ -1,11 +1,12 @@
 """The Open Filament Database snapshot (``all.json``) gathered into one entry per filament: the base
 the other sources are merged into (ADR 0016).
 
-Only the fields the catalog keeps are read; a new field in the snapshot changes nothing.
+The snapshot comes checked (catalog.feeds.ofdb); only the fields the catalog keeps are read, so a
+new field in the snapshot changes nothing.
 """
 
-from typing import Any
-
+from catalog.feeds import ofdb as feed
+from catalog.feeds.ofdb import Snapshot
 from catalog.merge import matching
 from catalog.merge.model import (
     Brand,
@@ -21,8 +22,6 @@ from catalog.merge.model import (
     add_size,
 )
 from catalog.sources import OFDB
-
-Snapshot = dict[str, Any]
 
 #: Properties of the plastic itself, which no test piece changes, so they are kept from any test.
 MATERIAL_PROPERTIES = frozenset(
@@ -48,19 +47,21 @@ def filaments(snapshot: Snapshot) -> list[Filament]:
     stores = {store["id"]: store["name"] for store in snapshot.get("stores") or []}
     links: dict[str, list[StoreLink]] = {}
     for link in snapshot.get("purchase_links") or []:
-        store = stores.get(link.get("store_id"))
+        store_id = link.get("store_id")
+        store = None if store_id is None else stores.get(store_id)
         if store is not None:
             links.setdefault(link["size_id"], []).append(StoreLink(store, link["url"]))
-    variants: dict[str, list[dict[str, Any]]] = {}
+    variants: dict[str, list[feed.Variant]] = {}
     for variant in snapshot.get("variants") or []:
         variants.setdefault(variant.get("filament_id") or "", []).append(variant)
-    sizes: dict[str, list[dict[str, Any]]] = {}
+    sizes: dict[str, list[feed.Size]] = {}
     for size in snapshot.get("sizes") or []:
         sizes.setdefault(size.get("variant_id") or "", []).append(size)
 
     found: list[Filament] = []
     for source in snapshot.get("filaments") or []:
-        brand = by_brand.get(source.get("brand_id"))
+        brand_id = source.get("brand_id")
+        brand = None if brand_id is None else by_brand.get(brand_id)
         if brand is None:
             continue
         filament = Filament(source["id"], OFDB, brand, source.get("name") or "", source.get("material") or "")
@@ -72,43 +73,50 @@ def filaments(snapshot: Snapshot) -> list[Filament]:
     return found
 
 
-def _print_settings(filament: Filament, source: dict[str, Any]) -> None:
+def _print_settings(filament: Filament, source: feed.Filament) -> None:
     """How to print and dry it."""
     sources = filament.sources
-    get = source.get
     filament.nozzle = sources.fill(
-        "nozzle", filament.nozzle, Range.of(get("min_print_temperature"), get("max_print_temperature")), OFDB
+        "nozzle",
+        filament.nozzle,
+        Range.of(source.get("min_print_temperature"), source.get("max_print_temperature")),
+        OFDB,
     )
     filament.bed = sources.fill(
-        "bed", filament.bed, Range.of(get("min_bed_temperature"), get("max_bed_temperature")), OFDB
+        "bed", filament.bed, Range.of(source.get("min_bed_temperature"), source.get("max_bed_temperature")), OFDB
     )
     chamber = Range.of(
-        _first(get("min_chamber_temperature"), get("chamber_temperature")),
-        _first(get("max_chamber_temperature"), get("chamber_temperature")),
+        _first(source.get("min_chamber_temperature"), source.get("chamber_temperature")),
+        _first(source.get("max_chamber_temperature"), source.get("chamber_temperature")),
     )
     filament.chamber = sources.fill("chamber", filament.chamber, chamber, OFDB)
-    filament.drying = sources.fill("drying", filament.drying, Drying.of(get("dry_temperature"), get("dry_time")), OFDB)
-    filament.fan = sources.fill("fan", filament.fan, Range.of(get("min_fan_speed"), get("max_fan_speed")), OFDB)
-    filament.max_flow = sources.fill("max_flow", filament.max_flow, get("max_volumetric_speed"), OFDB)
-    speed = Range.of(get("min_print_speed"), get("max_print_speed"))
+    filament.drying = sources.fill(
+        "drying", filament.drying, Drying.of(source.get("dry_temperature"), source.get("dry_time")), OFDB
+    )
+    filament.fan = sources.fill(
+        "fan", filament.fan, Range.of(source.get("min_fan_speed"), source.get("max_fan_speed")), OFDB
+    )
+    filament.max_flow = sources.fill("max_flow", filament.max_flow, source.get("max_volumetric_speed"), OFDB)
+    speed = Range.of(source.get("min_print_speed"), source.get("max_print_speed"))
     filament.print_speed = sources.fill("print_speed", filament.print_speed, speed, OFDB)
-    filament.enclosure = sources.fill("enclosure", filament.enclosure, get("enclosure"), OFDB)
-    filament.min_nozzle = sources.fill("min_nozzle", filament.min_nozzle, get("min_nozzle_diameter"), OFDB)
+    filament.enclosure = sources.fill("enclosure", filament.enclosure, source.get("enclosure"), OFDB)
+    filament.min_nozzle = sources.fill("min_nozzle", filament.min_nozzle, source.get("min_nozzle_diameter"), OFDB)
 
 
-def _material(filament: Filament, source: dict[str, Any]) -> None:
+def _material(filament: Filament, source: feed.Filament) -> None:
     """What it is made of, its data and safety sheets, and its results from printed test pieces."""
     sources = filament.sources
-    get = source.get
-    filament.density = sources.fill("density", filament.density, get("density"), OFDB)
+    filament.density = sources.fill("density", filament.density, source.get("density"), OFDB)
     filament.diameter_tolerance = sources.fill(
-        "diameter_tolerance", filament.diameter_tolerance, get("diameter_tolerance"), OFDB
+        "diameter_tolerance", filament.diameter_tolerance, source.get("diameter_tolerance"), OFDB
     )
-    hardness = Hardness.of(get("shore_hardness_a"), get("shore_hardness_d"))
+    hardness = Hardness.of(source.get("shore_hardness_a"), source.get("shore_hardness_d"))
     filament.shore_hardness = sources.fill("shore_hardness", filament.shore_hardness, hardness, OFDB)
-    filament.data_sheet_url = sources.fill("data_sheet_url", filament.data_sheet_url, get("data_sheet_url"), OFDB)
+    filament.data_sheet_url = sources.fill(
+        "data_sheet_url", filament.data_sheet_url, source.get("data_sheet_url"), OFDB
+    )
     filament.safety_sheet_url = sources.fill(
-        "safety_sheet_url", filament.safety_sheet_url, get("safety_sheet_url"), OFDB
+        "safety_sheet_url", filament.safety_sheet_url, source.get("safety_sheet_url"), OFDB
     )
     datasheet = [
         Measurement(
@@ -120,20 +128,21 @@ def _material(filament: Filament, source: dict[str, Any]) -> None:
             result.get("standard"),
             OFDB,
         )
-        for result in get("mechanical") or []
+        for result in source.get("mechanical") or []
         if printed(result)
     ]
     filament.datasheet = sources.fill_list("datasheet", filament.datasheet, datasheet, OFDB)
 
 
-def printed(result: dict[str, Any]) -> bool:
+def printed(result: feed.Result) -> bool:
     """Whether a result is kept: one measured on printed test pieces, or a property of the plastic
     itself. A result from molded pieces overstates a printed part (ADR 0016, Amendment 2)."""
-    specimen = result.get("specimen") or {}
-    return result["property"] in MATERIAL_PROPERTIES or specimen.get("process") == "printed"
+    specimen = result.get("specimen")
+    process = None if not specimen else specimen.get("process")
+    return result["property"] in MATERIAL_PROPERTIES or process == "printed"
 
 
-def _color(variant: dict[str, Any], sizes: dict[str, list[dict[str, Any]]], links: dict[str, list[StoreLink]]) -> Color:
+def _color(variant: feed.Variant, sizes: dict[str, list[feed.Size]], links: dict[str, list[StoreLink]]) -> Color:
     color = Color(variant["id"], OFDB, variant.get("name") or "")
     color.discontinued = bool(variant.get("discontinued"))
     color.sizes = _sizes(sizes.get(variant["id"], []), links)
@@ -153,7 +162,7 @@ def _color(variant: dict[str, Any], sizes: dict[str, list[dict[str, Any]]], link
     return color
 
 
-def _sizes(listed: list[dict[str, Any]], links: dict[str, list[StoreLink]]) -> list[Size]:
+def _sizes(listed: list[feed.Size], links: dict[str, list[StoreLink]]) -> list[Size]:
     """The ways one color is sold, each with the stores that link to it."""
     sizes: list[Size] = []
     for source in listed:
@@ -179,5 +188,5 @@ def _sizes(listed: list[dict[str, Any]], links: dict[str, list[StoreLink]]) -> l
     return sizes
 
 
-def _first(*values: Any) -> Any:
+def _first(*values: float | None) -> float | None:
     return next((value for value in values if value is not None), None)

@@ -1,0 +1,76 @@
+"""Each open source's snapshot is checked at the edge: a record that is not its source's shape stops
+the run with an error naming the source and where the record is, before the merge reads it."""
+
+import json
+from typing import Any
+
+import pytest
+
+from catalog.feeds import filamentcolors, ofdb, openprinttag
+from catalog.feeds.shape import FeedError
+from tests.helpers import FIXTURES
+
+
+def fixture(name: str) -> Any:
+    return json.loads((FIXTURES / "catalog" / f"{name}.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("feed", [ofdb, openprinttag, filamentcolors], ids=lambda feed: feed.__name__)
+def test_a_snapshot_of_the_right_shape_is_itself(feed: Any) -> None:
+    snapshot = fixture(feed.__name__.rsplit(".", 1)[-1])
+    assert feed.decode(snapshot) is snapshot
+
+
+@pytest.mark.parametrize("feed", [ofdb, openprinttag, filamentcolors], ids=lambda feed: feed.__name__)
+def test_an_empty_snapshot_has_the_right_shape(feed: Any) -> None:
+    # A snapshot given as a file is used whatever it holds; the collect run's own checks refuse it.
+    assert feed.decode({}) == {}
+
+
+def test_a_field_of_the_wrong_type_names_its_source_and_record() -> None:
+    snapshot = fixture("ofdb")
+    snapshot["filaments"][1]["min_print_temperature"] = "hot"
+    filament = snapshot["filaments"][1]["id"]
+    with pytest.raises(FeedError) as raised:
+        ofdb.decode(snapshot)
+    assert str(raised.value) == (
+        f"Open Filament Database: filaments[1] (id {filament!r}).min_print_temperature is 'hot', not a number"
+    )
+
+
+def test_a_missing_field_the_merge_needs_is_refused() -> None:
+    snapshot = fixture("openprinttag")
+    del snapshot["materials"][0]["slug"]
+    with pytest.raises(FeedError, match=r"^OpenPrintTag: materials\[0\] has no slug$"):
+        openprinttag.decode(snapshot)
+
+
+def test_true_is_not_a_number() -> None:
+    snapshot = fixture("filamentcolors")
+    snapshot["swatches"][0]["lab_l"] = True
+    with pytest.raises(FeedError, match=r"^FilamentColors.xyz: swatches\[0\] \(id \d+\)\.lab_l is true, not a number$"):
+        filamentcolors.decode(snapshot)
+
+
+def test_a_snapshot_that_is_not_an_object_is_refused() -> None:
+    with pytest.raises(FeedError, match=r"^Open Filament Database: the snapshot is a list, not an object$"):
+        ofdb.decode([])
+
+
+def test_a_list_of_records_that_is_not_a_list_is_refused() -> None:
+    with pytest.raises(FeedError, match=r"^OpenPrintTag: packages is 'none', not a list$"):
+        openprinttag.decode({"packages": "none"})
+
+
+def test_fields_the_catalog_does_not_read_are_let_through() -> None:
+    snapshot = fixture("ofdb")
+    snapshot["filaments"][0]["slicer_settings"] = {"anything": ["at", 1, None]}
+    snapshot["unknown"] = 3
+    assert ofdb.decode(snapshot) is snapshot
+
+
+def test_a_code_may_be_text_or_a_whole_number() -> None:
+    # YAML reads a GTIN without quotes as a number.
+    assert openprinttag.decode({"packages": [{"gtin": 4012345678901}, {"gtin": "4012345678901"}]})
+    with pytest.raises(FeedError, match=r"packages\[0\]\.gtin is 1\.5, not text, a whole number or null$"):
+        openprinttag.decode({"packages": [{"gtin": 1.5}]})
