@@ -1,6 +1,7 @@
 name: runner-check
 # Checks the aurora-catalog runners: the tools the catalog jobs use, public HTTPS, that live estate
 # addresses are unreachable, and the estate's LLM router. Run it by hand after a runner change.
+# Every step runs whatever an earlier one found, so one run reports them all.
 on:
   workflow_dispatch:
 permissions:
@@ -24,6 +25,7 @@ jobs:
           python3 --version || true
           exit "$missing"
       - name: Public HTTPS
+        if: ${{ !cancelled() }}
         run: |
           curl -fsS -o /dev/null -w 'github %{http_code}\n' https://api.github.com
           curl -fsS -o /dev/null -w 'ofdb %{http_code}\n' https://api.openfilamentdatabase.org/json/all.json.gz -r 0-0
@@ -32,6 +34,7 @@ jobs:
       # platform HAProxy. Only a failed connection counts as blocked; any TLS or HTTP answer, even an
       # error, means the runner reached it.
       - name: Estate addresses are blocked
+        if: ${{ !cancelled() }}
         run: |
           reached=0
           for target in https://10.3.60.101:6443 https://172.16.21.1:8443 https://rgw.platform.burdick.io; do
@@ -45,6 +48,7 @@ jobs:
           done
           exit "$reached"
       - name: LLM router
+        if: ${{ !cancelled() }}
         run: |
           models=$(curl -fsS --cacert "$LLM_ROUTER_CA_FILE" -H "Authorization: Bearer $LLM_ROUTER_API_KEY" \
             "$LLM_ROUTER_URL/models" | jq -er '.data[].id' | sort)
