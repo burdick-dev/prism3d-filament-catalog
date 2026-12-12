@@ -27,7 +27,18 @@ from catalog import plain
 from catalog.sources import attribution
 from catalog.tables import credits
 
-CONTEXT = "https://raw.githubusercontent.com/burdick-dev/prism3d-filament-catalog/main/src/catalog/context.jsonld"
+
+def context_url(version: str) -> str:
+    """The context a release's lines name: the file at that release's tag, served as JSON-LD.
+
+    The tag fixes it, so a later change to the context on main cannot change how a published line
+    reads; it is the same file the release carries as context.jsonld.
+    """
+    return (
+        f"https://cdn.jsdelivr.net/gh/burdick-dev/prism3d-filament-catalog@catalog-{version}/src/catalog/context.jsonld"
+    )
+
+
 #: The context file, shipped inside the package so an installed catalog-publish has it too.
 CONTEXT_FILE = resources.files("catalog") / "context.jsonld"
 
@@ -184,7 +195,6 @@ def _filament(
         hardness = {"scale": filament["shore_scale"], "value": filament["shore_value"]}
     return _drop_empty(
         {
-            "@context": CONTEXT,
             "@id": f"filament:{filament['id']}",
             "@type": "Filament",
             "manufacturer": _brand(filament),
@@ -246,7 +256,8 @@ def publish(out: str, version: str, path: str | None = None) -> dict[str, str]:
         files[f"{name}.gz"] = hashlib.sha256(packed).hexdigest()
 
     def write(name: str, lines: list[Any]) -> None:
-        put(name, "".join(f"{dumps(_whole(line))}\n" for line in lines).encode())
+        context = context_url(version)
+        put(name, "".join(f"{dumps(_whole({'@context': context, **line}))}\n" for line in lines).encode())
 
     sqlite = root / "catalog.sqlite"
     plain_copy(db, str(sqlite))
@@ -265,7 +276,6 @@ def publish(out: str, version: str, path: str | None = None) -> dict[str, str]:
         [
             _drop_empty(
                 {
-                    "@context": CONTEXT,
                     "@id": f"color:{row['id']}",
                     "@type": "FilamentColor",
                     "manufacturer": _brand(row),
