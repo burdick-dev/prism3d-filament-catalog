@@ -5,7 +5,7 @@
 An entry OFDB no longer lists is kept and marked with the day it went missing.
 """
 
-from catalog.db import commit, dumps, open_catalog, rows  # isort: skip  (loads DoltLite first)
+from catalog.db import commit, dumps, open_catalog, require_clean, rows  # isort: skip  (loads DoltLite first)
 
 import datetime
 import json
@@ -50,6 +50,7 @@ def collect_ofdb(ofdb: Ofdb, today: str, path: str | None = None) -> str | None:
     """Collects ``ofdb`` into the catalog at ``path`` as one commit, and returns it."""
     db = open_catalog(*([path] if path else []))
     try:
+        require_clean(db)
         listed = {variant["id"] for variant in ofdb["variants"]}
         known = [str(row["id"]) for row in rows(db, "select id from colors where missing_from_ofdb_since is null")]
         gone = [id for id in known if id not in listed]

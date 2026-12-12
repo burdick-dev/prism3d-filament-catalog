@@ -8,7 +8,7 @@
 - ``manifest.json``: the version and each file's sha256, as published
 """
 
-from catalog.db import Connection, dumps, open_catalog, rows  # isort: skip  (loads DoltLite first)
+from catalog.db import Connection, dumps, open_catalog, require_clean, rows  # isort: skip  (loads DoltLite first)
 
 import hashlib
 import json
@@ -48,6 +48,7 @@ def _gzip(data: bytes) -> bytes:
 def publish(out: str, version: str, path: str | None = None) -> dict[str, str]:
     """Writes the published files to ``out`` and returns each one's sha256."""
     db = open_catalog(*([path] if path else []))
+    require_clean(db)
     root = Path(out)
     root.mkdir(parents=True, exist_ok=True)
     files: dict[str, str] = {}
