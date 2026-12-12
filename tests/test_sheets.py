@@ -252,3 +252,27 @@ def test_a_failure_with_no_message_is_reported_by_its_kind() -> None:
 
     (checked,) = refresh.check_sheets([sheet], {}, {}, TODAY, fetch=fetch)
     assert checked.failure == "the transfer broke: ReadError"
+
+
+@pytest.mark.parametrize("known", ["old", None], ids=["read before", "never read"])
+def test_a_held_back_sheet_keeps_the_sha256_it_had_so_it_is_read_again_when_next_due(
+    monkeypatch: pytest.MonkeyPatch, known: str | None
+) -> None:
+    monkeypatch.setattr(refresh, "read_fetched", lambda *_: "not a template this reader knows; held back")
+    sheet = target("held")
+    last = {refresh.key(sheet): LastCheck("2026-11-01", known)}
+    (checked,) = refresh.check_sheets([sheet], last, {}, TODAY, fetch=lambda _: SHEET)
+    assert (checked.sha256, checked.record, checked.failure) == (known, None, None)
+    assert checked.note == "not a template this reader knows; held back"
+    # Next due, its bytes are not the ones it has on record, so its reader reads them again.
+    read: list[bytes] = []
+
+    def read_again(*args: Any) -> str:
+        read.append(args[-1])
+        return "held back"
+
+    monkeypatch.setattr(refresh, "read_fetched", read_again)
+    refresh.check_sheets(
+        [sheet], {refresh.key(sheet): LastCheck(TODAY, checked.sha256)}, {}, "2027-01-11", fetch=lambda _: SHEET
+    )
+    assert read == [SHEET]

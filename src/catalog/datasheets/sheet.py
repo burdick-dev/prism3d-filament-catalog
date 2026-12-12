@@ -1,6 +1,8 @@
 """One sheet read into a checked record: fetched, read by its maker's reader, matched to its filament,
 and every value run through the checks (catalog.datasheets.checks)."""
 
+import re
+
 from catalog.datasheets.checks import OfdbFilament, check, hold_back
 from catalog.datasheets.layout import items_of
 from catalog.datasheets.pdf import fetch_sheet, sha256, text_of
@@ -23,6 +25,9 @@ def read_fetched(
     """A sheet already fetched, read on ``today``, or why it was not taken."""
     digest = sha256(data)
     text = text_of(data)
+    if not re.search(r"[^\W\d_]{2}", text):
+        # Drawn as pictures of its words, the sheet has no text a quote could be checked against.
+        return "no text layer (its text is an image); held back"
     reading = read(text, items_of(data))
     if reading is None:
         return "not a template this reader knows; held back"
