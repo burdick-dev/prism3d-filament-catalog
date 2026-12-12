@@ -2,6 +2,7 @@
 // it is a Dolt commit, so its history answers what we knew and when.
 
 import { DatabaseSync } from "@dolthub/doltlite";
+import type { DatasheetRecord } from "../record";
 
 export const PATH = "catalog.db";
 
@@ -42,4 +43,22 @@ type Row = Record<string, unknown>;
 /** The rows a query returns, as objects keyed by column. */
 export function rows(db: DatabaseSync, sql: string, ...args: (string | number | null)[]): Row[] {
   return db.prepare(sql).all(...args) as Row[];
+}
+
+/** Every data sheet record, one per filament, ordered by name. */
+export function records(db: DatabaseSync): DatasheetRecord[] {
+  return rows(db, "select record from sheet_reads")
+    .map((row) => JSON.parse(String(row.record)) as DatasheetRecord)
+    .sort((a, b) => a.name.localeCompare(b.name) || a.filament.localeCompare(b.filament));
+}
+
+/** Puts a filament's record from a sheet just read in place of any it had. */
+export function putRecord(db: DatabaseSync, record: DatasheetRecord): void {
+  db.prepare("delete from sheet_reads where filament_id = ?").run(record.filament);
+  db.prepare("insert into sheet_reads values (?, ?, ?, ?)").run(
+    record.filament,
+    record.sheet.sha256,
+    record.sheet.url,
+    JSON.stringify(record),
+  );
 }

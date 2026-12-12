@@ -1,4 +1,4 @@
-// Reads one brand's technical data sheets into data/<brand>.json.
+// Reads one brand's technical data sheets into catalog.db, as one Dolt commit.
 //
 //   bun src/scrape.ts <ofdb all.json> [brand]
 //
@@ -7,15 +7,16 @@
 // one at a time, with a pause between them. Every value passes the checks in src/checks.ts before
 // it is written; one that fails is held back under `unparsed`, with why.
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { readBambu } from "./bambu";
 import { readBambuTds } from "./bambu-tds";
+import { commit, open, putRecord } from "./catalog/db";
 import { check, holdBack, type OfdbFilament } from "./checks";
 import { readFiberlogy } from "./fiberlogy";
 import { type Item, itemsOf } from "./layout";
 import type { DatasheetRecord, Reading } from "./record";
 import { fetchSheet, sha256, textOf } from "./sheets";
-import { type Found, forFilament, join, type Snapshot, type Target, targets } from "./targets";
+import { type Found, forFilament, type Snapshot, type Target, targets } from "./targets";
 
 /** The reader for each brand's sheets. */
 const adapters: Record<string, (text: string, items: Item[]) => Reading | null> = {
@@ -31,9 +32,7 @@ async function main(snapshotPath: string, brand: string) {
   const read = adapters[brand];
   if (!read) throw new Error(`no reader for ${brand}; known: ${Object.keys(adapters).join(", ")}`);
   const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8")) as Snapshot;
-  const out = `data/${slug(brand)}.json`;
-  const kept: DatasheetRecord[] = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : [];
-  const records: DatasheetRecord[] = [];
+  const db = open();
   const foundPath = `targets/${slug(brand)}.json`;
   const found: Found[] = existsSync(foundPath) ? JSON.parse(readFileSync(foundPath, "utf8")) : [];
   for (const target of targets(snapshot, brand, found)) {
@@ -41,14 +40,15 @@ async function main(snapshotPath: string, brand: string) {
     const result = await scrape(target, read, ofdb).catch((error: Error) => `failed: ${error.message}`);
     if (typeof result === "string") console.log(`${target.name}: ${result}`);
     else {
-      records.push(result);
+      putRecord(db, result);
       const notes = result.unparsed.map((row) => `\n    check: ${row}`).join("");
       console.log(`${target.name}: ${result.measurements.length} results${notes}`);
     }
     await Bun.sleep(pauseMs);
   }
-  writeFileSync(out, `${JSON.stringify(join(kept, records), null, 2)}\n`);
-  console.log(`wrote ${out}`);
+  const hash = commit(db, `Read ${brand}'s data sheets on ${new Date().toISOString().slice(0, 10)}`);
+  db.close();
+  console.log(hash ? `committed ${hash}` : "nothing changed");
 }
 
 /** One sheet, or why it was not taken. */
