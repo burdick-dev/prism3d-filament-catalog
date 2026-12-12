@@ -1,5 +1,5 @@
-// Which sheets to read, whether a sheet is the filament it is linked from, and how a run's records
-// join the ones already kept. Nothing here touches the network.
+// Which sheets to read, and whether a sheet is the filament it is linked from. Nothing here
+// touches the network.
 
 import type { OfdbFilament } from "./checks";
 import type { DatasheetRecord } from "./record";
@@ -100,15 +100,4 @@ export function forFilament(target: Target, title: string): boolean {
     sameProduct(target.name, title, target.brand, target.material) ||
     sameProduct(target.name, fileTitle(target.url), target.brand, target.material)
   );
-}
-
-/**
- * The records kept after a run: this run's records replace earlier ones for the same filament,
- * and an earlier record this run could not read again is kept, so a site being down never loses
- * data. Ordered by name, then filament, so the file's diff shows only what changed.
- */
-export function join(kept: DatasheetRecord[], read: DatasheetRecord[]): DatasheetRecord[] {
-  const byFilament = new Map(kept.map((record) => [record.filament, record]));
-  for (const record of read) byFilament.set(record.filament, record);
-  return [...byFilament.values()].sort((a, b) => a.name.localeCompare(b.name) || a.filament.localeCompare(b.filament));
 }
