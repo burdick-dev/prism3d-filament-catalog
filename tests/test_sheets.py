@@ -242,3 +242,13 @@ def test_the_command_line_passes_the_limit_and_budget(tmp_path: Path, monkeypatc
     monkeypatch.setattr("sys.argv", ["catalog-collect", *args, TODAY])
     main()
     assert given == [Sheets(fixture("ofdb"), refresh.STALE_DAYS, refresh.BUDGET)]
+
+
+def test_a_failure_with_no_message_is_reported_by_its_kind() -> None:
+    sheet = target("silent")
+
+    def fetch(_url: str) -> bytes:
+        raise httpx.ReadError("")
+
+    (checked,) = refresh.check_sheets([sheet], {}, {}, TODAY, fetch=fetch)
+    assert checked.failure == "the transfer broke: ReadError"
