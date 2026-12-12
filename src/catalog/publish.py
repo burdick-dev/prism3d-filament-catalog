@@ -27,7 +27,7 @@ from catalog import plain
 from catalog.sources import attribution
 from catalog.tables import credits
 
-CONTEXT = "https://github.com/burdick-dev/prism3d-filament-catalog/context.jsonld"
+CONTEXT = "https://raw.githubusercontent.com/burdick-dev/prism3d-filament-catalog/main/src/catalog/context.jsonld"
 #: The context file, shipped inside the package so an installed catalog-publish has it too.
 CONTEXT_FILE = resources.files("catalog") / "context.jsonld"
 
