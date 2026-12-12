@@ -1,4 +1,4 @@
-"""Merges OpenPrintTag and FilamentColors.xyz into the Open Filament Database's filaments (ADR 0016).
+"""Merges OpenPrintTag into the Open Filament Database's filaments (ADR 0016).
 
 Sources are merged in the order they win. An offer that matches a color already in the catalog
 fills that color's and its filament's missing values. One that matches nothing is added as a new
@@ -181,6 +181,5 @@ def _give(filament: Filament, color_at: int, offer: Offer) -> None:
     color.ral = sources.fill("ral", color.ral, shade.ral, source)
     color.pantone = sources.fill("pantone", color.pantone, shade.pantone, source)
     color.traits = sources.fill_list("traits", color.traits, shade.traits, source)
-    color.measured = sources.fill("measured", color.measured, shade.measured, source)
     for size in offer.sizes:
         add_size(color.sizes, size)
