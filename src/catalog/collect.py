@@ -5,7 +5,7 @@
 An entry OFDB no longer lists is kept and marked with the day it went missing.
 """
 
-from catalog.db import commit, dumps, open_catalog, require_clean, rows  # isort: skip  (loads DoltLite first)
+from catalog.db import PATH, commit, dumps, hold_run, open_catalog, require_clean, rows  # isort: skip  (loads DoltLite first)
 
 import datetime
 import json
@@ -51,9 +51,14 @@ def _given(value: str | None, default: str) -> str:
     return default if value is None else value
 
 
-def collect_ofdb(ofdb: Ofdb, today: str, path: str | None = None) -> str | None:
+def collect_ofdb(ofdb: Ofdb, today: str, path: str = PATH) -> str | None:
     """Collects ``ofdb`` into the catalog at ``path`` as one commit, and returns it."""
-    db = open_catalog(*([path] if path else []))
+    with hold_run(path):
+        return _collect(ofdb, today, path)
+
+
+def _collect(ofdb: Ofdb, today: str, path: str) -> str | None:
+    db = open_catalog(path)
     try:
         require_clean(db)
         listed = {variant["id"] for variant in ofdb["variants"]}
@@ -88,7 +93,12 @@ def collect_ofdb(ofdb: Ofdb, today: str, path: str | None = None) -> str | None:
                where (filament_id, name, hex, missing_from_ofdb_since)
                  is not (excluded.filament_id, excluded.name, excluded.hex, null)""",
             [
-                (variant["id"], variant.get("filament_id", ""), variant.get("name"), _hex(variant.get("color_hex")))
+                (
+                    variant["id"],
+                    _given(variant.get("filament_id"), ""),
+                    variant.get("name"),
+                    _hex(variant.get("color_hex")),
+                )
                 for variant in ofdb["variants"]
             ],
         )

@@ -8,7 +8,7 @@ them. Every value passes the checks in catalog.checks before it is written; one 
 back under ``unparsed``, with why.
 """
 
-from catalog.db import commit, open_catalog, put_record, require_clean  # isort: skip  (loads DoltLite first)
+from catalog.db import commit, hold_run, open_catalog, put_record, require_clean  # isort: skip  (loads DoltLite first)
 
 import datetime
 import json
@@ -53,6 +53,11 @@ def scrape_brand(snapshot: Snapshot, brand: str, path: str | None = None) -> str
     read = ADAPTERS.get(brand)
     if read is None:
         raise SystemExit(f"no reader for {brand}; known: {', '.join(ADAPTERS)}")
+    with hold_run(*([path] if path else [])):
+        return _scrape_brand(snapshot, brand, read, path)
+
+
+def _scrape_brand(snapshot: Snapshot, brand: str, read: Reader, path: str | None) -> str | None:
     db = open_catalog(*([path] if path else []))
     require_clean(db)
     found_path = Path("targets") / f"{slug(brand)}.json"
@@ -67,11 +72,13 @@ def scrape_brand(snapshot: Snapshot, brand: str, path: str | None = None) -> str
         if isinstance(result, str):
             print(f"{target.name}: {result}", flush=True)
         else:
-            db.execute("begin")
-            put_record(db, result)
-            db.execute("commit")
-            notes = "".join(f"\n    check: {row}" for row in result["unparsed"])
-            print(f"{target.name}: {len(result['measurements'])} results{notes}", flush=True)
+            try:
+                put_record(db, result)
+            except ValueError as error:  # a record another brand holds is reported, not fatal
+                print(f"{target.name}: refused: {error}", flush=True)
+            else:
+                notes = "".join(f"\n    check: {row}" for row in result["unparsed"])
+                print(f"{target.name}: {len(result['measurements'])} results{notes}", flush=True)
         time.sleep(PAUSE_SECONDS)
     hash = commit(db, f"Read {brand}'s data sheets on {_today()}")
     db.close()

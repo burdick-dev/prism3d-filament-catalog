@@ -3,12 +3,14 @@ from pathlib import Path
 import pytest
 
 from catalog import plain
+from catalog import scrape as scraper
 from catalog.collect import Ofdb, Refused, collect_ofdb
-from catalog.db import commit, dumps, open_catalog, put_record, records, rows
+from catalog.db import commit, dumps, hold_run, open_catalog, put_record, records, rows
 from catalog.gather import gather
 from catalog.guard import guard
 from catalog.publish import plain_copy
 from catalog.record import DatasheetRecord
+from catalog.targets import Target
 
 BRANDS = [{"id": "acme", "name": "Acme"}]
 FILAMENTS = [{"id": "acme-pla", "brand_id": "acme", "name": "PLA", "material": "PLA"}]
@@ -185,6 +187,71 @@ def test_the_guard_passes_a_change_that_keeps_everything_and_fails_one_that_does
     status, summary = guard(base, path)
     assert status == 1
     assert "1 rows removed from colors" in summary
+
+
+def test_the_guard_fails_a_change_that_leaves_a_filament_without_its_record(path: str, tmp_path: Path) -> None:
+    db = open_catalog(path)
+    put_record(db, record("1", "PLA", 1.2))
+    put_record(db, record("2", "ABS", 1.0))
+    commit(db, "read")
+    db.close()
+    base = str(tmp_path / "base.db")
+    Path(base).write_bytes(Path(path).read_bytes())
+    db = open_catalog(path)
+    put_record(db, record("1", "PLA", 1.25, "1"))
+    commit(db, "read again")
+    db.close()
+    assert guard(base, path)[0] == 0
+    db = open_catalog(path)
+    db.execute("delete from sheet_reads where filament_id = '2'")
+    commit(db, "Lose a record")
+    db.close()
+    status, summary = guard(base, path)
+    assert status == 1
+    assert "data sheet records removed for 2" in summary
+
+
+def test_a_sheet_for_a_filament_another_brand_holds_is_refused(path: str) -> None:
+    db = open_catalog(path)
+    put_record(db, record("1", "PLA", 1.2))
+    with pytest.raises(ValueError, match="Bambu Lab's"):
+        put_record(db, {**record("1", "PLA", 1.3, "1"), "brand": "Fiberlogy"})
+    assert [(r["brand"], r["density"]) for r in records(db)] == [("Bambu Lab", 1.2)]
+    db.close()
+
+
+def test_a_second_run_on_the_same_catalog_is_refused_while_the_first_holds_it(path: str) -> None:
+    with hold_run(path), pytest.raises(RuntimeError, match="another run holds"):
+        collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
+    assert collect_ofdb(ofdb(VARIANTS), "2026-12-11", path) is not None
+
+
+def test_gathering_from_a_path_with_no_catalog_fails_rather_than_gathering_nothing(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError, match="no catalog at"):
+        gather("2026.12.12", str(tmp_path / "missing.db"))
+
+
+def test_a_variant_with_a_null_filament_is_collected(path: str) -> None:
+    variants = [*VARIANTS, {"id": "orphan", "filament_id": None, "name": "Orphan"}]
+    collect_ofdb(ofdb(variants), "2026-12-11", path)  # type: ignore[arg-type]
+    db = open_catalog(path)
+    assert rows(db, "select filament_id from colors where id = 'orphan'") == [{"filament_id": ""}]
+    db.close()
+
+
+def test_a_brand_scrape_saves_and_commits_the_sheets_it_reads(
+    path: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = Target("1", "Bambu Lab", "PLA", "PLA", "https://example.com/a.pdf")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(scraper, "PAUSE_SECONDS", 0)
+    monkeypatch.setattr(scraper, "targets", lambda *_: [target])
+    monkeypatch.setattr(scraper, "scrape", lambda *_: record("1", "PLA", 1.24))
+    assert scraper.scrape_brand({"filaments": []}, "Bambu Lab", path) is not None  # type: ignore[typeddict-item]
+    db = open_catalog(path)
+    assert [r["density"] for r in records(db)] == [1.24]
+    assert rows(db, "select count(*) n from dolt_status") == [{"n": 0}]
+    db.close()
 
 
 def test_the_guard_fails_a_change_that_does_not_descend_from_its_base(path: str, tmp_path: Path) -> None:
