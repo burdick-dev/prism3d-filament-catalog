@@ -236,6 +236,10 @@ def test_the_published_catalog_carries_the_merged_tables_and_values(path: str, t
 
     index = [json.loads(line) for line in gzip.decompress((out / "index.jsonl.gz").read_bytes()).splitlines()]
     red = next(line for line in index if line["@id"] == f"color:{RED}")
+    # The context is the one at this release's tag, not whatever main says later.
+    assert red["@context"] == (
+        "https://cdn.jsdelivr.net/gh/burdick-dev/prism3d-filament-catalog@catalog-2026.12.12/src/catalog/context.jsonld"
+    )
     assert red["manufacturer"]["name"] == "Bambu Lab"
     assert red["isVariantOf"] == "filament:bambu-pla-basic"
     assert "7a1d0c2e-0002-4000-8000-000000000001" in red["aliases"]
