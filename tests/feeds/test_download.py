@@ -4,6 +4,7 @@ import gzip
 import io
 import json
 import tarfile
+from collections.abc import Iterator
 
 import httpx
 import pytest
@@ -81,3 +82,44 @@ def test_filamentcolors_reads_every_page_within_budget() -> None:
 
     swatches = download.filamentcolors(client(httpx.MockTransport(page)))
     assert swatches == {"swatches": [{"id": 1}, {"id": 2}, {"id": 3}]}
+
+
+def test_a_transient_failure_is_tried_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("catalog.feeds.download.time.sleep", lambda _: None)
+    answers: Iterator[httpx.Response | Exception] = iter(
+        [
+            httpx.ReadTimeout("slow"),
+            httpx.Response(504),
+            httpx.Response(200, json={"results": [{"id": 1}], "next": None}),
+        ]
+    )
+
+    def page(request: httpx.Request) -> httpx.Response:
+        answer = next(answers)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    assert download.filamentcolors(client(httpx.MockTransport(page))) == {"swatches": [{"id": 1}]}
+
+
+def test_a_failure_that_lasts_is_raised_after_the_tries(monkeypatch: pytest.MonkeyPatch) -> None:
+    waits: list[float] = []
+    monkeypatch.setattr("catalog.feeds.download.time.sleep", waits.append)
+    tries = 0
+
+    def page(request: httpx.Request) -> httpx.Response:
+        nonlocal tries
+        tries += 1
+        raise httpx.ReadTimeout("slow")
+
+    with pytest.raises(httpx.ReadTimeout):
+        download.filamentcolors(client(httpx.MockTransport(page)))
+    assert tries == len(download.RETRY_WAITS) + 1
+    assert waits == list(download.RETRY_WAITS)
+
+
+def test_a_refusal_is_not_tried_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("catalog.feeds.download.time.sleep", lambda _: pytest.fail("a 404 was tried again"))
+    with pytest.raises(httpx.HTTPStatusError):
+        download.ofdb(client(httpx.MockTransport(lambda request: httpx.Response(404))))
