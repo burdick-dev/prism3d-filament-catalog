@@ -1,0 +1,213 @@
+"""One row of any maker's results table into measurements, whatever order its columns come in.
+
+A row is taken apart piece by piece: its label, direction, test standards, test conditions, unit,
+and what is left, which must be exactly one result (or, where the maker says so, one per column).
+Anything else is left out rather than guessed.
+"""
+
+import re
+from dataclasses import dataclass
+from typing import Literal
+
+from catalog.record import Direction, Measurement, num
+from catalog.text import normalize
+from catalog.vocabulary import term_of
+
+
+@dataclass(frozen=True)
+class Piece:
+    """A piece of a row that is not its result, by where it sits."""
+
+    start: int
+    end: int
+    text: str
+
+
+_number = r"-?\d+(?:\.\d+)?"
+_standards = re.compile(
+    r"\b(?:ISO|ASTM|GB\s*/\s*T|DIN|EN|IEC|UL)\s*[A-Z]?\s*\d+(?:[.\-/:]\d+)*(?:-[A-Z]\b)?|\b(?:DSC|TGA)\b"
+)
+_conditions = [
+    re.compile(rf"{_number}\s*°C\s*[,/]\s*{_number}\s*kg"),
+    re.compile(rf"{_number}\s*°C\s*,\s*{_number}\s*%\s*RH"),
+    re.compile(rf"{_number}\s*(?:mm|°C)\s*/\s*(?:min|h)\b"),
+    re.compile(rf"{_number}\s*(?:kg|J|N)\b"),
+    re.compile(rf"(?:@|\bat)\s*{_number}\s*°C"),
+    # A load restated in imperial units, as in "0.45 MPa (66psi)".
+    re.compile(rf"\(\s*{_number}\s*psi\s*\)"),
+]
+_temperature = re.compile(r"-?\d+(?:\.\d+)?\s*°C")
+#: Units as makers write them, and as the records write them.
+_units: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"g\s*/\s*10\s*min"), "g/10 min"),
+    (re.compile(r"g\s*/\s*(?:cm\s*[3³]?|cc)(?![a-z])"), "g/cm³"),
+    (re.compile(r"[kK][jJ]\s*/\s*(?:[mM]\s*[2²]|㎡)"), "kJ/m2"),
+    (re.compile(r"J\s*/\s*m\b"), "J/m"),
+    (re.compile(r"GPa"), "GPa"),
+    (re.compile(r"MPa"), "MPa"),
+    (re.compile(r"°C"), "°C"),
+    (re.compile(r"%"), "%"),
+]
+_result = re.compile(rf"(?P<bound>[<>≤≥~]\s*)?(?P<value>{_number})(?:\s*(?:±|\+/-)\s*(?P<pm>\d+(?:\.\d+)?))?")
+_directions = re.compile(r"\((?:X-?Y|X-?Z|Z-?X|Z)\)|\b(?:X-Y|X-Z|Z-X)\b")
+
+
+def read_row(
+    source: str, conditioning: str | None = None, columns: list[Direction] | None = None
+) -> list[Measurement] | Literal["skip"] | None:
+    """The measurements in a row.
+
+    ``"skip"`` for a row that is not a result the catalog keeps, or one the maker left empty;
+    ``None`` for one that cannot be taken exactly, so it is left out. ``conditioning`` is how the
+    table's specimens were kept, such as ``dry``, when its heading says; ``columns`` the direction of
+    each value column, for a table with one column per direction.
+    """
+    row = plain(source)
+    named = term_of(row)
+    if named is None or named.term.property is None:
+        return "skip"
+    rest = _blank(row, named.start, named.end)
+    direction = _direction_of(rest)
+    rest = _directions.sub(lambda found: " " * len(found[0]), rest)
+    method: list[Piece] = []
+    property = named.term.property
+    if property == "heat_deflection":
+        # The load can sit in the label itself, as in "HDT/B".
+        load = _load_of(row)
+        if load is None:
+            return None
+        property, piece = load
+        method.append(piece)
+        rest = _blank(rest, piece.start, piece.end)
+    patterns = [_standards, *_conditions, *([] if named.term.kind == "thermal" else [_temperature])]
+    for pattern in patterns:
+        for piece in _pieces(rest, pattern):
+            method.append(piece)
+            rest = _blank(rest, piece.start, piece.end)
+    found: list[str] = []
+    for pattern, unit_name in _units:
+        for piece in _pieces(rest, pattern):
+            if unit_name not in found:
+                found.append(unit_name)
+            rest = _blank(rest, piece.start, piece.end)
+    values = list(_result.finditer(rest))
+    if not values:
+        return "skip" if re.search(r"\bN/A\b|(^|\s)[/-](\s|$)", rest) else None
+    if len(found) != 1 or any(value["bound"] for value in values):
+        return None
+    unit = found[0]
+    if re.search(r"\d\s*-\s*\d", rest[values[0].start() :]):
+        return None
+    directions = _directions_of(len(values), direction, columns, bool(re.search(r"\bnotched\b", row, re.IGNORECASE)))
+    if directions is None:
+        return None
+    each, notched = directions
+    scale = 1000 if unit == "GPa" else 1
+    taken: list[Measurement] = []
+    for at, value in enumerate(values):
+        pm = value["pm"]
+        # Of an unnotched-then-notched pair, the second is notched.
+        name = (f"{property}_notched" if at == 1 else property) if notched else _notched_name(property, row)
+        taken.append(
+            {
+                "property": name,
+                "direction": each[at] if at < len(each) else None,
+                "value": _round(float(value["value"]) * scale),
+                "plus_minus": None if pm is None else _round(float(pm) * scale),
+                "unit": "MPa" if unit == "GPa" else unit,
+                "standard": _method_of(row, method),
+                "conditioning": conditioning,
+                "source_quote": source,
+            }
+        )
+    return taken
+
+
+def plain(row: str) -> str:
+    """The row without what trips the pieces up: footnote marks, odd spellings, decimal commas."""
+    row = normalize(row).replace("㎡", "m²")
+    row = re.sub(r"[　-鿿]+", " ", row)
+    row = re.sub(r"[’`´]", "'", row)
+    row = re.sub(r"[˚º]\s*C|°\s+C|℃", "°C", row)
+    row = re.sub(r"(\d)\*+", r"\1", row)
+    row = re.sub(r"\(\d\)", " ", row)
+    row = re.sub(r"(\d),(\d{1,2})(?!\d)", r"\1.\2", row)
+    return re.sub(r"(\d),(\d{3})(?!\d)", r"\1\2", row)
+
+
+def _blank(row: str, start: int, end: int) -> str:
+    return row[:start] + " " * (end - start) + row[end:]
+
+
+def _pieces(row: str, pattern: re.Pattern[str]) -> list[Piece]:
+    return [Piece(match.start(), match.end(), match[0]) for match in pattern.finditer(row)]
+
+
+def _direction_of(row: str) -> Direction | None:
+    if re.search(r"\(X-?Y\)|\bX-Y\b", row):
+        return "XY"
+    # Makers write the upright specimen as Z, X-Z or Z-X: loaded across its layers.
+    if re.search(r"\((?:Z|X-?Z|Z-?X)\)|\b(?:X-Z|Z-X)\b", row):
+        return "Z"
+    return None
+
+
+_loads = re.compile(r"(\d+(?:\.\d+)?)\s*MPa|HDT\s*/\s*[AB]\b|method\s*[AB]\b", re.IGNORECASE)
+
+
+def _load_of(row: str) -> tuple[str, Piece] | None:
+    """Heat deflection at 0.45 MPa or 1.8 MPa, as the Open Filament Database names them."""
+    loads = _pieces(row, _loads)
+    if len(loads) != 1:
+        return None
+    load = loads[0]
+    low = bool(re.search(r"^0\.4[56]|[/\s]B$", load.text, re.IGNORECASE))
+    high = bool(re.search(r"^1\.8|[/\s]A$", load.text, re.IGNORECASE))
+    if low == high:
+        return None
+    return ("heat_deflection_045" if low else "heat_deflection_18", load)
+
+
+def _directions_of(
+    count: int, direction: Direction | None, columns: list[Direction] | None, notched: bool
+) -> tuple[list[Direction | None], bool] | None:
+    """Each value's direction and whether the second is notched: one value takes the row's
+    direction; two values are a table's columns, or an impact row giving unnotched then notched."""
+    if count == 1:
+        return [direction], False
+    if columns is not None and len(columns) == count and direction is None:
+        return list(columns), False
+    if count == 2 and notched:
+        return [direction, direction], True
+    return None
+
+
+def _notched_name(property: str, row: str) -> str:
+    impact = property in ("impact_strength", "izod_impact_strength")
+    # ISO 180/A (or /1A) is Izod's notched test, by its method alone.
+    notched = bool(
+        re.search(r"(?<!un)notched", row, re.IGNORECASE) and not re.search(r"unnotched", row, re.IGNORECASE)
+    ) or bool(re.search(r"ISO\s*180\s*/\s*1?A\b", row))
+    return f"{property}_notched" if impact and notched else property
+
+
+def _method_of(row: str, method: list[Piece]) -> str | None:
+    """The test method as the row writes it: neighbouring pieces kept together, others joined."""
+    if not method:
+        return None
+    parts: list[str] = []
+    open: Piece | None = None
+    for piece in sorted(method, key=lambda piece: piece.start):
+        if open is not None and re.fullmatch(r"[\s,;()]*", row[open.end : piece.start]):
+            open = Piece(open.start, piece.end, row[open.start : piece.end])
+        else:
+            if open is not None:
+                parts.append(open.text)
+            open = piece
+    if open is not None:
+        parts.append(open.text)
+    return ", ".join(re.sub(r"^[\s,;)]+", "", re.sub(r"[\s,;(]+$", "", part)) for part in parts)
+
+
+def _round(value: float) -> float:
+    return num(round(value * 1e6) / 1e6)
