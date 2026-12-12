@@ -1,0 +1,52 @@
+name: runner-check
+# Checks the aurora-catalog runners: the tools the catalog jobs use, public HTTPS, that live estate
+# addresses are unreachable, and the estate's LLM router. Run it by hand after a runner change.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runner:
+    runs-on: aurora-catalog
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Tools
+        run: |
+          uname -a
+          id
+          missing=0
+          for tool in git curl gh python3 jq unzip; do
+            printf '%-8s ' "$tool"
+            command -v "$tool" || { echo "missing"; missing=1; }
+          done
+          python3 --version || true
+          exit "$missing"
+      - name: Public HTTPS
+        run: |
+          curl -fsS -o /dev/null -w 'github %{http_code}\n' https://api.github.com
+          curl -fsS -o /dev/null -w 'ofdb %{http_code}\n' https://api.openfilamentdatabase.org/json/all.json.gz -r 0-0
+          curl -fsS -o /dev/null -w 'pypi %{http_code}\n' https://pypi.org/simple/
+      # Each target answers on the estate network: a Kubernetes API server, the OPNsense API and the
+      # platform HAProxy. Only a failed connection counts as blocked; any TLS or HTTP answer, even an
+      # error, means the runner reached it.
+      - name: Estate addresses are blocked
+        run: |
+          reached=0
+          for target in https://10.3.60.101:6443 https://172.16.21.1:8443 https://rgw.platform.burdick.io; do
+            status=0
+            curl -ksS --connect-timeout 5 --max-time 10 -o /dev/null "$target" 2>/dev/null || status=$?
+            case "$status" in
+              7|28) echo "blocked  $target" ;;
+              6) echo "unresolved $target (inconclusive)"; reached=1 ;;
+              *) echo "REACHED  $target (curl exit $status)"; reached=1 ;;
+            esac
+          done
+          exit "$reached"
+      - name: LLM router
+        run: |
+          models=$(curl -fsS --cacert "$LLM_ROUTER_CA_FILE" -H "Authorization: Bearer $LLM_ROUTER_API_KEY" \
+            "$LLM_ROUTER_URL/models" | jq -er '.data[].id' | sort)
+          test -n "$models"
+          echo "$models"
