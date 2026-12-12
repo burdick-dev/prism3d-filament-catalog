@@ -5,7 +5,7 @@ A source's records are TypedDicts: a key without ``NotRequired`` must be there, 
 hold its type, and keys the catalog does not read are let through, so a new field in a source changes
 nothing. ``float`` is any number, ``int`` a whole one, and neither is ``true`` or ``false``. A record
 that does not fit stops the run with a :class:`FeedError` naming its source and where it is. Records
-the catalog leaves out by a rule of its own (a resin, an unpublished swatch) are left out here
+the catalog leaves out by a rule of its own (a resin and its packages) are left out here
 unchecked (:func:`check_each`), so they cannot stop a run either.
 """
 

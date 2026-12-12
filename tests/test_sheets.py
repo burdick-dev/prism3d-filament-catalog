@@ -61,7 +61,7 @@ def path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
 
 
 def snapshots() -> Snapshots:
-    return Snapshots.of(fixture("ofdb"), fixture("openprinttag"), fixture("filamentcolors"))
+    return Snapshots.of(fixture("ofdb"), fixture("openprinttag"))
 
 
 def sheets(**budget: int) -> Sheets:
@@ -182,7 +182,7 @@ def test_a_sheet_that_cannot_be_fetched_is_skipped_reported_and_its_record_kept(
         refresh, "read_fetched", lambda target, *_: {**pla_basic(sha256(SHEET), 1.3), "filament": target.filament}
     )
     capsys.readouterr()
-    assert collect(Snapshots.of(ofdb, fixture("openprinttag"), fixture("filamentcolors")), TODAY, path, Sheets(ofdb))
+    assert collect(Snapshots.of(ofdb, fixture("openprinttag")), TODAY, path, Sheets(ofdb))
     out = capsys.readouterr().out
     assert "1 read again, 0 held back, 0 refused, 1 failed" in out
     assert f"failed: Bambu Lab PLA Basic <{PLA_BASIC[1]}>:" in out
@@ -205,7 +205,7 @@ def test_a_collect_without_sheets_fetches_none_and_merges_as_before(
     path: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fetches(monkeypatch, {})
-    for name in ("ofdb", "openprinttag", "filamentcolors"):
+    for name in ("ofdb", "openprinttag"):
         (tmp_path / f"{name}.json").write_text(json.dumps(fixture(name)), encoding="utf-8")
     given: list[Sheets | None] = []
     real = collect
@@ -215,7 +215,7 @@ def test_a_collect_without_sheets_fetches_none_and_merges_as_before(
         return real(snapshots, today, path, sheets)
 
     monkeypatch.setattr("catalog.collect.collect", spy)
-    args = [f"--{name}={tmp_path / f'{name}.json'}" for name in ("ofdb", "openprinttag", "filamentcolors")]
+    args = [f"--{name}={tmp_path / f'{name}.json'}" for name in ("ofdb", "openprinttag")]
     monkeypatch.setattr("sys.argv", ["catalog-collect", *args, "--no-sheets", TODAY])
     main()
     assert given == [None]
@@ -230,11 +230,11 @@ def test_a_collect_without_sheets_fetches_none_and_merges_as_before(
 
 
 def test_the_command_line_passes_the_limit_and_budget(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("ofdb", "openprinttag", "filamentcolors"):
+    for name in ("ofdb", "openprinttag"):
         (tmp_path / f"{name}.json").write_text(json.dumps(fixture(name)), encoding="utf-8")
     given: list[Sheets | None] = []
     monkeypatch.setattr("catalog.collect.collect", lambda _s, _t, sheets: given.append(sheets))
-    args = [f"--{name}={tmp_path / f'{name}.json'}" for name in ("ofdb", "openprinttag", "filamentcolors")]
+    args = [f"--{name}={tmp_path / f'{name}.json'}" for name in ("ofdb", "openprinttag")]
     monkeypatch.setattr("sys.argv", ["catalog-collect", *args, "--stale-days=7", "--sheet-budget=5", TODAY])
     main()
     assert given == [Sheets(fixture("ofdb"), 7, 5)]

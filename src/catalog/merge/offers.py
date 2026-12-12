@@ -1,17 +1,15 @@
-"""OpenPrintTag and FilamentColors.xyz each read as a list of offers: one color, with what that source
-knows about it and its filament, ready to merge (ADR 0016). The snapshots come checked
-(catalog.feeds.openprinttag, catalog.feeds.filamentcolors).
+"""OpenPrintTag read as a list of offers: one color, with what that source knows about it and its
+filament, ready to merge (ADR 0016). The snapshot comes checked (catalog.feeds.openprinttag).
 """
 
 from dataclasses import dataclass, field
 
-from catalog.feeds import filamentcolors as swatch_feed
 from catalog.feeds import openprinttag as tag_feed
 from catalog.merge import matching
 from catalog.merge.ids import id
 from catalog.merge.matching import Words
-from catalog.merge.model import Drying, Hardness, Measured, Range, Size
-from catalog.sources import FILAMENTCOLORS, OPENPRINTTAG
+from catalog.merge.model import Drying, Hardness, Range, Size
+from catalog.sources import OPENPRINTTAG
 
 
 @dataclass
@@ -37,7 +35,6 @@ class Shade:
     ral: str | None = None
     pantone: str | None = None
     traits: list[str] = field(default_factory=list)
-    measured: Measured | None = None
 
 
 @dataclass
@@ -158,49 +155,6 @@ def _openprinttag_facts(properties: tag_feed.Properties) -> Facts:
         drying=Drying.of(properties.get("drying_temperature"), None if minutes is None else minutes / 60.0),
         shore_hardness=Hardness.of(properties.get("hardness_shore_a"), properties.get("hardness_shore_d")),
     )
-
-
-def filamentcolors_offers(swatches: swatch_feed.Snapshot) -> list[Offer]:
-    """Every published FilamentColors.xyz swatch, each a printed sample of one color."""
-    offers: list[Offer] = []
-    for swatch in swatches.get("swatches") or []:
-        if swatch.get("published", True) is not True:
-            continue
-        brand = swatch["manufacturer"]["name"]
-        product = swatch["filament_type"]["name"]
-        raw = swatch.get("hex_color")
-        hex = matching.hex(raw) if isinstance(raw, str) else None
-        lab_l, lab_a, lab_b = swatch.get("lab_l"), swatch.get("lab_a"), swatch.get("lab_b")
-        lab = None if lab_l is None or lab_a is None or lab_b is None else (lab_l, lab_a, lab_b)
-        key = id(f"filamentcolors:{swatch['id']}")
-        offers.append(
-            Offer(
-                source=FILAMENTCOLORS,
-                id=key,
-                fallback_id=key,
-                brand=brand,
-                material=product,
-                product=product,
-                name=swatch["color_name"],
-                words=matching.words([product, swatch["color_name"]], brand),
-                hex=hex,
-                filament=Facts(),
-                color=Shade(
-                    lab=lab,
-                    ral=(swatch.get("closest_ral_1") or {}).get("code"),
-                    pantone=(swatch.get("closest_pms_1") or {}).get("code"),
-                    measured=Measured(
-                        hex=hex,
-                        transmission_distance=swatch.get("td"),
-                        front_photo=swatch.get("image_front"),
-                        back_photo=swatch.get("image_back"),
-                        url=f"https://filamentcolors.xyz/swatch/{swatch['id']}/",
-                    ),
-                ),
-                sizes=[],
-            )
-        )
-    return offers
 
 
 def _first(*values: float | None) -> float | None:
