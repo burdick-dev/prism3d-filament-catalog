@@ -25,7 +25,7 @@ class Range:
     max: float | None
 
     @staticmethod
-    def of(min: float | None, max: float | None) -> "Range | None":
+    def of(min: float | None, max: float | None) -> Range | None:
         """``None`` when neither end is known."""
         return None if min is None and max is None else Range(min, max)
 
@@ -37,7 +37,7 @@ class Drying:
     hours: float | None
 
     @staticmethod
-    def of(temperature: float | None, hours: float | None) -> "Drying | None":
+    def of(temperature: float | None, hours: float | None) -> Drying | None:
         return None if temperature is None and hours is None else Drying(temperature, hours)
 
 
@@ -49,7 +49,7 @@ class Hardness:
     value: float
 
     @staticmethod
-    def of(a: float | None, d: float | None) -> "Hardness | None":
+    def of(a: float | None, d: float | None) -> Hardness | None:
         if a is not None:
             return Hardness("A", a)
         if d is not None:
