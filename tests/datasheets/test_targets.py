@@ -44,6 +44,11 @@ class TestASheetsProduct:
         assert same_product("Matt PET G Matte PETG", "Fiberlogy MATTE PET - G", "Fiberlogy", "PETG")
         assert same_product("Refill ABS", "Fiberlogy ABS", "Fiberlogy", "ABS")
 
+    def test_reads_a_filler_the_title_spells_out_as_the_names_short_form(self) -> None:
+        assert same_product("PP-CF", "Prusament PP Carbon Fiber", "Prusament", "PP")
+        assert same_product("PP-GF", "Prusament PP Glass Fiber", "Prusament", "PP")
+        assert not same_product("PP-GF", "Prusament PP Carbon Fiber", "Prusament", "PP")
+
 
 class TestASheetForAFilament:
     GRADIENT = "https://store.bblcdn.com/s7/Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf?v=1"

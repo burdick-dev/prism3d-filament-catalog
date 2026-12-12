@@ -282,7 +282,8 @@ is one row. Such a result's `source_quote` lists its cells apart by " | ", and e
 the sheet's text.
 
 A sheet is taken for a filament when its title names it, or when the maker's own file name does:
-Bambu serves PLA Basic's sheet as `Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf`.
+Bambu serves PLA Basic's sheet as `Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf`. A filler the
+title spells out is the name's short form: "Prusament PP Carbon Fiber" is PP-CF, and "Glass Fiber" GF.
 
 Every maker's results go through one shared row reader, `src/catalog/datasheets/rows.py`. It takes a row apart
 wherever its columns sit: the label (named from `src/catalog/datasheets/vocabulary.py`), direction, test standards,
@@ -296,6 +297,7 @@ what each row states the same way for every maker.
 | Bambu Lab | `src/catalog/datasheets/readers/bambu.py`, `src/catalog/datasheets/readers/bambu_tds.py` | Technical Data Sheet V1.0 to V4.0; the newer "TDS of Bambu …" sheets |
 | Fiberlogy | `src/catalog/datasheets/readers/fiberlogy.py` | Technical Data Sheet with a text layer; results only from its "3D printed" page |
 | 3DXTech | `src/catalog/datasheets/readers/threedxtech.py` | TDS Rev 1.0 to 3.1; results from pieces only with "Printed Specimen Conditions"; results keep no direction |
+| Prusament | `src/catalog/datasheets/readers/prusament.py` | "Technical datasheet … by Prusa Polymers" (2021 to 2025); results from pieces only from its "3D printed testing specimens" table, whose footnote says how they were printed; its Horizontal column kept with no direction, its Vertical xz column excluded |
 
 Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 31,
 the ones it updated in May and June 2025, in the same template as the rest. No reader can take

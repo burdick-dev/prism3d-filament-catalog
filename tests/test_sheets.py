@@ -12,6 +12,7 @@ import pytest
 from catalog.collect import Sheets, Snapshots, collect, main
 from catalog.datasheets import refresh
 from catalog.datasheets.pdf import sha256
+from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import DatasheetRecord
 from catalog.datasheets.refresh import LastCheck, due
 from catalog.datasheets.targets import Target
@@ -57,6 +58,8 @@ def path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     # targets/ is read from the working folder: the repository's own must not add sheets.
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
+    # The fixture's Prusament filament stands for a brand with no reader: only Bambu Lab's sheets are due.
+    monkeypatch.setattr(refresh, "READERS", {"Bambu Lab": READERS["Bambu Lab"]})
     return str(tmp_path / "catalog.db")
 
 
