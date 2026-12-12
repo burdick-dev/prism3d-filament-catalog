@@ -1,5 +1,5 @@
 name: collect
-# Collects what is stale into catalog.db and opens a pull request with the change. The pull
+# Collects the merged catalog into catalog.db and opens a pull request with the change. The pull
 # request merges itself once ci passes.
 on:
   workflow_dispatch:
@@ -32,10 +32,10 @@ jobs:
           if [ "$open" != 0 ]; then echo "a collect pull request is still open" >> "$GITHUB_STEP_SUMMARY"; fi
       - if: steps.open.outputs.count == '0'
         run: uv sync --locked
+      # Fetches the Open Filament Database, OpenPrintTag and FilamentColors.xyz, and merges them
+      # with the data sheet records already in catalog.db.
       - if: steps.open.outputs.count == '0'
-        run: curl -fsSL https://api.openfilamentdatabase.org/json/all.json.gz | gunzip > "$RUNNER_TEMP/ofdb.json"
-      - if: steps.open.outputs.count == '0'
-        run: uv run catalog-collect "$RUNNER_TEMP/ofdb.json"
+        run: uv run catalog-collect
       - name: Open a pull request
         if: steps.open.outputs.count == '0'
         env:

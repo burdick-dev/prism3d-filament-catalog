@@ -1,34 +1,142 @@
 # Prism3D filament catalog
 
-Filament values taken from makers' own technical data sheets: print settings, density and test
-results such as tensile strength and heat deflection. It fills what the open filament databases
-lack. [Prism3D](https://github.com/burdick-dev/prism3d) reads it, and ranks a maker's own sheet
-above every open catalog.
+The filament catalog [Prism3D](https://github.com/burdick-dev/prism3d) reads: every brand, filament
+and color the open filament catalogs list, merged into one, with makers' own technical data sheets
+over them. Data sheets give what the open catalogs lack: print settings, density and test results
+such as tensile strength and heat deflection. Every value names the source it came from.
 
 ## The data
 
 `catalog.db` is the catalog's reference dataset: a [DoltLite](https://github.com/dolthub/doltlite)
-file, SQLite with Dolt's commits, branches and diffs. It holds what the
-[Open Filament Database](https://openfilamentdatabase.org) lists, kept even when OFDB stops listing
-it, and one data sheet record per filament, keyed by its OFDB id. Every change to it is a Dolt
-commit, so `dolt_log`, `dolt_diff_<table>` and `dolt_history_<table>` answer what was known and
-when. Each record names the sheet it came
-from (address, title, version, SHA-256 and the day it was read), and every result keeps the row it
-was read from as `source_quote`. Property names, units and directions follow the Open Filament
-Database's `mechanical` entries, so a record can go upstream as it is.
+file, SQLite with Dolt's commits, branches and diffs. Every change to it is a Dolt commit, so
+`dolt_log`, `dolt_diff_<table>` and `dolt_history_<table>` answer what was known and when.
 
-`uv run catalog-gather dist/datasheets.json` gathers every data sheet record into the one file
-Prism3D's current image build reads: `{version, license, records}`.
-[schema/record.schema.json](schema/record.schema.json) describes a record.
+### Sources
 
-A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog`:
-`catalog.sqlite.gz`, a plain SQLite copy without Dolt history, and the same catalog as gzipped
-JSONL of JSON-LD records (`index.jsonl.gz`, `brands/<id>.jsonl.gz`), with a `manifest.json` of
-hashes.
+Only openly licensed sources are used. When more than one has a value, the first listed here wins
+([ADR 0016](https://github.com/burdick-dev/prism3d/blob/main/docs/adr/0016-merged-filament-catalog.md)):
 
-`collect.yml` refreshes OFDB into `catalog.db` and opens a pull request that merges itself once
-`check`, `verify` and `guard` pass. `guard` fails a change that does not descend from main's Dolt
-commit or removes a brand, filament or color.
+| Source | `sources` id | License | What is read |
+|---|---|---|---|
+| Makers' technical data sheets | `maker` | MIT | `sheet_reads`, filled by `catalog-scrape` (below) |
+| [Open Filament Database](https://openfilamentdatabase.org) | `ofdb` | MIT | `all.json` from its API |
+| [OpenPrintTag](https://openprinttag.org) | `openprinttag` | MIT | every YAML file in its database repository's `data/brands`, `data/materials` and `data/material-packages` |
+| [FilamentColors.xyz](https://filamentcolors.xyz) | `filamentcolors` | CC BY 4.0 | every swatch from its API |
+
+The Open Filament Database is the base. OpenPrintTag, then FilamentColors.xyz, fill the values it
+lacks and add the colors it lacks; a maker's sheet then replaces each value it states. A sheet's
+results are taken one property and direction at a time. Some values come only from a
+FilamentColors.xyz swatch, measured from a printed sample: its hex, transmission distance, photos
+(linked, not copied) and page. They are kept beside the catalog's own, as `measured_*`.
+
+The same color is recognized across sources as Prism3D recognized it when it merged them itself:
+brands by their letters and digits; colors by the words of their material, product and color names
+(lower case, "grey" as "gray", without the brand's words or words such as "filament" and "1.75mm"),
+or by one's words being within the other's and their hexes within 60 of each other, summed over the
+three channels. A color that matches nothing is added to the filament whose name it fits best, or to
+a new filament. Resins and unpublished swatches are left out.
+
+Stock and price are never stored: they change by the hour and differ by store and region. Store
+links are kept, so they can be looked up live.
+
+### Tables
+
+| Table | One row per | Holds |
+|---|---|---|
+| `sources` | source the catalog took something from | `name`, `license`, `url`, and `credit`, the text to show wherever its data is shown |
+| `brands` | brand | `name`, `origin` (the source that lists it), `missing_since` |
+| `filaments` | filament | `brand_id`, `name`, `material`, `origin`, `diameters`, `diameter_tolerance`, `density`, `nozzle_min`/`max`, `bed_min`/`max`, `chamber_min`/`max`, `drying_temp`, `drying_hours`, `fan_min`/`max`, `max_flow`, `print_speed_min`/`max`, `enclosure`, `min_nozzle`, `shore_scale`, `shore_value`, `data_sheet_url`, `safety_sheet_url`, `discontinued`, `sources`, `missing_since` |
+| `colors` | color | `filament_id`, `name`, `hex`, `hexes`, `families`, `transmission_distance`, `lab_l`/`a`/`b`, `ral`, `pantone`, `traits`, `measured_hex`, `measured_transmission_distance`, `measured_front_photo`, `measured_back_photo`, `measured_url`, `discontinued`, `origin`, `sources`, `missing_since` |
+| `color_aliases` | id another source gives a color | `alias`, `color_id`, `source`, `missing_since` |
+| `sizes` | way a color is sold | keyed by `color_id`, `diameter`, `refill`, `weight`; `empty_spool_weight`, `barcode`, `sku`, `spool_outer_diameter`, `spool_width`, `spool_hole_diameter`, `sources`, `missing_since` |
+| `store_links` | store selling a size | the size's key, `store`, `url`, `product_id` (the store's own id, when a source gives it), `source` |
+| `measurements` | test result of a filament | `filament_id`, `position`, `property`, `direction`, `value`, `plus_minus`, `unit`, `standard`, `source` |
+| `sheet_reads` | data sheet record | `filament_id`, the sheet's `sha256` and `url`, and the `record` as JSON |
+| `checks` | source | `checked_at`, the day a collect run last fetched it |
+
+A data sheet record names the Open Filament Database filament it is for and the sheet it came from
+(address, title, version, SHA-256 and the day it was read), and every result keeps the row it was
+read from as `source_quote`. Property names, units and directions follow the Open Filament
+Database's `mechanical` entries, so a record can go upstream as it is. A record whose filament the
+merged catalog lacks is left out of the merge and reported.
+
+Temperatures are °C, sizes and diameters millimeters, weights grams, speeds mm/s, flow mm³/s, fan
+percent, density g/cm³ and drying hours. `sources` is a JSON object naming each value's source by the
+value's name: `nozzle` for `nozzle_min` and `nozzle_max`, `drying` for both drying columns,
+`shore_hardness` for both Shore columns, `lab` for the three Lab columns, `measured` for every
+`measured_*` column and `datasheet` for the filament's measurements. `diameters`, `hexes`,
+`families` and `traits` are JSON arrays. `families` are the broad colors of `hex` and `hexes`
+(red, orange, yellow, green, blue, purple, black, white, gray), for a color filter. Indexes cover
+filaments by `brand_id` and `material`, colors by `filament_id` and aliases by `color_id`.
+
+**Ids never stop resolving.** A color keeps the id Prism3D gave it: the Open Filament Database's own
+id, OpenPrintTag's UUID, or a UUIDv5 of the source's own key for anything else, the same in every
+run. When another source also lists a color, its id for it is kept in `color_aliases`, so a spool
+saved while only that source had the color still finds it. An id names one color: colors claim
+their own ids in the order their sources win, and an alias never hides an id a listed color has as
+its own. An id also keeps naming the color it first named: a color, or another source's id for one,
+that comes with an id the catalog already gives a different color (one a source dropped, or another
+source's) takes the UUIDv5 of its source's own key instead, and the earlier color keeps its id and
+sizes. An alias whose color becomes an alias itself follows it to the color that has the id now. Look
+an id up in `color_aliases` first, then in `colors`:
+
+```sql
+select * from colors where id = coalesce((select color_id from color_aliases where alias = :id), :id)
+```
+
+**Nothing is removed because a source dropped it.** A brand, filament, color, size or alias that no
+source lists any more keeps its row and its last values, with `missing_since` set to the day it went
+missing; it clears when a source lists it again. Store links and measurements are a listed
+filament's current ones, replaced when its sources change them.
+
+### Collecting
+
+```sh
+uv run catalog-collect                      # fetch every source, merge, and commit catalog.db
+uv run catalog-collect --ofdb all.json      # read a source from a file instead of fetching it
+uv run catalog-collect --save snapshots/    # keep each snapshot fetched
+```
+
+A collect run fetches the Open Filament Database, OpenPrintTag and FilamentColors.xyz, merges them
+with the data sheet records already in `sheet_reads`, and writes the merged catalog into the tables
+in one transaction and one Dolt commit. It writes only the rows that changed. It refuses a source
+whose snapshot lists no colors, or drops more than 2% (and more than 50) of the colors it gave
+before, and writes nothing. A source given as a file is read from it, whatever it holds. A fetch
+stops at a budget far above what the sources serve: 64 MiB a download, 512 MiB unpacked, and
+FilamentColors.xyz's pages at 1,000 or 30 minutes. A catalog.db made before these tables is migrated in the same commit.
+A merge rule changed in the code takes effect on the next collect run, which fetches every source
+again.
+
+`collect.yml` runs it and opens a pull request that merges itself once `check`, `verify` and
+`guard` pass. `guard` fails a change that does not descend from main's Dolt commit, removes a brand,
+filament or color, or leaves a filament without its data sheet record. It warns, without failing,
+of sizes, store links, measurements, aliases or sources removed, and of entries a source stopped
+listing.
+
+### Publishing
+
+A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog` as an OCI
+artifact of type `application/vnd.burdick-dev.filament-catalog.v3`:
+
+- `catalog.sqlite.gz`: a plain SQLite copy of every table and index above, without Dolt history.
+  Prism3D reads this.
+- `index.jsonl.gz`: one JSON-LD line per color, enough to match a spool: its brand, filament, hexes,
+  aliases, and whether it is discontinued or missing.
+- `brands/<id>.jsonl.gz`: each brand's filaments as JSON-LD lines with every merged value, their
+  colors with sizes and store links, results, data sheet records and `sources`.
+- `context.jsonld`: the lines' `@context`: schema.org for products (`ProductGroup`, `Product`,
+  `Brand`) and `Discontinued`, QUDT units in each `QuantitativeValue`'s `unitCode`, and this
+  catalog's own vocabulary, the terms named in this README, for the rest. A reader that ignores
+  `@context` reads plain JSON.
+- `manifest.json`: the version, the license, the credit line, each source's credit, and each file's
+  sha256.
+
+Version 3 changed `catalog.sqlite`'s tables from version 2's three Open Filament Database tables to
+the merged tables above.
+
+`uv run catalog-gather dist/datasheets.json` gathers every data sheet record into one file:
+`{version, license, records}`. [schema/record.schema.json](schema/record.schema.json) describes a
+record.
 
 ## Reading sheets
 
@@ -41,7 +149,7 @@ in, so the project asks uv for a system Python. Point `UV_PYTHON` at one if uv f
 uv sync
 uv run catalog-scrape path/to/ofdb/all.json "Bambu Lab"
 git show main:catalog.db > ../base.db && uv run catalog-guard ../base.db
-uv run catalog-collect path/to/ofdb/all.json        # refresh OFDB into catalog.db
+uv run catalog-collect                               # fetch and merge every source into catalog.db
 uv run catalog-publish dist/catalog 2026.12.12       # the files a catalog-* tag publishes
 uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
 ```
@@ -117,6 +225,8 @@ in the sheet's text and holds that value. Both go through the same checks.
 
 ## License
 
-MIT, for this collection, its format and its code. The values are the makers' own published
-measurements; each record links the sheet it came from, and the makers are credited wherever the
-data is shown.
+MIT, for this collection, its format and its code. The merged values keep their sources' licenses:
+the Open Filament Database and OpenPrintTag are MIT, and FilamentColors.xyz is CC BY 4.0. Show each
+source's `credit` (in the `sources` table and `manifest.json`) wherever its data is shown. Data sheet
+values are the makers' own published measurements; each record links the sheet it came from, and the
+makers are credited wherever the data is shown.
