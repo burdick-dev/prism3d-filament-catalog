@@ -40,20 +40,19 @@ SCHEMA: list[str] = [
 ]
 
 
-def _columns() -> dict[str, list[str]]:
-    """Each published table's columns, in order, as ``SCHEMA`` creates them."""
+def _columns() -> dict[str, list[tuple[str, str]]]:
+    """Each published table's columns, in order, with their declared types, as ``SCHEMA`` creates them."""
     with closing(sqlite3.connect(":memory:")) as schema:
         for statement in SCHEMA:
             schema.execute(statement)
         names = [row[0] for row in schema.execute("select name from sqlite_master where type = 'table' order by name")]
-        return {
-            name: [row[0] for row in schema.execute("select name from pragma_table_info(?)", (name,))] for name in names
-        }
+        query = "select name, lower(type) from pragma_table_info(?)"
+        return {name: [(row[0], row[1]) for row in schema.execute(query, (name,))] for name in names}
 
 
 #: The tables catalog.sqlite carries, and their columns. catalog.db's other tables, such as
 #: ``sheet_checks``, are the repository's own bookkeeping and stay out of what Prism3D reads.
-PUBLISHED: dict[str, list[str]] = _columns()
+PUBLISHED: dict[str, list[tuple[str, str]]] = _columns()
 
 
 class SchemaChanged(Exception):
@@ -64,17 +63,19 @@ def plain_copy(db: Connection, path: str) -> None:
     """Writes a plain SQLite file at ``path`` with exactly the published schema (``SCHEMA``), holding
     the rows of catalog.db's published tables. catalog.db's own definitions are not copied: how a
     table was created or migrated there does not change what Prism3D reads. A published table whose
-    columns in catalog.db differ from the published ones is refused, so a schema change is made here
-    on purpose, with Prism3D's, rather than reaching it by accident."""
+    columns in catalog.db differ from the published ones, by name or declared type, is refused, so a
+    schema change is made here on purpose, with Prism3D's, rather than reaching it by accident."""
     tables: list[dict[str, Any]] = []
-    for name, columns in PUBLISHED.items():
-        have = [row["name"] for row in rows(db, "select name from pragma_table_info(?)", name)]
-        if sorted(have) != sorted(columns):
+    for name, published in PUBLISHED.items():
+        query = "select name, lower(type) type from pragma_table_info(?)"
+        have = [(row["name"], row["type"]) for row in rows(db, query, name)]
+        if sorted(have) != sorted(published):
             raise SchemaChanged(
-                f"catalog.db's {name} has columns {sorted(set(have) - set(columns))} the published schema lacks"
-                f" and lacks {sorted(set(columns) - set(have))}; change src/catalog/export/catalog.sqlite.sql"
-                " with Prism3D's schema.sql to publish them"
+                f"catalog.db's {name} has columns {sorted(set(have) - set(published))} the published schema lacks"
+                f" and lacks {sorted(set(published) - set(have))} (name, type); change"
+                " src/catalog/export/catalog.sqlite.sql with Prism3D's schema.sql to publish them"
             )
+        columns = [column for column, _ in published]
         quoted = ", ".join(f'"{column}"' for column in columns)
         cursor = db.execute(f'select {quoted} from "{name}"')
         tables.append(
