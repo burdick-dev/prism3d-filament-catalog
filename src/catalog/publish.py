@@ -11,9 +11,12 @@
 - ``context.jsonld``: the ``@context`` every line names: schema.org for products and
   ``Discontinued``, QUDT for units, and the catalog's own vocabulary (README) for the rest
 - ``manifest.json``: the version, the license, each source's credit, and each file's sha256
+
+Every file is written from one Dolt commit, the catalog's HEAD when the run starts, so a commit made
+during a run cannot reach one file and not another.
 """
 
-from catalog.db import Connection, dumps, loads, open_existing, require_clean, rows  # isort: skip  (loads DoltLite first)
+from catalog.db import Connection, dumps, loads, read_committed, rows  # isort: skip  (loads DoltLite first)
 
 import hashlib
 import json
@@ -242,8 +245,12 @@ def _filament(
 
 def publish(out: str, version: str, path: str | None = None) -> dict[str, str]:
     """Writes the published files to ``out`` and returns each one's sha256."""
-    db = open_existing(*([path] if path else []))
-    require_clean(db)
+    with read_committed(*([path] if path else [])) as committed:
+        return _publish(committed.db, out, version)
+
+
+def _publish(db: Connection, out: str, version: str) -> dict[str, str]:
+    """Writes every file from ``db``, which reads one commit throughout."""
     root = Path(out)
     root.mkdir(parents=True, exist_ok=True)
     files: dict[str, str] = {}
@@ -329,7 +336,6 @@ def publish(out: str, version: str, path: str | None = None) -> dict[str, str]:
     for brand in rows(db, "select id from brands order by id"):
         write(f"brands/{brand['id']}.jsonl", filaments.get(str(brand["id"]), []))
     sources = credits(db)
-    db.close()
     manifest = {
         "version": version,
         "license": "MIT",

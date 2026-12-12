@@ -3,50 +3,73 @@
     catalog-verify <ofdb all.json>
 
 Each record's sheet is fetched again (or taken from .cache/sheets) and every value is run through
-catalog.checks. Any value that fails fails the run. A sheet that cannot be fetched, or that has
-changed since it was read, is reported but does not fail the run: its record passed these checks
-against the sheet when it was read, and the next scrape reads it again.
+catalog.checks. Exits 1 when any value fails. A sheet that cannot be fetched, or that has changed
+since it was read, leaves its record's quotes unchecked: that is not a pass, so the run exits 2 when
+nothing failed but something is unchecked. Fetch it again, or scrape the brand again for a changed
+sheet.
 """
 
-from catalog.db import open_existing, records  # isort: skip  (loads DoltLite first)
+from catalog.db import read_committed, records  # isort: skip  (loads DoltLite first)
 
 import json
 import sys
 import time
+from dataclasses import dataclass
 
-from catalog.checks import OfdbFilament, check
+from catalog.checks import OfdbFilament, verdict
 from catalog.sheets import cached, fetch_sheet, sha256, text_of
 from catalog.targets import Snapshot
 
 PAUSE_SECONDS = 2.0
 
 
-def verify(snapshot: Snapshot, path: str | None = None) -> int:
-    """How many values fail their checks, reporting each."""
+@dataclass(frozen=True)
+class Outcome:
+    """How many values failed, and how many quotes no sheet was there to check."""
+
+    failed: int
+    unchecked: int
+
+    @property
+    def status(self) -> int:
+        """The exit status: 1 when a value failed, 2 when none did but a quote is unchecked."""
+        return 1 if self.failed else 2 if self.unchecked else 0
+
+
+def verify(snapshot: Snapshot, path: str | None = None) -> Outcome:
+    """Checks every record at the catalog's HEAD commit, reporting each value that fails or is unchecked."""
     by_id = {filament["id"]: filament for filament in snapshot["filaments"]}
-    db = open_existing(*([path] if path else []))
-    every = records(db)
-    db.close()
-    failed = 0
+    with read_committed(*([path] if path else [])) as committed:
+        every = records(committed.db)
+    failed = unchecked = 0
     for record in every:
         fetched = not cached(record["sheet"]["sha256"])
         data = fetch_sheet(record["sheet"]["url"], record["sheet"]["sha256"])
         text: str | None = None
         if isinstance(data, str):
-            print(f"{record['name']}: sheet not fetched ({data}); quotes not checked")
+            print(f"{record['name']}: UNCHECKED: sheet not fetched ({data})")
         elif sha256(data) != record["sheet"]["sha256"]:
-            print(f"{record['name']}: the sheet has changed since it was read; quotes not checked, scrape it again")
+            print(f"{record['name']}: UNCHECKED: the sheet has changed since it was read; scrape it again")
         else:
             text = text_of(data)
         ofdb: OfdbFilament | None = by_id.get(record["filament"])
-        for problem in check(record, text, ofdb):
+        found = verdict(record, text, ofdb)
+        for problem in found.problems:
             failed += 1
             quote = f"\n    {problem.quote}" if problem.quote else ""
             print(f"{record['name']}: {problem.field}: {problem.reason}{quote}")
+        if found.unchecked:
+            unchecked += len(found.unchecked)
+            print(f"{record['name']}: {len(found.unchecked)} quotes unchecked against the sheet")
         if fetched:
             time.sleep(PAUSE_SECONDS)
-    print("every published value passed" if failed == 0 else f"{failed} problems")
-    return failed
+    if failed:
+        print(f"{failed} problems" + (f", and {unchecked} quotes unchecked" if unchecked else ""))
+    elif unchecked:
+        print(f"no value failed, but {unchecked} quotes are unchecked, which is not a pass")
+    else:
+        print("every published value passed")
+    return Outcome(failed, unchecked)
 
 
 def main() -> None:
@@ -55,7 +78,7 @@ def main() -> None:
         sys.exit("usage: catalog-verify <ofdb all.json>")
     with open(args[0], encoding="utf-8") as file:
         snapshot: Snapshot = json.load(file)
-    sys.exit(1 if verify(snapshot) else 0)
+    sys.exit(verify(snapshot).status)
 
 
 if __name__ == "__main__":

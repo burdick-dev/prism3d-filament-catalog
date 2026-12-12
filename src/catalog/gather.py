@@ -5,7 +5,7 @@
 The version defaults to today, YYYY.MM.DD.
 """
 
-from catalog.db import dumps, open_existing, records, require_clean  # isort: skip  (loads DoltLite first)
+from catalog.db import dumps, read_committed, records  # isort: skip  (loads DoltLite first)
 
 import datetime
 import sys
@@ -23,10 +23,8 @@ class Published(TypedDict):
 
 def gather(version: str, path: str | None = None) -> Published:
     """Every record in the catalog at ``path``, ordered by name, so a build is repeatable."""
-    db = open_existing(*([path] if path else []))
-    require_clean(db)
-    every = records(db)
-    db.close()
+    with read_committed(*([path] if path else [])) as committed:
+        every = records(committed.db)
     return {"version": version, "license": "MIT", "records": every}
 
 

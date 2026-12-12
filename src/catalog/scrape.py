@@ -16,6 +16,7 @@ import re
 import sys
 import time
 from collections.abc import Callable
+from contextlib import closing
 from pathlib import Path
 
 from catalog.bambu import read_bambu
@@ -58,31 +59,29 @@ def scrape_brand(snapshot: Snapshot, brand: str, path: str | None = None) -> str
 
 
 def _scrape_brand(snapshot: Snapshot, brand: str, read: Reader, path: str | None) -> str | None:
-    db = open_catalog(*([path] if path else []))
-    require_clean(db)
-    found_path = Path("targets") / f"{slug(brand)}.json"
-    found: list[Found] = json.loads(found_path.read_text(encoding="utf-8")) if found_path.exists() else []
-    by_id = {filament["id"]: filament for filament in snapshot["filaments"]}
-    for target in targets(snapshot, brand, found):
-        ofdb: OfdbFilament | None = by_id.get(target.filament)
-        try:
-            result = scrape(target, read, ofdb)
-        except Exception as error:  # one sheet's failure is reported, not fatal
-            result = f"failed: {error}"
-        if isinstance(result, str):
-            print(f"{target.name}: {result}", flush=True)
-        else:
+    with closing(open_catalog(*([path] if path else []))) as db:
+        require_clean(db)
+        found_path = Path("targets") / f"{slug(brand)}.json"
+        found: list[Found] = json.loads(found_path.read_text(encoding="utf-8")) if found_path.exists() else []
+        by_id = {filament["id"]: filament for filament in snapshot["filaments"]}
+        for target in targets(snapshot, brand, found):
+            ofdb: OfdbFilament | None = by_id.get(target.filament)
             try:
-                put_record(db, result)
-            except ValueError as error:  # a record another brand holds is reported, not fatal
-                print(f"{target.name}: refused: {error}", flush=True)
+                result = scrape(target, read, ofdb)
+            except Exception as error:  # one sheet's failure is reported, not fatal
+                result = f"failed: {error}"
+            if isinstance(result, str):
+                print(f"{target.name}: {result}", flush=True)
             else:
-                notes = "".join(f"\n    check: {row}" for row in result["unparsed"])
-                print(f"{target.name}: {len(result['measurements'])} results{notes}", flush=True)
-        time.sleep(PAUSE_SECONDS)
-    hash = commit(db, f"Read {brand}'s data sheets on {_today()}")
-    db.close()
-    return hash
+                try:
+                    put_record(db, result)
+                except ValueError as error:  # a record another brand holds is reported, not fatal
+                    print(f"{target.name}: refused: {error}", flush=True)
+                else:
+                    notes = "".join(f"\n    check: {row}" for row in result["unparsed"])
+                    print(f"{target.name}: {len(result['measurements'])} results{notes}", flush=True)
+            time.sleep(PAUSE_SECONDS)
+        return commit(db, f"Read {brand}'s data sheets on {_today()}")
 
 
 def scrape(target: Target, read: Reader, ofdb: OfdbFilament | None) -> DatasheetRecord | str:

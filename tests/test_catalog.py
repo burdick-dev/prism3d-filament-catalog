@@ -5,12 +5,13 @@ import pytest
 
 from catalog import plain
 from catalog import scrape as scraper
+from catalog import verify as verifying
 from catalog.collect import Refused, Snapshots, collect
-from catalog.db import commit, dumps, hold_run, open_catalog, put_record, records, rows
+from catalog.db import commit, dumps, hold_run, open_catalog, put_record, read_committed, records, rows
 from catalog.gather import gather
 from catalog.guard import guard
 from catalog.publish import plain_copy
-from catalog.record import DatasheetRecord
+from catalog.record import DatasheetRecord, Measurement
 from catalog.targets import Target
 
 BRANDS = [{"id": "acme", "name": "Acme"}]
@@ -268,3 +269,53 @@ def test_the_guard_fails_a_change_that_does_not_descend_from_its_base(path: str,
     status, summary = guard(other, path)
     assert status == 1
     assert "does not descend" in summary
+
+
+def test_reading_an_empty_file_is_refused_rather_than_making_it_a_catalog(tmp_path: Path) -> None:
+    empty = tmp_path / "catalog.db"
+    empty.write_bytes(b"")
+    with pytest.raises(ValueError, match="empty file"):
+        gather("2026.12.12", str(empty))
+    with pytest.raises(ValueError, match="empty file"), read_committed(str(empty)):
+        pass
+    assert empty.read_bytes() == b""
+    with pytest.raises(FileNotFoundError, match="no catalog at"), read_committed(str(tmp_path / "missing.db")):
+        pass
+    assert not (tmp_path / "missing.db").exists()
+
+
+def test_reading_a_catalog_reads_its_head_commit_and_refuses_uncommitted_changes(path: str) -> None:
+    db = open_catalog(path)
+    put_record(db, record("1", "PLA", 1.2))
+    head = commit(db, "read")
+    with read_committed(path) as committed:
+        assert committed.commit == head
+        assert [r["density"] for r in records(committed.db)] == [1.2]
+    put_record(db, record("1", "PLA", 1.3, "1"))
+    db.close()
+    with pytest.raises(RuntimeError, match="uncommitted changes"), read_committed(path):
+        pass
+
+
+def test_verifying_without_a_sheet_reports_its_quotes_unchecked_and_does_not_pass(
+    path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    quote = "Melt Index 210 °C, 2.16 kg 34.2 g/10 min"
+    melt: Measurement = {
+        "property": "melt_flow_rate",
+        "direction": None,
+        "value": 34.2,
+        "plus_minus": None,
+        "unit": "g/10 min",
+        "standard": None,
+        "conditioning": None,
+        "source_quote": quote,
+    }
+    db = open_catalog(path)
+    put_record(db, {**record("1", "PLA", 1.2), "measurements": [melt]})
+    commit(db, "read")
+    db.close()
+    monkeypatch.setattr(verifying, "cached", lambda _: True)
+    monkeypatch.setattr(verifying, "fetch_sheet", lambda *_: "HTTP 503")
+    outcome = verifying.verify({"filaments": []}, path)  # type: ignore[typeddict-item]
+    assert (outcome.failed, outcome.unchecked, outcome.status) == (0, 1, 2)
