@@ -41,9 +41,11 @@ def split(text: str) -> list[str]:
 
     A diameter such as "1.75mm" stays one word, so its point does not split it into "1" and "75mm".
     Any other number keeps its parts: "11.75" is "11" and "75", never "1175". A "+" is the word "plus".
+    A point that ends or starts a word is punctuation, so "1.75mm." is a diameter too.
     """
     out: list[str] = []
-    for word in _NOT_WORD.split(text):
+    for piece in _NOT_WORD.split(text):
+        word = piece.strip(".")
         parts = [word] if is_diameter(word) else re.split(r"[.+]", word)
         if "+" in word:
             parts.append("plus")

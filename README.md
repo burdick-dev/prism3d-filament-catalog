@@ -74,7 +74,11 @@ id, OpenPrintTag's UUID, or a UUIDv5 of the source's own key for anything else, 
 run. When another source also lists a color, its id for it is kept in `color_aliases`, so a spool
 saved while only that source had the color still finds it. An id names one color: colors claim
 their own ids in the order their sources win, and an alias never hides an id a listed color has as
-its own. Look an id up in `color_aliases` first, then in `colors`:
+its own. An id also keeps naming the color it first named: a color, or another source's id for one,
+that comes with an id the catalog already gives a different color (one a source dropped, or another
+source's) takes the UUIDv5 of its source's own key instead, and the earlier color keeps its id and
+sizes. An alias whose color becomes an alias itself follows it to the color that has the id now. Look
+an id up in `color_aliases` first, then in `colors`:
 
 ```sql
 select * from colors where id = coalesce((select color_id from color_aliases where alias = :id), :id)
@@ -97,7 +101,9 @@ A collect run fetches the Open Filament Database, OpenPrintTag and FilamentColor
 with the data sheet records already in `sheet_reads`, and writes the merged catalog into the tables
 in one transaction and one Dolt commit. It writes only the rows that changed. It refuses a source
 whose snapshot lists no colors, or drops more than 2% (and more than 50) of the colors it gave
-before, and writes nothing. A catalog.db made before these tables is migrated in the same commit.
+before, and writes nothing. A source given as a file is read from it, whatever it holds. A fetch
+stops at a budget far above what the sources serve: 64 MiB a download, 512 MiB unpacked, and
+FilamentColors.xyz's pages at 1,000 or 30 minutes. A catalog.db made before these tables is migrated in the same commit.
 A merge rule changed in the code takes effect on the next collect run, which fetches every source
 again.
 

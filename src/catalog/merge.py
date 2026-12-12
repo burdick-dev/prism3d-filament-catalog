@@ -168,7 +168,7 @@ def _give(filament: Filament, color_at: int, offer: Offer) -> None:
     filament.drying = sources.fill("drying", filament.drying, facts.drying, source)
     filament.shore_hardness = sources.fill("shore_hardness", filament.shore_hardness, facts.shore_hardness, source)
     color = filament.colors[color_at]
-    color.alias(offer.id, source)
+    color.alias(offer.id, source, offer.fallback_id)
     shade = offer.color
     sources = color.sources
     color.hex = sources.fill("hex", color.hex, offer.hex, source)

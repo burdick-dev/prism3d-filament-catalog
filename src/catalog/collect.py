@@ -1,10 +1,12 @@
-"""Collects the merged catalog: fetches every open source, merges them with the data sheet records
-already in catalog.db (ADR 0016), and writes the result into its tables as one Dolt commit.
+"""Collects the merged catalog: fetches every open source (the Open Filament Database, OpenPrintTag
+and FilamentColors.xyz), merges them with the data sheet records already in catalog.db (ADR 0016),
+and writes the result into its tables as one Dolt commit.
 
     catalog-collect [--ofdb all.json] [--openprinttag openprinttag.json] [--filamentcolors swatches.json]
                     [--save DIR] [today]
 
-A source given as a file is read from it instead of fetched; ``--save`` keeps each snapshot fetched.
+A source given as a file is read from it instead of fetched, whatever the file holds; ``--save``
+keeps each snapshot.
 An entry a source no longer lists is kept and marked with the day it went missing. A source whose
 snapshot drops more than a small share of the colors it gave before is refused, and nothing is
 written.
@@ -68,7 +70,9 @@ def _collect(snapshots: Snapshots, today: str, path: str) -> str | None:
         db.execute("begin")
         try:
             migrate(db)
-            merged = build(snapshots.ofdb, snapshots.openprinttag, snapshots.filamentcolors, records(db))
+            merged = build(
+                snapshots.ofdb, snapshots.openprinttag, snapshots.filamentcolors, records(db), tables.history(db)
+            )
             _refuse_losses(db, merged)
             written = tables.write(db, merged, today)
             checked = [OFDB]
@@ -86,6 +90,9 @@ def _collect(snapshots: Snapshots, today: str, path: str) -> str | None:
             print(f"{table}: {added} added, {changed} changed, {missing} newly missing, {removed} removed")
         if merged.strays:
             print(f"data sheet records for filaments the catalog lacks: {', '.join(merged.strays)}")
+        if merged.moved:
+            moved = ", ".join(f"{old} as {new}" for old, new in merged.moved.items())
+            print(f"colors given a new id, their own naming a different color before: {moved}")
         if merged.dropped:
             print(f"colors left out, their ids taken: {', '.join(merged.dropped)}")
         return commit(db, f"Collect the sources on {today}")
@@ -93,9 +100,9 @@ def _collect(snapshots: Snapshots, today: str, path: str) -> str | None:
         db.close()
 
 
-def _read(path: str | None) -> dict[str, Any] | None:
-    if path is None:
-        return None
+def _read(path: str) -> dict[str, Any]:
+    """A snapshot from a file given on the command line. It is used as it is, even when empty: the
+    checks then refuse it, rather than a fetch replacing it."""
     with open(path, encoding="utf-8") as file:
         data: dict[str, Any] = json.load(file)
     return data
@@ -110,9 +117,9 @@ def main() -> None:
     parser.add_argument("--save", help="a folder to keep each snapshot in")
     args = parser.parse_args()
     snapshots = Snapshots(
-        _read(args.ofdb) or fetch.ofdb(),
-        _read(args.openprinttag) or fetch.openprinttag(),
-        _read(args.filamentcolors) or fetch.filamentcolors(),
+        fetch.ofdb() if args.ofdb is None else _read(args.ofdb),
+        fetch.openprinttag() if args.openprinttag is None else _read(args.openprinttag),
+        fetch.filamentcolors() if args.filamentcolors is None else _read(args.filamentcolors),
     )
     if args.save:
         folder = Path(args.save)

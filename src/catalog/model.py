@@ -197,11 +197,16 @@ class Color:
     #: The id this color takes instead when another color already claims ``id``: the one made from
     #: its source's own key. ``None`` for a color whose source's ids are its own.
     fallback_id: str | None = None
+    #: For an alias, the id made from its source's own key, used instead when the alias once named
+    #: a different color.
+    alias_fallbacks: dict[str, str] = field(default_factory=dict)
 
-    def alias(self, id: str, source: str) -> None:
-        """Records another source's id for this color."""
+    def alias(self, id: str, source: str, fallback: str | None = None) -> None:
+        """Records another source's id for this color, and the one made from that source's own key."""
         if id != self.id and id not in self.aliases:
             self.aliases[id] = source
+            if fallback is not None and fallback != id:
+                self.alias_fallbacks[id] = fallback
 
 
 @dataclass

@@ -12,6 +12,8 @@ from catalog.db import PATH, Connection, connect, rows  # isort: skip  (loads Do
 
 import sys
 
+from catalog.schema import BY_NAME
+
 #: Tables the catalog never loses a row from.
 _kept = ("brands", "filaments", "colors")
 
@@ -24,13 +26,15 @@ _reported = ("sizes", "store_links", "measurements", "color_aliases", "sources")
 _marked = ("brands", "filaments", "colors", "sizes")
 
 
-def _missing(db: Connection, table: str) -> int:
-    """How many of ``table``'s rows are marked missing, under the column's name before or after the merge."""
+def _missing(db: Connection, table: str) -> set[tuple[object, ...]]:
+    """The keys of ``table``'s rows marked missing, under the column's name before or after the merge."""
     columns = {str(row["name"]) for row in rows(db, f"select name from pragma_table_info('{table}')")}
+    key = BY_NAME[table].key
     for column in ("missing_since", "missing_from_ofdb_since"):
         if column in columns:
-            return int(rows(db, f"select count(*) n from {table} where {column} is not null")[0]["n"])
-    return 0
+            found = rows(db, f"select {', '.join(key)} from {table} where {column} is not null")
+            return {tuple(row[name] for name in key) for row in found}
+    return set()
 
 
 def guard(base_path: str, path: str = PATH) -> tuple[int, str]:
@@ -55,7 +59,8 @@ def guard(base_path: str, path: str = PATH) -> tuple[int, str]:
             if table in _reported and int(stat["rows_deleted"]) > 0:
                 warnings.append(f"{stat['rows_deleted']} rows removed from {table}")
         for table in _marked:
-            newly = _missing(db, table) - base_missing.get(table, 0)
+            # Rows a source listed again do not offset rows newly missing.
+            newly = len(_missing(db, table) - base_missing.get(table, set()))
             if newly > 0:
                 warnings.append(f"{newly} more {table} no source lists any more (kept, marked missing)")
         # A sheet read again replaces its row, so a removed row is a loss only when its filament has none left.
