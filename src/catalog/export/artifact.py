@@ -14,7 +14,10 @@ Every gzip is written the same way each time, so the same commit and version giv
 
 import hashlib
 import json
+import sqlite3
 import zlib
+from contextlib import closing
+from importlib import resources
 from pathlib import Path
 from typing import Any
 
@@ -25,24 +28,63 @@ from catalog.storage import plain
 from catalog.storage.dolt import Connection, rows
 from catalog.storage.tables import credits
 
+#: The published schema, ``sqlite3 catalog.sqlite .schema`` of artifact v3: every statement in it.
+SCHEMA: list[str] = [
+    statement.strip().rstrip(";") + ";"
+    for statement in "\n".join(
+        line
+        for line in resources.files("catalog.export").joinpath("catalog.sqlite.sql").read_text("utf-8").splitlines()
+        if not line.startswith("--")
+    ).split(";\n")
+    if statement.strip()
+]
+
+
+def _columns() -> dict[str, list[str]]:
+    """Each published table's columns, in order, as ``SCHEMA`` creates them."""
+    with closing(sqlite3.connect(":memory:")) as schema:
+        for statement in SCHEMA:
+            schema.execute(statement)
+        names = [row[0] for row in schema.execute("select name from sqlite_master where type = 'table' order by name")]
+        return {
+            name: [row[0] for row in schema.execute("select name from pragma_table_info(?)", (name,))] for name in names
+        }
+
+
+#: The tables catalog.sqlite carries, and their columns. catalog.db's other tables, such as
+#: ``sheet_checks``, are the repository's own bookkeeping and stay out of what Prism3D reads.
+PUBLISHED: dict[str, list[str]] = _columns()
+
+
+class SchemaChanged(Exception):
+    """catalog.db's tables no longer fit the published schema, which Prism3D reads exactly."""
+
 
 def plain_copy(db: Connection, path: str) -> None:
-    """Copies every table of the catalog, and every index on them, into a plain SQLite file at ``path``."""
+    """Writes a plain SQLite file at ``path`` with exactly the published schema (``SCHEMA``), holding
+    the rows of catalog.db's published tables. catalog.db's own definitions are not copied: how a
+    table was created or migrated there does not change what Prism3D reads. A published table whose
+    columns in catalog.db differ from the published ones is refused, so a schema change is made here
+    on purpose, with Prism3D's, rather than reaching it by accident."""
     tables: list[dict[str, Any]] = []
-    for table in rows(db, "select name, sql from sqlite_master where type = 'table' order by name"):
-        cursor = db.execute(f'select * from "{table["name"]}"')
-        columns = [column[0] for column in cursor.description]
+    for name, columns in PUBLISHED.items():
+        have = [row["name"] for row in rows(db, "select name from pragma_table_info(?)", name)]
+        if sorted(have) != sorted(columns):
+            raise SchemaChanged(
+                f"catalog.db's {name} has columns {sorted(set(have) - set(columns))} the published schema lacks"
+                f" and lacks {sorted(set(columns) - set(have))}; change src/catalog/export/catalog.sqlite.sql"
+                " with Prism3D's schema.sql to publish them"
+            )
+        quoted = ", ".join(f'"{column}"' for column in columns)
+        cursor = db.execute(f'select {quoted} from "{name}"')
         tables.append(
             {
-                "name": table["name"],
-                "sql": table["sql"],
+                "name": name,
                 "columns": columns,
                 "rows": [[row[column] for column in columns] for row in cursor.fetchall()],
             }
         )
-    for index in rows(db, "select name, sql from sqlite_master where type = 'index' and sql is not null order by name"):
-        tables.append({"name": index["name"], "sql": index["sql"], "columns": [], "rows": []})
-    plain.write(path, tables)
+    plain.write(path, tables, SCHEMA)
 
 
 def _gzip(data: bytes) -> bytes:
