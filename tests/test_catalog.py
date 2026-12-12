@@ -9,7 +9,7 @@ from catalog.collect import Refused, Snapshots, collect
 from catalog.datasheets import refresh
 from catalog.datasheets.record import DatasheetRecord, Measurement
 from catalog.datasheets.targets import Target
-from catalog.export.artifact import PUBLISHED, SCHEMA, SchemaChanged, plain_copy
+from catalog.export.artifact import PUBLISHED, SCHEMA, AliasesBroken, SchemaChanged, plain_copy
 from catalog.gather import gather
 from catalog.jsontext import dumps
 from catalog.storage import plain
@@ -228,7 +228,34 @@ def test_the_guard_passes_a_change_that_keeps_everything_and_fails_one_that_does
     db.close()
     status, summary = guard(base, path)
     assert status == 1
-    assert "1 rows removed from colors" in summary
+    assert "1 colors removed: c1" in summary
+
+
+def test_the_guard_passes_a_color_removed_whose_id_is_now_an_alias(path: str, tmp_path: Path) -> None:
+    collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
+    base = str(tmp_path / "base.db")
+    Path(base).write_bytes(Path(path).read_bytes())
+    db = open_catalog(path)
+    db.execute("delete from colors where id = 'c1'")
+    db.execute("insert into color_aliases values ('c1', 'c2', 'ofdb', null)")
+    commit(db, "Make c1 an alias of c2")
+    db.close()
+    status, summary = guard(base, path)
+    assert status == 0, summary
+    assert "1 colors removed, each id now an alias of the color it is" in summary
+
+
+@pytest.mark.parametrize(
+    ("alias", "color", "found"),
+    [("c1", "c2", "1 aliases are colors' own ids"), ("gone", "nowhere", "1 lead to no color")],
+)
+def test_aliases_prism3d_refuses_are_not_published(path: str, alias: str, color: str, found: str) -> None:
+    collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
+    db = open_catalog(path)
+    db.execute("insert into color_aliases values (?, ?, 'ofdb', null)", (alias, color))
+    with pytest.raises(AliasesBroken, match=found):
+        plain_copy(db, str(Path(path).parent / "catalog.sqlite"))
+    db.close()
 
 
 def test_the_guard_fails_a_change_that_leaves_a_filament_without_its_record(path: str, tmp_path: Path) -> None:

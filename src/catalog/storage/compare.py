@@ -63,6 +63,7 @@ def guard(base_path: str, path: str = PATH) -> tuple[int, str]:
         base_sheets = [str(row["filament_id"]) for row in rows(base_db, "select filament_id from sheet_reads")]
         base_missing = {table: _missing(base_db, table) for table in _marked}
         base_ids = resolving(base_db)
+        base_colors = {str(row["id"]) for row in rows(base_db, "select id from colors")}
     with read_committed(path) as committed:
         db = committed.db
         if not rows(db, "select 1 from dolt_log where commit_hash = ?", base):
@@ -73,7 +74,18 @@ def guard(base_path: str, path: str = PATH) -> tuple[int, str]:
         for stat in rows(db, "select * from dolt_diff_stat(?, 'HEAD')", base):
             table = stat["table_name"]
             lines.append(f"| {table} | {stat['rows_added']} | {stat['rows_modified']} | {stat['rows_deleted']} |")
-            if table in _kept and int(stat["rows_deleted"]) > 0:
+            if table == "colors" and int(stat["rows_deleted"]) > 0:
+                # A color whose id became an alias of the color it is still finds a color: that is
+                # how a retired source's color moves to the listed one. Any other removal is a loss.
+                colors = {str(row["id"]) for row in rows(db, "select id from colors")}
+                aliased = {str(row["alias"]) for row in rows(db, "select alias from color_aliases")}
+                gone = base_colors - colors
+                lost = sorted(gone - aliased)
+                if lost:
+                    failures.append(f"{len(lost)} colors removed: {', '.join(lost[:20])}")
+                if gone & aliased:
+                    warnings.append(f"{len(gone & aliased)} colors removed, each id now an alias of the color it is")
+            elif table in _kept and int(stat["rows_deleted"]) > 0:
                 failures.append(f"{stat['rows_deleted']} rows removed from {table}")
             if table in _reported and int(stat["rows_deleted"]) > 0:
                 warnings.append(f"{stat['rows_deleted']} rows removed from {table}")

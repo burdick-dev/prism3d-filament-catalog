@@ -59,12 +59,34 @@ class SchemaChanged(Exception):
     """catalog.db's tables no longer fit the published schema, which Prism3D reads exactly."""
 
 
+class AliasesBroken(Exception):
+    """An alias Prism3D would refuse: one that is another color's own id, or that leads to no color."""
+
+
+def check_aliases(db: Connection) -> None:
+    """Refuses aliases Prism3D refuses when it loads the catalog: an id names one color, so an alias
+    is never a color's own id, and every alias leads to a color the catalog has."""
+    taken = [
+        str(row["alias"]) for row in rows(db, "select alias from color_aliases where alias in (select id from colors)")
+    ]
+    nowhere = [
+        str(row["alias"])
+        for row in rows(db, "select alias from color_aliases where color_id not in (select id from colors)")
+    ]
+    if taken or nowhere:
+        raise AliasesBroken(
+            f"{len(taken)} aliases are colors' own ids ({', '.join(taken[:5])}), and"
+            f" {len(nowhere)} lead to no color ({', '.join(nowhere[:5])})"
+        )
+
+
 def plain_copy(db: Connection, path: str) -> None:
     """Writes a plain SQLite file at ``path`` with exactly the published schema (``SCHEMA``), holding
     the rows of catalog.db's published tables. catalog.db's own definitions are not copied: how a
     table was created or migrated there does not change what Prism3D reads. A published table whose
     columns in catalog.db differ from the published ones, by name or declared type, is refused, so a
     schema change is made here on purpose, with Prism3D's, rather than reaching it by accident."""
+    check_aliases(db)
     tables: list[dict[str, Any]] = []
     for name, published in PUBLISHED.items():
         query = "select name, lower(type) type from pragma_table_info(?)"
