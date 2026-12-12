@@ -18,24 +18,10 @@ from pathlib import Path
 from typing import Any
 
 from catalog.record import DatasheetRecord
+from catalog.schema import statements
 from catalog.targets import collation_key
 
 PATH = "catalog.db"
-
-SCHEMA = """
-create table if not exists brands (id text primary key, name text not null);
-create table if not exists filaments (
-  id text primary key, brand_id text not null, name text not null, material text);
-create table if not exists colors (
-  id text primary key, filament_id text not null, name text, hex text,
-  -- The day a source stopped listing this color. It stays in the catalog.
-  missing_from_ofdb_since text);
-create table if not exists sheet_reads (
-  filament_id text not null, sha256 text not null, url text not null, record text not null,
-  primary key (filament_id, sha256));
--- When each source was last checked, so a run can tell what is stale.
-create table if not exists checks (source text primary key, checked_at text not null);
-"""
 
 Row = dict[str, Any]
 Connection = sqlite3.Connection
@@ -51,13 +37,18 @@ def connect(path: str = PATH) -> Connection:
 
 
 def open_catalog(path: str = PATH) -> Connection:
-    """The catalog at ``path``, made if it is not there, ready to commit."""
+    """The catalog at ``path``, made with every table if it is not there, ready to commit.
+
+    A catalog made before the merged tables is opened as it is: a collect run migrates it
+    (catalog.schema.migrate) in the commit it makes.
+    """
     db = connect(path)
     created = not rows(db, "select 1 from sqlite_master where type = 'table' and name = 'brands'")
-    db.executescript(SCHEMA)
     db.execute("select dolt_config('user.name', 'filament-catalog')")
     db.execute("select dolt_config('user.email', 'filament-catalog@users.noreply.github.com')")
     if created:
+        for statement in statements():
+            db.execute(statement)
         commit(db, "Create the catalog")
     return db
 

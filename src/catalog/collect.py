@@ -1,44 +1,33 @@
-"""Collects one source into the reference dataset: the Open Filament Database snapshot.
+"""Collects the merged catalog: fetches every open source (the Open Filament Database, OpenPrintTag
+and FilamentColors.xyz), merges them with the data sheet records already in catalog.db (ADR 0016),
+and writes the result into its tables as one Dolt commit.
 
-    catalog-collect <ofdb.json> [today]
+    catalog-collect [--ofdb all.json] [--openprinttag openprinttag.json] [--filamentcolors swatches.json]
+                    [--save DIR] [today]
 
-An entry OFDB no longer lists is kept and marked with the day it went missing.
+A source given as a file is read from it instead of fetched, whatever the file holds; ``--save``
+keeps each snapshot.
+An entry a source no longer lists is kept and marked with the day it went missing. A source whose
+snapshot drops more than a small share of the colors it gave before is refused, and nothing is
+written.
 """
 
-from catalog.db import PATH, commit, dumps, hold_run, open_catalog, require_clean, rows  # isort: skip  (loads DoltLite first)
+from catalog.db import PATH, Connection, commit, hold_run, open_catalog, records, require_clean  # isort: skip  (loads DoltLite first)
 
+import argparse
 import datetime
 import json
-import sys
-from typing import Any, NotRequired, TypedDict
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
+from catalog import fetch, tables
+from catalog.build import Merged, build
+from catalog.schema import migrate
+from catalog.sources import FILAMENTCOLORS, OFDB, OPENPRINTTAG, SOURCES
 
-class _Brand(TypedDict):
-    id: str
-    name: NotRequired[str]
-
-
-class _Filament(TypedDict):
-    id: str
-    brand_id: NotRequired[str]
-    name: NotRequired[str]
-    material: NotRequired[str]
-
-
-class _Variant(TypedDict):
-    id: str
-    filament_id: NotRequired[str]
-    name: NotRequired[str]
-    color_hex: NotRequired[Any]
-
-
-class Ofdb(TypedDict):
-    brands: list[_Brand]
-    filaments: list[_Filament]
-    variants: list[_Variant]
-
-
-#: More colors than this going missing at once is a broken snapshot, not OFDB's own changes.
+#: More of a source's colors than this going missing at once is a broken snapshot, not the source's
+#: own changes.
 MOST_MISSING = 0.02
 
 
@@ -46,85 +35,98 @@ class Refused(Exception):
     """A snapshot that would lose too much of the catalog."""
 
 
-def _given(value: str | None, default: str) -> str:
-    """``value`` as OFDB gives it, or ``default`` where it gives none or null."""
-    return default if value is None else value
+@dataclass
+class Snapshots:
+    """Each open source as fetched. A source that is ``None`` gives nothing this run."""
+
+    ofdb: dict[str, Any]
+    openprinttag: dict[str, Any] | None = None
+    filamentcolors: dict[str, Any] | None = None
 
 
-def collect_ofdb(ofdb: Ofdb, today: str, path: str = PATH) -> str | None:
-    """Collects ``ofdb`` into the catalog at ``path`` as one commit, and returns it."""
+def collect(snapshots: Snapshots, today: str, path: str = PATH) -> str | None:
+    """Merges ``snapshots`` into the catalog at ``path`` as one commit, and returns it."""
     with hold_run(path):
-        return _collect(ofdb, today, path)
+        return _collect(snapshots, today, path)
 
 
-def _collect(ofdb: Ofdb, today: str, path: str) -> str | None:
+def _refuse_losses(db: Connection, merged: Merged) -> None:
+    """Refuses a run in which a source lists no colors, or drops more than ``MOST_MISSING`` of those it gave."""
+    for source in (OFDB, OPENPRINTTAG, FILAMENTCOLORS):
+        listed = merged.listed(source)
+        known = tables.listed(db, source)
+        gone = known - listed
+        if (not listed and (known or source == OFDB)) or len(gone) > max(50, len(known) * MOST_MISSING):
+            raise Refused(
+                f"refusing a {SOURCES[source].name} snapshot that lists {len(listed)} colors "
+                f"and drops {len(gone)} of {len(known)}"
+            )
+
+
+def _collect(snapshots: Snapshots, today: str, path: str) -> str | None:
     db = open_catalog(path)
     try:
         require_clean(db)
-        listed = {variant["id"] for variant in ofdb["variants"]}
-        known = [str(row["id"]) for row in rows(db, "select id from colors where missing_from_ofdb_since is null")]
-        gone = [id for id in known if id not in listed]
-        if not listed or len(gone) > max(50, len(known) * MOST_MISSING):
-            raise Refused(f"refusing a snapshot that lists {len(listed)} colors and drops {len(gone)} of {len(known)}")
         db.execute("begin")
-        db.executemany(
-            "insert into brands values (?, ?) on conflict (id) do update set name = excluded.name "
-            "where name <> excluded.name",
-            [(brand["id"], _given(brand.get("name"), brand["id"])) for brand in ofdb["brands"]],
-        )
-        db.executemany(
-            """insert into filaments values (?, ?, ?, ?) on conflict (id) do update set
-                 brand_id = excluded.brand_id, name = excluded.name, material = excluded.material
-               where (brand_id, name, material) is not (excluded.brand_id, excluded.name, excluded.material)""",
-            [
-                (
-                    filament["id"],
-                    _given(filament.get("brand_id"), ""),
-                    _given(filament.get("name"), ""),
-                    filament.get("material"),
-                )
-                for filament in ofdb["filaments"]
-            ],
-        )
-        db.executemany(
-            """insert into colors values (?, ?, ?, ?, null) on conflict (id) do update set
-                 filament_id = excluded.filament_id, name = excluded.name, hex = excluded.hex,
-                 missing_from_ofdb_since = null
-               where (filament_id, name, hex, missing_from_ofdb_since)
-                 is not (excluded.filament_id, excluded.name, excluded.hex, null)""",
-            [
-                (
-                    variant["id"],
-                    _given(variant.get("filament_id"), ""),
-                    variant.get("name"),
-                    _hex(variant.get("color_hex")),
-                )
-                for variant in ofdb["variants"]
-            ],
-        )
-        db.executemany("update colors set missing_from_ofdb_since = ? where id = ?", [(today, id) for id in gone])
-        db.execute(
-            "insert into checks values ('ofdb', ?) on conflict (source) do update set checked_at = excluded.checked_at",
-            (today,),
-        )
+        try:
+            migrate(db)
+            merged = build(
+                snapshots.ofdb, snapshots.openprinttag, snapshots.filamentcolors, records(db), tables.history(db)
+            )
+            _refuse_losses(db, merged)
+            written = tables.write(db, merged, today)
+            checked = [OFDB]
+            checked += [OPENPRINTTAG] if snapshots.openprinttag is not None else []
+            checked += [FILAMENTCOLORS] if snapshots.filamentcolors is not None else []
+            db.executemany(
+                "insert into checks values (?, ?) on conflict (source) do update set checked_at = excluded.checked_at",
+                [(source, today) for source in checked],
+            )
+        except BaseException:
+            db.execute("rollback")
+            raise
         db.execute("commit")
-        return commit(db, f"Collect the Open Filament Database on {today}")
+        for table, (added, changed, missing, removed) in written.counts.items():
+            print(f"{table}: {added} added, {changed} changed, {missing} newly missing, {removed} removed")
+        if merged.strays:
+            print(f"data sheet records for filaments the catalog lacks: {', '.join(merged.strays)}")
+        if merged.moved:
+            moved = ", ".join(f"{old} as {new}" for old, new in merged.moved.items())
+            print(f"colors given a new id, their own naming a different color before: {moved}")
+        if merged.dropped:
+            print(f"colors left out, their ids taken: {', '.join(merged.dropped)}")
+        return commit(db, f"Collect the sources on {today}")
     finally:
         db.close()
 
 
-def _hex(value: object) -> str:
-    """A color's hex as OFDB gives it: a string as it is, anything else as its JSON."""
-    return value if isinstance(value, str) else dumps(value)
+def _read(path: str) -> dict[str, Any]:
+    """A snapshot from a file given on the command line. It is used as it is, even when empty: the
+    checks then refuse it, rather than a fetch replacing it."""
+    with open(path, encoding="utf-8") as file:
+        data: dict[str, Any] = json.load(file)
+    return data
 
 
 def main() -> None:
-    args = sys.argv[1:]
-    if not args:
-        sys.exit("usage: catalog-collect <ofdb.json> [today]")
-    today = args[1] if len(args) > 1 else datetime.datetime.now(datetime.UTC).date().isoformat()
-    with open(args[0], encoding="utf-8") as file:
-        hash = collect_ofdb(json.load(file), today)
+    parser = argparse.ArgumentParser(prog="catalog-collect", description=__doc__.split("\n\n")[0])
+    parser.add_argument("today", nargs="?", default=datetime.datetime.now(datetime.UTC).date().isoformat())
+    parser.add_argument("--ofdb", help="the Open Filament Database's all.json, instead of fetching it")
+    parser.add_argument("--openprinttag", help="OpenPrintTag as {brands, materials, packages}, instead of fetching it")
+    parser.add_argument("--filamentcolors", help="FilamentColors.xyz as {swatches}, instead of fetching it")
+    parser.add_argument("--save", help="a folder to keep each snapshot in")
+    args = parser.parse_args()
+    snapshots = Snapshots(
+        fetch.ofdb() if args.ofdb is None else _read(args.ofdb),
+        fetch.openprinttag() if args.openprinttag is None else _read(args.openprinttag),
+        fetch.filamentcolors() if args.filamentcolors is None else _read(args.filamentcolors),
+    )
+    if args.save:
+        folder = Path(args.save)
+        folder.mkdir(parents=True, exist_ok=True)
+        for name, data in vars(snapshots).items():
+            (folder / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, default=str), encoding="utf-8")
+    hash = collect(snapshots, args.today)
     print(f"committed {hash}" if hash else "nothing changed")
 
 
