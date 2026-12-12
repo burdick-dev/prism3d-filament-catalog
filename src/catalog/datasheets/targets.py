@@ -96,12 +96,19 @@ def _squash(text: str) -> str:
     return re.sub(r"[^a-z0-9+]+", "", text.lower())
 
 
+#: Fillers a title may spell out where a filament's name shortens them, as "PP Carbon Fiber" for "PP-CF".
+_fillers = {"carbon fiber": "cf", "glass fiber": "gf"}
+
+
 def _words(text: str, brand: str) -> list[str]:
     own = {*re.split(r"[^a-z0-9+]+", brand.lower()), "refill"}
     seen: list[str] = []
     for word in re.split(r"[^a-z0-9+]+", text.lower()):
         if word != "" and word not in own and word not in seen:
             seen.append(word)
+    for spelled, short in _fillers.items():
+        if re.search(rf"\b{spelled}\b", text, re.IGNORECASE) and short not in seen:
+            seen.append(short)
     return seen
 
 
@@ -113,7 +120,7 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     missing from the title, as in Fiberlogy's "FiberSilk" for "PLA FiberSilk", unless the title
     names another material. "Refill" is packaging, not a product. The Open Filament Database
     sometimes links a sibling's sheet, such as PLA Basic's for PLA Basic Gradient; those are held
-    back.
+    back. A filler the title spells out, "Carbon Fiber", is the name's "CF".
     """
     titled = _words(title, brand)
     flat = _squash(" ".join(titled))
