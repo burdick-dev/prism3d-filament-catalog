@@ -18,7 +18,7 @@ from catalog.merge.build import Merged
 from catalog.merge.families import families
 from catalog.merge.ids import History, Kept
 from catalog.merge.model import Color, Filament, Size
-from catalog.sources import OFDB, SOURCES
+from catalog.sources import CREDITED, OFDB
 from catalog.storage.dolt import Connection, rows
 from catalog.storage.schema import BY_NAME
 
@@ -57,17 +57,14 @@ def _filament_row(filament: Filament) -> Row:
 
 def _color_row(filament: Filament, color: Color) -> Row:
     lab = color.lab or (None, None, None)
-    measured = color.measured
     hexes = ([color.hex] if color.hex else []) + color.hexes
     return (
         color.id, filament.id, color.name, color.hex, color.origin, _json(color.hexes), _json(families(hexes)),
         _number(color.transmission_distance), *(_number(value) for value in lab), color.ral, color.pantone,
         _json(color.traits),
-        None if measured is None else measured.hex,
-        None if measured is None else _number(measured.transmission_distance),
-        None if measured is None else measured.front_photo,
-        None if measured is None else measured.back_photo,
-        None if measured is None else measured.url,
+        # The measured_* columns held FilamentColors.xyz's swatches, which no source read now gives:
+        # only colors kept from before it was retired still have them.
+        None, None, None, None, None,
         int(color.discontinued), _sources(color.sources),
     )  # fmt: skip
 
@@ -158,7 +155,7 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
     used = {*merged.used, OFDB, *_named(db)}
     counts["sources"] = _put(
         db, "sources", ["id", "name", "license", "url", "credit"],
-        [(s.id, s.name, s.license, s.url, s.credit) for key, s in SOURCES.items() if key in used], today,
+        [(s.id, s.name, s.license, s.url, s.credit) for key, s in CREDITED.items() if key in used], today,
     )  # fmt: skip
     return Written(counts)
 
@@ -275,11 +272,14 @@ def history(db: Connection) -> History:
             row["hex"],
             str(row["origin"]),
             row["missing_since"] is not None,
+            row["name"] or "",
+            row["material"] or "",
+            row["filament_origin"] or "",
         )
         for row in rows(
             db,
             """select c.id, c.filament_id, c.name, c.hex, c.origin, c.missing_since, f.name filament, f.material,
-                 b.name brand
+                 f.origin filament_origin, b.name brand
                from colors c left join filaments f on f.id = c.filament_id left join brands b on b.id = f.brand_id""",
         )
     }
@@ -297,4 +297,4 @@ def listed(db: Connection, source: str) -> set[str]:
 def credits(db: Connection) -> list[dict[str, Any]]:
     """The sources the catalog holds data from, each with its credit, in the order they win."""
     found = {str(row["id"]): row for row in rows(db, "select * from sources")}
-    return [found[key] for key in SOURCES if key in found]
+    return [found[key] for key in CREDITED if key in found]

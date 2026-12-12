@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from catalog.feeds import filamentcolors, ofdb, openprinttag
+from catalog.feeds import ofdb, openprinttag
 from catalog.feeds.shape import FeedError
 from tests.helpers import FIXTURES
 
@@ -27,24 +27,14 @@ def test_openprinttag_keeps_its_filaments_and_leaves_its_resins_out() -> None:
     assert len(decoded.get("materials") or []) == len(snapshot["materials"]) - 1
 
 
-def test_filamentcolors_keeps_its_published_swatches() -> None:
-    snapshot = fixture("filamentcolors")
-    decoded = filamentcolors.decode(snapshot)
-    assert decoded == {"swatches": [swatch for swatch in snapshot["swatches"] if swatch["published"]]}
-    assert len(decoded.get("swatches") or []) == len(snapshot["swatches"]) - 1
-
-
 def test_a_record_the_catalog_leaves_out_cannot_stop_a_run() -> None:
-    # A resin and an unpublished swatch are never read, so what they lack does not matter.
+    # A resin is never read, so what it lacks does not matter.
     tags = fixture("openprinttag")
     tags["materials"].append({"class": "SLA", "name": 7})
     assert openprinttag.decode(tags) == openprinttag.decode(fixture("openprinttag"))
-    swatches = fixture("filamentcolors")
-    swatches["swatches"].append({"id": 999, "published": False})
-    assert filamentcolors.decode(swatches) == filamentcolors.decode(fixture("filamentcolors"))
 
 
-@pytest.mark.parametrize("feed", [ofdb, openprinttag, filamentcolors], ids=lambda feed: feed.__name__)
+@pytest.mark.parametrize("feed", [ofdb, openprinttag], ids=lambda feed: feed.__name__)
 def test_an_empty_snapshot_has_the_right_shape(feed: Any) -> None:
     # A snapshot given as a file is used whatever it holds; the collect run's own checks refuse it.
     assert feed.decode({}) == {}
@@ -69,10 +59,12 @@ def test_a_missing_field_the_merge_needs_is_refused() -> None:
 
 
 def test_true_is_not_a_number() -> None:
-    snapshot = fixture("filamentcolors")
-    snapshot["swatches"][0]["lab_l"] = True
-    with pytest.raises(FeedError, match=r"^FilamentColors.xyz: swatches\[0\] \(id \d+\)\.lab_l is true, not a number$"):
-        filamentcolors.decode(snapshot)
+    snapshot = fixture("openprinttag")
+    snapshot["materials"][0]["properties"] = {"density": True}
+    with pytest.raises(
+        FeedError, match=r"^OpenPrintTag: materials\[0\] \(slug '[^']+'\)\.properties\.density is true, not a number$"
+    ):
+        openprinttag.decode(snapshot)
 
 
 def test_a_snapshot_that_is_not_an_object_is_refused() -> None:
@@ -125,10 +117,6 @@ def test_a_key_yaml_reads_as_a_number_is_let_through() -> None:
 
 def test_what_decides_a_records_scope_is_checked() -> None:
     # A change of type there would otherwise leave colors out without a word.
-    swatches = fixture("filamentcolors")
-    swatches["swatches"][0]["published"] = "true"
-    with pytest.raises(FeedError, match=r"swatches\[0\] \(id \d+\)\.published is 'true', not true or false$"):
-        filamentcolors.decode(swatches)
     tags = fixture("openprinttag")
     tags["materials"][0]["class"] = 1
     with pytest.raises(FeedError, match=r"materials\[0\] \(slug '[^']+'\)\.class is 1, not text$"):
