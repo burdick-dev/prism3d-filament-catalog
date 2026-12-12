@@ -1,19 +1,19 @@
-"""The catalog merged from the Open Filament Database, OpenPrintTag, FilamentColors.xyz and makers' data
-sheets (ADR 0016), from small copies of each: the cases Prism3D's merge was tested with."""
+"""The catalog merged from the Open Filament Database, OpenPrintTag and makers' data sheets (ADR 0016),
+from small copies of each: the cases Prism3D's merge was tested with."""
 
 import json
+from dataclasses import replace
 from typing import Any
 
 import pytest
 
 from catalog.datasheets.record import DatasheetRecord
-from catalog.feeds import filamentcolors as swatch_feed
 from catalog.feeds import ofdb as ofdb_feed
 from catalog.feeds import openprinttag as tag_feed
 from catalog.merge.build import Merged, build
 from catalog.merge.ids import History, Kept, id
 from catalog.merge.model import Color, Filament
-from catalog.sources import FILAMENTCOLORS, MAKER, OFDB, OPENPRINTTAG, attribution
+from catalog.sources import MAKER, OFDB, OPENPRINTTAG, attribution
 from tests.helpers import FIXTURES
 
 RED = "0f6c2f6e-0001-4000-8000-000000000001"
@@ -34,18 +34,17 @@ def sheets() -> list[DatasheetRecord]:
 
 def merged(
     openprinttag: dict[str, Any] | bool | None = True,
-    filamentcolors: dict[str, Any] | bool | None = True,
     records: list[DatasheetRecord] | None = None,
+    history: History | None = None,
 ) -> Merged:
-    """The fixtures merged; ``True`` takes a source's fixture, ``None`` leaves it out. Each is
+    """The fixtures merged; ``True`` takes OpenPrintTag's fixture, ``None`` leaves it out. Each is
     checked at the edge first, as a collect run checks what it fetches."""
     tags = fixture("openprinttag") if openprinttag is True else openprinttag or None
-    swatches = fixture("filamentcolors") if filamentcolors is True else filamentcolors or None
     return build(
         ofdb_feed.decode(fixture("ofdb")),
         None if tags is None else tag_feed.decode(tags),
-        None if swatches is None else swatch_feed.decode(swatches),
         sheets() if records is None else records,
+        history,
     )
 
 
@@ -97,21 +96,12 @@ def test_a_value_it_lacks_comes_from_the_next_source_that_has_it_and_names_that_
     assert red.sources["lab"] == OPENPRINTTAG
     assert red.traits == ["matte"]
     assert red.sources["traits"] == OPENPRINTTAG
-    assert red.ral == "RAL 3020"
-    assert red.pantone == "7626 C"
-    assert red.sources["pantone"] == FILAMENTCOLORS
-    # The catalog's own hex and transmission distance stay beside the measured ones.
+    # OpenPrintTag has no RAL code for it, and no source read now has a Pantone code.
+    assert (red.ral, red.pantone) == (None, None)
+    assert "ral" not in red.sources
+    assert "pantone" not in red.sources
     assert red.hex == "#C12E1F"
     assert red.transmission_distance == 1.6
-
-
-def test_a_filamentcolors_swatch_is_linked_with_its_measurements_and_photos() -> None:
-    _, red = color(merged(), RED)
-    assert red.measured is not None
-    assert red.measured.hex == "#C3301F"
-    assert red.measured.transmission_distance == 1.4
-    assert red.measured.front_photo == "https://filamentcolors.xyz/media/bambu-red-front.jpg"
-    assert red.measured.url == "https://filamentcolors.xyz/swatch/101/"
 
 
 def test_a_size_keeps_the_values_it_has_and_takes_the_ones_it_lacks() -> None:
@@ -134,18 +124,17 @@ def test_a_color_the_open_filament_database_lacks_is_added_once_to_its_filament(
 
 
 def test_a_shorter_name_with_a_close_hex_is_the_same_color() -> None:
-    found, orange = color(merged(), PRUSA_ORANGE)
-    # FilamentColors.xyz calls "Prusa Orange" just "Orange".
-    assert len(found.colors) == 1
-    assert orange.pantone == "1585 C"
-    assert orange.sources["pantone"] == FILAMENTCOLORS
-    assert orange.measured is not None
+    # The second record calls "Bright Red" just "Red".
+    tag = acme_tags([("acme-pla-bright-red", "PLA Bright Red", "#ff0000ff"), ("acme-pla-red", "PLA Red", "#ff0101ff")])
+    catalog = merged(tag, [])
+    red = only_color(brand(catalog, "acme"))
+    assert red.name == "Bright Red"
+    assert catalog.aliases[id("openprinttag:acme-pla-red")] == (red.id, OPENPRINTTAG)
 
 
 def test_a_brand_only_another_source_has_is_added_with_its_filament() -> None:
     catalog = merged()
     assert [(found.brand.name, found.name) for found in brand(catalog, "polymaker")] == [("Polymaker", "PLA")]
-    assert [(found.brand.name, found.name) for found in brand(catalog, "elegoo")] == [("Elegoo", "PLA")]
     polymaker = brand(catalog, "polymaker")[0]
     assert polymaker.origin == OPENPRINTTAG
     assert polymaker.brand.origin == OPENPRINTTAG
@@ -167,12 +156,6 @@ def test_ids_of_what_only_another_source_has_are_those_prism3d_gave() -> None:
     assert polymaker.id == "d21a7b92-1449-50cd-a5a5-6765c1c91bc9"
     assert polymaker.brand.id == "dec1d3b8-8039-58f8-b26d-fd2737915d32"
     assert polymaker.colors[0].id == "8332fb5a-5b94-5556-8d54-8d80180d4eeb"
-    (elegoo,) = brand(catalog, "elegoo")
-    assert (elegoo.id, elegoo.brand.id) == (
-        "2b918e7f-a640-583d-a88a-1f3c4d01dd2d",
-        "35548d60-534c-589c-b1fc-77fbde19daf2",
-    )
-    assert elegoo.colors[0].id == "348f8e56-321a-525a-bfd2-a7939099d900"
     assert filament(catalog, "bambu-pla-basic").colors[3].id == "43928319-ff9d-56d8-8c09-826fa9f8f23e"
 
 
@@ -183,39 +166,27 @@ def test_a_color_that_names_no_product_joins_the_filament_its_name_fits_or_is_le
     assert not any("Mystery" in shade.name for found in catalog.filaments for shade in found.colors)
 
 
-def test_resin_and_unpublished_swatches_are_left_out() -> None:
+def test_resin_is_left_out() -> None:
     catalog = merged()
     # Prism3D's merge of these fixtures, in its order: by brand, then name.
-    assert [found.name for found in catalog.filaments] == ["PLA Basic", "PLA Silk+", "PLA", "PLA", "PETG"]
-    assert not any("Resin" in shade.name or "Pink" in shade.name for f in catalog.filaments for shade in f.colors)
-    assert len(catalog.filaments) == 5
-    assert len({found.brand.id for found in catalog.filaments}) == 4
+    assert [found.name for found in catalog.filaments] == ["PLA Basic", "PLA Silk+", "PLA", "PETG"]
+    assert not any("Resin" in shade.name for f in catalog.filaments for shade in f.colors)
+    assert len({found.brand.id for found in catalog.filaments}) == 3
 
 
 def test_the_credit_names_every_source_the_data_came_from() -> None:
     credit = attribution(merged().used)
     assert credit.startswith("Catalog data from the Open Filament Database (SimplyPrint, MIT"), credit
-    for name in ["makers' own technical data sheets", "OpenPrintTag", "FilamentColors.xyz (CC BY 4.0"]:
+    for name in ["makers' own technical data sheets", "OpenPrintTag"]:
         assert name in credit
     assert "SpoolmanDB" not in credit
-    alone = attribution(merged(None, None, []).used)
+    # A retired source is credited only while a row still names it.
+    assert "FilamentColors.xyz" not in credit
+    assert "FilamentColors.xyz (CC BY 4.0" in attribution({"filamentcolors"})
+    alone = attribution(merged(None, []).used)
     assert "OpenPrintTag" not in alone
     assert "data sheets" not in alone
 
-
-ACME_SKY_SWATCH = {
-    "swatches": [
-        {
-            "id": 103,
-            "manufacturer": {"name": "Elegoo"},
-            "color_name": "Sky Blue",
-            "filament_type": {"name": "PLA"},
-            "hex_color": "7EC8E3",
-            "td": 3.1,
-            "published": True,
-        }
-    ]
-}
 
 SKY_TAG = {
     "brands": [{"slug": "elegoo", "name": "Elegoo"}],
@@ -255,39 +226,34 @@ def acme_tags(materials: list[tuple[str, str, str | None]]) -> dict[str, Any]:
     }
 
 
-def acme_swatch(id: int, name: str, hex: str | None, td: float) -> dict[str, Any]:
-    swatch: dict[str, Any] = {
-        "id": id,
-        "manufacturer": {"name": "Acme"},
-        "color_name": name,
-        "filament_type": {"name": "PLA"},
-        "td": td,
-        "published": True,
-    }
-    if hex:
-        swatch["hex_color"] = hex
-    return {"swatches": [swatch]}
+def with_elegoo_sky() -> dict[str, Any]:
+    """The Open Filament Database's fixture with Elegoo's Sky Blue, which OpenPrintTag's ``SKY_TAG`` has."""
+    ofdb: dict[str, Any] = fixture("ofdb")
+    ofdb["brands"].append({"id": "brand-elegoo", "name": "Elegoo"})
+    ofdb["filaments"].append({"id": "elegoo-pla", "name": "PLA", "brand_id": "brand-elegoo", "material": "PLA"})
+    ofdb["variants"].append(
+        {"id": "elegoo-sky", "filament_id": "elegoo-pla", "name": "Sky Blue", "color_hex": "#7EC8E3"}
+    )
+    return ofdb
 
 
 def test_a_spool_saved_with_one_sources_id_keeps_its_color_once_a_winning_source_has_it() -> None:
-    before = merged(None, ACME_SKY_SWATCH, [])
+    before = merged(SKY_TAG, [])
     saved = only_color(brand(before, "elegoo")).id
 
-    after = merged(SKY_TAG, ACME_SKY_SWATCH, [])
+    after = build(ofdb_feed.decode(with_elegoo_sky()), tag_feed.decode(SKY_TAG), [])
     found, sky = color(after, saved)
     assert sky.name == "Sky Blue"
-    assert sky.origin == OPENPRINTTAG
-    assert sky.measured is not None
-    assert sky.measured.transmission_distance == 3.1
+    assert sky.origin == OFDB
     assert len(found.colors) == 1
-    assert after.aliases[saved] == (sky.id, FILAMENTCOLORS)
+    assert after.aliases[saved] == ("elegoo-sky", OPENPRINTTAG)
 
 
 def test_another_sources_record_cannot_take_an_id_a_color_already_has() -> None:
     # An OpenPrintTag record that carries the Open Filament Database's id for Red, but is another color.
     tag = acme_tags([("acme-pla-teal", "PLA Teal", "#008080ff")])
     tag["materials"][0]["uuid"] = RED
-    catalog = merged(tag, None, [])
+    catalog = merged(tag, [])
     found, red = color(catalog, RED)
     assert (found.brand.name, red.name) == ("Bambu Lab", "Red")
     # The other record keeps a color of its own, under the id its own key makes.
@@ -301,38 +267,43 @@ def test_another_sources_record_cannot_take_an_id_a_color_already_has() -> None:
 
 def test_a_hex_one_record_gives_lets_a_later_sources_near_name_match() -> None:
     # Acme's red is added without a hex; a second record of it gives one.
-    tag = acme_tags([("acme-pla-red", "PLA Red", None), ("acme-pla-red-again", "PLA Red", "#ff0000ff")])
-    catalog = merged(tag, acme_swatch(7, "Bright Red", "FF0001", 2.0), [])
+    tag = acme_tags(
+        [
+            ("acme-pla-red", "PLA Red", None),
+            ("acme-pla-red-again", "PLA Red", "#ff0000ff"),
+            ("acme-pla-bright-red", "PLA Bright Red", "#ff0001ff"),
+        ]
+    )
+    catalog = merged(tag, [])
     red = only_color(brand(catalog, "acme"))
     assert red.hex == "#FF0000"
     assert red.sources["hex"] == OPENPRINTTAG
-    assert red.measured is not None
+    assert catalog.aliases[id("openprinttag:acme-pla-bright-red")] == (red.id, OPENPRINTTAG)
 
 
 def test_a_diameter_in_a_color_name_does_not_make_it_another_color() -> None:
-    tag = acme_tags([("acme-pla-red", "PLA Red", "#ff0000ff")])
-    catalog = merged(tag, acme_swatch(8, "Red 1.75mm", None, 1.2), [])
+    tag = acme_tags([("acme-pla-red", "PLA Red", "#ff0000ff"), ("acme-pla-red-175", "PLA Red 1.75mm", None)])
+    catalog = merged(tag, [])
     red = only_color(brand(catalog, "acme"))
-    assert red.measured is not None
-    assert red.measured.transmission_distance == 1.2
+    assert catalog.aliases[id("openprinttag:acme-pla-red-175")] == (red.id, OPENPRINTTAG)
 
 
 def test_a_number_in_a_color_name_that_only_looks_like_a_diameter_keeps_its_colors_apart() -> None:
     tag = acme_tags([("acme-pla-red-11", "PLA Red 11.75", None), ("acme-pla-red-1175", "PLA Red 1175", None)])
-    (acme,) = brand(merged(tag, None, []), "acme")
+    (acme,) = brand(merged(tag, []), "acme")
     assert len(acme.colors) == 2
 
 
 def test_a_multicolor_filament_lists_its_primary_color_first() -> None:
     tag = acme_tags([("acme-pla-dual", "PLA Dual", "#ff0000ff")])
     tag["materials"][0]["secondary_colors"] = [{"color_rgba": "#0000ffff"}]
-    dual = only_color(brand(merged(tag, None, []), "acme"))
+    dual = only_color(brand(merged(tag, []), "acme"))
     assert dual.hex == "#FF0000"
     assert dual.hexes == ["#FF0000", "#0000FF"]
 
 
 def test_a_filament_shows_its_colors_settings_and_where_to_buy_each_size() -> None:
-    catalog = merged(None, None, [])
+    catalog = merged(None, [])
     basic = filament(catalog, "bambu-pla-basic")
     assert basic.data_sheet_url == "https://example.test/pla-basic.pdf"
     red, jade = basic.colors[0], basic.colors[1]
@@ -393,7 +364,7 @@ def test_a_sheet_lands_on_the_filament_kept_when_the_database_lists_its_id_twice
     # A second entry with PETG's id, listed after it, whose name sorts after it.
     ofdb["filaments"].append({**ofdb["filaments"][0], "name": "Tough PETG"})
     assert ofdb["filaments"][0]["id"] == "prusa-petg"
-    catalog = build(ofdb_feed.decode(ofdb), None, None, sheets())
+    catalog = build(ofdb_feed.decode(ofdb), None, sheets())
     (kept,) = [found for found in catalog.filaments if found.id == "prusa-petg"]
     assert kept.name == "PETG"
     assert kept.density == 1.28
@@ -456,12 +427,12 @@ def test_a_record_for_a_filament_the_catalog_lacks_is_left_out_and_reported() ->
     catalog = merged()
     assert catalog.strays == ["no-such-filament"]
     assert not any(found.id == "no-such-filament" for found in catalog.filaments)
-    assert len(catalog.filaments) == 5
+    assert len(catalog.filaments) == 4
 
 
 @pytest.mark.parametrize(
     ("source", "count"),
-    [(OFDB, 5), (OPENPRINTTAG, 4), (FILAMENTCOLORS, 3)],
+    [(OFDB, 5), (OPENPRINTTAG, 4)],
 )
 def test_each_source_lists_the_colors_it_gave(source: str, count: int) -> None:
     # Its own colors and its ids for colors another source has.
@@ -481,7 +452,7 @@ REUSED = "7a1d0c2e-0009-4000-8000-000000000001"
 def test_an_id_that_named_another_color_before_is_not_given_to_a_new_one() -> None:
     tag = acme_tags([("acme-pla-orange", "PLA Orange", "#ff8000ff")])
     tag["materials"][0]["uuid"] = REUSED
-    catalog = build(ofdb_feed.decode(fixture("ofdb")), tag_feed.decode(tag), None, [], teal_history())
+    catalog = build(ofdb_feed.decode(fixture("ofdb")), tag_feed.decode(tag), [], teal_history())
     orange = only_color(brand(catalog, "acme"))
     assert orange.id == id("openprinttag:acme-pla-orange")
     assert catalog.moved == {REUSED: orange.id}
@@ -491,7 +462,7 @@ def test_an_id_that_named_another_color_before_is_not_given_to_a_new_one() -> No
 def test_the_same_color_returning_keeps_its_id() -> None:
     tag = acme_tags([("acme-pla-teal", "PLA Teal", "#008282ff")])
     tag["materials"][0]["uuid"] = REUSED
-    catalog = build(ofdb_feed.decode(fixture("ofdb")), tag_feed.decode(tag), None, [], teal_history())
+    catalog = build(ofdb_feed.decode(fixture("ofdb")), tag_feed.decode(tag), [], teal_history())
     assert only_color(brand(catalog, "acme")).id == REUSED
     assert catalog.moved == {}
 
@@ -514,8 +485,59 @@ def test_an_alias_that_named_another_color_before_gives_way_to_its_sources_own_k
         ],
         "packages": [],
     }
-    catalog = build(ofdb_feed.decode(fixture("ofdb")), tag_feed.decode(tag), None, [], teal_history())
+    catalog = build(ofdb_feed.decode(fixture("ofdb")), tag_feed.decode(tag), [], teal_history())
     fallback = id("openprinttag:bambu-lab-pla-basic-jade-white")
     assert REUSED not in catalog.aliases
     assert catalog.aliases[fallback] == (JADE, OPENPRINTTAG)
     assert catalog.moved == {REUSED: fallback}
+
+
+#: A color FilamentColors.xyz, since retired, added to a filament it made up: Bambu Lab "PLA".
+PLACEHOLDER = id("filamentcolors:201")
+
+
+def placeholder(name: str, material: str = "PLA", filament_origin: str = "filamentcolors") -> History:
+    """catalog.db with one color a retired source gave, marked missing, on a filament ``filament_origin``
+    gave."""
+    kept = Kept(
+        PLACEHOLDER,
+        "fc-bambu-pla",
+        "bambulab",
+        frozenset({material.lower(), *name.lower().split()}),
+        None,
+        "filamentcolors",
+        missing=True,
+        name=name,
+        material=material,
+        filament_origin=filament_origin,
+    )
+    return History({PLACEHOLDER: kept}, {})
+
+
+class TestARetiredSourcesMadeUpFilament:
+    def test_gives_its_color_to_the_listed_color_of_the_same_name(self) -> None:
+        catalog = merged(records=[], history=placeholder("JADE WHITE"))
+        assert catalog.aliases[PLACEHOLDER] == (JADE, "filamentcolors")
+
+    def test_keeps_a_color_no_listed_filament_has(self) -> None:
+        catalog = merged(records=[], history=placeholder("Lava Gray"))
+        assert PLACEHOLDER not in catalog.aliases
+
+    def test_gives_a_color_several_filaments_have_to_the_one_of_its_material(self) -> None:
+        tag = acme_tags([("acme-pla-red", "PLA Red", "#ff0000ff"), ("acme-petg-red", "PETG Red", "#ff0000ff")])
+        tag["materials"][1]["type"] = "PETG"
+        (petg,) = [found for found in brand(merged(tag, []), "acme") if found.material == "PETG"]
+        history = placeholder("Red", "PETG")
+        history.colors[PLACEHOLDER] = replace(history.colors[PLACEHOLDER], brand="acme")
+        assert merged(tag, [], history).aliases[PLACEHOLDER] == (petg.colors[0].id, "filamentcolors")
+
+    def test_keeps_a_color_several_filaments_have_when_none_is_of_its_material(self) -> None:
+        tag = acme_tags([("acme-pla-red", "PLA Red", "#ff0000ff"), ("acme-petg-red", "PETG Red", "#ff0000ff")])
+        tag["materials"][1]["type"] = "PETG"
+        history = placeholder("Red", "ABS")
+        history.colors[PLACEHOLDER] = replace(history.colors[PLACEHOLDER], brand="acme")
+        assert PLACEHOLDER not in merged(tag, [], history).aliases
+
+    def test_leaves_a_color_it_added_to_a_real_filament_as_it_is(self) -> None:
+        catalog = merged(records=[], history=placeholder("Jade White", filament_origin=OFDB))
+        assert PLACEHOLDER not in catalog.aliases

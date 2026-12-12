@@ -1,18 +1,18 @@
-"""Builds the merged catalog: the Open Filament Database's filaments with OpenPrintTag and
-FilamentColors.xyz merged in and makers' data sheets over them (ADR 0016), each color with an id
-that keeps naming it (catalog.merge.ids).
+"""Builds the merged catalog: the Open Filament Database's filaments with OpenPrintTag merged in and
+makers' data sheets over them (ADR 0016), each color with an id that keeps naming it
+(catalog.merge.ids).
 """
 
 from dataclasses import dataclass, field
 
 from catalog.datasheets.record import DatasheetRecord
-from catalog.feeds import filamentcolors, openprinttag
 from catalog.feeds import ofdb as ofdb_feed
+from catalog.feeds import openprinttag
 from catalog.merge import maker, ofdb
 from catalog.merge.combine import merge
-from catalog.merge.ids import History, aliases_of, claim_ids
+from catalog.merge.ids import History, aliases_of, claim_ids, retired_aliases
 from catalog.merge.model import Brand, Filament
-from catalog.merge.offers import filamentcolors_offers, openprinttag_offers
+from catalog.merge.offers import openprinttag_offers
 from catalog.sources import MAKER
 
 
@@ -45,7 +45,6 @@ class Merged:
 def build(
     snapshot: ofdb_feed.Snapshot,
     tags: openprinttag.Snapshot | None,
-    swatches: filamentcolors.Snapshot | None,
     records: list[DatasheetRecord],
     history: History | None = None,
 ) -> Merged:
@@ -55,11 +54,7 @@ def build(
     # A filament id listed twice is one filament before anything is merged into it, so offers and
     # data sheets land on the filament that is kept.
     filaments = _one_per_id(ofdb.filaments(snapshot))
-    offers = [
-        *(openprinttag_offers(tags) if tags is not None else []),
-        *(filamentcolors_offers(swatches) if swatches is not None else []),
-    ]
-    used = merge(filaments, offers)
+    used = merge(filaments, openprinttag_offers(tags) if tags is not None else [])
     # The open sources fill what they can first; a maker's sheet then replaces what it states.
     taken, strays = maker.apply(filaments, records)
     if taken:
@@ -75,6 +70,7 @@ def build(
             known.add(filament.brand.id)
             brands.append(filament.brand)
     aliases = aliases_of(filaments, history, moved)
+    aliases |= retired_aliases(filaments, history, aliases)
     return Merged(brands, filaments, aliases, used, strays, dropped, moved)
 
 

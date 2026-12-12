@@ -19,7 +19,7 @@ from catalog.storage import plain
 from catalog.storage.compare import guard
 from catalog.storage.dolt import commit, connect, open_catalog, put_record, rows
 from catalog.storage.schema import migrate
-from tests.merge.test_merge import ACME_SKY_SWATCH, JADE, PRUSA_ORANGE, RED, REUSED, SKY_TAG, fixture
+from tests.merge.test_merge import JADE, PRUSA_ORANGE, RED, REUSED, SKY_TAG, acme_tags, fixture, with_elegoo_sky
 
 
 @pytest.fixture
@@ -28,7 +28,7 @@ def path(tmp_path: Path) -> str:
 
 
 def snapshots() -> Snapshots:
-    return Snapshots.of(fixture("ofdb"), fixture("openprinttag"), fixture("filamentcolors"))
+    return Snapshots.of(fixture("ofdb"), fixture("openprinttag"))
 
 
 def with_sheets(path: str) -> None:
@@ -51,10 +51,9 @@ def test_a_collect_writes_every_merged_value_with_its_source(path: str) -> None:
     sources = json.loads(petg[0]["sources"])
     assert (sources["density"], sources["bed"], sources["datasheet"]) == ("maker", "ofdb", "maker")
     red = rows(db, "select hex, lab_l, pantone, measured_url, families, sources from colors where id = ?", RED)[0]
-    assert (red["hex"], red["lab_l"], red["pantone"]) == ("#C12E1F", 45.1, "7626 C")
-    assert red["measured_url"] == "https://filamentcolors.xyz/swatch/101/"
+    assert (red["hex"], red["lab_l"], red["pantone"], red["measured_url"]) == ("#C12E1F", 45.1, None, None)
     assert json.loads(red["families"]) == ["red"]
-    assert json.loads(red["sources"])["pantone"] == "filamentcolors"
+    assert json.loads(red["sources"])["lab"] == "openprinttag"
     assert rows(db, "select barcode, sku, sources from sizes where color_id = ? and refill = 0", RED) == [
         {
             "barcode": "6975337030128",
@@ -74,8 +73,8 @@ def test_a_collect_writes_every_merged_value_with_its_source(path: str) -> None:
         ("vicat_softening", "ofdb"),
         ("melt_flow_rate", "ofdb"),
     ]
-    assert [r["id"] for r in rows(db, "select id from sources")] == ["filamentcolors", "maker", "ofdb", "openprinttag"]
-    assert rows(db, "select count(*) n from brands") == [{"n": 5}]
+    assert [r["id"] for r in rows(db, "select id from sources")] == ["maker", "ofdb", "openprinttag"]
+    assert rows(db, "select count(*) n from brands") == [{"n": 4}]
     assert rows(db, "select count(*) n from dolt_status") == [{"n": 0}]
     db.close()
 
@@ -93,7 +92,7 @@ def test_a_second_collect_of_the_same_sources_commits_nothing_not_even_when_they
     # A run that changes something else records its own day.
     renamed = fixture("ofdb")
     renamed["variants"][0]["name"] = "Renamed"
-    assert collect(Snapshots.of(renamed, fixture("openprinttag"), fixture("filamentcolors")), "2026-12-14", path)
+    assert collect(Snapshots.of(renamed, fixture("openprinttag")), "2026-12-14", path)
     db = open_catalog(path)
     assert rows(db, "select checked_at from checks where source = 'ofdb'") == [{"checked_at": "2026-12-14"}]
     db.close()
@@ -103,7 +102,7 @@ def test_what_a_source_stops_listing_stays_marked_and_returns_when_it_lists_it_a
     collect(snapshots(), "2026-12-12", path)
     dropped = fixture("openprinttag")
     dropped["materials"] = [m for m in dropped["materials"] if not m["slug"].startswith("polymaker")]
-    collect(Snapshots.of(fixture("ofdb"), dropped, fixture("filamentcolors")), "2026-12-13", path)
+    collect(Snapshots.of(fixture("ofdb"), dropped), "2026-12-13", path)
     db = open_catalog(path)
     polymaker = "select b.missing_since b, f.missing_since f, c.missing_since c from brands b " + (
         "join filaments f on f.brand_id = b.id join colors c on c.filament_id = f.id where b.name = 'Polymaker'"
@@ -117,12 +116,11 @@ def test_what_a_source_stops_listing_stays_marked_and_returns_when_it_lists_it_a
 
 
 def test_a_spools_id_from_a_source_that_no_longer_wins_its_color_still_finds_it(path: str) -> None:
-    ofdb = fixture("ofdb")
-    collect(Snapshots.of(ofdb, None, ACME_SKY_SWATCH), "2026-12-12", path)
+    collect(Snapshots.of(fixture("ofdb"), SKY_TAG), "2026-12-12", path)
     db = open_catalog(path)
     (saved,) = [r["id"] for r in rows(db, "select id from colors where name = 'Sky Blue'")]
     db.close()
-    collect(Snapshots.of(ofdb, SKY_TAG, ACME_SKY_SWATCH), "2026-12-13", path)
+    collect(Snapshots.of(with_elegoo_sky(), SKY_TAG), "2026-12-13", path)
     db = open_catalog(path)
     # The id resolves through the aliases first, then the colors: see the README.
     found = rows(
@@ -132,7 +130,7 @@ def test_a_spools_id_from_a_source_that_no_longer_wins_its_color_still_finds_it(
         saved,
         saved,
     )
-    assert found == [{"id": "7a1d0c2e-0003-4000-8000-000000000001", "origin": "openprinttag", "missing_since": None}]
+    assert found == [{"id": "elegoo-sky", "origin": "ofdb", "missing_since": None}]
     # The color it was is kept, marked missing.
     assert rows(db, "select missing_since from colors where id = ?", saved) == [{"missing_since": "2026-12-13"}]
     db.close()
@@ -147,7 +145,7 @@ def test_an_alias_gives_way_when_its_id_becomes_a_listed_colors_own(path: str) -
     # The Open Filament Database stops listing Red; OpenPrintTag's record of it is added under its own id.
     ofdb = fixture("ofdb")
     ofdb["variants"] = [variant for variant in ofdb["variants"] if variant["id"] != RED]
-    collect(Snapshots.of(ofdb, fixture("openprinttag"), fixture("filamentcolors")), "2026-12-13", path)
+    collect(Snapshots.of(ofdb, fixture("openprinttag")), "2026-12-13", path)
     db = open_catalog(path)
     assert rows(db, "select count(*) n from color_aliases where alias = ?", tag) == [{"n": 0}]
     assert rows(db, "select missing_since from colors where id = ?", tag) == [{"missing_since": None}]
@@ -156,19 +154,14 @@ def test_an_alias_gives_way_when_its_id_becomes_a_listed_colors_own(path: str) -
 
 
 def test_a_source_that_drops_many_of_its_colors_at_once_is_refused(path: str) -> None:
-    swatches = {
-        "swatches": [
-            {**ACME_SKY_SWATCH["swatches"][0], "id": at, "color_name": f"Shade {at}", "hex_color": f"{at:06X}"}
-            for at in range(200)
-        ]
-    }
-    collect(Snapshots.of(fixture("ofdb"), None, swatches), "2026-12-12", path)
-    with pytest.raises(Refused, match=r"FilamentColors.xyz snapshot that lists 0 colors and drops 200 of 200"):
-        collect(Snapshots.of(fixture("ofdb"), None, {"swatches": []}), "2026-12-13", path)
-    fewer = copy.deepcopy(swatches)
-    fewer["swatches"] = fewer["swatches"][60:]
+    tags = acme_tags([(f"acme-pla-shade-{at}", f"PLA Shade {at}", f"#{at:06x}ff") for at in range(200)])
+    collect(Snapshots.of(fixture("ofdb"), tags), "2026-12-12", path)
+    with pytest.raises(Refused, match=r"OpenPrintTag snapshot that lists 0 colors and drops 200 of 200"):
+        collect(Snapshots.of(fixture("ofdb"), {**tags, "materials": []}), "2026-12-13", path)
+    fewer = copy.deepcopy(tags)
+    fewer["materials"] = fewer["materials"][60:]
     with pytest.raises(Refused, match="drops 60 of 200"):
-        collect(Snapshots.of(fixture("ofdb"), None, fewer), "2026-12-13", path)
+        collect(Snapshots.of(fixture("ofdb"), fewer), "2026-12-13", path)
     db = open_catalog(path)
     assert rows(db, "select count(*) n from colors where missing_since is not null") == [{"n": 0}]
     assert rows(db, "select count(*) n from dolt_status") == [{"n": 0}]
@@ -229,7 +222,7 @@ def test_the_guard_warns_of_store_links_removed_without_failing(path: str, tmp_p
     Path(base).write_bytes(Path(path).read_bytes())
     ofdb = fixture("ofdb")
     ofdb["purchase_links"] = [link for link in ofdb["purchase_links"] if link["id"] != "l3"]
-    collect(Snapshots.of(ofdb, fixture("openprinttag"), fixture("filamentcolors")), "2026-12-13", path)
+    collect(Snapshots.of(ofdb, fixture("openprinttag")), "2026-12-13", path)
     status, summary = guard(base, path)
     assert status == 0
     assert "⚠️ 1 rows removed from store_links" in summary
@@ -270,8 +263,20 @@ def test_the_published_catalog_carries_the_merged_tables_and_values(path: str, t
     assert orange["sizes"][0]["weight"] == {"@type": "QuantitativeValue", "value": 1000, "unitCode": "unit:GM"}
 
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
-    assert [source["id"] for source in manifest["sources"]] == ["maker", "ofdb", "openprinttag", "filamentcolors"]
+    assert [source["id"] for source in manifest["sources"]] == ["maker", "ofdb", "openprinttag"]
     assert manifest["attribution"].startswith("Catalog data from the Open Filament Database")
+
+
+#: OpenPrintTag's id for Elegoo's Sky Blue, and for a second record of it.
+SKY = "7a1d0c2e-0003-4000-8000-000000000001"
+SKY_AGAIN = "7a1d0c2e-0003-4000-8000-000000000002"
+
+
+def sky_twice() -> dict[str, Any]:
+    """``SKY_TAG`` with a second record of the same color, under an id of its own."""
+    tag: dict[str, Any] = copy.deepcopy(SKY_TAG)
+    tag["materials"].append({**tag["materials"][0], "uuid": SKY_AGAIN, "slug": "elegoo-pla-sky-blue-again"})
+    return tag
 
 
 def with_acme(name: str, slug: str, hex: str, weight: float) -> dict[str, Any]:
@@ -296,14 +301,14 @@ def with_acme(name: str, slug: str, hex: str, weight: float) -> dict[str, Any]:
 
 def test_an_id_a_source_gives_a_different_color_later_keeps_naming_the_first(path: str) -> None:
     collect(
-        Snapshots.of(fixture("ofdb"), with_acme("PLA Teal", "acme-pla-teal", "#008080ff", 1000), None),
+        Snapshots.of(fixture("ofdb"), with_acme("PLA Teal", "acme-pla-teal", "#008080ff", 1000)),
         "2026-12-12",
         path,
     )
-    collect(Snapshots.of(fixture("ofdb"), fixture("openprinttag"), None), "2026-12-13", path)
+    collect(Snapshots.of(fixture("ofdb"), fixture("openprinttag")), "2026-12-13", path)
     # OpenPrintTag reuses Teal's UUID for another color.
     orange = with_acme("PLA Orange", "acme-pla-orange", "#ff8000ff", 750)
-    collect(Snapshots.of(fixture("ofdb"), orange, None), "2026-12-14", path)
+    collect(Snapshots.of(fixture("ofdb"), orange), "2026-12-14", path)
     db = open_catalog(path)
     assert rows(db, "select name, missing_since from colors where id = ?", REUSED) == [
         {"name": "Teal", "missing_since": "2026-12-13"}
@@ -322,26 +327,18 @@ def test_an_id_a_source_gives_a_different_color_later_keeps_naming_the_first(pat
 
 
 def test_an_alias_follows_its_color_when_that_color_becomes_an_alias(path: str) -> None:
-    collect(Snapshots.of(fixture("ofdb"), SKY_TAG, fixture("filamentcolors")), "2026-12-12", path)
-    swatch = id("filamentcolors:103")
-    tag = "7a1d0c2e-0003-4000-8000-000000000001"
+    collect(Snapshots.of(fixture("ofdb"), sky_twice()), "2026-12-12", path)
     db = open_catalog(path)
-    assert rows(db, "select color_id from color_aliases where alias = ?", swatch) == [{"color_id": tag}]
+    assert rows(db, "select color_id from color_aliases where alias = ?", SKY_AGAIN) == [{"color_id": SKY}]
     db.close()
-    # The Open Filament Database adds Sky Blue, and FilamentColors.xyz stops listing its swatch.
-    ofdb = fixture("ofdb")
-    ofdb["brands"].append({"id": "brand-elegoo", "name": "Elegoo"})
-    ofdb["filaments"].append({"id": "elegoo-pla", "name": "PLA", "brand_id": "brand-elegoo", "material": "PLA"})
-    ofdb["variants"].append(
-        {"id": "elegoo-sky", "filament_id": "elegoo-pla", "name": "Sky Blue", "color_hex": "#7EC8E3"}
-    )
-    swatches = fixture("filamentcolors")
-    swatches["swatches"] = [swatch for swatch in swatches["swatches"] if swatch["id"] != 103]
-    collect(Snapshots.of(ofdb, SKY_TAG, swatches), "2026-12-13", path)
+    # The Open Filament Database adds Sky Blue, and OpenPrintTag stops listing its second record of it.
+    collect(Snapshots.of(with_elegoo_sky(), SKY_TAG), "2026-12-13", path)
     db = open_catalog(path)
-    assert rows(db, "select alias, color_id from color_aliases where alias in (?, ?) order by alias", swatch, tag) == [
-        {"alias": swatch, "color_id": "elegoo-sky"},
-        {"alias": tag, "color_id": "elegoo-sky"},
+    assert rows(
+        db, "select alias, color_id from color_aliases where alias in (?, ?) order by alias", SKY, SKY_AGAIN
+    ) == [
+        {"alias": SKY, "color_id": "elegoo-sky"},
+        {"alias": SKY_AGAIN, "color_id": "elegoo-sky"},
     ]
     db.close()
 
@@ -353,7 +350,7 @@ def test_the_credits_keep_every_source_a_kept_row_still_names(path: str) -> None
     ofdb = fixture("ofdb")
     ofdb["filaments"] = [f for f in ofdb["filaments"] if f["id"] != "prusa-petg"]
     ofdb["variants"] = [v for v in ofdb["variants"] if v["filament_id"] != "prusa-petg"]
-    collect(Snapshots.of(ofdb, fixture("openprinttag"), fixture("filamentcolors")), "2026-12-13", path)
+    collect(Snapshots.of(ofdb, fixture("openprinttag")), "2026-12-13", path)
     db = open_catalog(path)
     assert rows(db, "select missing_since from filaments where id = 'prusa-petg'") == [{"missing_since": "2026-12-13"}]
     assert "maker" in {r["id"] for r in rows(db, "select id from sources")}
@@ -364,15 +361,15 @@ def test_the_guard_warns_of_a_color_newly_missing_even_when_another_returns(path
     ofdb = fixture("ofdb")
     without_jade = copy.deepcopy(ofdb)
     without_jade["variants"] = [v for v in ofdb["variants"] if v["id"] != JADE]
-    collect(Snapshots.of(without_jade, fixture("openprinttag"), fixture("filamentcolors")), "2026-12-12", path)
-    collect(Snapshots.of(ofdb, fixture("openprinttag"), fixture("filamentcolors")), "2026-12-13", path)
+    collect(Snapshots.of(without_jade, fixture("openprinttag")), "2026-12-12", path)
+    collect(Snapshots.of(ofdb, fixture("openprinttag")), "2026-12-13", path)
     without_orange = copy.deepcopy(ofdb)
     without_orange["variants"] = [v for v in ofdb["variants"] if v["id"] != PRUSA_ORANGE]
-    collect(Snapshots.of(without_jade, fixture("openprinttag"), fixture("filamentcolors")), "2026-12-14", path)
+    collect(Snapshots.of(without_jade, fixture("openprinttag")), "2026-12-14", path)
     base = str(tmp_path / "base.db")
     Path(base).write_bytes(Path(path).read_bytes())
     # Jade returns and Orange goes: as many colors are missing as before, but one is newly missing.
-    collect(Snapshots.of(without_orange, fixture("openprinttag"), fixture("filamentcolors")), "2026-12-15", path)
+    collect(Snapshots.of(without_orange, fixture("openprinttag")), "2026-12-15", path)
     status, summary = guard(base, path)
     assert status == 0, summary
     assert "⚠️ 1 more colors no source lists any more" in summary
@@ -382,16 +379,16 @@ def test_a_snapshot_given_as_a_file_is_used_even_when_empty(tmp_path: Path, monk
     def no_fetch() -> dict[str, Any]:
         raise AssertionError("a source given as a file was fetched")
 
-    for name in ("ofdb", "openprinttag", "filamentcolors"):
+    for name in ("ofdb", "openprinttag"):
         monkeypatch.setattr(f"catalog.feeds.download.{name}", no_fetch)
     empty = tmp_path / "empty.json"
     empty.write_text("{}", encoding="utf-8")
     given: list[Snapshots] = []
     monkeypatch.setattr("catalog.collect.collect", lambda snapshots, today, sheets: given.append(snapshots))
-    args = ["--ofdb", str(empty), "--openprinttag", str(empty), "--filamentcolors", str(empty)]
+    args = ["--ofdb", str(empty), "--openprinttag", str(empty)]
     monkeypatch.setattr("sys.argv", ["catalog-collect", *args, "2026-12-12"])
     main()
-    assert given == [Snapshots({}, {}, {})]
+    assert given == [Snapshots({}, {})]
 
 
 def test_a_malformed_file_stops_a_collect_run_before_the_merge(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -403,7 +400,7 @@ def test_a_malformed_file_stops_a_collect_run_before_the_merge(tmp_path: Path, m
     empty.write_text("{}", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("catalog.collect.collect", lambda *_, **__: pytest.fail("a malformed snapshot was merged"))
-    args = ["--ofdb", str(given), "--openprinttag", str(empty), "--filamentcolors", str(empty)]
+    args = ["--ofdb", str(given), "--openprinttag", str(empty)]
     monkeypatch.setattr("sys.argv", ["catalog-collect", *args, "--save", "saved", "2026-12-12"])
     with pytest.raises(FeedError, match=r"variants\[0\] \(id '[^']+'\)\.traits\.silk is 'yes', not true or false$"):
         main()
@@ -413,7 +410,7 @@ def test_a_malformed_file_stops_a_collect_run_before_the_merge(tmp_path: Path, m
 
 def test_an_empty_snapshot_of_the_open_filament_database_is_refused(path: str) -> None:
     with pytest.raises(Refused, match="Open Filament Database snapshot that lists 0 colors"):
-        collect(Snapshots.of({}, None, None), "2026-12-12", path)
+        collect(Snapshots.of({}, None), "2026-12-12", path)
 
 
 def test_the_context_ships_inside_the_package_and_keeps_order_and_roles() -> None:
@@ -463,7 +460,7 @@ class TestTheGuardKeepsEverySavedIdResolving:
         base = copy_of(path, tmp_path)
         ofdb = fixture("ofdb")
         ofdb["variants"] = [variant for variant in ofdb["variants"] if variant["id"] != RED]
-        collect(Snapshots.of(ofdb, fixture("openprinttag"), fixture("filamentcolors")), "2026-12-13", path)
+        collect(Snapshots.of(ofdb, fixture("openprinttag")), "2026-12-13", path)
         db = open_catalog(path)
         assert rows(db, "select count(*) n from color_aliases where alias = ?", self.TAG) == [{"n": 0}]
         db.close()
@@ -472,23 +469,13 @@ class TestTheGuardKeepsEverySavedIdResolving:
         assert "All guards pass." in summary
 
     def test_passes_an_alias_that_follows_its_color_to_the_id_it_has_now(self, path: str, tmp_path: Path) -> None:
-        collect(Snapshots.of(fixture("ofdb"), SKY_TAG, fixture("filamentcolors")), "2026-12-12", path)
+        collect(Snapshots.of(fixture("ofdb"), sky_twice()), "2026-12-12", path)
         base = copy_of(path, tmp_path)
-        # As above: the Open Filament Database adds Sky Blue, and FilamentColors.xyz drops its swatch, so
-        # OpenPrintTag's id and the swatch's both become aliases of the database's id.
-        ofdb = fixture("ofdb")
-        ofdb["brands"].append({"id": "brand-elegoo", "name": "Elegoo"})
-        ofdb["filaments"].append({"id": "elegoo-pla", "name": "PLA", "brand_id": "brand-elegoo", "material": "PLA"})
-        ofdb["variants"].append(
-            {"id": "elegoo-sky", "filament_id": "elegoo-pla", "name": "Sky Blue", "color_hex": "#7EC8E3"}
-        )
-        swatches = fixture("filamentcolors")
-        swatches["swatches"] = [swatch for swatch in swatches["swatches"] if swatch["id"] != 103]
-        collect(Snapshots.of(ofdb, SKY_TAG, swatches), "2026-12-13", path)
+        # As above: the Open Filament Database adds Sky Blue, and OpenPrintTag drops its second record of
+        # it, so both of OpenPrintTag's ids become aliases of the database's id.
+        collect(Snapshots.of(with_elegoo_sky(), SKY_TAG), "2026-12-13", path)
         db = open_catalog(path)
-        assert rows(db, "select color_id from color_aliases where alias = ?", id("filamentcolors:103")) == [
-            {"color_id": "elegoo-sky"}
-        ]
+        assert rows(db, "select color_id from color_aliases where alias = ?", SKY_AGAIN) == [{"color_id": "elegoo-sky"}]
         db.close()
         status, summary = guard(base, path)
         assert status == 0, summary
@@ -535,3 +522,113 @@ class TestPublishingReadsOneCommit:
             publish(str(tmp_path / "out"), "2026.12.12", str(empty))
         assert empty.read_bytes() == b""
         assert not (tmp_path / "out").exists()
+
+
+#: Ids FilamentColors.xyz, since retired, gave: two colors of a filament it made up, Bambu Lab "PLA",
+#: and its swatch of the Open Filament Database's Red.
+JADE_SWATCH, LAVA_SWATCH, RED_SWATCH = id("filamentcolors:201"), id("filamentcolors:202"), id("filamentcolors:101")
+
+
+def with_retired_rows(path: str) -> None:
+    """The catalog as a run that still read FilamentColors.xyz left it: a filament and colors it made
+    up, a value it gave the Open Filament Database's Red, its id for Red, its credit and its check."""
+    collect(snapshots(), "2026-12-12", path)
+    db = open_catalog(path)
+    db.execute(
+        "insert into filaments (id, brand_id, name, material, origin, sources) values (?, ?, ?, ?, ?, ?)",
+        ("fc-bambu-pla", "brand-bambu", "PLA", "PLA", "filamentcolors", "{}"),
+    )
+    swatch = '{"hex":"filamentcolors","measured":"filamentcolors"}'
+    db.executemany(
+        """insert into colors (id, filament_id, name, hex, origin, measured_url, sources)
+           values (?, 'fc-bambu-pla', ?, ?, 'filamentcolors', ?, ?)""",
+        [
+            (JADE_SWATCH, "Jade White", "#ECEADE", "https://filamentcolors.xyz/swatch/201/", swatch),
+            (LAVA_SWATCH, "Lava Gray", "#8B9398", "https://filamentcolors.xyz/swatch/202/", swatch),
+        ],
+    )
+    db.execute(
+        """update colors set pantone = '7626 C', measured_url = 'https://filamentcolors.xyz/swatch/101/',
+             sources = json_set(sources, '$.pantone', 'filamentcolors', '$.measured', 'filamentcolors') where id = ?""",
+        (RED,),
+    )
+    db.execute("insert into color_aliases values (?, ?, 'filamentcolors', null)", (RED_SWATCH, RED))
+    db.execute(
+        "insert into sources values ('filamentcolors', 'FilamentColors.xyz', 'CC BY 4.0', "
+        "'https://filamentcolors.xyz', 'FilamentColors.xyz (CC BY 4.0, https://filamentcolors.xyz)')"
+    )
+    db.execute("insert into checks values ('filamentcolors', '2026-12-12')")
+    commit(db, "Collect FilamentColors.xyz too")
+    db.close()
+
+
+def finds(db: Any, id: str) -> list[dict[str, Any]]:
+    """The color a spool saved with ``id`` finds, by the README's lookup."""
+    return rows(
+        db,
+        "select id, name, missing_since from colors where id = coalesce((select color_id from color_aliases "
+        "where alias = ?), ?)",
+        id,
+        id,
+    )
+
+
+class TestARetiredSource:
+    def test_leaves_its_rows_marked_missing_and_every_id_it_gave_resolving(self, path: str, tmp_path: Path) -> None:
+        with_retired_rows(path)
+        base = copy_of(path, tmp_path)
+        collect(snapshots(), "2026-12-13", path)
+        db = open_catalog(path)
+        assert rows(db, "select missing_since from filaments where id = 'fc-bambu-pla'") == [
+            {"missing_since": "2026-12-13"}
+        ]
+        assert rows(db, "select id, missing_since from colors where origin = 'filamentcolors' order by name") == [
+            {"id": JADE_SWATCH, "missing_since": "2026-12-13"},
+            {"id": LAVA_SWATCH, "missing_since": "2026-12-13"},
+        ]
+        # A made-up filament's color a listed filament has by the same name is that color now; one no
+        # listed filament has keeps finding itself.
+        assert finds(db, JADE_SWATCH) == [{"id": JADE, "name": "Jade White", "missing_since": None}]
+        assert rows(db, "select source, missing_since from color_aliases where alias = ?", JADE_SWATCH) == [
+            {"source": "filamentcolors", "missing_since": None}
+        ]
+        assert finds(db, LAVA_SWATCH) == [{"id": LAVA_SWATCH, "name": "Lava Gray", "missing_since": "2026-12-13"}]
+        # Its id for a listed color stays, marked missing.
+        assert finds(db, RED_SWATCH) == [{"id": RED, "name": "Red", "missing_since": None}]
+        assert rows(db, "select missing_since from color_aliases where alias = ?", RED_SWATCH) == [
+            {"missing_since": "2026-12-13"}
+        ]
+        db.close()
+        status, summary = guard(base, path)
+        assert status == 0, summary
+
+    def test_leaves_no_value_on_a_listed_color(self, path: str) -> None:
+        with_retired_rows(path)
+        collect(snapshots(), "2026-12-13", path)
+        db = open_catalog(path)
+        red = rows(db, "select pantone, measured_url, sources from colors where id = ?", RED)[0]
+        assert (red["pantone"], red["measured_url"]) == (None, None)
+        assert "filamentcolors" not in json.loads(red["sources"]).values()
+        db.close()
+
+    def test_keeps_its_credit_while_a_row_names_it_and_drops_its_check(self, path: str) -> None:
+        with_retired_rows(path)
+        collect(snapshots(), "2026-12-13", path)
+        db = open_catalog(path)
+        assert [r["id"] for r in rows(db, "select id from sources")] == ["filamentcolors", "ofdb", "openprinttag"]
+        assert rows(db, "select count(*) n from checks where source = 'filamentcolors'") == [{"n": 0}]
+        db.close()
+
+    def test_loses_its_credit_once_no_row_names_it(self, path: str) -> None:
+        collect(snapshots(), "2026-12-12", path)
+        db = open_catalog(path)
+        db.execute(
+            "insert into sources values ('filamentcolors', 'FilamentColors.xyz', 'CC BY 4.0', "
+            "'https://filamentcolors.xyz', 'FilamentColors.xyz (CC BY 4.0, https://filamentcolors.xyz)')"
+        )
+        commit(db, "Credit a source no row names")
+        db.close()
+        collect(snapshots(), "2026-12-13", path)
+        db = open_catalog(path)
+        assert [r["id"] for r in rows(db, "select id from sources")] == ["ofdb", "openprinttag"]
+        db.close()

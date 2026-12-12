@@ -31,10 +31,10 @@ ALLOWED = {
     "catalog.merge": (
         "catalog.merge",
         "catalog.sources",
+        "catalog.collation",
         "catalog.datasheets.record",
         "catalog.feeds.ofdb",
         "catalog.feeds.openprinttag",
-        "catalog.feeds.filamentcolors",
         "catalog.feeds.shape",
     ),
     "catalog.storage": (
