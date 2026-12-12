@@ -42,11 +42,15 @@ listed color of the same brand and name (below). Its credit stays in `sources` a
 while a row still names it; it is no longer checked, so it has no row in `checks`.
 
 The same color is recognized across sources as Prism3D recognized it when it merged them itself:
-brands by their letters and digits; colors by the words of their material, product and color names
+brands by their letters and digits, without a last word "3D", "Filament" or "Filaments" ("eSUN 3D" is
+"eSUN"; "Raise3D" keeps its "3D"); colors by the words of their material, product and color names
 (lower case, "grey" as "gray", without the brand's words or words such as "filament" and "1.75mm"),
 or by one's words being within the other's and their hexes within 60 of each other, summed over the
 three channels. A color that matches nothing is added to the filament whose name it fits best, or to
-a new filament. Resins are left out.
+a new filament. A brand the Open Filament Database lists with no filaments still takes another
+source's filaments of it. The ids of what only another source has are made from the brand's whole
+name, so the ending dropped for matching changes none. eSUN is named "eSUN", as it names itself,
+not "eSUN 3D". Resins are left out.
 
 Stock and price are never stored: they change by the hour and differ by store and region. Store
 links are kept, so they can be looked up live.
