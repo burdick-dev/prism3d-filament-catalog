@@ -148,7 +148,7 @@ and of entries a source stopped listing.
 A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog` as an OCI
 artifact of type `application/vnd.burdick-dev.filament-catalog.v3`:
 
-- `catalog.sqlite.gz`: a plain SQLite copy of every table and index above, without Dolt history.
+- `catalog.sqlite.gz`: a plain SQLite file with exactly the schema in [src/catalog/export/catalog.sqlite.sql](src/catalog/export/catalog.sqlite.sql), holding the rows of those tables from `catalog.db`, without Dolt history. The repository's own bookkeeping, such as `sheet_checks`, is not published. `catalog-publish` refuses to publish when a published table's columns in `catalog.db` differ from that file. Prism3D reads that schema exactly, so a change to it goes with the matching change to Prism3D's `crates/filament/src/catalog/schema.sql`.
   Prism3D reads this.
 - `index.jsonl.gz`: one JSON-LD line per color, enough to match a spool: its brand, filament, hexes,
   aliases, and whether it is discontinued or missing.

@@ -5,7 +5,9 @@ writes its own format, so the plain copy is written by a fresh interpreter that 
 
     python -m catalog.storage.plain <out.sqlite> < tables.json
 
-The tables come on stdin as JSON: ``[{"sql": "create table …", "name": …, "columns": […], "rows": [[…]]}]``.
+Stdin holds JSON: ``{"schema": ["create table …;", "create index …;"], "tables": [{"name": …,
+"columns": […], "rows": [[…]]}]}``. The schema is created first, exactly as given, then each table's
+rows are inserted.
 """
 
 import json
@@ -20,20 +22,20 @@ from typing import Any
 _LOADERS = ("DYLD_INSERT_LIBRARIES", "LD_PRELOAD", "_DOLTLITE_BOOTSTRAPPED")
 
 
-def write(path: str, tables: list[dict[str, Any]]) -> None:
-    """Writes ``tables`` to a new plain SQLite file at ``path``, in another process."""
+def write(path: str, tables: list[dict[str, Any]], schema: list[str]) -> None:
+    """Writes a new plain SQLite file at ``path`` with ``schema`` and ``tables``' rows, in another process."""
     env = {key: value for key, value in os.environ.items() if key not in _LOADERS}
-    subprocess.run(
-        [sys.executable, "-m", "catalog.storage.plain", path], input=json.dumps(tables), text=True, env=env, check=True
-    )
+    data = json.dumps({"schema": schema, "tables": tables})
+    subprocess.run([sys.executable, "-m", "catalog.storage.plain", path], input=data, text=True, env=env, check=True)
 
 
-def _write(path: str, tables: list[dict[str, Any]]) -> None:
+def _write(path: str, data: dict[str, Any]) -> None:
     Path(path).unlink(missing_ok=True)
     db = sqlite3.connect(path, isolation_level=None)
     db.execute("begin")
-    for table in tables:
-        db.execute(table["sql"])
+    for statement in data["schema"]:
+        db.execute(statement)
+    for table in data["tables"]:
         if table["rows"]:
             columns = ", ".join(f'"{column}"' for column in table["columns"])
             marks = ", ".join("?" for _ in table["columns"])
@@ -44,7 +46,7 @@ def _write(path: str, tables: list[dict[str, Any]]) -> None:
 
 
 def read(path: str, sql: str) -> list[list[Any]]:
-    """The rows of a query on a plain SQLite file, read in another process. For tests."""
+    """The rows of a query on a plain SQLite file, read in another process."""
     env = {key: value for key, value in os.environ.items() if key not in _LOADERS}
     out = subprocess.run(
         [sys.executable, "-m", "catalog.storage.plain", "--read", path, sql],
