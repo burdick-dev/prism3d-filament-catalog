@@ -5,7 +5,7 @@
 // An entry OFDB no longer lists is kept and marked with the day it went missing.
 
 import { readFileSync } from "node:fs";
-import { commit, open, rows } from "./db";
+import { commit, open, requireClean, rows } from "./db";
 
 type Ofdb = {
   brands: { id: string; name?: string }[];
@@ -18,6 +18,7 @@ export const MOST_MISSING = 0.02;
 
 export function collectOfdb(ofdb: Ofdb, today: string, path?: string): string | null {
   const db = open(path);
+  requireClean(db);
   const listed = new Set(ofdb.variants.map((v) => v.id));
   const known = rows(db, "select id from colors where missing_from_ofdb_since is null").map((r) => String(r.id));
   const gone = known.filter((id) => !listed.has(id));

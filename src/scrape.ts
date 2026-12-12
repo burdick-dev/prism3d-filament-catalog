@@ -10,7 +10,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { readBambu } from "./bambu";
 import { readBambuTds } from "./bambu-tds";
-import { commit, open, putRecord } from "./catalog/db";
+import { commit, open, putRecord, requireClean } from "./catalog/db";
 import { check, holdBack, type OfdbFilament } from "./checks";
 import { readFiberlogy } from "./fiberlogy";
 import { type Item, itemsOf } from "./layout";
@@ -33,6 +33,7 @@ async function main(snapshotPath: string, brand: string) {
   if (!read) throw new Error(`no reader for ${brand}; known: ${Object.keys(adapters).join(", ")}`);
   const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8")) as Snapshot;
   const db = open();
+  requireClean(db);
   const foundPath = `targets/${slug(brand)}.json`;
   const found: Found[] = existsSync(foundPath) ? JSON.parse(readFileSync(foundPath, "utf8")) : [];
   for (const target of targets(snapshot, brand, found)) {

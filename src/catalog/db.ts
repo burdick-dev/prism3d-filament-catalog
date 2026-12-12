@@ -23,10 +23,20 @@ create table if not exists checks (source text primary key, checked_at text not 
 
 export function open(path = PATH): DatabaseSync {
   const db = new DatabaseSync(path);
+  const created = rows(db, "select 1 from sqlite_master where type = 'table' and name = 'brands'").length === 0;
   db.exec(SCHEMA);
   db.exec("select dolt_config('user.name', 'filament-catalog')");
   db.exec("select dolt_config('user.email', 'filament-catalog@users.noreply.github.com')");
+  if (created) commit(db, "Create the catalog");
   return db;
+}
+
+/** Refuses a catalog with changes no Dolt commit holds: a run must not adopt or publish another run's work. */
+export function requireClean(db: DatabaseSync): void {
+  const pending = db.doltStatus();
+  if (pending.length > 0) {
+    throw new Error(`catalog.db has uncommitted changes (${pending.length}); commit or reset them first`);
+  }
 }
 
 /** Commits everything changed, and returns the commit, or null when nothing changed. */
@@ -47,18 +57,31 @@ export function rows(db: DatabaseSync, sql: string, ...args: (string | number | 
 
 /** Every data sheet record, one per filament, ordered by name. */
 export function records(db: DatabaseSync): DatasheetRecord[] {
-  return rows(db, "select record from sheet_reads")
-    .map((row) => JSON.parse(String(row.record)) as DatasheetRecord)
-    .sort((a, b) => a.name.localeCompare(b.name) || a.filament.localeCompare(b.filament));
+  const all = rows(db, "select record from sheet_reads").map(
+    (row) => JSON.parse(String(row.record)) as DatasheetRecord,
+  );
+  const seen = new Set<string>();
+  for (const record of all) {
+    if (seen.has(record.filament)) throw new Error(`more than one record for filament ${record.filament}`);
+    seen.add(record.filament);
+  }
+  return all.sort((a, b) => a.name.localeCompare(b.name) || a.filament.localeCompare(b.filament));
 }
 
 /** Puts a filament's record from a sheet just read in place of any it had. */
 export function putRecord(db: DatabaseSync, record: DatasheetRecord): void {
-  db.prepare("delete from sheet_reads where filament_id = ?").run(record.filament);
-  db.prepare("insert into sheet_reads values (?, ?, ?, ?)").run(
-    record.filament,
-    record.sheet.sha256,
-    record.sheet.url,
-    JSON.stringify(record),
-  );
+  db.exec("begin immediate");
+  try {
+    db.prepare("delete from sheet_reads where filament_id = ?").run(record.filament);
+    db.prepare("insert into sheet_reads values (?, ?, ?, ?)").run(
+      record.filament,
+      record.sheet.sha256,
+      record.sheet.url,
+      JSON.stringify(record),
+    );
+    db.exec("commit");
+  } catch (error) {
+    db.exec("rollback");
+    throw error;
+  }
 }
