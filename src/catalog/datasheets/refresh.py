@@ -5,7 +5,7 @@ Each sheet a filament links is checked again once its last check is ``STALE_DAYS
 over the days. A sheet whose bytes have the sha256 they had is not read again: only the day it was
 checked changes. One whose bytes changed is read again by its maker's reader, and every value runs
 through the checks. A sheet that cannot be fetched or read is reported and skipped, and the record
-it had is kept.
+it had is kept. One that was held back keeps the sha256 it had, so it is read again when next due.
 """
 
 import datetime
@@ -49,7 +49,7 @@ class Checked:
 
     target: Target
     checked_at: str
-    #: Of the bytes fetched; the earlier one when they could not be fetched or read.
+    #: Of the bytes fetched; the earlier one when they could not be fetched or read, or were held back.
     sha256: str | None
     #: The filament's new record, when the sheet changed and was read.
     record: DatasheetRecord | None
@@ -143,6 +143,8 @@ def _check(
         why = f"not read: {_why(error)}"
         return Checked(target, today, known, None, f"{why}; its record is kept", why)
     if isinstance(result, str):
-        return Checked(target, today, digest, None, result)
+        # Held back: the sha256 it had is kept, so the sheet is read again when next due, by whatever
+        # its reader has learned since, rather than passed over as unchanged.
+        return Checked(target, today, known, None, result)
     notes = "".join(f"\n    check: {row}" for row in result["unparsed"])
     return Checked(target, today, digest, result, f"{len(result['measurements'])} results{notes}")

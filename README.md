@@ -124,7 +124,8 @@ sha256 they had is not read again: only its `checked_at` changes. One whose byte
 again by its maker's reader and every value runs through the checks, as `catalog-scrape` does, and
 its record replaces the old one. A sheet that cannot be fetched, a 404 or a transfer that breaks, or
 that its reader trips on, is skipped and listed at the end of the run with why, and the record it had
-is kept: a sheet that went missing is never deleted. Fetched sheets are kept under `.cache/sheets`
+is kept: a sheet that went missing is never deleted. A sheet that was held back keeps the sha256 it
+had before, so it is read again when next due, by whatever its reader has learned since. Fetched sheets are kept under `.cache/sheets`
 by their sha256, not in `catalog.db`.
 
 **A run that only checked things commits nothing.** When nothing changed but `checks` and
@@ -206,6 +207,7 @@ changed or not: run it for a new reader's first run, or after a reader changes, 
 does not read an unchanged sheet again.
 
 A sheet is held back, and reported, when:
+- it has no text layer: its words are drawn as pictures, so no quote could be checked against it,
 - its template is not one a reader knows,
 - its title is not the filament it is linked from (the database sometimes links a sibling's
   sheet, such as PLA Basic's for PLA Basic Gradient).
@@ -265,10 +267,12 @@ what each row states the same way for every maker.
 |---|---|---|
 | Bambu Lab | `src/catalog/datasheets/readers/bambu.py`, `src/catalog/datasheets/readers/bambu_tds.py` | Technical Data Sheet V1.0 to V4.0; the newer "TDS of Bambu …" sheets |
 | Fiberlogy | `src/catalog/datasheets/readers/fiberlogy.py` | Technical Data Sheet with a text layer; results only from its "3D printed" page |
-| 3DXTech | `src/catalog/datasheets/readers/threedxtech.py` | TDS Rev 1.0 to 3.1 with "Printed Specimen Conditions"; results keep no direction |
+| 3DXTech | `src/catalog/datasheets/readers/threedxtech.py` | TDS Rev 1.0 to 3.1; results from pieces only with "Printed Specimen Conditions"; results keep no direction |
 
-Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 30.
-No reader can take values from those yet; they are left for the long tail.
+Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 31,
+the ones it updated in May and June 2025, in the same template as the rest. No reader can take
+values from those, since no quote could be checked against them; they are held back as having no
+text layer.
 
 Brands with many sheets get a reader of their own. The long tail, makers with a handful of sheets
 each, will be read by Claude, and kept only where each value's `source_quote` appears word for word
