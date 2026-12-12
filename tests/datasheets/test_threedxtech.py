@@ -72,6 +72,10 @@ class TestOther3DXTechLayouts:
         unsigned = fixture("3dxtech-pes.txt").replace("www.3dxtech.com", "www.example.com")
         assert read_threedxtech(unsigned) is None
 
+    def test_the_makers_address_may_share_its_line(self) -> None:
+        shared = fixture("3dxtech-pes.txt").replace("www.3dxtech.com", "Phone: 678-454-0000 | www.3dxtech.com")
+        assert values(read_threedxtech(shared)) == {"glass_transition": 225}
+
 
 class TestA3DXTechSheetWithNoPrintedSpecimenConditions:
     def test_keeps_only_properties_of_the_plastic_itself(self) -> None:

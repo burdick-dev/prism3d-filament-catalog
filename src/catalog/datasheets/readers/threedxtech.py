@@ -41,7 +41,7 @@ def read_threedxtech(text: str) -> Reading | None:
         title = lines[lines.index("Tech Data Sheet") - 1]
     specimen = _specimen_of(lines)
     # The list, or else the maker's address, says the sheet is 3DXTech's.
-    mine = specimen is not None or "www.3dxtech.com" in lines
+    mine = specimen is not None or any("www.3dxtech.com" in line for line in lines)
     if title is None or not mine or not any(_header.search(line) for line in lines):
         return None
     revision = next((line for line in lines if line.startswith("TDS Rev ")), None)
