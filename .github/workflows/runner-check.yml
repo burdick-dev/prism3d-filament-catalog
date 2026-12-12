@@ -33,6 +33,9 @@ jobs:
         run: |
           curl -fsS -o /dev/null -w 'github %{http_code}\n' https://api.github.com
           curl -fsS -o /dev/null -w 'ofdb %{http_code}\n' https://api.openfilamentdatabase.org/json/all.json.gz -r 0-0
+          curl -fsS -o /dev/null -w 'openprinttag %{http_code}\n' -r 0-0 \
+            https://codeload.github.com/OpenPrintTag/openprinttag-database/tar.gz/refs/heads/main
+          curl -fsS -o /dev/null -w 'filamentcolors %{http_code}\n' 'https://filamentcolors.xyz/api/swatch/?page_size=1'
           curl -fsS -o /dev/null -w 'pypi %{http_code}\n' https://pypi.org/simple/
       # Each target answers on the estate network: a Kubernetes API server, the OPNsense API and the
       # platform HAProxy. Only a failed connection counts as blocked; any TLS or HTTP answer, even an

@@ -1,0 +1,257 @@
+"""Collecting the merged catalog into catalog.db, migrating one made before the merge, and publishing it."""
+
+import copy
+import gzip
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from catalog import plain
+from catalog.collect import Refused, Snapshots, collect
+from catalog.db import commit, connect, open_catalog, put_record, rows
+from catalog.guard import guard
+from catalog.publish import publish
+from catalog.record import DatasheetRecord
+from catalog.schema import migrate
+from tests.test_merge import ACME_SKY_SWATCH, RED, SKY_TAG, fixture
+
+
+@pytest.fixture
+def path(tmp_path: Path) -> str:
+    return str(tmp_path / "catalog.db")
+
+
+def snapshots() -> Snapshots:
+    return Snapshots(fixture("ofdb"), fixture("openprinttag"), fixture("filamentcolors"))
+
+
+def with_sheets(path: str) -> None:
+    """The fixture's data sheet records, as catalog-scrape leaves them."""
+    db = open_catalog(path)
+    record: DatasheetRecord
+    for record in fixture("datasheets")["records"]:
+        put_record(db, record)
+    commit(db, "Read the sheets")
+    db.close()
+
+
+def test_a_collect_writes_every_merged_value_with_its_source(path: str) -> None:
+    with_sheets(path)
+    assert collect(snapshots(), "2026-12-12", path) is not None
+    db = open_catalog(path)
+    petg = rows(db, "select density, nozzle_min, nozzle_max, bed_min, sources from filaments where id = 'prusa-petg'")
+    assert petg[0]["density"] == 1.28
+    assert (petg[0]["nozzle_min"], petg[0]["nozzle_max"], petg[0]["bed_min"]) == (230, 250, 70)
+    sources = json.loads(petg[0]["sources"])
+    assert (sources["density"], sources["bed"], sources["datasheet"]) == ("maker", "ofdb", "maker")
+    red = rows(db, "select hex, lab_l, pantone, measured_url, families, sources from colors where id = ?", RED)[0]
+    assert (red["hex"], red["lab_l"], red["pantone"]) == ("#C12E1F", 45.1, "7626 C")
+    assert red["measured_url"] == "https://filamentcolors.xyz/swatch/101/"
+    assert json.loads(red["families"]) == ["red"]
+    assert json.loads(red["sources"])["pantone"] == "filamentcolors"
+    assert rows(db, "select barcode, sku, sources from sizes where color_id = ? and refill = 0", RED) == [
+        {
+            "barcode": "6975337030128",
+            "sku": "10200",
+            "sources": '{"barcode":"ofdb","empty_spool_weight":"ofdb","sku":"openprinttag"}',
+        }
+    ]
+    assert rows(db, "select store, url from store_links where color_id = ?", RED) == [
+        {"store": "Bambu Lab Store", "url": "https://example.test/bambu/red"}
+    ]
+    assert [
+        (r["property"], r["source"])
+        for r in rows(db, "select * from measurements where filament_id = 'prusa-petg' order by position")
+    ] == [
+        ("tensile_strength", "maker"),
+        ("heat_deflection_045", "maker"),
+        ("vicat_softening", "ofdb"),
+        ("melt_flow_rate", "ofdb"),
+    ]
+    assert [r["id"] for r in rows(db, "select id from sources")] == ["filamentcolors", "maker", "ofdb", "openprinttag"]
+    assert rows(db, "select count(*) n from brands") == [{"n": 5}]
+    assert rows(db, "select count(*) n from dolt_status") == [{"n": 0}]
+    db.close()
+
+
+def test_a_second_collect_of_the_same_sources_changes_nothing_but_when_they_were_checked(path: str) -> None:
+    collect(snapshots(), "2026-12-12", path)
+    assert collect(snapshots(), "2026-12-12", path) is None
+    assert collect(snapshots(), "2026-12-13", path) is not None
+    db = open_catalog(path)
+    changed = rows(db, "select table_name from dolt_diff_stat('HEAD~1', 'HEAD') where rows_modified > 0")
+    assert changed == [{"table_name": "checks"}]
+    db.close()
+
+
+def test_what_a_source_stops_listing_stays_marked_and_returns_when_it_lists_it_again(path: str) -> None:
+    collect(snapshots(), "2026-12-12", path)
+    dropped = fixture("openprinttag")
+    dropped["materials"] = [m for m in dropped["materials"] if not m["slug"].startswith("polymaker")]
+    collect(Snapshots(fixture("ofdb"), dropped, fixture("filamentcolors")), "2026-12-13", path)
+    db = open_catalog(path)
+    polymaker = "select b.missing_since b, f.missing_since f, c.missing_since c from brands b " + (
+        "join filaments f on f.brand_id = b.id join colors c on c.filament_id = f.id where b.name = 'Polymaker'"
+    )
+    assert rows(db, polymaker) == [{"b": "2026-12-13", "f": "2026-12-13", "c": "2026-12-13"}]
+    db.close()
+    collect(snapshots(), "2026-12-14", path)
+    db = open_catalog(path)
+    assert rows(db, polymaker) == [{"b": None, "f": None, "c": None}]
+    db.close()
+
+
+def test_a_spools_id_from_a_source_that_no_longer_wins_its_color_still_finds_it(path: str) -> None:
+    ofdb = fixture("ofdb")
+    collect(Snapshots(ofdb, None, ACME_SKY_SWATCH), "2026-12-12", path)
+    db = open_catalog(path)
+    (saved,) = [r["id"] for r in rows(db, "select id from colors where name = 'Sky Blue'")]
+    db.close()
+    collect(Snapshots(ofdb, SKY_TAG, ACME_SKY_SWATCH), "2026-12-13", path)
+    db = open_catalog(path)
+    # The id resolves through the aliases first, then the colors: see the README.
+    found = rows(
+        db,
+        "select c.id, c.origin, c.missing_since from colors c where c.id = "
+        "coalesce((select color_id from color_aliases where alias = ?), ?)",
+        saved,
+        saved,
+    )
+    assert found == [{"id": "7a1d0c2e-0003-4000-8000-000000000001", "origin": "openprinttag", "missing_since": None}]
+    # The color it was is kept, marked missing.
+    assert rows(db, "select missing_since from colors where id = ?", saved) == [{"missing_since": "2026-12-13"}]
+    db.close()
+
+
+def test_an_alias_gives_way_when_its_id_becomes_a_listed_colors_own(path: str) -> None:
+    collect(snapshots(), "2026-12-12", path)
+    tag = "7a1d0c2e-0002-4000-8000-000000000001"
+    db = open_catalog(path)
+    assert rows(db, "select color_id from color_aliases where alias = ?", tag) == [{"color_id": RED}]
+    db.close()
+    # The Open Filament Database stops listing Red; OpenPrintTag's record of it is added under its own id.
+    ofdb = fixture("ofdb")
+    ofdb["variants"] = [variant for variant in ofdb["variants"] if variant["id"] != RED]
+    collect(Snapshots(ofdb, fixture("openprinttag"), fixture("filamentcolors")), "2026-12-13", path)
+    db = open_catalog(path)
+    assert rows(db, "select count(*) n from color_aliases where alias = ?", tag) == [{"n": 0}]
+    assert rows(db, "select missing_since from colors where id = ?", tag) == [{"missing_since": None}]
+    assert rows(db, "select missing_since from colors where id = ?", RED) == [{"missing_since": "2026-12-13"}]
+    db.close()
+
+
+def test_a_source_that_drops_many_of_its_colors_at_once_is_refused(path: str) -> None:
+    swatches = {
+        "swatches": [
+            {**ACME_SKY_SWATCH["swatches"][0], "id": at, "color_name": f"Shade {at}", "hex_color": f"{at:06X}"}
+            for at in range(200)
+        ]
+    }
+    collect(Snapshots(fixture("ofdb"), None, swatches), "2026-12-12", path)
+    with pytest.raises(Refused, match=r"FilamentColors.xyz snapshot that lists 0 colors and drops 200 of 200"):
+        collect(Snapshots(fixture("ofdb"), None, {"swatches": []}), "2026-12-13", path)
+    fewer = copy.deepcopy(swatches)
+    fewer["swatches"] = fewer["swatches"][60:]
+    with pytest.raises(Refused, match="drops 60 of 200"):
+        collect(Snapshots(fixture("ofdb"), None, fewer), "2026-12-13", path)
+    db = open_catalog(path)
+    assert rows(db, "select count(*) n from colors where missing_since is not null") == [{"n": 0}]
+    assert rows(db, "select count(*) n from dolt_status") == [{"n": 0}]
+    db.close()
+
+
+#: catalog.db as it was before the merge: the Open Filament Database's brands, filaments and colors.
+OLD_SCHEMA = """
+create table brands (id text primary key, name text not null);
+create table filaments (id text primary key, brand_id text not null, name text not null, material text);
+create table colors (
+  id text primary key, filament_id text not null, name text, hex text, missing_from_ofdb_since text);
+create table sheet_reads (
+  filament_id text not null, sha256 text not null, url text not null, record text not null,
+  primary key (filament_id, sha256));
+create table checks (source text primary key, checked_at text not null);
+insert into brands values ('brand-bambu', 'Bambu Lab'), ('brand-prusa', 'Prusament'), ('brand-idle', 'Idle Brand');
+insert into filaments values ('bambu-pla-basic', 'brand-bambu', 'PLA Basic', 'PLA'),
+  ('prusa-petg', 'brand-prusa', 'PETG', 'PETG'), ('bambu-pla-silk', 'brand-bambu', 'PLA Silk+', 'PLA');
+insert into colors values ('0f6c2f6e-0001-4000-8000-000000000001', 'bambu-pla-basic', 'Red', '#C12E1F', null),
+  ('gone', 'bambu-pla-basic', 'Gone', '#000000', '2026-12-10');
+insert into checks values ('ofdb', '2026-12-11');
+"""
+
+
+def test_a_catalog_made_before_the_merge_is_migrated_and_keeps_every_row(path: str, tmp_path: Path) -> None:
+    db = connect(path)
+    db.execute("select dolt_config('user.name', 'test')")
+    db.execute("select dolt_config('user.email', 'test@example.com')")
+    db.executescript(OLD_SCHEMA)
+    commit(db, "Collect the Open Filament Database")
+    db.close()
+    base = str(tmp_path / "base.db")
+    Path(base).write_bytes(Path(path).read_bytes())
+    collect(snapshots(), "2026-12-12", path)
+    db = open_catalog(path)
+    assert rows(db, "select id, origin, missing_since from colors where id in ('gone', ?) order by id", RED) == [
+        {"id": RED, "origin": "ofdb", "missing_since": None},
+        {"id": "gone", "origin": "ofdb", "missing_since": "2026-12-10"},
+    ]
+    columns = {r["name"] for r in rows(db, "select name from pragma_table_info('colors')")}
+    assert "missing_since" in columns
+    assert "missing_from_ofdb_since" not in columns
+    # Migrating again changes nothing.
+    db.execute("begin")
+    migrate(db)
+    db.execute("commit")
+    assert rows(db, "select count(*) n from dolt_status") == [{"n": 0}]
+    db.close()
+    status, summary = guard(base, path)
+    assert status == 0, summary
+    assert "| colors |" in summary
+
+
+def test_the_guard_warns_of_store_links_removed_without_failing(path: str, tmp_path: Path) -> None:
+    collect(snapshots(), "2026-12-12", path)
+    base = str(tmp_path / "base.db")
+    Path(base).write_bytes(Path(path).read_bytes())
+    ofdb = fixture("ofdb")
+    ofdb["purchase_links"] = [link for link in ofdb["purchase_links"] if link["id"] != "l3"]
+    collect(Snapshots(ofdb, fixture("openprinttag"), fixture("filamentcolors")), "2026-12-13", path)
+    status, summary = guard(base, path)
+    assert status == 0
+    assert "⚠️ 1 rows removed from store_links" in summary
+
+
+def test_the_published_catalog_carries_the_merged_tables_and_values(path: str, tmp_path: Path) -> None:
+    with_sheets(path)
+    collect(snapshots(), "2026-12-12", path)
+    out = tmp_path / "out"
+    files = publish(str(out), "2026.12.12", path)
+    assert {"catalog.sqlite.gz", "index.jsonl.gz", "context.jsonld", "brands/brand-bambu.jsonl.gz"} <= set(files)
+    copy = str(tmp_path / "catalog.sqlite")
+    Path(copy).write_bytes(gzip.decompress((out / "catalog.sqlite.gz").read_bytes()))
+    assert plain.read(copy, "select count(*) from sizes where color_id = '" + RED + "'") == [[2]]
+    assert plain.read(copy, "select name from sqlite_master where name = 'colors_filament'") == [["colors_filament"]]
+
+    index = [json.loads(line) for line in gzip.decompress((out / "index.jsonl.gz").read_bytes()).splitlines()]
+    red = next(line for line in index if line["@id"] == f"color:{RED}")
+    assert red["manufacturer"]["name"] == "Bambu Lab"
+    assert red["isVariantOf"] == "filament:bambu-pla-basic"
+    assert "7a1d0c2e-0002-4000-8000-000000000001" in red["aliases"]
+    dual = next(line for line in index if line["name"] == "Blue Purple")
+    assert dual["availability"] == "Discontinued"
+    assert dual["hexes"] == ["#2850E0", "#8E3FC8"]
+
+    lines = gzip.decompress((out / "brands/brand-prusa.jsonl.gz").read_bytes()).splitlines()
+    petg: dict[str, Any] = json.loads(lines[0])
+    assert petg["density"] == {"@type": "QuantitativeValue", "value": 1.28, "unitCode": "unit:GM-PER-CentiM3"}
+    assert petg["nozzleTemperature"]["minValue"] == 230
+    assert petg["results"][0]["unitCode"] == "unit:MegaPA"
+    assert petg["sources"]["density"] == "maker"
+    assert petg["dataSheets"][0]["sheet"]["url"] == "https://example.test/maker/prusament-petg-tds.pdf"
+    orange = petg["hasVariant"][0]
+    assert orange["sizes"][0]["weight"] == {"@type": "QuantitativeValue", "value": 1000, "unitCode": "unit:GM"}
+
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert [source["id"] for source in manifest["sources"]] == ["maker", "ofdb", "openprinttag", "filamentcolors"]
+    assert manifest["attribution"].startswith("Catalog data from the Open Filament Database")

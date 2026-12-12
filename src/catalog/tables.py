@@ -1,0 +1,239 @@
+"""The merged catalog's tables in catalog.db, and writing a merged catalog into them.
+
+Nothing leaves the catalog because a source stopped listing it: a brand, filament, color, size or
+alias no source lists any more keeps its row and its last values, marked with ``missing_since``, the
+day it went missing. A spool's catalog id never stops resolving. Store links and results are a
+listed entry's current ones: they are replaced when its sources change them.
+
+Their columns are in catalog.schema.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from catalog.build import Merged
+from catalog.db import Connection, dumps, rows
+from catalog.families import families
+from catalog.model import Color, Filament, Size
+from catalog.schema import BY_NAME
+from catalog.sources import OFDB, SOURCES
+
+Row = tuple[Any, ...]
+
+
+def _number(value: float | None) -> float | None:
+    return None if value is None else float(value)
+
+
+def _json(value: object) -> str:
+    return dumps(value)
+
+
+def _sources(sources: dict[str, str]) -> str:
+    return dumps(dict(sorted(sources.items())))
+
+
+def _filament_row(filament: Filament) -> Row:
+    def ends(range: Any) -> tuple[float | None, float | None]:
+        return (None, None) if range is None else (_number(range.min), _number(range.max))
+
+    drying = filament.drying
+    hardness = filament.shore_hardness
+    return (
+        filament.id, filament.brand.id, filament.name, filament.material, filament.origin,
+        _json(filament.diameters()), _number(filament.diameter_tolerance), _number(filament.density),
+        *ends(filament.nozzle), *ends(filament.bed), *ends(filament.chamber),
+        None if drying is None else _number(drying.temperature), None if drying is None else _number(drying.hours),
+        *ends(filament.fan), _number(filament.max_flow), *ends(filament.print_speed), filament.enclosure,
+        _number(filament.min_nozzle), None if hardness is None else hardness.scale,
+        None if hardness is None else _number(hardness.value), filament.data_sheet_url, filament.safety_sheet_url,
+        int(filament.discontinued), _sources(filament.sources),
+    )  # fmt: skip
+
+
+def _color_row(filament: Filament, color: Color) -> Row:
+    lab = color.lab or (None, None, None)
+    measured = color.measured
+    hexes = ([color.hex] if color.hex else []) + color.hexes
+    return (
+        color.id, filament.id, color.name, color.hex, color.origin, _json(color.hexes), _json(families(hexes)),
+        _number(color.transmission_distance), *(_number(value) for value in lab), color.ral, color.pantone,
+        _json(color.traits),
+        None if measured is None else measured.hex,
+        None if measured is None else _number(measured.transmission_distance),
+        None if measured is None else measured.front_photo,
+        None if measured is None else measured.back_photo,
+        None if measured is None else measured.url,
+        int(color.discontinued), _sources(color.sources),
+    )  # fmt: skip
+
+
+def _size_row(color: Color, size: Size) -> Row:
+    spool = size.spool
+    return (
+        color.id, float(size.diameter), int(size.refill), float(size.weight), _number(size.empty_spool_weight),
+        size.barcode, size.sku,
+        None if spool is None else _number(spool.outer_diameter),
+        None if spool is None else _number(spool.width),
+        None if spool is None else _number(spool.hole_diameter),
+        _sources(size.sources),
+    )  # fmt: skip
+
+
+_FILAMENT_COLUMNS = [name for name, _ in BY_NAME["filaments"].columns if name != "missing_since"]
+_COLOR_COLUMNS = [
+    "id", "filament_id", "name", "hex", "origin", "hexes", "families", "transmission_distance", "lab_l", "lab_a",
+    "lab_b", "ral", "pantone", "traits", "measured_hex", "measured_transmission_distance", "measured_front_photo",
+    "measured_back_photo", "measured_url", "discontinued", "sources",
+]  # fmt: skip
+_SIZE_COLUMNS = [name for name, _ in BY_NAME["sizes"].columns if name != "missing_since"]
+
+
+@dataclass
+class Written:
+    """What a write changed in each table: rows added, changed, marked missing and removed."""
+
+    counts: dict[str, tuple[int, int, int, int]]
+
+
+def write(db: Connection, merged: Merged, today: str) -> Written:
+    """Writes ``merged`` into the catalog's tables. A row the merge no longer has is kept and marked
+    missing from ``today``; store links and results are replaced only for entries the merge has.
+    The caller holds the transaction."""
+    used = {*merged.used, OFDB}
+    counts: dict[str, tuple[int, int, int, int]] = {}
+    counts["sources"] = _put(
+        db, "sources", ["id", "name", "license", "url", "credit"],
+        [(s.id, s.name, s.license, s.url, s.credit) for key, s in SOURCES.items() if key in used], today,
+    )  # fmt: skip
+    counts["brands"] = _put(
+        db, "brands", ["id", "name", "origin"], [(b.id, b.name, b.origin) for b in merged.brands], today
+    )
+    counts["filaments"] = _put(db, "filaments", _FILAMENT_COLUMNS, [_filament_row(f) for f in merged.filaments], today)
+    colors = [(filament, color) for filament in merged.filaments for color in filament.colors]
+    counts["colors"] = _put(db, "colors", _COLOR_COLUMNS, [_color_row(f, c) for f, c in colors], today)
+    # An id a listed color has as its own is never an alias: a source that now wins it lists it.
+    listed_ids = [(color.id,) for _, color in colors]
+    before = db.total_changes
+    db.executemany("delete from color_aliases where alias = ?", listed_ids)
+    unaliased = db.total_changes - before
+    counts["color_aliases"] = _put(
+        db,
+        "color_aliases",
+        ["alias", "color_id", "source"],
+        [(alias, color, source) for alias, (color, source) in sorted(merged.aliases.items())],
+        today,
+    )
+    added, changed, missing, removed = counts["color_aliases"]
+    counts["color_aliases"] = (added, changed, missing, removed + unaliased)
+    counts["sizes"] = _put(
+        db, "sizes", _SIZE_COLUMNS, [_size_row(color, size) for _, color in colors for size in color.sizes], today
+    )
+    listed_colors = {color.id for _, color in colors}
+    counts["store_links"] = _put(
+        db,
+        "store_links",
+        ["color_id", "diameter", "refill", "weight", "store", "url", "product_id", "source"],
+        [
+            (color.id, float(size.diameter), int(size.refill), float(size.weight), link.store, link.url, None, OFDB)
+            for _, color in colors
+            for size in color.sizes
+            for link in size.stores
+        ],
+        today,
+        within=("color_id", listed_colors),
+    )
+    counts["measurements"] = _put(
+        db,
+        "measurements",
+        ["filament_id", "position", "property", "direction", "value", "plus_minus", "unit", "standard", "source"],
+        [
+            (f.id, at, m.property, m.direction, float(m.value), _number(m.plus_minus), m.unit, m.standard, m.source)
+            for f in merged.filaments
+            for at, m in enumerate(f.datasheet)
+        ],
+        today,
+        within=("filament_id", {f.id for f in merged.filaments}),
+    )
+    return Written(counts)
+
+
+def _put(
+    db: Connection,
+    name: str,
+    columns: Sequence[str],
+    wanted: list[Row],
+    today: str,
+    within: tuple[str, set[str]] | None = None,
+) -> tuple[int, int, int, int]:
+    """Makes ``name`` hold ``wanted``, changing only the rows that differ. Answers how many rows were
+    added, changed, marked missing and removed.
+
+    A row ``wanted`` lacks is marked missing in a table that keeps its rows, and removed from one that
+    does not; with ``within``, only rows whose column is one of the values given are removed.
+    """
+    table = BY_NAME[name]
+    key_at = [columns.index(column) for column in table.key]
+    kept = table.kept
+    select = ", ".join([*columns, "missing_since"] if kept else columns)
+    have: dict[Row, Row] = {}
+    for row in db.execute(f"select {select} from {name}").fetchall():
+        values = tuple(row[column] for column in columns)
+        have[tuple(values[at] for at in key_at)] = (*values, row["missing_since"]) if kept else values
+    added: list[Row] = []
+    changed: list[Row] = []
+    seen: set[Row] = set()
+    for row in wanted:
+        key = tuple(row[at] for at in key_at)
+        if key in seen:
+            raise ValueError(f"{name} would hold {key} twice")
+        seen.add(key)
+        old = have.get(key)
+        if old is None:
+            added.append(row)
+        elif (old[: len(columns)] != row) or (kept and old[-1] is not None):
+            changed.append(row)
+    marks = ", ".join("?" for _ in columns)
+    if kept:
+        names = ", ".join([*columns, "missing_since"])
+        db.executemany(f"insert into {name} ({names}) values ({marks}, null)", added)
+        sets = ", ".join(f"{column} = ?" for column in columns if column not in table.key)
+        where = " and ".join(f"{column} = ?" for column in table.key)
+        rest = [at for at, column in enumerate(columns) if column not in table.key]
+        db.executemany(
+            f"update {name} set {sets}, missing_since = null where {where}",
+            [(*(row[at] for at in rest), *(row[at] for at in key_at)) for row in changed],
+        )
+        gone = [key for key, old in have.items() if key not in seen and old[-1] is None]
+        db.executemany(f"update {name} set missing_since = ? where {where}", [(today, *key) for key in gone])
+        return len(added), len(changed), len(gone), 0
+    db.executemany(f"insert into {name} ({', '.join(columns)}) values ({marks})", added)
+    where = " and ".join(f"{column} = ?" for column in table.key)
+    rest = [at for at, column in enumerate(columns) if column not in table.key]
+    sets = ", ".join(f"{column} = ?" for column in columns if column not in table.key)
+    db.executemany(
+        f"update {name} set {sets} where {where}",
+        [(*(row[at] for at in rest), *(row[at] for at in key_at)) for row in changed],
+    )
+    removed = [key for key in have if key not in seen]
+    if within is not None:
+        column, parents = within
+        at = table.key.index(column)
+        removed = [key for key in removed if key[at] in parents]
+    db.executemany(f"delete from {name} where {where}", removed)
+    return len(added), len(changed), 0, len(removed)
+
+
+def listed(db: Connection, source: str) -> set[str]:
+    """Every color id ``source`` gave the catalog that it still lists: its own colors' and its aliases."""
+    own = rows(db, "select id from colors where origin = ? and missing_since is null", source)
+    aliases = rows(db, "select alias from color_aliases where source = ? and missing_since is null", source)
+    return {str(row["id"]) for row in own} | {str(row["alias"]) for row in aliases}
+
+
+def credits(db: Connection) -> list[dict[str, Any]]:
+    """The sources the catalog holds data from, each with its credit, in the order they win."""
+    found = {str(row["id"]): row for row in rows(db, "select * from sources")}
+    return [found[key] for key in SOURCES if key in found]
+
