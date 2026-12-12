@@ -1,0 +1,29 @@
+name: publish
+# Publishes the catalog at a tag to GHCR, as JSONL of JSON-LD records.
+on:
+  push:
+    tags: ["catalog-*"]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - run: bun install --frozen-lockfile
+      - run: bun src/catalog/publish.ts "$RUNNER_TEMP/catalog" "${GITHUB_REF_NAME#catalog-}"
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+      - name: Push to GHCR
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#catalog-}"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER}/filament-catalog"
+          echo "$TOKEN" | oras login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+          cd "$RUNNER_TEMP/catalog"
+          oras push "$image:$version" --artifact-type application/vnd.burdick-dev.filament-catalog.v1 \
+            --annotation "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            manifest.json:application/json index.jsonl:application/jsonl $(find brands -type f -name '*.jsonl' | sort | sed 's/$/:application\/jsonl/')
+          oras tag "$image:$version" latest

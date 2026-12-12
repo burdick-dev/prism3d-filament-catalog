@@ -8,6 +8,7 @@
     "fix": "biome check --write ."
   },
   "dependencies": {
+    "@dolthub/doltlite": "0.51.19",
     "unpdf": "^3.0.0"
   },
   "devDependencies": {
