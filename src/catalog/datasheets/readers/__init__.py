@@ -12,6 +12,7 @@ from catalog.datasheets.layout import Item
 from catalog.datasheets.readers.bambu import read_bambu
 from catalog.datasheets.readers.bambu_tds import read_bambu_tds
 from catalog.datasheets.readers.fiberlogy import read_fiberlogy
+from catalog.datasheets.readers.overture import read_overture
 from catalog.datasheets.readers.threedxtech import read_threedxtech
 from catalog.datasheets.record import Reading
 
@@ -24,4 +25,5 @@ READERS: dict[str, Reader] = {
     "Bambu Lab": lambda text, items: read_bambu(text) or read_bambu_tds(text, items),
     "Fiberlogy": lambda text, _: read_fiberlogy(text),
     "3DXTech": lambda text, _: read_threedxtech(text),
+    "Overture": lambda text, _: read_overture(text),
 }
