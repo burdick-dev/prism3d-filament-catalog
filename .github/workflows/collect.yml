@@ -10,10 +10,12 @@ permissions:
   actions: write
 jobs:
   collect:
-    runs-on: ubuntu-latest
+    # The aurora runners: collection fetches whole source archives, and it grows with every source.
+    runs-on: aurora-catalog
     steps:
       # The job pushes its collect branch, so the checkout keeps its token.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup-gh
       # DoltLite takes the place of the sqlite3 module's library, which needs a Python that links
       # libsqlite3 dynamically: this one, not one uv downloads.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
