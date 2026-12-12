@@ -33,11 +33,10 @@ def check[T](source: str, value: object, kind: type[T], where: str = "") -> T:
     return cast(T, value)
 
 
-def check_each[T](
-    source: str, items: list[dict[str, object]], kind: type[T], where: str, wanted: Callable[[dict[str, object]], bool]
-) -> list[T]:
+def check_each[S, T](source: str, items: list[S], kind: type[T], where: str, wanted: Callable[[S], bool]) -> list[T]:
     """The items ``wanted`` keeps, each checked to be a ``kind``. The others are left out unchecked: a
-    record the catalog does not read, such as a resin, cannot stop a run."""
+    record the catalog does not read, such as a resin, cannot stop a run. ``items`` are already checked
+    for what ``wanted`` reads."""
     return [check(source, item, kind, _item(where, at, item)) for at, item in enumerate(items) if wanted(item)]
 
 

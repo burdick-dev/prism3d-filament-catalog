@@ -41,24 +41,30 @@ class Snapshot(TypedDict):
     swatches: NotRequired[list[Swatch] | None]
 
 
+class _Scope(TypedDict):
+    """What decides whether the catalog reads a swatch."""
+
+    published: NotRequired[bool | None]
+
+
 class _Listed(TypedDict):
     """The swatches before each is checked: only published ones are."""
 
-    swatches: NotRequired[list[dict[str, object]] | None]
+    swatches: NotRequired[list[_Scope] | None]
 
 
-def is_published(swatch: dict[str, object]) -> bool:
+def is_published(swatch: _Scope) -> bool:
     """Whether a swatch is published: the only ones the catalog reads. One that does not say is."""
     return swatch.get("published", True) is True
 
 
 def decode(raw: object) -> Snapshot:
     """``raw``, as downloaded or read from a file, checked to be FilamentColors.xyz's swatches, with its
-    published ones only. An unpublished swatch is left out unchecked."""
+    published ones only. An unpublished swatch is left out unchecked; whether it is published, true or
+    false, is checked."""
     listed = check(FILAMENTCOLORS, raw, _Listed)
     swatches = listed.get("swatches")
     if swatches is None:
         return cast(Snapshot, listed)
-    return cast(
-        Snapshot, {**listed, "swatches": check_each(FILAMENTCOLORS, swatches, Swatch, "swatches", is_published)}
-    )
+    published = check_each(FILAMENTCOLORS, swatches, Swatch, "swatches", is_published)
+    return cast(Snapshot, {**listed, "swatches": published})
