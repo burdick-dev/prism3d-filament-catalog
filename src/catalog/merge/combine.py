@@ -38,12 +38,16 @@ class _Shelf:
 class _Index:
     """Every brand in the catalog, by its compared name."""
 
-    def __init__(self, filaments: list[Filament]) -> None:
+    def __init__(self, filaments: list[Filament], brands: list[Brand]) -> None:
         self.brands: dict[str, _Shelf] = {}
         for at, filament in enumerate(filaments):
             self.shelve(at, filament)
             for color_at in range(len(filament.colors)):
                 self.know(filaments, at, color_at)
+        # A brand with no filaments yet keeps its name, so another source's filament of it joins it
+        # instead of making a second brand.
+        for brand in brands:
+            self.shelf(brand)
 
     def shelf(self, brand: Brand) -> _Shelf:
         return self.brands.setdefault(matching.brand_key(brand.name), _Shelf(brand))
@@ -119,9 +123,11 @@ class _Index:
         if home is None and not product:
             return None
         if home is None:
-            brand = shelf.brand if shelf is not None else Brand(id(f"brand:{key}"), offer.brand, offer.source)
+            # Ids are made from the brand's whole name, so a brand compared another way keeps them.
+            named = matching.id_key(offer.brand)
+            brand = shelf.brand if shelf is not None else Brand(id(f"brand:{named}"), offer.brand, offer.source)
             name = " ".join(sorted(product))
-            filament = Filament(id(f"filament:{key}:{name}"), offer.source, brand, offer.product, offer.material)
+            filament = Filament(id(f"filament:{named}:{name}"), offer.source, brand, offer.product, offer.material)
             filaments.append(filament)
             home = len(filaments) - 1
             self.shelve(home, filament)
@@ -137,9 +143,10 @@ class _Index:
         return home, color_at
 
 
-def merge(filaments: list[Filament], offers: list[Offer]) -> set[str]:
-    """Merges every offer into ``filaments``, in the order given, and answers which sources gave something."""
-    index = _Index(filaments)
+def merge(filaments: list[Filament], offers: list[Offer], brands: list[Brand]) -> set[str]:
+    """Merges every offer into ``filaments`` and ``brands``' filaments, in the order given, and answers
+    which sources gave something."""
+    index = _Index(filaments, brands)
     used: set[str] = set()
     for offer in offers:
         if index.take(filaments, offer):

@@ -10,6 +10,7 @@ import pytest
 from catalog.datasheets.record import DatasheetRecord
 from catalog.feeds import ofdb as ofdb_feed
 from catalog.feeds import openprinttag as tag_feed
+from catalog.merge import ofdb
 from catalog.merge.build import Merged, build
 from catalog.merge.ids import History, Kept, id
 from catalog.merge.model import Color, Filament
@@ -263,6 +264,51 @@ def test_another_sources_record_cannot_take_an_id_a_color_already_has() -> None:
     assert len({shade.id for f in catalog.filaments for shade in f.colors}) == sum(
         len(f.colors) for f in catalog.filaments
     )
+
+
+def one_tag(brand: str, slug: str, name: str, hex: str) -> dict[str, Any]:
+    """One OpenPrintTag PLA material of ``brand``'s."""
+    return {
+        "brands": [{"slug": "maker", "name": brand}],
+        "materials": [
+            {
+                "slug": slug,
+                "brand": {"slug": "maker"},
+                "name": name,
+                "class": "FFF",
+                "type": "PLA",
+                "primary_color": {"color_rgba": hex},
+                "properties": {},
+            }
+        ],
+        "packages": [],
+    }
+
+
+def test_a_brand_named_with_3d_after_it_is_the_brand_named_without() -> None:
+    catalog = merged(one_tag("Bambu Lab 3D", "bambu-3d-red", "PLA Basic Red", "#c22e1fff"), [])
+    assert catalog.aliases[id("openprinttag:bambu-3d-red")] == (RED, OPENPRINTTAG)
+    assert [brand.name for brand in catalog.brands if "bambu" in brand.name.lower()] == ["Bambu Lab"]
+
+
+def test_a_brand_with_no_filaments_yet_takes_another_sources_filament_of_it() -> None:
+    catalog = merged(one_tag("Idle Brand", "idle-grey", "PLA Grey", "#808080ff"), [])
+    (idle,) = brand(catalog, "idle")
+    assert idle.brand.id == "brand-idle"
+    assert [found.id for found in catalog.brands if found.name == "Idle Brand"] == ["brand-idle"]
+
+
+def test_a_brand_only_another_source_has_keeps_the_id_its_whole_name_makes() -> None:
+    (acme,) = brand(merged(one_tag("Acme 3D", "acme-red", "PLA Red", "#ff0000ff"), []), "acme")
+    assert acme.brand.id == id("brand:acme3d")
+    assert acme.id == id("filament:acme3d:pla")
+
+
+def test_esun_is_named_as_the_maker_names_itself() -> None:
+    snapshot = fixture("ofdb")
+    snapshot["brands"].append({"id": "brand-esun", "name": "eSUN 3D"})
+    found = {brand.id: brand.name for brand in ofdb.brands(ofdb_feed.decode(snapshot))}
+    assert found["brand-esun"] == "eSUN"
 
 
 def test_a_hex_one_record_gives_lets_a_later_sources_near_name_match() -> None:
