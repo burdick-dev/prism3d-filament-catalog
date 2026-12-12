@@ -122,6 +122,15 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
     )
     added, changed, missing, removed = counts["color_aliases"]
     counts["color_aliases"] = (added, changed + _retarget(db), missing, removed + unaliased)
+    # A kept color whose id is now an alias, a retired source's color that became the listed color it
+    # is, gives its row up: an id names one color, and the alias still finds it.
+    before = db.total_changes
+    db.execute("delete from colors where id in (select alias from color_aliases)")
+    aliased_colors = db.total_changes - before
+    db.execute("delete from sizes where color_id in (select alias from color_aliases)")
+    db.execute("delete from store_links where color_id in (select alias from color_aliases)")
+    added, changed, missing, removed = counts["colors"]
+    counts["colors"] = (added, changed, missing, removed + aliased_colors)
     counts["sizes"] = _put(
         db, "sizes", _SIZE_COLUMNS, [_size_row(color, size) for _, color in colors for size in color.sizes], today
     )
