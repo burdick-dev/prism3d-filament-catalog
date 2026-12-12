@@ -1,8 +1,6 @@
 name: ci
 on:
   pull_request:
-  push:
-    branches: [main]
   # The collect workflow opens its pull requests with the run's own token, which starts no
   # pull_request run. It starts this workflow on the pull request's branch instead.
   workflow_dispatch:
