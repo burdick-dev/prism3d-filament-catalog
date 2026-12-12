@@ -84,26 +84,44 @@ class Snapshot(TypedDict):
     packages: NotRequired[list[Package] | None]
 
 
+#: What decides whether the catalog reads a material: its class.
+_MaterialScope = TypedDict("_MaterialScope", {"class": NotRequired[str | None]})
+
+
+class _PackageScope(TypedDict):
+    """What decides whether the catalog reads a package: the material it is a package of."""
+
+    material: NotRequired[PackageMaterial | None]
+
+
 class _Listed(TypedDict):
-    """The database before its materials are checked: only filaments' are."""
+    """The database before its materials and packages are checked: only filaments' are."""
 
     brands: NotRequired[list[Brand] | None]
-    materials: NotRequired[list[dict[str, object]] | None]
-    packages: NotRequired[list[Package] | None]
+    materials: NotRequired[list[_MaterialScope] | None]
+    packages: NotRequired[list[_PackageScope] | None]
 
 
-def is_filament(material: dict[str, object]) -> bool:
+def is_filament(material: _MaterialScope) -> bool:
     """Whether a material is a filament (``FFF``), not a resin: the only ones the catalog reads."""
     return material.get("class") == "FFF"
 
 
 def decode(raw: object) -> Snapshot:
     """``raw``, as downloaded or read from a file, checked to be the OpenPrintTag database, with its
-    filament materials only. A resin's material is left out unchecked."""
+    filament materials and their packages only. A resin's material and packages are left out
+    unchecked; what decides that, a material's class and a package's material, is checked."""
     listed = check(OPENPRINTTAG, raw, _Listed)
-    materials = listed.get("materials")
-    if materials is None:
-        return cast(Snapshot, listed)
-    return cast(
-        Snapshot, {**listed, "materials": check_each(OPENPRINTTAG, materials, Material, "materials", is_filament)}
-    )
+    decoded: dict[str, object] = dict(listed)
+    filaments: set[str] = set()
+    if "materials" in listed and listed["materials"] is not None:
+        materials = check_each(OPENPRINTTAG, listed["materials"], Material, "materials", is_filament)
+        filaments = {material["slug"] for material in materials}
+        decoded["materials"] = materials
+    if "packages" in listed and listed["packages"] is not None:
+
+        def sold_as_filament(package: _PackageScope) -> bool:
+            return (package.get("material") or {}).get("slug") in filaments
+
+        decoded["packages"] = check_each(OPENPRINTTAG, listed["packages"], Package, "packages", sold_as_filament)
+    return cast(Snapshot, decoded)

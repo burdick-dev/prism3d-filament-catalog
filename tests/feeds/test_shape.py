@@ -94,6 +94,42 @@ def test_fields_the_catalog_does_not_read_are_let_through() -> None:
 
 def test_a_code_may_be_text_or_a_whole_number() -> None:
     # YAML reads a GTIN without quotes as a number.
-    assert openprinttag.decode({"packages": [{"gtin": 4012345678901}, {"gtin": "4012345678901"}]})
+    material = {"slug": "acme-pla-red", "brand": {"slug": "acme"}, "class": "FFF"}
+
+    def sold(gtin: object) -> object:
+        return {"materials": [material], "packages": [{"material": {"slug": "acme-pla-red"}, "gtin": gtin}]}
+
+    assert openprinttag.decode(sold(4012345678901))
+    assert openprinttag.decode(sold("4012345678901"))
     with pytest.raises(FeedError, match=r"packages\[0\]\.gtin is 1\.5, not text, a whole number or null$"):
-        openprinttag.decode({"packages": [{"gtin": 1.5}]})
+        openprinttag.decode(sold(1.5))
+
+
+def test_a_resins_packages_are_left_out_unchecked() -> None:
+    tags = fixture("openprinttag")
+    resin = next(material for material in tags["materials"] if material["class"] != "FFF")
+    tags["packages"].append({"material": {"slug": resin["slug"]}, "filament_diameter": "n/a"})
+    assert openprinttag.decode(tags) == openprinttag.decode(fixture("openprinttag"))
+    # A package of a filament is checked.
+    tags["packages"].append({"material": {"slug": tags["materials"][0]["slug"]}, "filament_diameter": "n/a"})
+    with pytest.raises(FeedError, match=r"filament_diameter is 'n/a', not a number$"):
+        openprinttag.decode(tags)
+
+
+def test_a_key_yaml_reads_as_a_number_is_let_through() -> None:
+    tags = fixture("openprinttag")
+    tags["materials"].append({"class": "SLA", 1: "ignored"})
+    tags["materials"][0][2] = "ignored"
+    assert openprinttag.decode(tags)
+
+
+def test_what_decides_a_records_scope_is_checked() -> None:
+    # A change of type there would otherwise leave colors out without a word.
+    swatches = fixture("filamentcolors")
+    swatches["swatches"][0]["published"] = "true"
+    with pytest.raises(FeedError, match=r"swatches\[0\] \(id \d+\)\.published is 'true', not true or false$"):
+        filamentcolors.decode(swatches)
+    tags = fixture("openprinttag")
+    tags["materials"][0]["class"] = 1
+    with pytest.raises(FeedError, match=r"materials\[0\] \(slug '[^']+'\)\.class is 1, not text$"):
+        openprinttag.decode(tags)
