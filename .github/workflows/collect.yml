@@ -2,6 +2,9 @@ name: collect
 # Collects the merged catalog into catalog.db and opens a pull request with the change. The pull
 # request merges itself once ci passes.
 on:
+  # Daily, at an hour that isn't on the hour, when GitHub's scheduler is busiest.
+  schedule:
+    - cron: "17 6 * * *"
   workflow_dispatch:
 concurrency: collect
 permissions:
