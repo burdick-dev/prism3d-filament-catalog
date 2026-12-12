@@ -30,10 +30,11 @@
     "gtin": "schema:gtin",
     "sku": "schema:sku",
     "weight": "schema:weight",
-    "frontPhoto": { "@id": "schema:image", "@type": "@id" },
-    "backPhoto": { "@id": "schema:image", "@type": "@id" },
+    "frontPhoto": { "@type": "@id" },
+    "backPhoto": { "@type": "@id" },
 
     "hexes": { "@container": "@list" },
+    "lab": { "@container": "@list" },
     "families": { "@container": "@set" },
     "traits": { "@container": "@set" },
     "aliases": { "@container": "@set" },

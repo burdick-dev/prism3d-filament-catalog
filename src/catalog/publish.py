@@ -19,6 +19,7 @@ import hashlib
 import json
 import sys
 import zlib
+from importlib import resources
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +28,8 @@ from catalog.sources import attribution
 from catalog.tables import credits
 
 CONTEXT = "https://github.com/burdick-dev/prism3d-filament-catalog/context.jsonld"
-CONTEXT_FILE = Path(__file__).parents[2] / "context.jsonld"
+#: The context file, shipped inside the package so an installed catalog-publish has it too.
+CONTEXT_FILE = resources.files("catalog") / "context.jsonld"
 
 #: QUDT's unit for each unit the catalog states a value in. A unit QUDT has none for, such as
 #: "g/10 min", is given as text only.

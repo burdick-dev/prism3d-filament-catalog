@@ -22,6 +22,11 @@ def test_only_a_diameter_keeps_its_point() -> None:
     assert matching.words(["Red 1175"], "") == {"red", "1175"}
 
 
+def test_a_diameter_ending_a_sentence_is_still_a_diameter() -> None:
+    assert matching.words(["Red 1.75mm."], "") == matching.words(["Red 1.75,"], "") == {"red"}
+    assert matching.words(["Red 11.75."], "") == {"red", "11", "75"}
+
+
 def test_a_brand_is_compared_by_its_letters_and_digits() -> None:
     assert matching.brand_key("Bambu Lab") == matching.brand_key("bambu-lab") == "bambulab"
 

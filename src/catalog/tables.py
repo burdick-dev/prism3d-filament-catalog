@@ -12,7 +12,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from catalog.build import Merged
+from catalog import matching
+from catalog.build import History, Kept, Merged
 from catalog.db import Connection, dumps, rows
 from catalog.families import families
 from catalog.model import Color, Filament, Size
@@ -101,12 +102,7 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
     """Writes ``merged`` into the catalog's tables. A row the merge no longer has is kept and marked
     missing from ``today``; store links and results are replaced only for entries the merge has.
     The caller holds the transaction."""
-    used = {*merged.used, OFDB}
     counts: dict[str, tuple[int, int, int, int]] = {}
-    counts["sources"] = _put(
-        db, "sources", ["id", "name", "license", "url", "credit"],
-        [(s.id, s.name, s.license, s.url, s.credit) for key, s in SOURCES.items() if key in used], today,
-    )  # fmt: skip
     counts["brands"] = _put(
         db, "brands", ["id", "name", "origin"], [(b.id, b.name, b.origin) for b in merged.brands], today
     )
@@ -126,7 +122,7 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         today,
     )
     added, changed, missing, removed = counts["color_aliases"]
-    counts["color_aliases"] = (added, changed, missing, removed + unaliased)
+    counts["color_aliases"] = (added, changed + _retarget(db), missing, removed + unaliased)
     counts["sizes"] = _put(
         db, "sizes", _SIZE_COLUMNS, [_size_row(color, size) for _, color in colors for size in color.sizes], today
     )
@@ -156,7 +152,47 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         today,
         within=("filament_id", {f.id for f in merged.filaments}),
     )
+    # Every source a row names, those kept from earlier runs included, so the credits match the data.
+    used = {*merged.used, OFDB, *_named(db)}
+    counts["sources"] = _put(
+        db, "sources", ["id", "name", "license", "url", "credit"],
+        [(s.id, s.name, s.license, s.url, s.credit) for key, s in SOURCES.items() if key in used], today,
+    )  # fmt: skip
     return Written(counts)
+
+
+def _retarget(db: Connection) -> int:
+    """Points each alias at a color's own id: an alias whose color's id has itself become an alias, such
+    as one a source stopped listing, follows it, so every alias resolves in one step. Answers how many
+    changed."""
+    changed = 0
+    # A chain is as long as the runs that each made one more link; ten is far more than any has.
+    for _ in range(10):
+        before = db.total_changes
+        db.execute(
+            """update color_aliases set color_id = (select next.color_id from color_aliases next
+                 where next.alias = color_aliases.color_id)
+               where color_id in (select alias from color_aliases) and color_id != alias"""
+        )
+        step = db.total_changes - before
+        if not step:
+            break
+        changed += step
+    return changed
+
+
+def _named(db: Connection) -> set[str]:
+    """Every source a row of the catalog names: as its origin, in its ``sources``, or as its own source."""
+    named = rows(
+        db,
+        """select origin source from brands union select origin from filaments union select origin from colors
+           union select value from filaments, json_each(filaments.sources)
+           union select value from colors, json_each(colors.sources)
+           union select value from sizes, json_each(sizes.sources)
+           union select source from color_aliases union select source from store_links
+           union select source from measurements""",
+    )
+    return {str(row["source"]) for row in named if row["source"] is not None}
 
 
 def _put(
@@ -223,6 +259,30 @@ def _put(
         removed = [key for key in removed if key[at] in parents]
     db.executemany(f"delete from {name} where {where}", removed)
     return len(added), len(changed), 0, len(removed)
+
+
+def history(db: Connection) -> History:
+    """The colors the catalog has, listed or not, and the other sources' ids for them, as the next
+    merge tells its colors from them."""
+    colors = {
+        str(row["id"]): Kept(
+            str(row["id"]),
+            str(row["filament_id"]),
+            matching.brand_key(row["brand"] or ""),
+            matching.words([row["filament"] or "", row["material"] or "", row["name"] or ""], row["brand"] or ""),
+            row["hex"],
+            str(row["origin"]),
+            row["missing_since"] is not None,
+        )
+        for row in rows(
+            db,
+            """select c.id, c.filament_id, c.name, c.hex, c.origin, c.missing_since, f.name filament, f.material,
+                 b.name brand
+               from colors c left join filaments f on f.id = c.filament_id left join brands b on b.id = f.brand_id""",
+        )
+    }
+    aliases = {str(row["alias"]): str(row["color_id"]) for row in rows(db, "select alias, color_id from color_aliases")}
+    return History(colors, aliases)
 
 
 def listed(db: Connection, source: str) -> set[str]:

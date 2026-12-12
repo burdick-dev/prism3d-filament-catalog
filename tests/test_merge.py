@@ -6,8 +6,9 @@ from typing import Any
 
 import pytest
 
-from catalog.build import Merged, build
+from catalog.build import History, Kept, Merged, build
 from catalog.model import Color, Filament
+from catalog.offers import id
 from catalog.record import DatasheetRecord
 from catalog.sources import FILAMENTCOLORS, MAKER, OFDB, OPENPRINTTAG, attribution
 from tests.helpers import FIXTURES
@@ -381,6 +382,18 @@ def test_a_makers_sheet_wins_a_value_the_open_filament_database_has() -> None:
     assert sheet.data_sheet_url == "https://example.test/maker/prusament-petg-tds.pdf"
 
 
+def test_a_sheet_lands_on_the_filament_kept_when_the_database_lists_its_id_twice() -> None:
+    ofdb = fixture("ofdb")
+    # A second entry with PETG's id, listed after it, whose name sorts after it.
+    ofdb["filaments"].append({**ofdb["filaments"][0], "name": "Tough PETG"})
+    assert ofdb["filaments"][0]["id"] == "prusa-petg"
+    catalog = build(ofdb, None, None, sheets())
+    (kept,) = [found for found in catalog.filaments if found.id == "prusa-petg"]
+    assert kept.name == "PETG"
+    assert kept.density == 1.28
+    assert kept.sources["density"] == MAKER
+
+
 def test_a_sheet_fills_values_no_open_source_has() -> None:
     sheet = petg(merged())
     assert sheet.print_speed is not None
@@ -447,3 +460,56 @@ def test_a_record_for_a_filament_the_catalog_lacks_is_left_out_and_reported() ->
 def test_each_source_lists_the_colors_it_gave(source: str, count: int) -> None:
     # Its own colors and its ids for colors another source has.
     assert len(merged().listed(source)) == count
+
+
+def teal_history() -> History:
+    """catalog.db after a run in which OpenPrintTag gave ``REUSED`` to Acme's PLA Teal, since dropped."""
+    teal = Kept(REUSED, "acme-pla", "acme", frozenset({"pla", "teal"}), "#008080", OPENPRINTTAG, missing=True)
+    return History({REUSED: teal}, {})
+
+
+#: An OpenPrintTag UUID it gave one color, then another.
+REUSED = "7a1d0c2e-0009-4000-8000-000000000001"
+
+
+def test_an_id_that_named_another_color_before_is_not_given_to_a_new_one() -> None:
+    tag = acme_tags([("acme-pla-orange", "PLA Orange", "#ff8000ff")])
+    tag["materials"][0]["uuid"] = REUSED
+    catalog = build(fixture("ofdb"), tag, None, [], teal_history())
+    orange = only_color(brand(catalog, "acme"))
+    assert orange.id == id("openprinttag:acme-pla-orange")
+    assert catalog.moved == {REUSED: orange.id}
+    assert REUSED not in catalog.aliases
+
+
+def test_the_same_color_returning_keeps_its_id() -> None:
+    tag = acme_tags([("acme-pla-teal", "PLA Teal", "#008282ff")])
+    tag["materials"][0]["uuid"] = REUSED
+    catalog = build(fixture("ofdb"), tag, None, [], teal_history())
+    assert only_color(brand(catalog, "acme")).id == REUSED
+    assert catalog.moved == {}
+
+
+def test_an_alias_that_named_another_color_before_gives_way_to_its_sources_own_key() -> None:
+    # OpenPrintTag's record of Bambu Lab's Jade White, under the UUID it once gave Acme's Teal.
+    tag = {
+        "brands": [{"slug": "bambu-lab", "name": "Bambu Lab"}],
+        "materials": [
+            {
+                "uuid": REUSED,
+                "slug": "bambu-lab-pla-basic-jade-white",
+                "brand": {"slug": "bambu-lab"},
+                "name": "PLA Basic Jade White",
+                "class": "FFF",
+                "type": "PLA",
+                "primary_color": {"color_rgba": "#ffffffff"},
+                "properties": {},
+            }
+        ],
+        "packages": [],
+    }
+    catalog = build(fixture("ofdb"), tag, None, [], teal_history())
+    fallback = id("openprinttag:bambu-lab-pla-basic-jade-white")
+    assert REUSED not in catalog.aliases
+    assert catalog.aliases[fallback] == (JADE, OPENPRINTTAG)
+    assert catalog.moved == {REUSED: fallback}
