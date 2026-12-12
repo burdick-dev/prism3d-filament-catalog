@@ -10,7 +10,7 @@ import re
 Words = frozenset[str]
 
 #: Words that appear in product names without telling one product from another.
-NOISE = frozenset({"filament", "1.75", "1.75mm", "2.85", "2.85mm", "mm", "1kg", "3d"})
+NOISE = frozenset({"filament", "filaments", "1.75", "1.75mm", "2.85", "2.85mm", "mm", "1kg", "3d"})
 
 #: Hexes closer than this, summed over the three channels, are the same color for matching.
 CLOSE = 60
@@ -31,8 +31,23 @@ def is_diameter(word: str) -> bool:
     return number in ("1.75", "2.85")
 
 
+#: Words a maker's name ends with in one source and not in another, such as "eSUN 3D" and "eSUN", or
+#: "Ambrosia Filament" and "Ambrosia". Only a word of its own: "Raise3D" keeps its "3D".
+BRAND_ENDINGS = frozenset({"3d", "filament", "filaments"})
+
+
 def brand_key(name: str) -> str:
-    """A brand's name as it is compared: lower case, letters and digits only."""
+    """A brand's name as it is compared: lower case, letters and digits only, and without a last word
+    in ``BRAND_ENDINGS`` when other words come before it."""
+    parts = [part for part in re.split(r"[^A-Za-z0-9]+", name) if part]
+    if len(parts) > 1 and parts[-1].lower() in BRAND_ENDINGS:
+        parts.pop()
+    return id_key(" ".join(parts))
+
+
+def id_key(name: str) -> str:
+    """A brand's name as the ids of what only another source has are made from it: lower case,
+    letters and digits only, as Prism3D made them."""
     return "".join(char.lower() for char in name if _is_ascii_alnum(char))
 
 
