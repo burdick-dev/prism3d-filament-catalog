@@ -1,0 +1,1283 @@
+[
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 778.9,
+    "h": 11.2,
+    "text": "December 2026 Version 1.0"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 80.7,
+    "h": 10.1,
+    "text": "Address: Room 15AB, Microsoft Koton Building, No. 55 Gaoxin South Ninth Road, Yuehai Subdistrict, Nanshan District, Shenzhen,"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 67.0,
+    "h": 10.1,
+    "text": "China."
+  },
+  {
+    "page": 1,
+    "x": 58.0,
+    "y": 53.3,
+    "h": 10.1,
+    "text": "Telephone: (086)-0755-86581960"
+  },
+  {
+    "page": 1,
+    "x": 244.4,
+    "y": 53.3,
+    "h": 10.1,
+    "text": "Fax: (086)-0755-26031982"
+  },
+  {
+    "page": 1,
+    "x": 367.8,
+    "y": 53.3,
+    "h": 10.1,
+    "text": "Email: bright@brightcn.net.www.esun3d.com"
+  },
+  {
+    "page": 1,
+    "x": 59.6,
+    "y": 498.0,
+    "h": 13.8,
+    "text": "Basic Information"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 722.4,
+    "h": 40.1,
+    "text": "PLA-Metal"
+  },
+  {
+    "page": 1,
+    "x": 461.6,
+    "y": 724.5,
+    "h": 11.2,
+    "text": "Technical Data Sheet"
+  },
+  {
+    "page": 1,
+    "x": 74.0,
+    "y": 677.9,
+    "h": 12.4,
+    "text": "PLA-Metal is a silver-colored material that combines high-end texture and environmental attributes."
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 662.7,
+    "h": 12.4,
+    "text": "The product is entirely in pure silver color. Through material design and craftsmanship, it gains a strong"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 647.5,
+    "h": 12.4,
+    "text": "metallic texture. Without any additional post-processing, it can present a delicate and rich metallic luster,"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 632.2,
+    "h": 12.4,
+    "text": "comparable to real metal, completely eliminating the plastic feel of ordinary imitation metal materials. As a"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 617.0,
+    "h": 12.4,
+    "text": "modified PLA material, it has excellent biodegradability. After being discarded, it can naturally degrade"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 601.7,
+    "h": 12.4,
+    "text": "without harmful residues, practicing the concept of low-carbon and environmental protection. The material"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 586.5,
+    "h": 12.4,
+    "text": "has good processability and is compatible with mainstream 3D printing equipment. The printing is smooth,"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 571.2,
+    "h": 12.4,
+    "text": "and it can accurately reproduce the details of the shape. It is widely used in cultural and creative products,"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 556.0,
+    "h": 12.4,
+    "text": "models, accessories, etc., balancing appearance level, practicality, and environmental friendliness,"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 540.8,
+    "h": 12.4,
+    "text": "achieving a win-win situation of texture and environmental protection."
+  },
+  {
+    "page": 1,
+    "x": 59.0,
+    "y": 268.7,
+    "h": 13.8,
+    "text": "Basic physical properties"
+  },
+  {
+    "page": 1,
+    "x": 267.5,
+    "y": 268.7,
+    "h": 13.8,
+    "text": "Test methods"
+  },
+  {
+    "page": 1,
+    "x": 445.8,
+    "y": 268.7,
+    "h": 13.8,
+    "text": "Data"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 241.6,
+    "h": 11.2,
+    "text": "Density"
+  },
+  {
+    "page": 1,
+    "x": 258.7,
+    "y": 241.6,
+    "h": 11.2,
+    "text": "GB/T 1033"
+  },
+  {
+    "page": 1,
+    "x": 406.4,
+    "y": 241.6,
+    "h": 11.2,
+    "text": "<1.24 g/cm"
+  },
+  {
+    "page": 1,
+    "x": 454.1,
+    "y": 245.6,
+    "h": 6.8,
+    "text": "³"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 222.6,
+    "h": 11.2,
+    "text": "Melt index (190°C, 2.16 kg)"
+  },
+  {
+    "page": 1,
+    "x": 258.7,
+    "y": 222.6,
+    "h": 11.2,
+    "text": "GB/T 3682"
+  },
+  {
+    "page": 1,
+    "x": 406.4,
+    "y": 222.6,
+    "h": 11.2,
+    "text": "5.7 g/10 min"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 203.8,
+    "h": 11.2,
+    "text": "Tensile strength"
+  },
+  {
+    "page": 1,
+    "x": 258.7,
+    "y": 203.8,
+    "h": 11.2,
+    "text": "GB/T 1040"
+  },
+  {
+    "page": 1,
+    "x": 406.4,
+    "y": 203.8,
+    "h": 11.2,
+    "text": "60 MPa"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 184.7,
+    "h": 11.2,
+    "text": "Elongation at break"
+  },
+  {
+    "page": 1,
+    "x": 258.7,
+    "y": 184.7,
+    "h": 11.2,
+    "text": "GB/T 1040"
+  },
+  {
+    "page": 1,
+    "x": 406.4,
+    "y": 184.7,
+    "h": 11.2,
+    "text": "5.2%"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 165.8,
+    "h": 11.2,
+    "text": "Flexural strength"
+  },
+  {
+    "page": 1,
+    "x": 258.7,
+    "y": 165.8,
+    "h": 11.2,
+    "text": "GB/T 9341"
+  },
+  {
+    "page": 1,
+    "x": 406.4,
+    "y": 165.8,
+    "h": 11.2,
+    "text": "95 MPa"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 146.8,
+    "h": 11.2,
+    "text": "Flexural modulus"
+  },
+  {
+    "page": 1,
+    "x": 258.7,
+    "y": 146.8,
+    "h": 11.2,
+    "text": "GB/T 9341"
+  },
+  {
+    "page": 1,
+    "x": 406.4,
+    "y": 146.8,
+    "h": 11.2,
+    "text": "3422 MPa"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 127.9,
+    "h": 11.2,
+    "text": "IZOD Impact strength"
+  },
+  {
+    "page": 1,
+    "x": 258.7,
+    "y": 127.9,
+    "h": 11.2,
+    "text": "GB/T 1843"
+  },
+  {
+    "page": 1,
+    "x": 406.4,
+    "y": 127.9,
+    "h": 11.2,
+    "text": "8.4 kJ/m"
+  },
+  {
+    "page": 1,
+    "x": 442.4,
+    "y": 131.8,
+    "h": 6.8,
+    "text": "2"
+  },
+  {
+    "page": 1,
+    "x": 54.0,
+    "y": 108.9,
+    "h": 11.2,
+    "text": "Heat distortion temperature"
+  },
+  {
+    "page": 1,
+    "x": 258.7,
+    "y": 108.9,
+    "h": 11.2,
+    "text": "GB/T 1634"
+  },
+  {
+    "page": 1,
+    "x": 406.4,
+    "y": 108.9,
+    "h": 11.2,
+    "text": "53℃"
+  },
+  {
+    "page": 1,
+    "x": 58.4,
+    "y": 433.2,
+    "h": 11.2,
+    "text": "Characteristics"
+  },
+  {
+    "page": 1,
+    "x": 214.2,
+    "y": 455.6,
+    "h": 11.2,
+    "text": "• Strong metallic texture"
+  },
+  {
+    "page": 1,
+    "x": 214.2,
+    "y": 437.1,
+    "h": 11.2,
+    "text": "• Good mechanical strength and"
+  },
+  {
+    "page": 1,
+    "x": 209.4,
+    "y": 426.5,
+    "h": 11.2,
+    "text": "toughness"
+  },
+  {
+    "page": 1,
+    "x": 214.2,
+    "y": 408.0,
+    "h": 11.2,
+    "text": "• Excellent biodegradability"
+  },
+  {
+    "page": 1,
+    "x": 387.8,
+    "y": 450.3,
+    "h": 11.2,
+    "text": "• Excellent printing performance"
+  },
+  {
+    "page": 1,
+    "x": 58.4,
+    "y": 365.4,
+    "h": 11.2,
+    "text": "Applications"
+  },
+  {
+    "page": 1,
+    "x": 214.2,
+    "y": 389.1,
+    "h": 11.2,
+    "text": "• Electronic"
+  },
+  {
+    "page": 1,
+    "x": 279.4,
+    "y": 389.1,
+    "h": 11.2,
+    "text": "digital"
+  },
+  {
+    "page": 1,
+    "x": 314.2,
+    "y": 389.1,
+    "h": 11.2,
+    "text": "casings"
+  },
+  {
+    "page": 1,
+    "x": 353.6,
+    "y": 389.1,
+    "h": 11.2,
+    "text": "and"
+  },
+  {
+    "page": 1,
+    "x": 209.4,
+    "y": 378.5,
+    "h": 11.2,
+    "text": "accessories"
+  },
+  {
+    "page": 1,
+    "x": 214.2,
+    "y": 360.0,
+    "h": 11.2,
+    "text": "• Personalized accessories"
+  },
+  {
+    "page": 1,
+    "x": 214.2,
+    "y": 341.6,
+    "h": 11.2,
+    "text": "• Home decoration and ornaments"
+  },
+  {
+    "page": 1,
+    "x": 387.8,
+    "y": 389.1,
+    "h": 11.2,
+    "text": "• Tools and tooling fixtures"
+  },
+  {
+    "page": 1,
+    "x": 387.8,
+    "y": 370.6,
+    "h": 11.2,
+    "text": "• Film and television props and"
+  },
+  {
+    "page": 1,
+    "x": 383.0,
+    "y": 360.0,
+    "h": 11.2,
+    "text": "cosplay gear"
+  },
+  {
+    "page": 1,
+    "x": 387.8,
+    "y": 341.6,
+    "h": 11.2,
+    "text": "• Exhibition display props"
+  },
+  {
+    "page": 1,
+    "x": 58.4,
+    "y": 322.6,
+    "h": 11.2,
+    "text": "Manufacturing processes"
+  },
+  {
+    "page": 1,
+    "x": 214.2,
+    "y": 322.6,
+    "h": 11.2,
+    "text": "• 3D printing"
+  },
+  {
+    "page": 1,
+    "x": 387.8,
+    "y": 322.6,
+    "h": 11.2,
+    "text": "• FDM printing"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 778.9,
+    "h": 11.2,
+    "text": "December 2026 Version 1.0"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 80.7,
+    "h": 10.1,
+    "text": "Address: Room 15AB, Microsoft Koton Building, No. 55 Gaoxin South Ninth Road, Yuehai Subdistrict, Nanshan District, Shenzhen,"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 67.0,
+    "h": 10.1,
+    "text": "China."
+  },
+  {
+    "page": 2,
+    "x": 58.0,
+    "y": 53.3,
+    "h": 10.1,
+    "text": "Telephone: (086)-0755-86581960"
+  },
+  {
+    "page": 2,
+    "x": 244.4,
+    "y": 53.3,
+    "h": 10.1,
+    "text": "Fax: (086)-0755-26031982"
+  },
+  {
+    "page": 2,
+    "x": 367.8,
+    "y": 53.3,
+    "h": 10.1,
+    "text": "Email: bright@brightcn.net.www.esun3d.com"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 719.3,
+    "h": 13.8,
+    "text": "Printing performance"
+  },
+  {
+    "page": 2,
+    "x": 262.7,
+    "y": 719.3,
+    "h": 13.8,
+    "text": "Test method"
+  },
+  {
+    "page": 2,
+    "x": 418.9,
+    "y": 719.3,
+    "h": 13.8,
+    "text": "Data"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 692.2,
+    "h": 11.2,
+    "text": "Tensile strength (XY axis)"
+  },
+  {
+    "page": 2,
+    "x": 258.7,
+    "y": 692.2,
+    "h": 11.2,
+    "text": "GB/T 1040"
+  },
+  {
+    "page": 2,
+    "x": 406.4,
+    "y": 692.2,
+    "h": 11.2,
+    "text": "57 MPa"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 673.2,
+    "h": 11.2,
+    "text": "Elongation at break (XY axis)"
+  },
+  {
+    "page": 2,
+    "x": 258.7,
+    "y": 673.2,
+    "h": 11.2,
+    "text": "GB/T 1040"
+  },
+  {
+    "page": 2,
+    "x": 406.4,
+    "y": 673.2,
+    "h": 11.2,
+    "text": "5.1%"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 654.4,
+    "h": 11.2,
+    "text": "Tensile strength (Z axis)"
+  },
+  {
+    "page": 2,
+    "x": 258.7,
+    "y": 654.4,
+    "h": 11.2,
+    "text": "GB/T 1040"
+  },
+  {
+    "page": 2,
+    "x": 406.4,
+    "y": 654.4,
+    "h": 11.2,
+    "text": "30 MPa"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 635.3,
+    "h": 11.2,
+    "text": "Elongation at break (Z axis)"
+  },
+  {
+    "page": 2,
+    "x": 258.7,
+    "y": 635.3,
+    "h": 11.2,
+    "text": "GB/T 1040"
+  },
+  {
+    "page": 2,
+    "x": 406.4,
+    "y": 635.3,
+    "h": 11.2,
+    "text": "2.9%"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 616.4,
+    "h": 11.2,
+    "text": "Flexural strength (XY axis)"
+  },
+  {
+    "page": 2,
+    "x": 258.7,
+    "y": 616.4,
+    "h": 11.2,
+    "text": "GB/T 9341"
+  },
+  {
+    "page": 2,
+    "x": 406.4,
+    "y": 616.4,
+    "h": 11.2,
+    "text": "93 MPa"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 597.4,
+    "h": 11.2,
+    "text": "Flexural modulus (XY axis)"
+  },
+  {
+    "page": 2,
+    "x": 258.7,
+    "y": 597.4,
+    "h": 11.2,
+    "text": "GB/T 9341"
+  },
+  {
+    "page": 2,
+    "x": 406.4,
+    "y": 597.4,
+    "h": 11.2,
+    "text": "3240 MPa"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 578.5,
+    "h": 11.2,
+    "text": "Flexural strength (Z axis)"
+  },
+  {
+    "page": 2,
+    "x": 258.7,
+    "y": 578.5,
+    "h": 11.2,
+    "text": "GB/T 9341"
+  },
+  {
+    "page": 2,
+    "x": 406.4,
+    "y": 578.5,
+    "h": 11.2,
+    "text": "50 MPa"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 559.5,
+    "h": 11.2,
+    "text": "Flexural modulus (Z axis)"
+  },
+  {
+    "page": 2,
+    "x": 258.7,
+    "y": 559.5,
+    "h": 11.2,
+    "text": "GB/T 9341"
+  },
+  {
+    "page": 2,
+    "x": 406.4,
+    "y": 559.5,
+    "h": 11.2,
+    "text": "2679 MPa"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 540.5,
+    "h": 11.2,
+    "text": "IZOD Impact strength (XY axis)"
+  },
+  {
+    "page": 2,
+    "x": 258.7,
+    "y": 540.5,
+    "h": 11.2,
+    "text": "GB/T 1843"
+  },
+  {
+    "page": 2,
+    "x": 406.4,
+    "y": 540.5,
+    "h": 11.2,
+    "text": "15.2 kJ/m"
+  },
+  {
+    "page": 2,
+    "x": 447.7,
+    "y": 544.5,
+    "h": 6.7,
+    "text": "2"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 521.5,
+    "h": 11.2,
+    "text": "IZOD Impact strength (Z axis)"
+  },
+  {
+    "page": 2,
+    "x": 258.7,
+    "y": 521.5,
+    "h": 11.2,
+    "text": "GB/T 1843"
+  },
+  {
+    "page": 2,
+    "x": 406.4,
+    "y": 521.5,
+    "h": 11.2,
+    "text": "2.1 kJ/m"
+  },
+  {
+    "page": 2,
+    "x": 442.4,
+    "y": 525.4,
+    "h": 6.7,
+    "text": "2"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 502.6,
+    "h": 11.2,
+    "text": "Heat distortion temperature (XY axis)"
+  },
+  {
+    "page": 2,
+    "x": 258.7,
+    "y": 502.6,
+    "h": 11.2,
+    "text": "GB/T 1634"
+  },
+  {
+    "page": 2,
+    "x": 406.4,
+    "y": 502.6,
+    "h": 11.2,
+    "text": "53℃"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 483.5,
+    "h": 11.2,
+    "text": "Heat distortion temperature (Z axis)"
+  },
+  {
+    "page": 2,
+    "x": 258.7,
+    "y": 483.5,
+    "h": 11.2,
+    "text": "GB/T 1634"
+  },
+  {
+    "page": 2,
+    "x": 406.4,
+    "y": 483.5,
+    "h": 11.2,
+    "text": "51℃"
+  },
+  {
+    "page": 2,
+    "x": 59.0,
+    "y": 429.3,
+    "h": 13.8,
+    "text": "Chemical Properties"
+  },
+  {
+    "page": 2,
+    "x": 399.7,
+    "y": 429.3,
+    "h": 13.8,
+    "text": "Data"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 402.2,
+    "h": 11.2,
+    "text": "The PLA spray-free silver wire material has stable"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 391.6,
+    "h": 11.2,
+    "text": "chemical properties, is resistant to weak acids and weak"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 381.0,
+    "h": 11.2,
+    "text": "alkalis, does not dissolve in water, but can be dissolved"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 370.5,
+    "h": 11.2,
+    "text": "in some organic solvents (such as dichloromethane),"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 359.9,
+    "h": 11.2,
+    "text": "and may degrade under ultraviolet radiation."
+  },
+  {
+    "page": 2,
+    "x": 59.0,
+    "y": 305.7,
+    "h": 13.8,
+    "text": "Recommended printing parameters"
+  },
+  {
+    "page": 2,
+    "x": 403.3,
+    "y": 305.7,
+    "h": 13.8,
+    "text": "Data"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 278.4,
+    "h": 11.2,
+    "text": "Drying conditions"
+  },
+  {
+    "page": 2,
+    "x": 296.5,
+    "y": 278.4,
+    "h": 11.2,
+    "text": "55°C, 4~5 hours"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 259.4,
+    "h": 11.2,
+    "text": "Nozzle temperature"
+  },
+  {
+    "page": 2,
+    "x": 296.5,
+    "y": 259.4,
+    "h": 11.2,
+    "text": "200~220°C"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 240.4,
+    "h": 11.2,
+    "text": "Nozzle size"
+  },
+  {
+    "page": 2,
+    "x": 296.5,
+    "y": 240.4,
+    "h": 11.2,
+    "text": "0.4 mm"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 221.4,
+    "h": 11.2,
+    "text": "Baseplate material"
+  },
+  {
+    "page": 2,
+    "x": 296.5,
+    "y": 221.4,
+    "h": 11.2,
+    "text": "PEI"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 202.4,
+    "h": 11.2,
+    "text": "Bed temperature"
+  },
+  {
+    "page": 2,
+    "x": 296.5,
+    "y": 202.4,
+    "h": 11.2,
+    "text": "45~65°C"
+  },
+  {
+    "page": 2,
+    "x": 54.0,
+    "y": 183.4,
+    "h": 11.2,
+    "text": "Fan size"
+  },
+  {
+    "page": 2,
+    "x": 296.5,
+    "y": 183.4,
+    "h": 11.2,
+    "text": "100%"
+  },
+  {
+    "page": 2,
+    "x": 56.5,
+    "y": 164.4,
+    "h": 11.2,
+    "text": "Printing speed"
+  },
+  {
+    "page": 2,
+    "x": 296.5,
+    "y": 164.4,
+    "h": 11.2,
+    "text": "≤250 mm/s"
+  },
+  {
+    "page": 2,
+    "x": 59.0,
+    "y": 110.2,
+    "h": 13.8,
+    "text": "Printing Precautions"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 778.9,
+    "h": 11.2,
+    "text": "December 2026 Version 1.0"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 80.7,
+    "h": 10.1,
+    "text": "Address: Room 15AB, Microsoft Koton Building, No. 55 Gaoxin South Ninth Road, Yuehai Subdistrict, Nanshan District, Shenzhen,"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 67.0,
+    "h": 10.1,
+    "text": "China."
+  },
+  {
+    "page": 3,
+    "x": 58.0,
+    "y": 53.3,
+    "h": 10.1,
+    "text": "Telephone: (086)-0755-86581960"
+  },
+  {
+    "page": 3,
+    "x": 244.4,
+    "y": 53.3,
+    "h": 10.1,
+    "text": "Fax: (086)-0755-26031982"
+  },
+  {
+    "page": 3,
+    "x": 367.8,
+    "y": 53.3,
+    "h": 10.1,
+    "text": "Email: bright@brightcn.net.www.esun3d.com"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 758.9,
+    "h": 12.4,
+    "text": "1."
+  },
+  {
+    "page": 3,
+    "x": 72.0,
+    "y": 758.9,
+    "h": 12.4,
+    "text": "It is recommended to re-dry the filament upon receipt. After the filament has been exposed to air for a"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 743.7,
+    "h": 12.4,
+    "text": "period following unpacking, re-drying is advised to enhance printing results."
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 723.8,
+    "h": 12.4,
+    "text": "2."
+  },
+  {
+    "page": 3,
+    "x": 72.0,
+    "y": 723.8,
+    "h": 12.4,
+    "text": "It is recommended to use a brand-new hotend. Do not use a hotend that has previously printed"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 708.5,
+    "h": 12.4,
+    "text": "fibre-reinforced filament to print PLA-Metal."
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 688.6,
+    "h": 12.4,
+    "text": "3."
+  },
+  {
+    "page": 3,
+    "x": 72.0,
+    "y": 688.6,
+    "h": 12.4,
+    "text": "Ensure the extruder is free of foreign objects and that the feed gears show no signs of wear, as these"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 673.2,
+    "h": 12.4,
+    "text": "issues may cause material slippage and prevent consistent, uniform extrusion."
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 630.8,
+    "h": 13.8,
+    "text": "Mechanical Properties Test Conditions"
+  },
+  {
+    "page": 3,
+    "x": 58.3,
+    "y": 492.0,
+    "h": 10.1,
+    "text": "Tensile test specimens GB/T 1040"
+  },
+  {
+    "page": 3,
+    "x": 224.3,
+    "y": 492.0,
+    "h": 10.1,
+    "text": "Bending test specimens GB/T 9341"
+  },
+  {
+    "page": 3,
+    "x": 415.2,
+    "y": 492.0,
+    "h": 10.1,
+    "text": "Impact test specimen GB/T 1843"
+  },
+  {
+    "page": 3,
+    "x": 73.0,
+    "y": 460.1,
+    "h": 12.4,
+    "text": "Wire performance is tested using eSUN's standard printed samples for design reference purposes. Actual"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 444.5,
+    "h": 12.4,
+    "text": "printability may be influenced by various factors including printer type, print parameters, and printing"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 428.9,
+    "h": 12.4,
+    "text": "environment."
+  },
+  {
+    "page": 3,
+    "x": 59.5,
+    "y": 405.2,
+    "h": 13.8,
+    "text": "Printing Test Conditions"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 379.2,
+    "h": 11.2,
+    "text": "Nozzle temperature"
+  },
+  {
+    "page": 3,
+    "x": 303.0,
+    "y": 379.7,
+    "h": 11.2,
+    "text": "200~220°C"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 359.9,
+    "h": 11.2,
+    "text": "Bed temperature"
+  },
+  {
+    "page": 3,
+    "x": 303.0,
+    "y": 360.4,
+    "h": 11.2,
+    "text": "45~65°C"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 340.6,
+    "h": 11.2,
+    "text": "Number of outer layers"
+  },
+  {
+    "page": 3,
+    "x": 303.0,
+    "y": 341.0,
+    "h": 11.2,
+    "text": "2"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 321.3,
+    "h": 11.2,
+    "text": "Number of top/bottom layers"
+  },
+  {
+    "page": 3,
+    "x": 303.0,
+    "y": 321.8,
+    "h": 11.2,
+    "text": "5/3"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 302.0,
+    "h": 11.2,
+    "text": "Internal filling"
+  },
+  {
+    "page": 3,
+    "x": 303.0,
+    "y": 302.4,
+    "h": 11.2,
+    "text": "100%"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 282.4,
+    "h": 11.2,
+    "text": "Fan speed"
+  },
+  {
+    "page": 3,
+    "x": 303.0,
+    "y": 282.6,
+    "h": 11.2,
+    "text": "100%"
+  },
+  {
+    "page": 3,
+    "x": 58.0,
+    "y": 250.7,
+    "h": 11.2,
+    "text": "*Based on testing with Bambu P1S 0.4 mm nozzle and Orcaslicer 2.1.0."
+  },
+  {
+    "page": 3,
+    "x": 59.0,
+    "y": 213.4,
+    "h": 13.8,
+    "text": "Note"
+  },
+  {
+    "page": 3,
+    "x": 69.0,
+    "y": 185.2,
+    "h": 13.8,
+    "text": "Information regarding this product provided by eSUN or on behalf of eSUN, whether in the form of"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 168.4,
+    "h": 13.8,
+    "text": "data, recommendations, or otherwise, has been thoroughly researched and is believed to be reliable"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 151.6,
+    "h": 13.8,
+    "text": "in good faith. However, please note that the product is sold \"as is\". eSUN assumes no liability and"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 134.9,
+    "h": 13.8,
+    "text": "makes no representations or warranties, express or implied, regarding the merchantability, fitness for"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 118.1,
+    "h": 13.8,
+    "text": "a particular purpose, or any other nature of the information or product. This disclaimer does not"
+  },
+  {
+    "page": 3,
+    "x": 54.0,
+    "y": 101.3,
+    "h": 13.8,
+    "text": "exempt the seller from any applicable terms of sale."
+  }
+]
