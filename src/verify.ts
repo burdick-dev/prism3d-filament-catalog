@@ -8,8 +8,8 @@
 // these checks against the sheet when it was read, and the next scrape reads it again.
 
 import { readFileSync } from "node:fs";
+import { openExisting, records } from "./catalog/db";
 import { check } from "./checks";
-import { gather } from "./gather";
 import { cached, fetchSheet, sha256, textOf } from "./sheets";
 import type { Snapshot } from "./targets";
 
@@ -19,7 +19,10 @@ async function main(snapshotPath: string): Promise<number> {
   const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8")) as Snapshot;
   const byId = new Map(snapshot.filaments.map((filament) => [filament.id, filament]));
   let failed = 0;
-  for (const record of gather("data", "check").records) {
+  const db = openExisting();
+  const all = records(db);
+  db.close();
+  for (const record of all) {
     const fetched = !cached(record.sheet.sha256);
     const bytes = await fetchSheet(record.sheet.url, record.sheet.sha256);
     let text: string | null = null;

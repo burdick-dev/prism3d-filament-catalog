@@ -3,8 +3,8 @@
 //
 //   bun src/catalog/guard.ts <base.db> [summary.md]
 //
-// The change must descend from the base's Dolt commit, and no color, filament or brand may
-// disappear. Writes a summary of what changed.
+// The change must descend from the base's Dolt commit, no color, filament or brand may
+// disappear, and no filament may lose its data sheet record. Writes a summary of what changed.
 
 import { appendFileSync } from "node:fs";
 import { DatabaseSync } from "@dolthub/doltlite";
@@ -15,7 +15,8 @@ if (!basePath) {
   console.error("usage: bun src/catalog/guard.ts <base.db> [summary.md]");
   process.exit(2);
 }
-const base = String(rows(new DatabaseSync(basePath), "select commit_hash from dolt_log limit 1")[0]?.commit_hash);
+const baseDb = new DatabaseSync(basePath);
+const base = String(rows(baseDb, "select commit_hash from dolt_log limit 1")[0]?.commit_hash);
 const db = new DatabaseSync(PATH);
 const q = (sql: string, ...args: string[]) => rows(db, sql, ...args);
 
@@ -36,6 +37,12 @@ for (const s of q("select * from dolt_diff_stat(?, 'HEAD')", base)) {
     failures.push(`${s.rows_deleted} rows removed from ${s.table_name}`);
   }
 }
+// A sheet read again replaces its row, so a removed row is a loss only when its filament has none left.
+const held = new Set(rows(db, "select filament_id from sheet_reads").map((r) => String(r.filament_id)));
+const lost = rows(baseDb, "select filament_id from sheet_reads")
+  .map((r) => String(r.filament_id))
+  .filter((id) => !held.has(id));
+if (lost.length > 0) failures.push(`data sheet records removed for ${lost.join(", ")}`);
 lines.push("", failures.length ? failures.map((f) => `- ❌ ${f}`).join("\n") : "All guards pass.");
 const text = `${lines.join("\n")}\n`;
 console.log(text);
