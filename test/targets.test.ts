@@ -1,29 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join as joinPath } from "node:path";
-import { gather } from "../src/gather";
-import type { DatasheetRecord } from "../src/record";
-import { fileTitle, forFilament, join, sameProduct, targets } from "../src/targets";
-
-const record = (filament: string, name: string, density: number): DatasheetRecord => ({
-  filament,
-  brand: "Bambu Lab",
-  name,
-  sheet: { url: "https://example.com/a.pdf", title: name, version: "V3.0", sha256: "0", retrieved: "2026-12-11" },
-  density,
-  nozzle: null,
-  bed: null,
-  chamber: null,
-  drying: null,
-  fan: null,
-  print_speed: null,
-  min_nozzle: null,
-  specimen: null,
-  measurements: [],
-  unparsed: [],
-  excluded: [],
-});
+import { fileTitle, forFilament, sameProduct, targets } from "../src/targets";
 
 describe("targets", () => {
   test("are the brand's filaments that link a sheet, by name", () => {
@@ -91,37 +67,5 @@ describe("a sheet for a filament", () => {
 
   test("is held back when neither its title nor its file names the filament", () => {
     expect(forFilament(target("PLA Silk Multi-Color", dual), "PLA Silk")).toBe(false);
-  });
-});
-
-describe("joining a run", () => {
-  test("replaces a filament's record, keeps one not read again, and orders by name", () => {
-    const kept = [record("1", "PLA", 1.2), record("2", "ABS", 1.0)];
-    const read = [record("2", "ABS", 1.05)];
-    expect(join(kept, read).map((r) => [r.name, r.density])).toEqual([
-      ["ABS", 1.05],
-      ["PLA", 1.2],
-    ]);
-  });
-});
-
-describe("gathering", () => {
-  const folder = (files: Record<string, DatasheetRecord[]>) => {
-    const dir = mkdtempSync(joinPath(tmpdir(), "datasheets-"));
-    for (const [name, records] of Object.entries(files)) writeFileSync(joinPath(dir, name), JSON.stringify(records));
-    return dir;
-  };
-
-  test("puts every brand's records in one file with its version and license", () => {
-    const dir = folder({ "b.json": [record("2", "B", 1)], "a.json": [record("1", "A", 1)] });
-    const published = gather(dir, "2026.12.11");
-    expect(published.version).toBe("2026.12.11");
-    expect(published.license).toBe("MIT");
-    expect(published.records.map((r) => r.filament)).toEqual(["1", "2"]);
-  });
-
-  test("refuses two records for one filament", () => {
-    const dir = folder({ "a.json": [record("1", "A", 1)], "b.json": [record("1", "A", 1)] });
-    expect(() => gather(dir, "v")).toThrow("1 has two records");
   });
 });

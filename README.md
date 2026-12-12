@@ -1,4 +1,4 @@
-# Filament data sheets
+# Prism3D filament catalog
 
 Filament values taken from makers' own technical data sheets: print settings, density and test
 results such as tensile strength and heat deflection. It fills what the open filament databases
@@ -7,21 +7,35 @@ above every open catalog.
 
 ## The data
 
-`data/<brand>.json` holds one record per filament, keyed by its
-[Open Filament Database](https://openfilamentdatabase.org) id. Each record names the sheet it came
+`catalog.db` is the catalog's reference dataset: a [DoltLite](https://github.com/dolthub/doltlite)
+file, SQLite with Dolt's commits, branches and diffs. It holds what the
+[Open Filament Database](https://openfilamentdatabase.org) lists, kept even when OFDB stops listing
+it, and one data sheet record per filament, keyed by its OFDB id. Every change to it is a Dolt
+commit, so `dolt_log`, `dolt_diff_<table>` and `dolt_history_<table>` answer what was known and
+when. Each record names the sheet it came
 from (address, title, version, SHA-256 and the day it was read), and every result keeps the row it
 was read from as `source_quote`. Property names, units and directions follow the Open Filament
 Database's `mechanical` entries, so a record can go upstream as it is.
 
-`bun src/gather.ts dist/datasheets.json` gathers every brand into the one file Prism3D reads:
-`{version, license, records}`. [schema/record.schema.json](schema/record.schema.json) describes it.
+`bun src/gather.ts dist/datasheets.json` gathers every data sheet record into the one file
+Prism3D's current image build reads: `{version, license, records}`.
+[schema/record.schema.json](schema/record.schema.json) describes a record.
+
+A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog`:
+`catalog.sqlite.gz`, a plain SQLite copy without Dolt history, and the same catalog as gzipped
+JSONL of JSON-LD records (`index.jsonl.gz`, `brands/<id>.jsonl.gz`), with a `manifest.json` of
+hashes.
+
+`collect.yml` refreshes OFDB into `catalog.db` and opens a pull request that merges itself once
+`check`, `verify` and `guard` pass. `guard` fails a change that does not descend from main's Dolt
+commit or removes a brand, filament or color.
 
 ## Reading sheets
 
 ```sh
 bun install
 bun src/scrape.ts path/to/ofdb/all.json "Bambu Lab"
-git diff data/
+git show main:catalog.db > ../base.db && bun src/catalog/guard.ts ../base.db
 ```
 
 The sheets are the ones the Open Filament Database links, and, for a filament it links none for,
@@ -29,7 +43,7 @@ one we found on the maker's own site, listed in `targets/<brand>.json` with the 
 on, so the link can be sent upstream. The database's link wins once it has one. A sheet we found
 passes the same checks, and is held back the same way when its title is not the filament's. They are fetched one at a time with a
 pause between them. A run replaces a filament's record when its sheet is read, and keeps the old
-record when it is not, so a site being down loses nothing.
+record when it is not, so a site being down loses nothing. A run is one Dolt commit.
 
 A sheet is held back, and reported, when:
 - its template is not one a reader knows,
