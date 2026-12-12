@@ -73,7 +73,7 @@ class TestOther3DXTechLayouts:
         assert read_threedxtech(unsigned) is None
 
     def test_the_makers_address_may_share_its_line(self) -> None:
-        shared = fixture("3dxtech-pes.txt").replace("www.3dxtech.com", "Phone: 678-454-0000 | www.3dxtech.com")
+        shared = fixture("3dxtech-pes.txt").replace("www.3dxtech.com", "3DXTech Advanced Materials | www.3dxtech.com")
         assert values(read_threedxtech(shared)) == {"glass_transition": 225}
 
 
