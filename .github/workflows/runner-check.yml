@@ -1,0 +1,32 @@
+name: runner-check
+# Checks the aurora-catalog runners: the tools the catalog jobs use, public HTTPS, and the
+# estate's LLM router. Run it by hand after a runner change.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runner:
+    runs-on: aurora-catalog
+    steps:
+      - name: Tools
+        run: |
+          uname -a
+          id
+          for tool in git curl gh python3 jq unzip; do
+            printf '%-8s ' "$tool"; command -v "$tool" || echo "missing"
+          done
+          python3 --version || true
+      - name: Public HTTPS
+        run: |
+          curl -fsS -o /dev/null -w 'github %{http_code}\n' https://api.github.com
+          curl -fsS -o /dev/null -w 'ofdb %{http_code}\n' https://api.openfilamentdatabase.org/json/all.json.gz -r 0-0
+          curl -fsS -o /dev/null -w 'pypi %{http_code}\n' https://pypi.org/simple/
+      - name: Private ranges are blocked
+        run: |
+          if curl -fsS --max-time 5 -o /dev/null https://10.0.0.1; then echo "10.0.0.1 reachable"; exit 1; fi
+          echo "10.0.0.1 blocked"
+      - name: LLM router
+        run: |
+          curl -fsS --cacert "$LLM_ROUTER_CA_FILE" -H "Authorization: Bearer $LLM_ROUTER_API_KEY" \
+            "$LLM_ROUTER_URL/models" | jq -r '.data[].id' | sort
