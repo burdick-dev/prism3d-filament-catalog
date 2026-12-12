@@ -58,6 +58,13 @@ class TestOther3DXTechLayouts:
         assert peek["unparsed"] == []
         assert check(record_of(peek, "3DXTech"), fixture("3dxtech-peek.txt")) == []
 
+    def test_a_row_with_no_result_does_not_take_the_next_row(self) -> None:
+        sheet = fixture("3dxtech-abs-cf.txt").replace("(Tg) DSC °C 105", "(Tg) DSC °C N/A")
+        reading = read_threedxtech(sheet)
+        assert reading is not None
+        assert "glass_transition" not in values(reading)
+        assert values(reading)["heat_deflection_045"] == 76
+
     def test_reads_iso_180_a_as_izods_notched_test(self) -> None:
         assert values(read("3dxtech-pctg.txt"))["izod_impact_strength_notched"] == 8
 

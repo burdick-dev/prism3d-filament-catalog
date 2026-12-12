@@ -25,7 +25,7 @@ class Piece:
 
 _number = r"-?\d+(?:\.\d+)?"
 _standards = re.compile(
-    r"\b(?:ISO|ASTM|GB\s*/\s*T|DIN|EN|IEC|UL)\s*[A-Z]?\s*\d+(?:[.\-/:]\d+)*(?:-[A-Z]\b)?|\b(?:DSC|TGA)\b"
+    r"\b(?:ISO|ASTM|GB\s*/\s*T|DIN|EN|IEC|UL)\s*[A-Z]?\s*\d+(?:[.\-/:]\d+)*(?:/\d*[A-Z]\b|(?<=\d)[A-Z]\b|-[A-Z]\b)?|\b(?:DSC|TGA)\b"
 )
 _conditions = [
     re.compile(rf"{_number}\s*°C\s*[,/]\s*{_number}\s*kg"),

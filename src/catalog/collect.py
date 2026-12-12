@@ -46,6 +46,11 @@ class Refused(Exception):
     """A snapshot that would lose too much of the catalog."""
 
 
+def _given(value: str | None, default: str) -> str:
+    """``value`` as OFDB gives it, or ``default`` where it gives none or null."""
+    return default if value is None else value
+
+
 def collect_ofdb(ofdb: Ofdb, today: str, path: str | None = None) -> str | None:
     """Collects ``ofdb`` into the catalog at ``path`` as one commit, and returns it."""
     db = open_catalog(*([path] if path else []))
@@ -60,14 +65,19 @@ def collect_ofdb(ofdb: Ofdb, today: str, path: str | None = None) -> str | None:
         db.executemany(
             "insert into brands values (?, ?) on conflict (id) do update set name = excluded.name "
             "where name <> excluded.name",
-            [(brand["id"], brand.get("name", brand["id"])) for brand in ofdb["brands"]],
+            [(brand["id"], _given(brand.get("name"), brand["id"])) for brand in ofdb["brands"]],
         )
         db.executemany(
             """insert into filaments values (?, ?, ?, ?) on conflict (id) do update set
                  brand_id = excluded.brand_id, name = excluded.name, material = excluded.material
                where (brand_id, name, material) is not (excluded.brand_id, excluded.name, excluded.material)""",
             [
-                (filament["id"], filament.get("brand_id", ""), filament.get("name", ""), filament.get("material"))
+                (
+                    filament["id"],
+                    _given(filament.get("brand_id"), ""),
+                    _given(filament.get("name"), ""),
+                    filament.get("material"),
+                )
                 for filament in ofdb["filaments"]
             ],
         )
