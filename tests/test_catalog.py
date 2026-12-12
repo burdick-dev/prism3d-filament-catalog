@@ -1,10 +1,11 @@
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from catalog import plain
 from catalog import scrape as scraper
-from catalog.collect import Ofdb, Refused, collect_ofdb
+from catalog.collect import Refused, Snapshots, collect
 from catalog.db import commit, dumps, hold_run, open_catalog, put_record, records, rows
 from catalog.gather import gather
 from catalog.guard import guard
@@ -17,8 +18,13 @@ FILAMENTS = [{"id": "acme-pla", "brand_id": "acme", "name": "PLA", "material": "
 VARIANTS = [{"id": f"c{i}", "filament_id": "acme-pla", "name": f"Color {i}"} for i in range(100)]
 
 
-def ofdb(variants: list[dict[str, str]]) -> Ofdb:
-    return {"brands": BRANDS, "filaments": FILAMENTS, "variants": variants}  # type: ignore[typeddict-item]
+def ofdb(variants: list[dict[str, str]]) -> dict[str, Any]:
+    return {"brands": BRANDS, "filaments": FILAMENTS, "variants": variants}
+
+
+def collect_ofdb(snapshot: dict[str, Any], today: str, path: str) -> str | None:
+    """Collects the Open Filament Database alone."""
+    return collect(Snapshots(snapshot), today, path)
 
 
 @pytest.fixture
@@ -30,7 +36,7 @@ def test_a_color_ofdb_stops_listing_stays_marked_with_the_day_it_went_missing(pa
     collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
     collect_ofdb(ofdb(VARIANTS[1:]), "2026-12-12", path)
     db = open_catalog(path)
-    assert rows(db, "select missing_from_ofdb_since m from colors where id = 'c0'") == [{"m": "2026-12-12"}]
+    assert rows(db, "select missing_since m from colors where id = 'c0'") == [{"m": "2026-12-12"}]
     assert rows(db, "select count(*) n from colors") == [{"n": 100}]
 
 
@@ -40,7 +46,7 @@ def test_a_snapshot_with_no_colors_is_refused_and_nothing_is_committed(path: str
         collect_ofdb(ofdb([]), "2026-12-12", path)
     db = open_catalog(path)
     assert rows(db, "select commit_hash from dolt_log limit 1") == [{"commit_hash": first}]
-    assert rows(db, "select count(*) n from colors where missing_from_ofdb_since is not null") == [{"n": 0}]
+    assert rows(db, "select count(*) n from colors where missing_since is not null") == [{"n": 0}]
 
 
 def test_a_snapshot_that_drops_many_colors_at_once_is_refused(path: str) -> None:
@@ -135,14 +141,14 @@ def test_a_setting_that_is_not_a_finite_number_is_refused(path: str) -> None:
     db.close()
 
 
-def test_a_null_name_from_ofdb_falls_back_as_a_missing_one_does(path: str) -> None:
+def test_a_null_name_from_ofdb_falls_back_and_a_filament_with_no_brand_is_left_out(path: str) -> None:
     snapshot = ofdb(VARIANTS)
-    snapshot["brands"] = [{"id": "acme", "name": None}]  # type: ignore[typeddict-item]
-    snapshot["filaments"] = [{"id": "acme-pla", "brand_id": None, "name": None, "material": "PLA"}]  # type: ignore[typeddict-item]
+    snapshot["brands"] = [{"id": "acme", "name": None}]
+    snapshot["filaments"] = [*FILAMENTS, {"id": "nobodys", "brand_id": None, "name": None, "material": "PLA"}]
     collect_ofdb(snapshot, "2026-12-11", path)
     db = open_catalog(path)
     assert rows(db, "select name from brands") == [{"name": "acme"}]
-    assert rows(db, "select brand_id, name from filaments") == [{"brand_id": "", "name": ""}]
+    assert rows(db, "select id from filaments") == [{"id": "acme-pla"}]
     db.close()
 
 
@@ -179,6 +185,7 @@ def test_the_guard_passes_a_change_that_keeps_everything_and_fails_one_that_does
     status, summary = guard(base, path)
     assert status == 0
     assert "| colors | 0 | 1 | 0 |" in summary
+    assert "1 more colors no source lists any more" in summary
     assert "All guards pass." in summary
     db = open_catalog(path)
     db.execute("delete from colors where id = 'c1'")
@@ -231,11 +238,11 @@ def test_gathering_from_a_path_with_no_catalog_fails_rather_than_gathering_nothi
         gather("2026.12.12", str(tmp_path / "missing.db"))
 
 
-def test_a_variant_with_a_null_filament_is_collected(path: str) -> None:
+def test_a_variant_with_no_filament_is_left_out(path: str) -> None:
     variants = [*VARIANTS, {"id": "orphan", "filament_id": None, "name": "Orphan"}]
     collect_ofdb(ofdb(variants), "2026-12-11", path)  # type: ignore[arg-type]
     db = open_catalog(path)
-    assert rows(db, "select filament_id from colors where id = 'orphan'") == [{"filament_id": ""}]
+    assert rows(db, "select count(*) n from colors where id = 'orphan'") == [{"n": 0}]
     db.close()
 
 
