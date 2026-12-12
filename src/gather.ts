@@ -5,14 +5,14 @@
 // The version defaults to today, YYYY.MM.DD.
 
 import { writeFileSync } from "node:fs";
-import { open, records, requireClean } from "./catalog/db";
+import { openExisting, records, requireClean } from "./catalog/db";
 import type { DatasheetRecord } from "./record";
 
 export type Published = { version: string; license: string; records: DatasheetRecord[] };
 
 /** Every record in the catalog at `path`, ordered by name, so a build is repeatable. */
 export function gather(version: string, path?: string): Published {
-  const db = open(path);
+  const db = openExisting(path);
   requireClean(db);
   const all = records(db);
   db.close();

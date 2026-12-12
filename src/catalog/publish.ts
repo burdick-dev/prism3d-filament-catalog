@@ -13,7 +13,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import type { DatabaseSync } from "@dolthub/doltlite";
-import { open, requireClean, rows } from "./db";
+import { openExisting, requireClean, rows } from "./db";
 
 const CONTEXT = "https://github.com/burdick-dev/prism3d-filament-catalog/context.jsonld";
 
@@ -46,7 +46,7 @@ function publish(): void {
     console.error("usage: bun src/catalog/publish.ts <out-dir> <version>");
     process.exit(2);
   }
-  const db = open();
+  const db = openExisting();
   requireClean(db);
   const files: Record<string, string> = {};
   const put = (name: string, bytes: Uint8Array) => {
