@@ -1,0 +1,195 @@
+import copy
+
+from catalog.datasheets.checks import OfdbFilament, check, hold_back, verdict
+from catalog.datasheets.pdf import sha256, text_of
+from catalog.datasheets.readers.bambu import read_bambu
+from catalog.datasheets.record import DatasheetRecord, Measurement
+from tests.helpers import fixture, pdf, record_of
+
+SHEET = fixture("bambu-v3.txt")
+
+
+def abs_() -> DatasheetRecord:
+    """The ABS sheet as the scraper records it."""
+    return record_of(read_bambu(SHEET), "Bambu Lab", filament="bambu-abs", name="ABS")
+
+
+def tensile_xy(record: DatasheetRecord) -> Measurement:
+    return next(r for r in record["measurements"] if r["property"] == "tensile_strength" and r["direction"] == "XY")
+
+
+def first(record: DatasheetRecord, property: str) -> Measurement:
+    return next(r for r in record["measurements"] if r["property"] == property)
+
+
+def reasons(record: DatasheetRecord, text: str | None = SHEET) -> list[str]:
+    return [problem.reason for problem in check(record, text)]
+
+
+class TestTheChecks:
+    def test_pass_every_value_a_reader_took_from_a_real_sheet(self) -> None:
+        assert check(abs_(), SHEET) == []
+
+    def test_fail_a_quote_that_is_not_in_the_sheet(self) -> None:
+        record = abs_()
+        tensile_xy(record).update(
+            {"value": 99, "plus_minus": None, "source_quote": "Tensile Strength (X-Y) ISO 527 99 MPa"}
+        )
+        assert reasons(record) == ["the quote is not in the sheet"]
+        assert reasons(record, None) == []
+
+    def test_fail_a_value_a_pm_a_unit_or_a_direction_its_quote_does_not_hold(self) -> None:
+        record = abs_()
+        result = tensile_xy(record)
+        assert result["source_quote"] == "Tensile Strength (X-Y) ISO 527, GB/T 1040 33 ± 3 MPa"
+        result.update({"value": 34, "plus_minus": 4, "unit": "°C", "direction": "Z"})
+        assert reasons(record) == [
+            "the quote does not hold 34",
+            "the quote does not hold ± 4",
+            "the quote does not give the unit °C",
+            "the quote does not say Z",
+            "tensile_strength should be in MPa, not °C",
+        ]
+
+    def test_read_a_value_written_in_gpa_as_the_mpa_the_record_holds(self) -> None:
+        record = abs_()
+        quote = "Young's Modulus (X-Y) ISO 527 2.01 GPa"
+        tensile_xy(record).update(
+            {"property": "tensile_modulus", "value": 2010, "plus_minus": None, "source_quote": quote}
+        )
+        assert reasons(record, f"{SHEET}\n{quote}") == []
+
+    def test_read_a_value_below_zero_as_below_zero(self) -> None:
+        record = abs_()
+        quote = "Glass Transition Temperature Tg ISO 11357 °C -31"
+        melt = first(record, "melting_temperature")
+        melt.update({"property": "glass_transition", "value": -31, "standard": "ISO 11357", "source_quote": quote})
+        assert reasons(record, f"{SHEET}\n{quote}") == []
+        melt.update({"value": 31})
+        assert reasons(record, f"{SHEET}\n{quote}") == ["the quote does not hold 31"]
+
+    def test_fail_a_value_outside_what_the_property_can_be(self) -> None:
+        record = abs_()
+        quote = "Melt Index 210 °C, 2.16 kg 210 g/10 min"
+        first(record, "melt_flow_rate").update({"value": 210, "plus_minus": None, "source_quote": quote})
+        assert reasons(record, f"{SHEET}\n{quote}") == ["210 g/10 min is outside 0.1 to 200"]
+
+    def test_fail_a_pm_larger_than_its_value(self) -> None:
+        record = abs_()
+        quote = "Young's Modulus (Z) ISO 527, GB/T 1040 1230 ± 1430 MPa"
+        tensile_xy(record).update(
+            {"property": "tensile_modulus", "direction": "Z", "value": 1230, "plus_minus": 1430, "source_quote": quote}
+        )
+        assert reasons(record, f"{SHEET}\n{quote}") == ["± 1430 is larger than the value"]
+
+    def test_fail_a_setting_outside_what_it_can_be_or_a_range_upside_down(self) -> None:
+        record = abs_()
+        record["nozzle"] = {"min": 270, "max": 240}
+        record["density"] = 10.5
+        assert reasons(record) == ["10.5 is outside 0.7 to 5", "its lowest, 270, is above its highest, 240"]
+
+    def test_fail_a_result_the_open_filament_database_gives_otherwise(self) -> None:
+        ofdb: OfdbFilament = {
+            "mechanical": [{"property": "tensile_strength", "direction": "XY", "value": 35, "unit": "MPa"}]
+        }
+        assert [problem.reason for problem in check(abs_(), SHEET, ofdb)] == ["the Open Filament Database gives 35 MPa"]
+        ofdb = {"mechanical": [{"property": "tensile_strength", "direction": "XY", "value": 33, "unit": "MPa"}]}
+        assert check(abs_(), SHEET, ofdb) == []
+
+    def test_fail_a_number_the_quote_gives_as_a_test_condition_not_as_its_result(self) -> None:
+        record = abs_()
+        quote = "Melt Index 210 °C, 2.16 kg 34.2 g/10 min"
+        melt = first(record, "melt_flow_rate")
+        melt.update({"value": 2.16, "plus_minus": None, "source_quote": quote})
+        # 2.16 and g/10 min are each in the quote, but 2.16 is the test's load in kg, not the result.
+        assert reasons(record, f"{SHEET}\n{quote}") == ["2.16 is in the quote, but not as its result"]
+        melt.update({"value": 35})
+        assert reasons(record, f"{SHEET}\n{quote}") == ["the quote does not hold 35"]
+        melt.update({"value": 34.2})
+        assert reasons(record, f"{SHEET}\n{quote}") == []
+
+    def test_fail_a_pm_or_unit_that_belongs_to_another_of_the_rows_results(self) -> None:
+        record = abs_()
+        quote = "Impact Strength (X-Y) ISO 179, GB/T 1043 55.4 ± 3.7 kJ/m²; 17.6 ± 2.2 kJ/m² (notched)"
+        result = tensile_xy(record)
+        result.update({"property": "impact_strength", "value": 55.4, "plus_minus": 2.2, "unit": "kJ/m2"})
+        result["source_quote"] = quote
+        assert reasons(record, f"{SHEET}\n{quote}") == ["the quote does not hold ± 2.2"]
+
+    def test_fail_a_result_that_depends_on_its_test_piece_when_the_record_does_not_say_it_was_printed(self) -> None:
+        record = abs_()
+        record["specimen"] = None
+        failed = {problem.field for problem in check(record, SHEET)}
+        assert "tensile_strength" in failed
+        assert {problem.reason for problem in check(record, SHEET)} == {
+            "it depends on its test piece, and the record does not say the pieces were printed"
+        }
+        # Properties of the plastic itself need no test piece.
+        assert failed.isdisjoint({"melt_flow_rate", "melting_temperature", "water_absorption"})
+        held = hold_back(record, check(record, SHEET))
+        assert sorted(r["property"] for r in held["measurements"]) == [
+            "melt_flow_rate",
+            "melting_temperature",
+            "water_absorption",
+        ]
+
+    def test_report_quotes_as_unchecked_not_passed_without_the_sheet(self) -> None:
+        record = abs_()
+        found = verdict(record, None)
+        assert found.problems == []
+        specimen = record["specimen"]
+        assert specimen is not None
+        assert found.unchecked == [r["source_quote"] for r in record["measurements"]] + [specimen["source_quote"]]
+        assert verdict(record, SHEET).unchecked == []
+
+    def test_fail_a_sheet_whose_sha256_is_an_empty_files(self) -> None:
+        record = abs_()
+        record["sheet"]["sha256"] = sha256(b"")
+        assert reasons(record) == ["its sha256 is an empty file's, so the sheet read is not pinned"]
+
+
+class TestHoldingBack:
+    def test_moves_a_failed_result_to_unparsed_with_why_and_keeps_the_rest(self) -> None:
+        record = abs_()
+        tensile_xy(record)["value"] = 34
+        held = hold_back(record, check(record, SHEET))
+        assert not any(r["property"] == "tensile_strength" and r["direction"] == "XY" for r in held["measurements"])
+        assert len(held["measurements"]) == len(record["measurements"]) - 1
+        assert (
+            "(held back: the quote does not hold 34) Tensile Strength (X-Y) ISO 527, GB/T 1040 33 ± 3 MPa"
+            in held["unparsed"]
+        )
+        assert tensile_xy(record)["value"] == 34
+
+    def test_clears_a_failed_setting(self) -> None:
+        record = abs_()
+        record["fan"] = {"min": 0, "max": 180}
+        assert hold_back(record, check(record, SHEET))["fan"] is None
+
+    def test_excludes_results_that_needed_printed_pieces_when_the_specimens_quote_fails(self) -> None:
+        record = abs_()
+        specimen = record["specimen"]
+        assert specimen is not None
+        specimen["source_quote"] = "Specimen Printing Conditions; Injection molded"
+        held = hold_back(record, check(record, SHEET))
+        assert held["specimen"] is None
+        assert sorted(r["property"] for r in held["measurements"]) == [
+            "melt_flow_rate",
+            "melting_temperature",
+            "water_absorption",
+        ]
+        assert tensile_xy(record)["source_quote"] in held["excluded"]
+
+    def test_leaves_the_record_it_was_given_alone(self) -> None:
+        record = abs_()
+        tensile_xy(record)["value"] = 34
+        before = copy.deepcopy(record)
+        hold_back(record, check(record, SHEET))
+        assert record == before
+
+
+def test_a_sheets_sha256_is_of_its_bytes_even_after_its_text_is_read() -> None:
+    data = pdf("BT /F1 12 Tf 20 100 Td (Hello) Tj ET")
+    before = sha256(data)
+    assert "Hello" in text_of(data)
+    assert sha256(data) == before

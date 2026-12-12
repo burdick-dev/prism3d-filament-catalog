@@ -1,0 +1,25 @@
+"""One sheet read into a checked record: fetched, read by its maker's reader, matched to its filament,
+and every value run through the checks (catalog.datasheets.checks)."""
+
+from catalog.datasheets.checks import OfdbFilament, check, hold_back
+from catalog.datasheets.layout import items_of
+from catalog.datasheets.pdf import fetch_sheet, sha256, text_of
+from catalog.datasheets.readers import Reader
+from catalog.datasheets.record import DatasheetRecord, as_record
+from catalog.datasheets.targets import Target, for_filament
+
+
+def read_sheet(target: Target, read: Reader, ofdb: OfdbFilament | None, today: str) -> DatasheetRecord | str:
+    """One sheet, read on ``today``, or why it was not taken. A value that fails a check is held back."""
+    data = fetch_sheet(target.url)
+    if isinstance(data, str):
+        return data
+    digest = sha256(data)
+    text = text_of(data)
+    reading = read(text, items_of(data))
+    if reading is None:
+        return "not a template this reader knows; held back"
+    if not for_filament(target, reading["title"]):
+        return f'the sheet is for "{reading["title"]}"; held back'
+    record = as_record(reading, target.filament, target.brand, target.name, target.url, digest, today)
+    return hold_back(record, check(record, text, ofdb))

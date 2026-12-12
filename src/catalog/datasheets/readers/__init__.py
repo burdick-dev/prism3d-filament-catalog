@@ -1,0 +1,27 @@
+"""Each maker's reader, and which brand each one reads.
+
+A reader knows its own maker's templates and nothing of another's: it finds the sheet's tables and
+says how to read them, and hands each row to the shared row reader (catalog.datasheets.rows) and each
+result to catalog.datasheets.results. A new maker is a module here, an entry in ``READERS``, and its
+fixtures.
+"""
+
+from collections.abc import Callable
+
+from catalog.datasheets.layout import Item
+from catalog.datasheets.readers.bambu import read_bambu
+from catalog.datasheets.readers.bambu_tds import read_bambu_tds
+from catalog.datasheets.readers.fiberlogy import read_fiberlogy
+from catalog.datasheets.readers.threedxtech import read_threedxtech
+from catalog.datasheets.record import Reading
+
+#: Reads a sheet from its text and its pieces of text with where they sit, or ``None`` when the sheet
+#: is not a template the reader knows.
+Reader = Callable[[str, list[Item]], Reading | None]
+
+#: The reader for each brand's sheets, by the brand's name in the Open Filament Database.
+READERS: dict[str, Reader] = {
+    "Bambu Lab": lambda text, items: read_bambu(text) or read_bambu_tds(text, items),
+    "Fiberlogy": lambda text, _: read_fiberlogy(text),
+    "3DXTech": lambda text, _: read_threedxtech(text),
+}

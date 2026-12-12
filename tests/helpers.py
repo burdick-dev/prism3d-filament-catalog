@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from catalog.record import DatasheetRecord, Reading, as_record
+from catalog.datasheets.record import DatasheetRecord, Reading, as_record
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

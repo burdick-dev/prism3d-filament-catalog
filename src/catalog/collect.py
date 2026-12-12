@@ -6,13 +6,13 @@ and writes the result into its tables as one Dolt commit.
                     [--save DIR] [today]
 
 A source given as a file is read from it instead of fetched, whatever the file holds; ``--save``
-keeps each snapshot.
+keeps each snapshot. Each is checked against its source's shape (catalog.feeds) before it is merged.
 An entry a source no longer lists is kept and marked with the day it went missing. A source whose
 snapshot drops more than a small share of the colors it gave before is refused, and nothing is
 written.
 """
 
-from catalog.db import PATH, Connection, commit, hold_run, open_catalog, records, require_clean  # isort: skip  (loads DoltLite first)
+from catalog.storage.dolt import PATH, Connection, commit, hold_run, open_catalog, records, require_clean  # isort: skip  (loads DoltLite first)
 
 import argparse
 import datetime
@@ -21,10 +21,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from catalog import fetch, tables
-from catalog.build import Merged, build
-from catalog.schema import migrate
+from catalog.feeds import download, filamentcolors, ofdb, openprinttag
+from catalog.merge.build import Merged, build
 from catalog.sources import FILAMENTCOLORS, OFDB, OPENPRINTTAG, SOURCES
+from catalog.storage import tables
+from catalog.storage.schema import migrate
 
 #: More of a source's colors than this going missing at once is a broken snapshot, not the source's
 #: own changes.
@@ -37,11 +38,20 @@ class Refused(Exception):
 
 @dataclass
 class Snapshots:
-    """Each open source as fetched. A source that is ``None`` gives nothing this run."""
+    """Each open source as fetched and checked. A source that is ``None`` gives nothing this run."""
 
-    ofdb: dict[str, Any]
-    openprinttag: dict[str, Any] | None = None
-    filamentcolors: dict[str, Any] | None = None
+    ofdb: ofdb.Snapshot
+    openprinttag: openprinttag.Snapshot | None = None
+    filamentcolors: filamentcolors.Snapshot | None = None
+
+    @classmethod
+    def of(cls, ofdb_raw: object, openprinttag_raw: object = None, filamentcolors_raw: object = None) -> Snapshots:
+        """Each source as fetched or read, checked against its shape; one that is ``None`` stays ``None``."""
+        return cls(
+            ofdb.decode(ofdb_raw),
+            None if openprinttag_raw is None else openprinttag.decode(openprinttag_raw),
+            None if filamentcolors_raw is None else filamentcolors.decode(filamentcolors_raw),
+        )
 
 
 def collect(snapshots: Snapshots, today: str, path: str = PATH) -> str | None:
@@ -100,12 +110,11 @@ def _collect(snapshots: Snapshots, today: str, path: str) -> str | None:
         db.close()
 
 
-def _read(path: str) -> dict[str, Any]:
+def _read(path: str) -> Any:
     """A snapshot from a file given on the command line. It is used as it is, even when empty: the
     checks then refuse it, rather than a fetch replacing it."""
     with open(path, encoding="utf-8") as file:
-        data: dict[str, Any] = json.load(file)
-    return data
+        return json.load(file)
 
 
 def main() -> None:
@@ -116,16 +125,18 @@ def main() -> None:
     parser.add_argument("--filamentcolors", help="FilamentColors.xyz as {swatches}, instead of fetching it")
     parser.add_argument("--save", help="a folder to keep each snapshot in")
     args = parser.parse_args()
-    snapshots = Snapshots(
-        fetch.ofdb() if args.ofdb is None else _read(args.ofdb),
-        fetch.openprinttag() if args.openprinttag is None else _read(args.openprinttag),
-        fetch.filamentcolors() if args.filamentcolors is None else _read(args.filamentcolors),
-    )
+    raw = {
+        "ofdb": download.ofdb() if args.ofdb is None else _read(args.ofdb),
+        "openprinttag": download.openprinttag() if args.openprinttag is None else _read(args.openprinttag),
+        "filamentcolors": download.filamentcolors() if args.filamentcolors is None else _read(args.filamentcolors),
+    }
+    # Kept as fetched, before the checks, so a snapshot they refuse can be looked at.
     if args.save:
         folder = Path(args.save)
         folder.mkdir(parents=True, exist_ok=True)
-        for name, data in vars(snapshots).items():
+        for name, data in raw.items():
             (folder / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, default=str), encoding="utf-8")
+    snapshots = Snapshots.of(raw["ofdb"], raw["openprinttag"], raw["filamentcolors"])
     hash = collect(snapshots, args.today)
     print(f"committed {hash}" if hash else "nothing changed")
 

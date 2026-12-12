@@ -1,0 +1,146 @@
+"""Which sheets to read, and whether a sheet is the filament it is linked from. Nothing here touches the network."""
+
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import NotRequired, TypedDict
+from urllib.parse import unquote, urlparse
+
+from catalog.collation import collation_key
+from catalog.datasheets.checks import OfdbResult
+
+
+class SnapshotBrand(TypedDict):
+    id: str
+    name: str
+
+
+class SnapshotFilament(TypedDict):
+    id: str
+    name: str
+    brand_id: str
+    material: NotRequired[str | None]
+    data_sheet_url: NotRequired[str | None]
+    mechanical: NotRequired[list[OfdbResult] | None]
+
+
+class Snapshot(TypedDict):
+    """The parts of an Open Filament Database snapshot (``all.json``) the scraper reads."""
+
+    brands: list[SnapshotBrand]
+    filaments: list[SnapshotFilament]
+
+
+@dataclass(frozen=True)
+class Target:
+    filament: str
+    brand: str
+    name: str
+    #: The filament's material in the database, such as ``PLA``, when it says.
+    material: str | None
+    url: str
+
+
+class Found(TypedDict):
+    """A sheet we found for a filament the Open Filament Database links none for, and the maker's
+    page it is linked from, so the link can be sent upstream. Kept in targets/<brand>.json."""
+
+    filament: str
+    url: str
+    found_on: str
+
+
+#: Where the sheets we found are kept, one file per brand.
+FOUND = Path("targets")
+
+
+def slug(brand: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", brand.lower())
+
+
+def found_for(brand: str) -> list[Found]:
+    """The sheets we found for ``brand``'s filaments, from targets/<brand>.json; none when it has no file."""
+    path = FOUND / f"{slug(brand)}.json"
+    found: list[Found] = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    return found
+
+
+def targets(snapshot: Snapshot, brand: str, found: list[Found] | None = None) -> list[Target]:
+    """Every filament of ``brand`` with a sheet, by name.
+
+    The sheet is the one the Open Filament Database links, or, where it links none, one in
+    ``found``. The database's link wins once it has one.
+    """
+    brand_ids = {known["id"] for known in snapshot["brands"] if known["name"] == brand}
+    ours = {entry["filament"]: entry["url"] for entry in found or []}
+    chosen: list[Target] = []
+    for filament in snapshot["filaments"]:
+        if filament["brand_id"] not in brand_ids:
+            continue
+        url = filament.get("data_sheet_url") or ours.get(filament["id"])
+        if url:
+            chosen.append(Target(filament["id"], brand, filament["name"], filament.get("material"), url))
+    return sorted(chosen, key=lambda target: collation_key(target.name))
+
+
+#: Materials a sheet's title may name. A title naming another one is a different filament.
+_materials = frozenset(
+    {"pla", "petg", "pet", "abs", "asa", "hips", "pc", "pa", "pa6", "pa12", "paht", "ppa"}
+    | {"pps", "tpu", "tpe", "pctg", "cpe", "pvb", "pva", "pp", "pei", "peek", "bvoh"}
+)
+
+
+def _squash(text: str) -> str:
+    return re.sub(r"[^a-z0-9+]+", "", text.lower())
+
+
+def _words(text: str, brand: str) -> list[str]:
+    own = {*re.split(r"[^a-z0-9+]+", brand.lower()), "refill"}
+    seen: list[str] = []
+    for word in re.split(r"[^a-z0-9+]+", text.lower()):
+        if word != "" and word not in own and word not in seen:
+            seen.append(word)
+    return seen
+
+
+def same_product(name: str, title: str, brand: str, material: str | None = None) -> bool:
+    """Whether a sheet titled ``title`` is for the filament named ``name``.
+
+    Every word of the name must be in the title, as a word or, where the PDF split it
+    ("PE T G+CF"), with spaces and punctuation left out. The filament's own ``material`` may be
+    missing from the title, as in Fiberlogy's "FiberSilk" for "PLA FiberSilk", unless the title
+    names another material. "Refill" is packaging, not a product. The Open Filament Database
+    sometimes links a sibling's sheet, such as PLA Basic's for PLA Basic Gradient; those are held
+    back.
+    """
+    titled = _words(title, brand)
+    flat = _squash(" ".join(titled))
+    own = None if material is None else _squash(material)
+    other_material = any(word in _materials and word != own for word in titled)
+    return all(
+        word in titled or _squash(word) in flat or (_squash(word) == own and not other_material)
+        for word in _words(name, brand)
+    )
+
+
+def file_title(url: str) -> str:
+    """A sheet's file name as words.
+
+    ".../Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf?v=1" is
+    "Bambu PLA Basic Gradient Technical Data Sheet".
+    """
+    file = unquote(urlparse(url).path.split("/")[-1])
+    return re.sub(r"[_-]+", " ", re.sub(r"\.pdf$", "", file, flags=re.IGNORECASE))
+
+
+def for_filament(target: Target, title: str) -> bool:
+    """Whether the sheet a target links, titled ``title``, is for that target's filament.
+
+    Its title names it, or the maker's own file name does. A maker sometimes serves one sheet for
+    several products under each one's name, as Bambu serves PLA Basic's sheet as
+    "Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf"; the file's name is the maker saying so.
+    """
+    return same_product(target.name, title, target.brand, target.material) or same_product(
+        target.name, file_title(target.url), target.brand, target.material
+    )

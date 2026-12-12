@@ -3,16 +3,17 @@ from typing import Any
 
 import pytest
 
-from catalog import plain
 from catalog import scrape as scraper
 from catalog import verify as verifying
 from catalog.collect import Refused, Snapshots, collect
-from catalog.db import commit, dumps, hold_run, open_catalog, put_record, read_committed, records, rows
+from catalog.datasheets.record import DatasheetRecord, Measurement
+from catalog.datasheets.targets import Target
+from catalog.export.artifact import plain_copy
 from catalog.gather import gather
-from catalog.guard import guard
-from catalog.publish import plain_copy
-from catalog.record import DatasheetRecord, Measurement
-from catalog.targets import Target
+from catalog.jsontext import dumps
+from catalog.storage import plain
+from catalog.storage.compare import guard
+from catalog.storage.dolt import commit, hold_run, open_catalog, put_record, read_committed, records, rows
 
 BRANDS = [{"id": "acme", "name": "Acme"}]
 FILAMENTS = [{"id": "acme-pla", "brand_id": "acme", "name": "PLA", "material": "PLA"}]
@@ -25,7 +26,7 @@ def ofdb(variants: list[dict[str, str]]) -> dict[str, Any]:
 
 def collect_ofdb(snapshot: dict[str, Any], today: str, path: str) -> str | None:
     """Collects the Open Filament Database alone."""
-    return collect(Snapshots(snapshot), today, path)
+    return collect(Snapshots.of(snapshot), today, path)
 
 
 @pytest.fixture
@@ -254,7 +255,7 @@ def test_a_brand_scrape_saves_and_commits_the_sheets_it_reads(
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(scraper, "PAUSE_SECONDS", 0)
     monkeypatch.setattr(scraper, "targets", lambda *_: [target])
-    monkeypatch.setattr(scraper, "scrape", lambda *_: record("1", "PLA", 1.24))
+    monkeypatch.setattr(scraper, "read_sheet", lambda *_: record("1", "PLA", 1.24))
     assert scraper.scrape_brand({"filaments": []}, "Bambu Lab", path) is not None  # type: ignore[typeddict-item]
     db = open_catalog(path)
     assert [r["density"] for r in records(db)] == [1.24]
