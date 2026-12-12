@@ -1,0 +1,104 @@
+December 2026 Version 1.0
+Address: Room 15AB, Microsoft Koton Building, No. 55 Gaoxin South Ninth Road, Yuehai Subdistrict, Nanshan District, Shenzhen,
+China.
+Telephone: (086)-0755-86581960 Fax: (086)-0755-26031982 Email: bright@brightcn.net.www.esun3d.com
+Basic Information
+PLA-Metal
+Technical Data Sheet
+PLA-Metal is a silver-colored material that combines high-end texture and environmental attributes.
+The product is entirely in pure silver color. Through material design and craftsmanship, it gains a strong
+metallic texture. Without any additional post-processing, it can present a delicate and rich metallic luster,
+comparable to real metal, completely eliminating the plastic feel of ordinary imitation metal materials. As a
+modified PLA material, it has excellent biodegradability. After being discarded, it can naturally degrade
+without harmful residues, practicing the concept of low-carbon and environmental protection. The material
+has good processability and is compatible with mainstream 3D printing equipment. The printing is smooth,
+and it can accurately reproduce the details of the shape. It is widely used in cultural and creative products,
+models, accessories, etc., balancing appearance level, practicality, and environmental friendliness,
+achieving a win-win situation of texture and environmental protection.
+Basic physical properties Test methods Data
+Density GB/T 1033 <1.24 g/cm³
+Melt index (190°C, 2.16 kg) GB/T 3682 5.7 g/10 min
+Tensile strength GB/T 1040 60 MPa
+Elongation at break GB/T 1040 5.2%
+Flexural strength GB/T 9341 95 MPa
+Flexural modulus GB/T 9341 3422 MPa
+IZOD Impact strength GB/T 1843 8.4 kJ/m2
+Heat distortion temperature GB/T 1634 53℃
+Characteristics
+• Strong metallic texture
+• Good mechanical strength and
+toughness
+• Excellent biodegradability
+• Excellent printing performance
+Applications
+• Electronic digital casings and
+accessories
+• Personalized accessories
+• Home decoration and ornaments
+• Tools and tooling fixtures
+• Film and television props and
+cosplay gear
+• Exhibition display props
+Manufacturing processes • 3D printing • FDM printing
+December 2026 Version 1.0
+Address: Room 15AB, Microsoft Koton Building, No. 55 Gaoxin South Ninth Road, Yuehai Subdistrict, Nanshan District, Shenzhen,
+China.
+Telephone: (086)-0755-86581960 Fax: (086)-0755-26031982 Email: bright@brightcn.net.www.esun3d.com
+Printing performance Test method Data
+Tensile strength (XY axis) GB/T 1040 57 MPa
+Elongation at break (XY axis) GB/T 1040 5.1%
+Tensile strength (Z axis) GB/T 1040 30 MPa
+Elongation at break (Z axis) GB/T 1040 2.9%
+Flexural strength (XY axis) GB/T 9341 93 MPa
+Flexural modulus (XY axis) GB/T 9341 3240 MPa
+Flexural strength (Z axis) GB/T 9341 50 MPa
+Flexural modulus (Z axis) GB/T 9341 2679 MPa
+IZOD Impact strength (XY axis) GB/T 1843 15.2 kJ/m2
+IZOD Impact strength (Z axis) GB/T 1843 2.1 kJ/m2
+Heat distortion temperature (XY axis) GB/T 1634 53℃
+Heat distortion temperature (Z axis) GB/T 1634 51℃
+Chemical Properties Data
+The PLA spray-free silver wire material has stable
+chemical properties, is resistant to weak acids and weak
+alkalis, does not dissolve in water, but can be dissolved
+in some organic solvents (such as dichloromethane),
+and may degrade under ultraviolet radiation.
+Recommended printing parameters Data
+Drying conditions 55°C, 4~5 hours
+Nozzle temperature 200~220°C
+Nozzle size 0.4 mm
+Baseplate material PEI
+Bed temperature 45~65°C
+Fan size 100%
+Printing speed ≤250 mm/s
+Printing Precautions
+December 2026 Version 1.0
+Address: Room 15AB, Microsoft Koton Building, No. 55 Gaoxin South Ninth Road, Yuehai Subdistrict, Nanshan District, Shenzhen,
+China.
+Telephone: (086)-0755-86581960 Fax: (086)-0755-26031982 Email: bright@brightcn.net.www.esun3d.com
+1. It is recommended to re-dry the filament upon receipt. After the filament has been exposed to air for a
+period following unpacking, re-drying is advised to enhance printing results.
+2. It is recommended to use a brand-new hotend. Do not use a hotend that has previously printed
+fibre-reinforced filament to print PLA-Metal.
+3. Ensure the extruder is free of foreign objects and that the feed gears show no signs of wear, as these
+issues may cause material slippage and prevent consistent, uniform extrusion.
+Mechanical Properties Test Conditions
+Tensile test specimens GB/T 1040 Bending test specimens GB/T 9341 Impact test specimen GB/T 1843
+Wire performance is tested using eSUN's standard printed samples for design reference purposes. Actual
+printability may be influenced by various factors including printer type, print parameters, and printing
+environment.
+Printing Test Conditions
+Nozzle temperature 200~220°C
+Bed temperature 45~65°C
+Number of outer layers 2
+Number of top/bottom layers 5/3
+Internal filling 100%
+Fan speed 100%
+*Based on testing with Bambu P1S 0.4 mm nozzle and Orcaslicer 2.1.0.
+Note
+Information regarding this product provided by eSUN or on behalf of eSUN, whether in the form of
+data, recommendations, or otherwise, has been thoroughly researched and is believed to be reliable
+in good faith. However, please note that the product is sold "as is". eSUN assumes no liability and
+makes no representations or warranties, express or implied, regarding the merchantability, fitness for
+a particular purpose, or any other nature of the information or product. This disclaimer does not
+exempt the seller from any applicable terms of sale.
