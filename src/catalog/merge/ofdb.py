@@ -36,9 +36,17 @@ MATERIAL_PROPERTIES = frozenset(
 )
 
 
+#: The name a brand is shown by where the snapshot's differs from the maker's own, by its compared name.
+NAMES = {"esun": "eSUN"}
+
+
 def brands(snapshot: Snapshot) -> list[Brand]:
     """Every brand the snapshot lists, whether or not it has filaments."""
-    return [Brand(brand["id"], brand.get("name") or brand["id"], OFDB) for brand in snapshot.get("brands") or []]
+    found = []
+    for brand in snapshot.get("brands") or []:
+        name = brand.get("name") or brand["id"]
+        found.append(Brand(brand["id"], NAMES.get(matching.brand_key(name), name), OFDB))
+    return found
 
 
 def filaments(snapshot: Snapshot) -> list[Filament]:
