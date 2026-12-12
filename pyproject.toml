@@ -1,7 +1,7 @@
 [project]
 name = "filament-catalog"
 version = "0.1.0"
-description = "The Prism3D filament catalog: the Open Filament Database, OpenPrintTag, FilamentColors.xyz and makers' own data sheets, merged in one DoltLite catalog."
+description = "The Prism3D filament catalog: the Open Filament Database, OpenPrintTag and makers' own data sheets, merged in one DoltLite catalog."
 license = "MIT"
 readme = "README.md"
 # DoltLite replaces the sqlite3 module's engine, so the interpreter must link libsqlite3

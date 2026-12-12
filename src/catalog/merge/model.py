@@ -75,18 +75,6 @@ class Measurement:
 
 
 @dataclass(frozen=True)
-class Measured:
-    """A FilamentColors.xyz swatch: a printed sample, measured and photographed. Its photos are linked."""
-
-    hex: str | None
-    transmission_distance: float | None
-    front_photo: str | None
-    back_photo: str | None
-    #: The swatch's page.
-    url: str
-
-
-@dataclass(frozen=True)
 class Spool:
     """The empty spool's size, millimeters."""
 
@@ -187,7 +175,6 @@ class Color:
     pantone: str | None = None
     #: Such as ``silk``, in the source's own words.
     traits: list[str] = field(default_factory=list)
-    measured: Measured | None = None
     discontinued: bool = False
     sizes: list[Size] = field(default_factory=list)
     sources: Sources = field(default_factory=Sources)

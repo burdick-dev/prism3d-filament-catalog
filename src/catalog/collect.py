@@ -1,8 +1,8 @@
-"""Collects the merged catalog: fetches every open source (the Open Filament Database, OpenPrintTag
-and FilamentColors.xyz) and the makers' data sheets that are stale, merges them (ADR 0016), and
-writes the result into its tables as one Dolt commit.
+"""Collects the merged catalog: fetches every open source (the Open Filament Database and
+OpenPrintTag) and the makers' data sheets that are stale, merges them (ADR 0016), and writes the
+result into its tables as one Dolt commit.
 
-    catalog-collect [--ofdb all.json] [--openprinttag openprinttag.json] [--filamentcolors swatches.json]
+    catalog-collect [--ofdb all.json] [--openprinttag openprinttag.json]
                     [--save DIR] [--no-sheets] [--stale-days N] [--sheet-budget N] [today]
 
 A source given as a file is read from it instead of fetched, whatever the file holds; ``--save``
@@ -36,10 +36,10 @@ from typing import Any
 
 from catalog.datasheets import refresh
 from catalog.datasheets.targets import Snapshot as SheetSnapshot
-from catalog.feeds import download, filamentcolors, ofdb, openprinttag
+from catalog.feeds import download, ofdb, openprinttag
 from catalog.merge.build import Merged, build
 from catalog.scrape import by_id, last_checks, summary, write_checked
-from catalog.sources import FILAMENTCOLORS, OFDB, OPENPRINTTAG, SOURCES
+from catalog.sources import OFDB, OPENPRINTTAG, RETIRED, SOURCES
 from catalog.storage import tables
 from catalog.storage.schema import migrate
 
@@ -58,16 +58,11 @@ class Snapshots:
 
     ofdb: ofdb.Snapshot
     openprinttag: openprinttag.Snapshot | None = None
-    filamentcolors: filamentcolors.Snapshot | None = None
 
     @classmethod
-    def of(cls, ofdb_raw: object, openprinttag_raw: object = None, filamentcolors_raw: object = None) -> Snapshots:
+    def of(cls, ofdb_raw: object, openprinttag_raw: object = None) -> Snapshots:
         """Each source as fetched or read, checked against its shape; one that is ``None`` stays ``None``."""
-        return cls(
-            ofdb.decode(ofdb_raw),
-            None if openprinttag_raw is None else openprinttag.decode(openprinttag_raw),
-            None if filamentcolors_raw is None else filamentcolors.decode(filamentcolors_raw),
-        )
+        return cls(ofdb.decode(ofdb_raw), None if openprinttag_raw is None else openprinttag.decode(openprinttag_raw))
 
 
 @dataclass(frozen=True)
@@ -90,7 +85,7 @@ def collect(snapshots: Snapshots, today: str, path: str = PATH, sheets: Sheets |
 
 def _refuse_losses(db: Connection, merged: Merged) -> None:
     """Refuses a run in which a source lists no colors, or drops more than ``MOST_MISSING`` of those it gave."""
-    for source in (OFDB, OPENPRINTTAG, FILAMENTCOLORS):
+    for source in (OFDB, OPENPRINTTAG):
         listed = merged.listed(source)
         known = tables.listed(db, source)
         gone = known - listed
@@ -119,18 +114,17 @@ def _collect(snapshots: Snapshots, today: str, path: str, sheets: Sheets | None)
         try:
             migrate(db)
             refused = write_checked(db, checked)
-            merged = build(
-                snapshots.ofdb, snapshots.openprinttag, snapshots.filamentcolors, records(db), tables.history(db)
-            )
+            merged = build(snapshots.ofdb, snapshots.openprinttag, records(db), tables.history(db))
             _refuse_losses(db, merged)
             written = tables.write(db, merged, today)
             fetched = [OFDB]
             fetched += [OPENPRINTTAG] if snapshots.openprinttag is not None else []
-            fetched += [FILAMENTCOLORS] if snapshots.filamentcolors is not None else []
             db.executemany(
                 "insert into checks values (?, ?) on conflict (source) do update set checked_at = excluded.checked_at",
                 [(source, today) for source in fetched],
             )
+            # A retired source is checked no more, so it has no day to be stale from.
+            db.executemany("delete from checks where source = ?", [(source,) for source in RETIRED])
             dates_only = only_dates_changed(db)
             if dates_only:
                 # Not committed, so a day on which nothing else changed opens no pull request. The
@@ -173,7 +167,6 @@ def main() -> None:
     parser.add_argument("today", nargs="?", default=datetime.datetime.now(datetime.UTC).date().isoformat())
     parser.add_argument("--ofdb", help="the Open Filament Database's all.json, instead of fetching it")
     parser.add_argument("--openprinttag", help="OpenPrintTag as {brands, materials, packages}, instead of fetching it")
-    parser.add_argument("--filamentcolors", help="FilamentColors.xyz as {swatches}, instead of fetching it")
     parser.add_argument("--save", help="a folder to keep each snapshot in")
     parser.add_argument(
         "--no-sheets", action="store_true", help="fetch no data sheets; merge the records catalog.db has"
@@ -194,7 +187,6 @@ def main() -> None:
     raw: dict[str, Any] = {
         "ofdb": download.ofdb() if args.ofdb is None else _read(args.ofdb),
         "openprinttag": download.openprinttag() if args.openprinttag is None else _read(args.openprinttag),
-        "filamentcolors": download.filamentcolors() if args.filamentcolors is None else _read(args.filamentcolors),
     }
     # Kept as fetched, before the checks, so a snapshot they refuse can be looked at.
     if args.save:
@@ -202,7 +194,7 @@ def main() -> None:
         folder.mkdir(parents=True, exist_ok=True)
         for name, data in raw.items():
             (folder / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, default=str), encoding="utf-8")
-    snapshots = Snapshots.of(raw["ofdb"], raw["openprinttag"], raw["filamentcolors"])
+    snapshots = Snapshots.of(raw["ofdb"], raw["openprinttag"])
     sheets = None if args.no_sheets else Sheets(raw["ofdb"], args.stale_days, args.sheet_budget)
     hash = collect(snapshots, args.today, sheets=sheets)
     print(f"committed {hash}" if hash else "nothing changed")
