@@ -4,7 +4,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { collectOfdb } from "../src/catalog/collect";
-import { commit, open, putRecord, records, rows } from "../src/catalog/db";
+import { commit, holdRun, open, putRecord, records, rows } from "../src/catalog/db";
 import { plainCopy } from "../src/catalog/publish";
 import { gather } from "../src/gather";
 import type { DatasheetRecord } from "../src/record";
@@ -100,6 +100,26 @@ test("a catalog with uncommitted changes is not gathered or collected into", () 
   db.close();
   expect(() => gather("2026.12.12", path)).toThrow(/uncommitted changes/);
   expect(() => collectOfdb({ brands, filaments, variants }, "2026-12-12", path)).toThrow(/uncommitted changes/);
+});
+
+test("a sheet for a filament another brand holds is refused, and that brand's record stays", () => {
+  const db = open(fresh());
+  putRecord(db, record("1", "PLA", 1.2));
+  expect(() => putRecord(db, { ...record("1", "PLA", 1.3, "1"), brand: "Fiberlogy" })).toThrow(/Bambu Lab's/);
+  expect(records(db).map((r) => [r.brand, r.density])).toEqual([["Bambu Lab", 1.2]]);
+  db.close();
+});
+
+test("a second run on the same catalog is refused while the first holds it", () => {
+  const path = fresh();
+  const release = holdRun(path);
+  expect(() => collectOfdb({ brands, filaments, variants }, "2026-12-11", path)).toThrow(/another run holds/);
+  release();
+  expect(collectOfdb({ brands, filaments, variants }, "2026-12-11", path)).toBeString();
+});
+
+test("gathering from a path with no catalog fails rather than gathering nothing", () => {
+  expect(() => gather("2026.12.12", fresh())).toThrow(/no catalog at/);
 });
 
 test("gathering puts every record in one file with its version and license", () => {

@@ -1,6 +1,7 @@
 // The catalog's reference dataset: a DoltLite file, committed in the repository. Every change to
 // it is a Dolt commit, so its history answers what we knew and when.
 
+import { closeSync, existsSync, openSync, rmSync } from "node:fs";
 import { DatabaseSync } from "@dolthub/doltlite";
 import type { DatasheetRecord } from "../record";
 
@@ -31,11 +32,33 @@ export function open(path = PATH): DatabaseSync {
   return db;
 }
 
+/** The catalog at `path` for reading: it must already be there, so a wrong path is not an empty catalog. */
+export function openExisting(path = PATH): DatabaseSync {
+  if (!existsSync(path)) throw new Error(`no catalog at ${path}`);
+  return open(path);
+}
+
+/**
+ * Holds the catalog at `path` for one run that writes it, from its clean check through its Dolt
+ * commit, so two runs cannot commit each other's changes. Returns the release.
+ */
+export function holdRun(path = PATH): () => void {
+  const lock = `${path}.run`;
+  try {
+    closeSync(openSync(lock, "wx"));
+  } catch {
+    throw new Error(`another run holds ${lock}; delete it only when no run is going`);
+  }
+  return () => rmSync(lock, { force: true });
+}
+
 /** Refuses a catalog with changes no Dolt commit holds: a run must not adopt or publish another run's work. */
 export function requireClean(db: DatabaseSync): void {
   const pending = db.doltStatus();
   if (pending.length > 0) {
-    throw new Error(`catalog.db has uncommitted changes (${pending.length}); commit or reset them first`);
+    throw new Error(
+      `catalog.db has uncommitted changes (${pending.length}); commit them, or discard them with select dolt_reset('--hard')`,
+    );
   }
 }
 
@@ -72,6 +95,12 @@ export function records(db: DatabaseSync): DatasheetRecord[] {
 export function putRecord(db: DatabaseSync, record: DatasheetRecord): void {
   db.exec("begin immediate");
   try {
+    for (const row of rows(db, "select record from sheet_reads where filament_id = ?", record.filament)) {
+      const held = (JSON.parse(String(row.record)) as DatasheetRecord).brand;
+      if (held !== record.brand) {
+        throw new Error(`filament ${record.filament} is ${held}'s, not ${record.brand}'s`);
+      }
+    }
     db.prepare("delete from sheet_reads where filament_id = ?").run(record.filament);
     db.prepare("insert into sheet_reads values (?, ?, ?, ?)").run(
       record.filament,

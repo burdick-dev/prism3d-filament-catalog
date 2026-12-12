@@ -10,7 +10,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { readBambu } from "./bambu";
 import { readBambuTds } from "./bambu-tds";
-import { commit, open, putRecord, requireClean } from "./catalog/db";
+import { commit, holdRun, open, putRecord, requireClean } from "./catalog/db";
 import { check, holdBack, type OfdbFilament } from "./checks";
 import { readFiberlogy } from "./fiberlogy";
 import { type Item, itemsOf } from "./layout";
@@ -32,6 +32,15 @@ async function main(snapshotPath: string, brand: string) {
   const read = adapters[brand];
   if (!read) throw new Error(`no reader for ${brand}; known: ${Object.keys(adapters).join(", ")}`);
   const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8")) as Snapshot;
+  const release = holdRun();
+  try {
+    await scrapeHeld(snapshot, brand, read);
+  } finally {
+    release();
+  }
+}
+
+async function scrapeHeld(snapshot: Snapshot, brand: string, read: Reader) {
   const db = open();
   requireClean(db);
   const foundPath = `targets/${slug(brand)}.json`;
@@ -41,9 +50,13 @@ async function main(snapshotPath: string, brand: string) {
     const result = await scrape(target, read, ofdb).catch((error: Error) => `failed: ${error.message}`);
     if (typeof result === "string") console.log(`${target.name}: ${result}`);
     else {
-      putRecord(db, result);
-      const notes = result.unparsed.map((row) => `\n    check: ${row}`).join("");
-      console.log(`${target.name}: ${result.measurements.length} results${notes}`);
+      try {
+        putRecord(db, result);
+        const notes = result.unparsed.map((row) => `\n    check: ${row}`).join("");
+        console.log(`${target.name}: ${result.measurements.length} results${notes}`);
+      } catch (error) {
+        console.log(`${target.name}: refused: ${(error as Error).message}`);
+      }
     }
     await Bun.sleep(pauseMs);
   }
@@ -52,12 +65,10 @@ async function main(snapshotPath: string, brand: string) {
   console.log(hash ? `committed ${hash}` : "nothing changed");
 }
 
+type Reader = (text: string, items: Item[]) => Reading | null;
+
 /** One sheet, or why it was not taken. */
-async function scrape(
-  target: Target,
-  read: (text: string, items: Item[]) => Reading | null,
-  ofdb: OfdbFilament | undefined,
-): Promise<DatasheetRecord | string> {
+async function scrape(target: Target, read: Reader, ofdb: OfdbFilament | undefined): Promise<DatasheetRecord | string> {
   const bytes = await fetchSheet(target.url);
   if (typeof bytes === "string") return bytes;
   const text = await textOf(bytes);
