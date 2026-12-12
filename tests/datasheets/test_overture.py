@@ -1,0 +1,169 @@
+import re
+
+from catalog.datasheets.checks import check
+from catalog.datasheets.readers.overture import read_overture
+from catalog.datasheets.record import Reading
+from tests.helpers import fixture, record_of, values
+
+
+def read(name: str) -> Reading:
+    reading = read_overture(fixture(name))
+    assert reading is not None
+    return reading
+
+
+def xy(reading: Reading) -> dict[str, float]:
+    """Each result measured across the layers' plane, or with no direction."""
+    return {result["property"]: result["value"] for result in reading["measurements"] if result["direction"] != "Z"}
+
+
+ABS = read("overture-abs.txt")
+MATTE = read("overture-matte-pla.txt")
+PETG = read("overture-petg.txt")
+
+
+class TestAVersion51Sheet:
+    def test_names_its_product_and_the_version_its_footer_gives(self) -> None:
+        assert ABS["title"] == "OVERTURE ABS"
+        assert ABS["version"] == "5.1 August 2024"
+
+    def test_gives_the_recommended_printing_conditions(self) -> None:
+        assert ABS["nozzle"] == {"min": 245, "max": 265}
+        assert ABS["bed"] == {"min": 80, "max": 100}
+        assert ABS["print_speed"] == {"min": 30, "max": 70}
+        # "Turned off" is no number.
+        assert ABS["fan"] is None
+        assert ABS["density"] == 1.15
+
+    def test_quotes_how_its_pieces_were_printed(self) -> None:
+        specimen = ABS["specimen"]
+        assert specimen is not None
+        assert specimen["source_quote"] == (
+            "Tested with 3D printed specimen of 100% infill; "
+            "All testing specimens were printed under the following conditions:; "
+            "nozzle temperature = 205 °C, printing speed = 60 mm/s, build plate temperature = 40 °C, infill = 100%"
+        )
+
+    def test_keeps_every_result_with_its_direction(self) -> None:
+        assert xy(ABS) == {
+            "vicat_softening": 103.4,
+            "melt_flow_rate": 13.8,
+            "tensile_modulus": 1685,
+            "tensile_strength": 25.1,
+            "elongation_at_break": 8.2,
+            "flexural_modulus": 1965,
+            "flexural_strength": 52.1,
+            "impact_strength_notched": 2.6,
+        }
+        directions = {(result["property"], result["direction"]) for result in ABS["measurements"]}
+        assert ("tensile_strength", "XY") in directions
+        assert ("tensile_strength", "Z") in directions
+        strength_z = next(
+            result
+            for result in ABS["measurements"]
+            if result["property"] == "tensile_strength" and result["direction"] == "Z"
+        )
+        assert (strength_z["value"], strength_z["plus_minus"]) == (21.3, 0.6)
+        assert ABS["unparsed"] == []
+        assert ABS["excluded"] == []
+
+    def test_passes_the_checks_against_its_own_text(self) -> None:
+        assert check(record_of(ABS, "Overture"), fixture("overture-abs.txt")) == []
+
+
+class TestASheetWithAnotherProductsTables:
+    def test_keeps_its_own_tables_and_lists_the_other_products_rows(self) -> None:
+        assert MATTE["density"] == 1.3
+        assert xy(MATTE)["tensile_strength"] == 20.9
+        assert len(MATTE["measurements"]) == 10
+        assert (
+            "(from the sheet's (Carbon Fiber) table) Density ISO 1183, GB/T 1033 1.31 (g/cm3 at 21.5˚C)"
+            in (MATTE["unparsed"])
+        )
+        assert len(MATTE["unparsed"]) == 11
+
+    def test_quotes_the_first_statement_of_how_pieces_were_printed(self) -> None:
+        specimen = MATTE["specimen"]
+        assert specimen is not None
+        assert "nozzle temperature = 220 °C" in specimen["source_quote"]
+
+    def test_passes_the_checks_against_its_own_text(self) -> None:
+        assert check(record_of(MATTE, "Overture"), fixture("overture-matte-pla.txt")) == []
+
+
+class TestAVersion52Sheet:
+    def test_gives_its_settings_with_drying(self) -> None:
+        assert PETG["version"] == "5.2 Dec 2025"
+        assert PETG["nozzle"] == {"min": 230, "max": 260}
+        assert PETG["bed"] == {"min": 65, "max": 70}
+        assert PETG["print_speed"] == {"min": None, "max": 300}
+        assert PETG["drying"] == {"temperature": 60, "hours": 5}
+
+    def test_keeps_x_y_and_z_apart(self) -> None:
+        moduli = {
+            result["direction"]: result["value"]
+            for result in PETG["measurements"]
+            if result["property"] == "flexural_modulus"
+        }
+        assert moduli == {"XY": 2277.3, "Z": 1958.72}
+
+    def test_lists_a_row_whose_digits_the_pdf_split(self) -> None:
+        assert "Young’s modulus (Z) ISO 527, GB/T 1040 2200.1 ± 5 2.4 (MPa)" in PETG["unparsed"]
+        assert "Charpy impact strength (X-Y) ISO 179, GB/T 1043 20.2 ± 3. 4 (kJ/㎡ )" in PETG["unparsed"]
+        assert len(PETG["unparsed"]) == 5
+        assert len(PETG["measurements"]) == 10
+
+    def test_passes_the_checks_against_its_own_text(self) -> None:
+        assert check(record_of(PETG, "Overture"), fixture("overture-petg.txt")) == []
+
+
+def test_reads_a_dry_table_as_dry_and_lists_a_wet_ones_rows() -> None:
+    text = fixture("overture-abs.txt").replace("Mechanical Properties\n", "Mechanical Properties (Dry State)\n", 1)
+    dry = read_overture(text)
+    assert dry is not None
+    assert {result["conditioning"] for result in dry["measurements"] if result["property"] == "tensile_strength"} == {
+        "dry"
+    }
+    wet = read_overture(text.replace("(Dry State)", "(Wet Status)"))
+    assert wet is not None
+    assert "tensile_strength" not in values(wet)
+    assert (
+        "(from the sheet's (Wet Status) table) Tensile strength (Z) ISO 527, GB/T 1040 21.3 ± 0.6 (MPa)"
+        in (wet["unparsed"])
+    )
+
+
+def test_a_row_split_from_its_value_is_not_joined() -> None:
+    text = fixture("overture-abs.txt").replace(
+        "Tensile strength (Z) ISO 527, GB/T 1040 21.3 ± 0.6 (MPa)",
+        "Tensile strength (Z\n) ISO 527, GB/T 1040 21.3 ± 0.6 (MPa)",
+    )
+    reading = read_overture(text)
+    assert reading is not None
+    assert ("tensile_strength", "Z") not in {
+        (result["property"], result["direction"]) for result in reading["measurements"]
+    }
+    assert reading["unparsed"] == ["Tensile strength (Z"]
+
+
+def test_a_sheet_carrying_a_second_undrawn_statement_of_its_pieces_is_not_read() -> None:
+    # TPU 2.0's text layer holds an older sheet's rows, and its own statement apart from its heading.
+    text = fixture("overture-abs.txt") + (
+        "\nnozzle temperature = 240 °C, printing speed = 30 mm/s, build plate temperature = 35 °C, infill = 100%"
+    )
+    assert read_overture(text) is None
+
+
+def test_a_results_value_needs_the_sheets_statement_that_its_pieces_were_printed() -> None:
+    text = re.sub(r"All testing specimens were printed.*\nnozzle temperature = .*\n", "", fixture("overture-abs.txt"))
+    assert text != fixture("overture-abs.txt")
+    reading = read_overture(text)
+    assert reading is not None
+    assert reading["specimen"] is None
+    assert values(reading) == {"melt_flow_rate": 13.8}
+    assert "Tensile strength (X-Y) ISO 527, GB/T 1040 25.1 ± 0.5 (MPa)" in reading["excluded"]
+
+
+def test_another_makers_sheet_is_not_overtures() -> None:
+    assert read_overture(fixture("fiberlogy-abs.txt")) is None
+    assert read_overture(fixture("bambu-v3.txt")) is None

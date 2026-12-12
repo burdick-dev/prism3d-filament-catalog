@@ -99,7 +99,8 @@ def _squash(text: str) -> str:
 def _words(text: str, brand: str) -> list[str]:
     own = {*re.split(r"[^a-z0-9+]+", brand.lower()), "refill"}
     seen: list[str] = []
-    for word in re.split(r"[^a-z0-9+]+", text.lower()):
+    # "PLA Plus" is "PLA +": makers write it either way.
+    for word in ("+" if word == "plus" else word for word in re.split(r"[^a-z0-9+]+", text.lower())):
         if word != "" and word not in own and word not in seen:
             seen.append(word)
     return seen
@@ -111,7 +112,7 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     Every word of the name must be in the title, as a word or, where the PDF split it
     ("PE T G+CF"), with spaces and punctuation left out. The filament's own ``material`` may be
     missing from the title, as in Fiberlogy's "FiberSilk" for "PLA FiberSilk", unless the title
-    names another material. "Refill" is packaging, not a product. The Open Filament Database
+    names another material. "Plus" is "+". "Refill" is packaging, not a product. The Open Filament Database
     sometimes links a sibling's sheet, such as PLA Basic's for PLA Basic Gradient; those are held
     back.
     """

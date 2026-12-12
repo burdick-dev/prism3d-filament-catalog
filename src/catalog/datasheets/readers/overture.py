@@ -1,0 +1,129 @@
+"""Reads Overture's technical data sheets (Version 5.1 and 5.2).
+
+"OVERTURE … TECHNICAL DATA SHEET", then "Physical Properties" and "Mechanical Properties" tables
+headed "Property Testing method Typical value", one row per line, and "Recommended Printing
+Conditions". The sheet says how its test pieces were made: "All testing specimens were printed under
+the following conditions:", and on the next line the nozzle temperature, speed, bed temperature and
+infill. Results that depend on a test piece are kept only with that statement.
+
+Some sheets add tables for another product, headed such as "Mechanical Properties (Carbon Fiber)",
+"(Transparent)" or "(Other filament)". Which filament the database's entry is, the sheet cannot
+say, so those tables' rows are listed under ``unparsed``. So are the rows of Easy Nylon's "(Wet
+Status)" table; its "(Dry State)" table is read as dry.
+
+Version 5.2 sheets draw some cells out of line, so the text runs two rows together: a row whose
+label and value are not on one line is listed under ``unparsed`` or left out, never joined.
+
+A sheet whose text holds a second statement of how its pieces were printed, apart from its own
+heading, carries text it does not draw: TPU 2.0's text layer holds an older sheet's rows under the
+values it shows. Such a sheet is not this reader's.
+"""
+
+import re
+
+from catalog.datasheets.record import Reading, Specimen, num, reading
+from catalog.datasheets.results import take_row
+from catalog.datasheets.rows import plain
+from catalog.datasheets.specimens import keep_printed
+from catalog.datasheets.text import normalize, range_of
+from catalog.datasheets.vocabulary import term_of
+
+_title = re.compile(r"^(OVERTURE\b.*?)\s*TECHNICAL DATA SHEET$")
+#: A results table's heading, such as "Physical Properties" or "Mechanical Properties (Dry State)".
+_heading = re.compile(r"^(Physical|Mechanical) Properties(?:\s*\((?P<qualifier>[^)]*)\))?$")
+_settings_heading = "Recommended Printing Conditions"
+#: Lines that end a table or the settings.
+_end = re.compile(r"^(USA:|Recommended Printing Conditions|Based on|Disclaimer|Tested with|All testing specimens)")
+_printed = "All testing specimens were printed under the following conditions:"
+_conditions = re.compile(r"^nozzle temperature\s*=")
+
+
+def read_overture(text: str) -> Reading | None:
+    """The sheet's text as read from the PDF, or ``None`` when it is not Overture's template."""
+    lines = [line.strip() for line in normalize(text).split("\n")]
+    title = next((found[1] for line in lines if (found := _title.match(line))), None)
+    if (
+        title is None
+        or not any("www.overture3d.com" in line for line in lines)
+        or not any(_heading.match(line) for line in lines)
+        or not _drawn(lines)
+    ):
+        return None
+    # The footer's "Version 5.1 August 2024"; the line above the title says "July. 2024 Version 5.1"
+    # but is not drawn.
+    footer = next(
+        (found for line in lines if line.startswith("USA:") and (found := re.search(r"\bVersion\s+(\d.*)$", line))),
+        None,
+    )
+    read = reading(title, None if footer is None else footer[1].strip(), _specimen_of(lines))
+    _settings(read, lines)
+    seen: set[str] = set()
+    for row, qualifier in _rows_of(lines):
+        if qualifier is None or re.fullmatch(r"dry\s+state", qualifier, re.IGNORECASE):
+            take_row(read, row, seen, None if qualifier is None else "dry")
+        else:
+            read["unparsed"].append(f"(from the sheet's ({qualifier}) table) {row}")
+    keep_printed(read)
+    return read
+
+
+def _drawn(lines: list[str]) -> bool:
+    """Whether every statement of how the pieces were printed sits under its own heading.
+
+    One that does not is text the sheet carries but does not draw.
+    """
+    return all(at > 0 and lines[at - 1] == _printed for at, line in enumerate(lines) if _conditions.match(line))
+
+
+def _specimen_of(lines: list[str]) -> Specimen | None:
+    """The first statement that the pieces were printed, and how, with the note on infill above it."""
+    at = next((index for index, line in enumerate(lines) if line == _printed), -1)
+    if at < 0 or at + 1 >= len(lines) or not _conditions.match(lines[at + 1]):
+        return None
+    infill = "Tested with 3D printed specimen of 100% infill"
+    quoted = [infill] if infill in lines[:at] else []
+    return {"process": "printed", "source_quote": "; ".join([*quoted, lines[at], lines[at + 1]])}
+
+
+def _rows_of(lines: list[str]) -> list[tuple[str, str | None]]:
+    """Each results table's rows, with what the table's heading says in brackets, if anything.
+
+    A line naming a result is a row; any other line is left out, as the sheet wraps no cell. The
+    label is named as the row reader names it, so "Young’s modulus" is one.
+    """
+    rows: list[tuple[str, str | None]] = []
+    in_table = False
+    qualifier: str | None = None
+    for line in lines:
+        heading = _heading.match(line)
+        if heading:
+            in_table = True
+            qualifier = heading["qualifier"]
+        elif _end.search(line):
+            in_table = False
+        elif in_table and term_of(plain(line)) is not None:
+            rows.append((line, qualifier))
+    return rows
+
+
+def _settings(read: Reading, lines: list[str]) -> None:
+    """The "Recommended Printing Conditions" table's temperatures, fan, speed and drying."""
+    if _settings_heading not in lines:
+        return
+    at = lines.index(_settings_heading) + 1
+    end = next(
+        (index for index in range(at, len(lines)) if _end.search(lines[index]) or _heading.match(lines[index])),
+        len(lines),
+    )
+    for line in (re.sub(r"[˚º]", "°", line) for line in lines[at:end]):
+        for key, label in (
+            ("nozzle", r"^Nozzle temperature\b"),
+            ("bed", r"^Build plate temperature\b"),
+            ("fan", r"^Cooling fan\b"),
+            ("print_speed", r"Printing speed\b"),
+        ):
+            if re.search(label, line, re.IGNORECASE) and read[key] is None:  # type: ignore[literal-required]
+                read[key] = range_of(re.sub(label, " ", line, flags=re.IGNORECASE))  # type: ignore[literal-required]
+        drying = re.search(r"(\d+(?:\.\d+)?)\s*\(?\s*°\s*C\s*\)?\s*/\s*(\d+(?:\.\d+)?)\s*h\b", line, re.IGNORECASE)
+        if re.search(r"Drying temp", line, re.IGNORECASE) and drying and read["drying"] is None:
+            read["drying"] = {"temperature": num(float(drying[1])), "hours": num(float(drying[2]))}

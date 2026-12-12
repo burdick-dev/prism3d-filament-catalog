@@ -44,6 +44,10 @@ class TestASheetsProduct:
         assert same_product("Matt PET G Matte PETG", "Fiberlogy MATTE PET - G", "Fiberlogy", "PETG")
         assert same_product("Refill ABS", "Fiberlogy ABS", "Fiberlogy", "ABS")
 
+    def test_reads_plus_as_a_plus_sign(self) -> None:
+        assert same_product("PLA Plus", "OVERTURE PLA +", "Overture", "PLA")
+        assert not same_product("PLA Plus", "OVERTURE PLA", "Overture", "PLA")
+
 
 class TestASheetForAFilament:
     GRADIENT = "https://store.bblcdn.com/s7/Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf?v=1"
