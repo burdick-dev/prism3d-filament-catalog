@@ -3,7 +3,6 @@
 - The Open Filament Database (MIT): ``all.json``, as its API publishes it.
 - OpenPrintTag (MIT): every YAML file under the database repository's ``data/brands``,
   ``data/materials`` and ``data/material-packages`` at ``main``, as ``{brands, materials, packages}``.
-- FilamentColors.xyz (CC BY 4.0): every swatch from its API, a page at a time, as ``{swatches}``.
 
 Nothing is changed in them; the merge reads them. Each fetch has a budget, far above what the
 sources serve today, so a source gone wrong stops the run instead of filling the disk or running on.
@@ -17,7 +16,6 @@ import time
 import zlib
 from pathlib import PurePosixPath
 from typing import Any
-from urllib.parse import urlsplit
 
 import httpx
 import yaml
@@ -27,7 +25,6 @@ from catalog.web import client
 
 OFDB_URL = "https://api.openfilamentdatabase.org/json/all.json.gz"
 OPENPRINTTAG_URL = "https://codeload.github.com/OpenPrintTag/openprinttag-database/tar.gz/refs/heads/main"
-FILAMENTCOLORS_URL = "https://filamentcolors.xyz/api/swatch/?page_size=100"
 
 #: The OpenPrintTag folders gathered, and the list each becomes.
 FOLDERS = {"brands": "brands", "materials": "materials", "packages": "material-packages"}
@@ -42,12 +39,8 @@ MOST_UNPACKED = 512 * MIB
 MOST_EXTRACTED = 512 * MIB
 MOST_ENTRIES = 500_000
 MOST_FILE = 16 * MIB
-#: The most FilamentColors.xyz pages one run reads, and how long it may take reading them. It has
-#: about 25 pages of 100 today.
-MOST_PAGES = 1_000
-MOST_SECONDS = 30 * 60
 #: How long to wait before each try again of a request that timed out or that the server could not
-#: answer just then. FilamentColors.xyz sometimes takes over a minute on one page, then answers.
+#: answer just then.
 RETRY_WAITS = (5.0, 15.0, 45.0)
 #: The answers that mean "not now" rather than "no".
 TRANSIENT = frozenset({429, 500, 502, 503, 504})
@@ -143,33 +136,3 @@ def openprinttag(http: httpx.Client | None = None) -> dict[str, list[Any]]:
     """The OpenPrintTag database at ``main``."""
     with http or client() as session:
         return openprinttag_from_tarball(_get(session, OPENPRINTTAG_URL))
-
-
-def filamentcolors(http: httpx.Client | None = None, first: str = FILAMENTCOLORS_URL) -> dict[str, list[Any]]:
-    """Every FilamentColors.xyz swatch, following the API's pages from ``first``.
-
-    A next page on any site but ``first``'s, or one already read, stops the run: the answers choose
-    the next address, and the run asks only the swatch API. So does a run past ``MOST_PAGES`` pages
-    or ``MOST_SECONDS``.
-    """
-    origin = urlsplit(first)[:2]
-    swatches: list[Any] = []
-    seen: set[str] = set()
-    started = time.monotonic()
-    with http or client() as session:
-        url: str | None = first
-        while url:
-            if len(seen) >= MOST_PAGES:
-                raise TooLarge(f"FilamentColors.xyz has more than {MOST_PAGES} pages")
-            if time.monotonic() - started > MOST_SECONDS:
-                raise TooLarge(f"reading FilamentColors.xyz took more than {MOST_SECONDS // 60} minutes")
-            if urlsplit(url)[:2] != origin:
-                raise ValueError(f"{url} is not on {origin[1]}; the run reads only it")
-            if url in seen:
-                raise ValueError(f"{url} was already read; the pages loop")
-            seen.add(url)
-            # A redirect could lead anywhere, so one stops the run instead.
-            page = json.loads(_get(session, url, redirects=False))
-            swatches.extend(page["results"])
-            url = page.get("next")
-    return {"swatches": swatches}

@@ -15,9 +15,8 @@ jobs:
   collect:
     # The aurora runners: collection fetches whole source archives, and it grows with every source.
     runs-on: aurora-catalog
-    # FilamentColors.xyz may take up to 30 minutes by its fetch budget, and the sheets about a
-    # minute each at most (a minute's timeout, and the pause between them) for the 40 a run fetches
-    # by default; the rest is minutes.
+    # The sheets take about a minute each at most (a minute's timeout, and the pause between them)
+    # for the 40 a run fetches by default; the rest is minutes.
     timeout-minutes: 90
     steps:
       # The job pushes its collect branch, so the checkout keeps its token.
@@ -60,8 +59,8 @@ jobs:
           path: .cache/sheets
           key: sheets-${{ hashFiles('catalog.db') }}
           restore-keys: sheets-
-      # Fetches the Open Filament Database, OpenPrintTag and FilamentColors.xyz, and the makers'
-      # data sheets that are stale, reads again those that changed, and merges them all.
+      # Fetches the Open Filament Database and OpenPrintTag, and the makers' data sheets that are
+      # stale, reads again those that changed, and merges them all.
       - if: steps.open.outputs.count == '0'
         run: uv run catalog-collect
       - if: steps.open.outputs.count == '0'

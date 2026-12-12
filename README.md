@@ -21,20 +21,28 @@ Only openly licensed sources are used. When more than one has a value, the first
 | Makers' technical data sheets | `maker` | MIT | the sheets the Open Filament Database links, and those in `targets/`, for every brand with a reader (below); read into `sheet_reads` |
 | [Open Filament Database](https://openfilamentdatabase.org) | `ofdb` | MIT | `all.json` from its API |
 | [OpenPrintTag](https://openprinttag.org) | `openprinttag` | MIT | every YAML file in its database repository's `data/brands`, `data/materials` and `data/material-packages` |
-| [FilamentColors.xyz](https://filamentcolors.xyz) | `filamentcolors` | CC BY 4.0 | every swatch from its API |
 
-The Open Filament Database is the base. OpenPrintTag, then FilamentColors.xyz, fill the values it
-lacks and add the colors it lacks; a maker's sheet then replaces each value it states. A sheet's
-results are taken one property and direction at a time. Some values come only from a
-FilamentColors.xyz swatch, measured from a printed sample: its hex, transmission distance, photos
-(linked, not copied) and page. They are kept beside the catalog's own, as `measured_*`.
+The Open Filament Database is the base. OpenPrintTag fills the values it lacks and adds the colors it
+lacks; a maker's sheet then replaces each value it states. A sheet's results are taken one property
+and direction at a time.
+
+**Retired sources.** [FilamentColors.xyz](https://filamentcolors.xyz) (`filamentcolors`, CC BY 4.0)
+was read until 2026-12-12. Its swatches name a brand, a material and a color, but no product, so the
+merge made up a filament named for the bare material for most of them, such as Bambu Lab "PLA",
+which no maker sells. It is read no more, and nothing replaces what only it gave: the `measured_*`
+columns (a printed sample's hex, transmission distance, photos and page) and `pantone` are empty on
+every color a source lists, and so are the `ral` and `lab` values only it had. What it gave is kept
+as every source's is when it stops listing it: its brands, filaments, colors and ids stay, marked
+missing, with their last values. A color it added to a filament it made up has its id point at the
+listed color of the same brand and name (below). Its credit stays in `sources` and `manifest.json`
+while a row still names it; it is no longer checked, so it has no row in `checks`.
 
 The same color is recognized across sources as Prism3D recognized it when it merged them itself:
 brands by their letters and digits; colors by the words of their material, product and color names
 (lower case, "grey" as "gray", without the brand's words or words such as "filament" and "1.75mm"),
 or by one's words being within the other's and their hexes within 60 of each other, summed over the
 three channels. A color that matches nothing is added to the filament whose name it fits best, or to
-a new filament. Resins and unpublished swatches are left out.
+a new filament. Resins are left out.
 
 Stock and price are never stored: they change by the hour and differ by store and region. Store
 links are kept, so they can be looked up live.
@@ -78,7 +86,10 @@ their own ids in the order their sources win, and an alias never hides an id a l
 its own. An id also keeps naming the color it first named: a color, or another source's id for one,
 that comes with an id the catalog already gives a different color (one a source dropped, or another
 source's) takes the UUIDv5 of its source's own key instead, and the earlier color keeps its id and
-sizes. An alias whose color becomes an alias itself follows it to the color that has the id now. Look
+sizes. An alias whose color becomes an alias itself follows it to the color that has the id now. A
+color a retired source added to a filament it made up is an alias, under the source's name, of the
+one listed color of the same brand with the same name, collated, or, among several, of the one whose
+filament is the same material; with none, or several still, its id keeps finding its own row. Look
 an id up in `color_aliases` first, then in `colors`:
 
 ```sql
@@ -100,8 +111,7 @@ uv run catalog-collect --no-sheets          # fetch no sheet; merge the records 
 uv run catalog-collect --stale-days 30 --sheet-budget 40   # the defaults: which sheets are due, and how many a run fetches
 ```
 
-A collect run fetches the Open Filament Database, OpenPrintTag and FilamentColors.xyz, checks the
-makers' sheets that are due against that Open Filament Database snapshot (below), merges them with
+A collect run fetches the Open Filament Database and OpenPrintTag, checks the makers' sheets that are due against that Open Filament Database snapshot (below), merges them with
 the data sheet records in `sheet_reads`, and writes the merged catalog into the tables in one
 transaction and one Dolt commit. It writes only the rows that changed. It refuses a source
 whose snapshot lists no colors, or drops more than 2% (and more than 50) of the colors it gave
@@ -109,9 +119,9 @@ before, and writes nothing. A source given as a file is read from it, whatever i
 snapshot, fetched or given, is checked against the fields the catalog reads and their types before
 anything is merged: a record that does not fit stops the run with an error naming its source and
 where the record is, and `--save` still keeps the snapshot to look at. Records the catalog leaves out
-anyway, resins and unpublished swatches, are not checked, so they cannot stop a run. A fetch
-stops at a budget far above what the sources serve: 64 MiB a download, 512 MiB unpacked, and
-FilamentColors.xyz's pages at 1,000 or 30 minutes. A catalog.db made before these tables is migrated in the same commit.
+anyway, resins, are not checked, so they cannot stop a run. A fetch stops at a budget far above what
+the sources serve: 64 MiB a download and 512 MiB unpacked. A catalog.db made before these tables is
+migrated in the same commit.
 A merge rule changed in the code takes effect on the next collect run, which fetches every source
 again.
 
@@ -286,12 +296,12 @@ The package is `src/catalog`, in areas that depend on each other one way only
 | Area | Holds | Depends on |
 |---|---|---|
 | `datasheets/` | fetching a sheet and reading its text (`pdf`, `layout`), each maker's reader (`readers/`), the shared row reader (`rows`, `vocabulary`, `text`, `results`, `specimens`), the checks (`checks`), which sheets to read (`targets`), which are due and what checking each came to (`refresh`), and the record a sheet becomes (`record`) | nothing else |
-| `feeds/` | downloading the open sources (`download`), and each one's typed records, checked at the edge (`ofdb`, `openprinttag`, `filamentcolors`, `shape`) | `sources` |
+| `feeds/` | downloading the open sources (`download`), and each one's typed records, checked at the edge (`ofdb`, `openprinttag`, `shape`) | `sources` |
 | `merge/` | the in-memory catalog (`model`), matching (`matching`, `combine`), precedence (`precedence`, `maker`), stable ids and aliases (`ids`), the base from the Open Filament Database (`ofdb`), the other sources' offers (`offers`), and putting them together (`build`) | the feeds' typed records and the data sheet record; never an HTTP client or SQLite |
 | `storage/` | catalog.db: DoltLite, transactions and committed snapshots (`dolt`), tables and migrations (`schema`), writing a merged catalog (`tables`), the guard's comparison (`compare`), and the plain SQLite copy, written in a process of its own (`plain`) | `merge` |
 | `export/` | the published files (`artifact`) and the rows as JSON-LD (`jsonld`) | `storage` |
 
-`sources` (the sources, the order they win in and their credits), `web` (the HTTP client),
+`sources` (the sources, the order they win in, the retired ones and their credits), `web` (the HTTP client),
 `collation` and `jsontext` are shared by every area. `context.jsonld` stays at the package's root:
 each published line names it there, at its release's tag.
 
@@ -303,7 +313,8 @@ records and download in `feeds/` and its offers in `merge/`.
 ## License
 
 MIT, for this collection, its format and its code. The merged values keep their sources' licenses:
-the Open Filament Database and OpenPrintTag are MIT, and FilamentColors.xyz is CC BY 4.0. Show each
+the Open Filament Database and OpenPrintTag are MIT, and the rows FilamentColors.xyz gave before it
+was retired are CC BY 4.0. Show each
 source's `credit` (in the `sources` table and `manifest.json`) wherever its data is shown. Data sheet
 values are the makers' own published measurements; each record links the sheet it came from, and the
 makers are credited wherever the data is shown.
