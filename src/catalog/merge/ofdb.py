@@ -6,8 +6,20 @@ Only the fields the catalog keeps are read; a new field in the snapshot changes 
 
 from typing import Any
 
-from catalog import matching
-from catalog.model import Brand, Color, Drying, Filament, Hardness, Measurement, Range, Size, Spool, StoreLink, add_size
+from catalog.merge import matching
+from catalog.merge.model import (
+    Brand,
+    Color,
+    Drying,
+    Filament,
+    Hardness,
+    Measurement,
+    Range,
+    Size,
+    Spool,
+    StoreLink,
+    add_size,
+)
 from catalog.sources import OFDB
 
 Snapshot = dict[str, Any]

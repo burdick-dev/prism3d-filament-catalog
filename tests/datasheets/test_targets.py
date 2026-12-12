@@ -1,4 +1,4 @@
-from catalog.targets import Found, Snapshot, Target, file_title, for_filament, same_product, targets
+from catalog.datasheets.targets import Found, Snapshot, Target, file_title, for_filament, same_product, targets
 
 
 def test_targets_are_the_brands_filaments_that_link_a_sheet_by_name() -> None:

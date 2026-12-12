@@ -5,9 +5,9 @@ A record names the Open Filament Database filament it is for. A record whose fil
 catalog does not have is left out, and reported.
 """
 
-from catalog.model import Drying, Filament, Measurement, Range
-from catalog.record import DatasheetRecord
-from catalog.record import Range as Ends
+from catalog.datasheets.record import DatasheetRecord
+from catalog.datasheets.record import Range as Ends
+from catalog.merge.model import Drying, Filament, Measurement, Range
 from catalog.sources import MAKER
 
 

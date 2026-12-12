@@ -64,4 +64,4 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # DoltLite loads first, before pytest captures output: on macOS loading it starts the process again.
-addopts = "-q -p catalog.db"
+addopts = "-q -p catalog.storage.dolt"

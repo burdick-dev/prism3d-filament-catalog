@@ -6,12 +6,12 @@ up, fails them.
 1. A result's quote is in the sheet's text, word for word. A quote rebuilt from a table's layout
    lists its cells apart by " | ", and each cell must be there.
 2. The quote states the result: its value, its ± and its unit are the row's result, taken apart
-   from its label, standards and test conditions by catalog.rows, and its direction is in the row.
-   A number that is only a test condition, such as the 2.16 kg load of a melt flow rate, is not it.
+   from its label, standards and test conditions by catalog.datasheets.rows, and its direction is in
+   the row. A number that is only a test condition, such as the 2.16 kg load of a melt flow rate, is not it.
 3. Every value is within what that property can be for a filament.
 4. A result agrees with the Open Filament Database's, where both have the same one.
 5. A result that depends on how its test piece was made has the sheet's word that the pieces were
-   printed (catalog.vocabulary.needs_printed_specimen).
+   printed (catalog.datasheets.vocabulary.needs_printed_specimen).
 
 A value that fails is held back, never published. Without the sheet's text, check 1 cannot run: the
 quotes are then unchecked, which :func:`verdict` reports apart from a pass.
@@ -24,11 +24,11 @@ import re
 from dataclasses import dataclass
 from typing import Any, NotRequired, TypedDict
 
-from catalog.record import DatasheetRecord, Measurement, Range
-from catalog.rows import results_in
-from catalog.specimens import keep_printed
-from catalog.text import normalize
-from catalog.vocabulary import needs_printed_specimen
+from catalog.datasheets.record import DatasheetRecord, Measurement, Range
+from catalog.datasheets.rows import results_in
+from catalog.datasheets.specimens import keep_printed
+from catalog.datasheets.text import normalize
+from catalog.datasheets.vocabulary import needs_printed_specimen
 
 
 @dataclass(frozen=True)

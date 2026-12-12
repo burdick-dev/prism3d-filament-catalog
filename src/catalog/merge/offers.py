@@ -1,13 +1,13 @@
 """OpenPrintTag and FilamentColors.xyz each read as a list of offers: one color, with what that source
 knows about it and its filament, ready to merge (ADR 0016)."""
 
-import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
-from catalog import matching
-from catalog.matching import Words
-from catalog.model import Drying, Hardness, Measured, Range, Size
+from catalog.merge import matching
+from catalog.merge.ids import id
+from catalog.merge.matching import Words
+from catalog.merge.model import Drying, Hardness, Measured, Range, Size
 from catalog.sources import FILAMENTCOLORS, OPENPRINTTAG
 
 
@@ -60,12 +60,6 @@ class Offer:
     filament: Facts
     color: Shade
     sizes: list[Size]
-
-
-def id(name: str) -> str:
-    """A stable id for something only another source has, the same in every run: a UUIDv5 of the
-    name, as Prism3D made them when it merged the sources itself."""
-    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"prism3d:catalog:{name}"))
 
 
 def _code(value: Any) -> str | None:

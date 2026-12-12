@@ -9,9 +9,9 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
-from catalog.record import Direction, Measurement, num
-from catalog.text import normalize
-from catalog.vocabulary import term_of
+from catalog.datasheets.record import Direction, Measurement, num
+from catalog.datasheets.text import normalize
+from catalog.datasheets.vocabulary import term_of
 
 
 @dataclass(frozen=True)

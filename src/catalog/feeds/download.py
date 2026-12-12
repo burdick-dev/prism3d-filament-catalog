@@ -21,8 +21,8 @@ from urllib.parse import urlsplit
 import httpx
 import yaml
 
-from catalog.sheets import client
-from catalog.targets import collation_key
+from catalog.collation import collation_key
+from catalog.web import client
 
 OFDB_URL = "https://api.openfilamentdatabase.org/json/all.json.gz"
 OPENPRINTTAG_URL = "https://codeload.github.com/OpenPrintTag/openprinttag-database/tar.gz/refs/heads/main"

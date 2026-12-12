@@ -6,10 +6,10 @@ one row per line.
 
 import re
 
-from catalog.record import Measurement, Range, Reading, Specimen, num, reading
-from catalog.rows import read_row
-from catalog.specimens import keep_printed
-from catalog.text import normalize, range_of, rows_of, sections
+from catalog.datasheets.record import Range, Reading, Specimen, num, reading
+from catalog.datasheets.results import take_row
+from catalog.datasheets.specimens import keep_printed
+from catalog.datasheets.text import normalize, range_of, rows_of, sections
 
 #: Rows that start a recommended setting. Others in that section continue the row above.
 setting_labels = [
@@ -126,25 +126,4 @@ def _results(read: Reading, lines: list[str]) -> None:
             continue
         if re.match(r"(Subjects|All the specimens)", row):
             continue
-        taken = read_row(row, conditioning=conditioning)
-        if taken == "skip":
-            continue
-        if taken is None:
-            read["unparsed"].append(row)
-            continue
-        for result in taken:
-            keep(read, result, seen)
-
-
-def keep(read: Reading, result: Measurement, seen: set[str]) -> None:
-    """A result into ``read``: density as the filament's, and the first of a property and direction."""
-    if result["property"] == "density":
-        if read["density"] is None:
-            read["density"] = result["value"]
-        return
-    key = f"{result['property']}:{result['direction']}"
-    if key in seen:
-        read["unparsed"].append(f"(repeated) {result['source_quote']}")
-        return
-    seen.add(key)
-    read["measurements"].append(result)
+        take_row(read, row, seen, conditioning)

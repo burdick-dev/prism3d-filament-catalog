@@ -1,12 +1,11 @@
 import copy
 import json
 
-from catalog.bambu_tds import read_bambu_tds
-from catalog.checks import check
-from catalog.layout import Item
-from catalog.record import Measurement, Reading
-
-from .helpers import FIXTURES, fixture, record_of
+from catalog.datasheets.checks import check
+from catalog.datasheets.layout import Item
+from catalog.datasheets.readers.bambu_tds import read_bambu_tds
+from catalog.datasheets.record import Measurement, Reading
+from tests.helpers import FIXTURES, fixture, record_of
 
 TEXT = fixture("bambu-tds-petg-matte.txt")
 ITEMS: list[Item] = json.loads((FIXTURES / "bambu-tds-petg-matte.items.json").read_text(encoding="utf-8"))

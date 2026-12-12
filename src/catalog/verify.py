@@ -3,22 +3,23 @@
     catalog-verify <ofdb all.json>
 
 Each record's sheet is fetched again (or taken from .cache/sheets) and every value is run through
-catalog.checks. Exits 1 when any value fails. A sheet that cannot be fetched, or that has changed
+catalog.datasheets.checks. Exits 1 when any value fails. A sheet that cannot be fetched, or that has changed
 since it was read, leaves its record's quotes unchecked: that is not a pass, so the run exits 2 when
 nothing failed but something is unchecked. Fetch it again, or scrape the brand again for a changed
 sheet.
 """
 
-from catalog.db import read_committed, records  # isort: skip  (loads DoltLite first)
+from catalog.storage.dolt import read_committed, records  # isort: skip  (loads DoltLite first)
 
+import argparse
 import json
 import sys
 import time
 from dataclasses import dataclass
 
-from catalog.checks import OfdbFilament, verdict
-from catalog.sheets import cached, fetch_sheet, sha256, text_of
-from catalog.targets import Snapshot
+from catalog.datasheets.checks import OfdbFilament, verdict
+from catalog.datasheets.pdf import cached, fetch_sheet, sha256, text_of
+from catalog.datasheets.targets import Snapshot
 
 PAUSE_SECONDS = 2.0
 
@@ -73,10 +74,10 @@ def verify(snapshot: Snapshot, path: str | None = None) -> Outcome:
 
 
 def main() -> None:
-    args = sys.argv[1:]
-    if not args:
-        sys.exit("usage: catalog-verify <ofdb all.json>")
-    with open(args[0], encoding="utf-8") as file:
+    parser = argparse.ArgumentParser(prog="catalog-verify", description=__doc__.split("\n\n")[0])
+    parser.add_argument("snapshot", help="the Open Filament Database's all.json")
+    args = parser.parse_args()
+    with open(args.snapshot, encoding="utf-8") as file:
         snapshot: Snapshot = json.load(file)
     sys.exit(verify(snapshot).status)
 

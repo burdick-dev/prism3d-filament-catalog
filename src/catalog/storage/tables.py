@@ -5,20 +5,22 @@ alias no source lists any more keeps its row and its last values, marked with ``
 day it went missing. A spool's catalog id never stops resolving. Store links and results are a
 listed entry's current ones: they are replaced when its sources change them.
 
-Their columns are in catalog.schema.
+Their columns are in catalog.storage.schema.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from catalog import matching
-from catalog.build import History, Kept, Merged
-from catalog.db import Connection, dumps, rows
-from catalog.families import families
-from catalog.model import Color, Filament, Size
-from catalog.schema import BY_NAME
+from catalog.jsontext import dumps
+from catalog.merge import matching
+from catalog.merge.build import Merged
+from catalog.merge.families import families
+from catalog.merge.ids import History, Kept
+from catalog.merge.model import Color, Filament, Size
 from catalog.sources import OFDB, SOURCES
+from catalog.storage.dolt import Connection, rows
+from catalog.storage.schema import BY_NAME
 
 Row = tuple[Any, ...]
 

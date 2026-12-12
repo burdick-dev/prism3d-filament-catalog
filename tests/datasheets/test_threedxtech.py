@@ -1,8 +1,7 @@
-from catalog.checks import check
-from catalog.record import Reading
-from catalog.threedxtech import read_threedxtech
-
-from .helpers import fixture, record_of, values
+from catalog.datasheets.checks import check
+from catalog.datasheets.readers.threedxtech import read_threedxtech
+from catalog.datasheets.record import Reading
+from tests.helpers import fixture, record_of, values
 
 
 def read(name: str) -> Reading:

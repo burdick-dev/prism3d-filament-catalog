@@ -8,16 +8,17 @@ from typing import Any
 
 import pytest
 
-from catalog import plain
-from catalog import publish as publishing
 from catalog.collect import Refused, Snapshots, collect, main
-from catalog.db import commit, connect, open_catalog, put_record, rows
-from catalog.guard import guard
-from catalog.offers import id
-from catalog.publish import CONTEXT_FILE, publish
-from catalog.record import DatasheetRecord
-from catalog.schema import migrate
-from tests.test_merge import ACME_SKY_SWATCH, JADE, PRUSA_ORANGE, RED, REUSED, SKY_TAG, fixture
+from catalog.datasheets.record import DatasheetRecord
+from catalog.export import artifact
+from catalog.export.jsonld import CONTEXT_FILE
+from catalog.merge.ids import id
+from catalog.publish import publish
+from catalog.storage import plain
+from catalog.storage.compare import guard
+from catalog.storage.dolt import commit, connect, open_catalog, put_record, rows
+from catalog.storage.schema import migrate
+from tests.merge.test_merge import ACME_SKY_SWATCH, JADE, PRUSA_ORANGE, RED, REUSED, SKY_TAG, fixture
 
 
 @pytest.fixture
@@ -370,7 +371,7 @@ def test_a_snapshot_given_as_a_file_is_used_even_when_empty(tmp_path: Path, monk
         raise AssertionError("a source given as a file was fetched")
 
     for name in ("ofdb", "openprinttag", "filamentcolors"):
-        monkeypatch.setattr(f"catalog.fetch.{name}", no_fetch)
+        monkeypatch.setattr(f"catalog.feeds.download.{name}", no_fetch)
     empty = tmp_path / "empty.json"
     empty.write_text("{}", encoding="utf-8")
     given: list[Snapshots] = []
@@ -473,7 +474,7 @@ class TestPublishingReadsOneCommit:
         self, path: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         collect(snapshots(), "2026-12-12", path)
-        written = publishing.plain_copy
+        written = artifact.plain_copy
 
         def then_commit(db: Any, target: str) -> None:
             written(db, target)
@@ -483,7 +484,7 @@ class TestPublishingReadsOneCommit:
             assert commit(other, "Rename Red") is not None
             other.close()
 
-        monkeypatch.setattr(publishing, "plain_copy", then_commit)
+        monkeypatch.setattr(artifact, "plain_copy", then_commit)
         out = tmp_path / "out"
         publish(str(out), "2026.12.12", path)
         copy = str(tmp_path / "catalog.sqlite")

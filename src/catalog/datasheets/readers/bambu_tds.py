@@ -2,17 +2,18 @@
 
 Their settings read as lines, like the older template's, but their results tables read column by
 column and share their lines with charts, so they are rebuilt from where their text sits
-(catalog.layout). A note beside the mechanical table says how the test pieces were printed.
+(catalog.datasheets.layout). A note beside the mechanical table says how the test pieces were printed.
 """
 
 import re
 
-from catalog.bambu import keep, setting, setting_labels
-from catalog.layout import Item, table_rows
-from catalog.record import Reading, Specimen, reading
-from catalog.rows import read_row
-from catalog.specimens import keep_printed
-from catalog.text import normalize, rows_of
+from catalog.datasheets.layout import Item, table_rows
+from catalog.datasheets.readers.bambu import setting, setting_labels
+from catalog.datasheets.record import Reading, Specimen, reading
+from catalog.datasheets.results import keep
+from catalog.datasheets.rows import read_row
+from catalog.datasheets.specimens import keep_printed
+from catalog.datasheets.text import normalize, rows_of
 
 #: A results table's header: label, test method, value.
 _header = [re.compile(r"^Subjects$"), re.compile(r"^Testing Methods$"), re.compile(r"^Data$")]

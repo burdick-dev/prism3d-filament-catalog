@@ -5,14 +5,15 @@
 The version defaults to today, YYYY.MM.DD.
 """
 
-from catalog.db import dumps, read_committed, records  # isort: skip  (loads DoltLite first)
+from catalog.storage.dolt import read_committed, records  # isort: skip  (loads DoltLite first)
 
+import argparse
 import datetime
-import sys
 from pathlib import Path
 from typing import TypedDict
 
-from catalog.record import DatasheetRecord
+from catalog.datasheets.record import DatasheetRecord
+from catalog.jsontext import dumps
 
 
 class Published(TypedDict):
@@ -29,11 +30,12 @@ def gather(version: str, path: str | None = None) -> Published:
 
 
 def main() -> None:
-    args = sys.argv[1:]
-    if not args:
-        sys.exit("usage: catalog-gather <out.json> [version]")
-    version = args[1] if len(args) > 1 else datetime.datetime.now(datetime.UTC).strftime("%Y.%m.%d")
-    Path(args[0]).write_text(f"{dumps(gather(version))}\n", encoding="utf-8")
+    parser = argparse.ArgumentParser(prog="catalog-gather", description=__doc__.split("\n\n")[0])
+    parser.add_argument("out", help="the file to write, such as dist/datasheets.json")
+    parser.add_argument("version", nargs="?", help="the version to name; today, YYYY.MM.DD, when left out")
+    args = parser.parse_args()
+    version = args.version if args.version is not None else datetime.datetime.now(datetime.UTC).strftime("%Y.%m.%d")
+    Path(args.out).write_text(f"{dumps(gather(version))}\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

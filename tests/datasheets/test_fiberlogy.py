@@ -1,8 +1,7 @@
-from catalog.checks import check
-from catalog.fiberlogy import read_fiberlogy
-from catalog.record import Reading
-
-from .helpers import fixture, record_of, values
+from catalog.datasheets.checks import check
+from catalog.datasheets.readers.fiberlogy import read_fiberlogy
+from catalog.datasheets.record import Reading
+from tests.helpers import fixture, record_of, values
 
 
 def read(name: str) -> Reading:

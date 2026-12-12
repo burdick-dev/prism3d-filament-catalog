@@ -11,11 +11,11 @@ Some sheets are images with no text layer; those are not this reader's.
 
 import re
 
-from catalog.bambu import keep
-from catalog.record import Range, Reading, Specimen, reading
-from catalog.rows import read_row
-from catalog.text import normalize, range_of
-from catalog.vocabulary import needs_printed_specimen, term_of
+from catalog.datasheets.record import Range, Reading, Specimen, reading
+from catalog.datasheets.results import keep, take_row
+from catalog.datasheets.rows import read_row
+from catalog.datasheets.text import normalize, range_of
+from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
 
 #: Lines that are part of no row: table headings, the page header and the printed page's title.
 _furniture = re.compile(
@@ -62,14 +62,7 @@ def read_fiberlogy(text: str) -> Reading | None:
             for result in taken:
                 keep(read, result, seen)
     for row in [] if specimen is None else _rows_of(printed):
-        taken = read_row(row)
-        if taken == "skip":
-            continue
-        if taken is None:
-            read["unparsed"].append(row)
-        else:
-            for result in taken:
-                keep(read, result, seen)
+        take_row(read, row, seen)
     return read
 
 

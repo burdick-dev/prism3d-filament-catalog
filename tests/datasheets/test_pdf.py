@@ -4,13 +4,13 @@ from pathlib import Path
 import httpx
 import pytest
 
-from catalog import sheets
+from catalog.datasheets import pdf
+from catalog.web import client
 
 
 def serve(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, handler: Callable[[httpx.Request], httpx.Response]) -> None:
-    monkeypatch.setattr(sheets, "CACHE", tmp_path)
-    made = sheets.client
-    monkeypatch.setattr(sheets, "client", lambda: made(httpx.MockTransport(handler)))
+    monkeypatch.setattr(pdf, "CACHE", tmp_path)
+    monkeypatch.setattr(pdf, "client", lambda: client(httpx.MockTransport(handler)))
 
 
 class Broken(httpx.SyncByteStream):
@@ -21,13 +21,13 @@ class Broken(httpx.SyncByteStream):
 
 def test_a_sheet_the_maker_serves_is_kept_by_its_sha256(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, content=b"%PDF-1.7"))
-    assert sheets.fetch_sheet("https://example.com/a.pdf") == b"%PDF-1.7"
-    assert (tmp_path / f"{sheets.sha256(b'%PDF-1.7')}.pdf").exists()
+    assert pdf.fetch_sheet("https://example.com/a.pdf") == b"%PDF-1.7"
+    assert (tmp_path / f"{pdf.sha256(b'%PDF-1.7')}.pdf").exists()
 
 
 def test_a_redirect_with_nowhere_to_go_is_unavailable(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     serve(monkeypatch, tmp_path, lambda _: httpx.Response(302))
-    assert sheets.fetch_sheet("https://example.com/a.pdf") == "HTTP 302"
+    assert pdf.fetch_sheet("https://example.com/a.pdf") == "HTTP 302"
     assert list(tmp_path.iterdir()) == []
 
 
@@ -38,7 +38,7 @@ def test_a_redirect_to_the_sheet_is_followed(monkeypatch: pytest.MonkeyPatch, tm
         return httpx.Response(200, content=b"%PDF-1.7")
 
     serve(monkeypatch, tmp_path, handler)
-    assert sheets.fetch_sheet("https://example.com/old.pdf") == b"%PDF-1.7"
+    assert pdf.fetch_sheet("https://example.com/old.pdf") == b"%PDF-1.7"
 
 
 def test_a_transfer_that_breaks_raises_instead_of_reading_as_unavailable(
@@ -46,5 +46,5 @@ def test_a_transfer_that_breaks_raises_instead_of_reading_as_unavailable(
 ) -> None:
     serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, stream=Broken()))
     with pytest.raises(httpx.ReadError):
-        sheets.fetch_sheet("https://example.com/a.pdf")
+        pdf.fetch_sheet("https://example.com/a.pdf")
     assert list(tmp_path.iterdir()) == []

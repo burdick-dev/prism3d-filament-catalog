@@ -1,11 +1,10 @@
 import copy
 
-from catalog.bambu import read_bambu
-from catalog.checks import OfdbFilament, check, hold_back, verdict
-from catalog.record import DatasheetRecord, Measurement
-from catalog.sheets import sha256, text_of
-
-from .helpers import fixture, pdf, record_of
+from catalog.datasheets.checks import OfdbFilament, check, hold_back, verdict
+from catalog.datasheets.pdf import sha256, text_of
+from catalog.datasheets.readers.bambu import read_bambu
+from catalog.datasheets.record import DatasheetRecord, Measurement
+from tests.helpers import fixture, pdf, record_of
 
 SHEET = fixture("bambu-v3.txt")
 

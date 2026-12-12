@@ -6,10 +6,10 @@ from typing import Any
 
 import pytest
 
-from catalog.build import History, Kept, Merged, build
-from catalog.model import Color, Filament
-from catalog.offers import id
-from catalog.record import DatasheetRecord
+from catalog.datasheets.record import DatasheetRecord
+from catalog.merge.build import Merged, build
+from catalog.merge.ids import History, Kept, id
+from catalog.merge.model import Color, Filament
 from catalog.sources import FILAMENTCOLORS, MAKER, OFDB, OPENPRINTTAG, attribution
 from tests.helpers import FIXTURES
 
