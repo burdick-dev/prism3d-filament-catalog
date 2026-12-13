@@ -97,7 +97,8 @@ def _doubt(read: Reading) -> None:
     if printed is None or (low is None and high is None):
         return
     at = float(printed[1])
-    if (low is not None and at < low - _MARGIN) or (high is not None and at > high + _MARGIN):
+    # Rounded, so a temperature exactly the margin away, such as 251.1 beside 256.1, is within it.
+    if (low is not None and round(low - at, 6) > _MARGIN) or (high is not None and round(at - high, 6) > _MARGIN):
         read["specimen"] = None
         read["unparsed"].append(
             f"(held back: its pieces were printed at {printed[1]} °C, outside the nozzle range it recommends) "
