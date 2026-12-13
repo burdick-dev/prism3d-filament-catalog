@@ -13,8 +13,9 @@ properties of the plastic itself, such as density, are kept, and the results tha
 piece are excluded. Nylon sheets give a "Dry Status" and a "Wet Status" mechanical table, dry first;
 the dry results are kept, and a wet result only where the dry table has none.
 
-Polymaker's newer sheets (V6.0, the V1.x HT-PLA sheets, PETG's V3.0) and Panchroma's sheet set their
-labels and values apart, column by column; they are not this template.
+Polymaker's newer one-page sheets set their labels and values apart, column by column: they are
+read from where their text sits (catalog.datasheets.readers.polymaker_layout). Panchroma's one sheet
+for several products is neither template.
 """
 
 import re
@@ -102,18 +103,18 @@ def _settings(read: Reading, lines: list[str]) -> None:
         if _specimen_end.search(line) or line.startswith(("TENSILE TESTING", "HOW TO MAKE", "Printing temperature")):
             break
         if line.startswith("Nozzle temperature"):
-            read["nozzle"] = _range(line)
+            read["nozzle"] = setting_range(line)
         elif line.startswith("Build plate temperature"):
-            read["bed"] = _range(line)
+            read["bed"] = setting_range(line)
         elif line.startswith("Printing speed"):
-            read["print_speed"] = _range(line)
+            read["print_speed"] = setting_range(line)
         elif line.startswith("Drying setting"):
             drying = re.fullmatch(r"Drying setting (\d+(?:\.\d+)?)\s*[˚°]\s*C for (\d+(?:\.\d+)?)\s*h", line)
             if drying:
                 read["drying"] = {"temperature": num(float(drying[1])), "hours": num(float(drying[2]))}
 
 
-def _range(line: str) -> Range | None:
+def setting_range(line: str) -> Range | None:
     """A setting's range; "Up to 300 (mm/s)" is only its highest."""
     found = range_of(line)
     if found is not None and re.search(r"\bUp to\b", line, re.IGNORECASE):
