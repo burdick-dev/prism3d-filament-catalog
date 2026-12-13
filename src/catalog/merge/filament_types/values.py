@@ -125,33 +125,44 @@ def _quantile(values: Sequence[float], share: float) -> float:
     return ordered[below] + (ordered[above] - ordered[below]) * (at - below)
 
 
-def _stated(property: Property, filaments: Iterable[Filament]) -> tuple[list[float], list[float], int]:
-    """The lows and highs the filaments state for ``property``, and how many state either."""
-    stated = [property.ends(filament) for filament in filaments]
-    stated = [(low, high) for low, high in stated if low is not None or high is not None]
-    lows = [low for low, _ in stated if low is not None]
-    highs = [high for _, high in stated if high is not None]
-    return lows, highs, len(stated)
+def _stated(property: Property, filaments: Iterable[Filament]) -> list[tuple[float | None, float | None]]:
+    """The ends each filament that states ``property`` gives for it."""
+    stated = (property.ends(filament) for filament in filaments)
+    return [(low, high) for low, high in stated if low is not None or high is not None]
+
+
+def _lows_and_highs(stated: list[tuple[float | None, float | None]]) -> tuple[list[float], list[float]]:
+    return [low for low, _ in stated if low is not None], [high for _, high in stated if high is not None]
 
 
 def _median(values: list[float], places: int) -> float | None:
     return round(statistics.median(values), places) if values else None
 
 
+def _in_order(low: float | None, high: float | None) -> tuple[float | None, float | None]:
+    """``low`` and ``high``, the lower first: ends from different filaments can cross."""
+    if low is not None and high is not None and low > high:
+        return high, low
+    return low, high
+
+
 def _work_out(property: Property, filaments: Iterable[Filament]) -> _Worked | None:
-    """The median of each end over the filaments that state it, and the middle 95% of the lows and
-    highs as the usual range; ``None`` when none states the property."""
-    lows, highs, count = _stated(property, filaments)
-    if count == 0:
+    """The median of each end, and the middle 95% of every end stated as the usual range; ``None``
+    when no filament states the property. The medians are of the filaments that state both ends,
+    when any do, so a default range is one some filament gives the shape of."""
+    stated = _stated(property, filaments)
+    if not stated:
         return None
-    both = lows + highs
-    return _Worked(
-        _median(lows, property.places),
-        _median(highs, property.places),
-        round(_quantile(lows or both, _TAIL), property.places),
-        round(_quantile(highs or both, 1 - _TAIL), property.places),
-        count,
-    )
+    whole: list[tuple[float | None, float | None]] = [
+        (lo, hi) for lo, hi in stated if lo is not None and hi is not None
+    ]
+    lows, highs = _lows_and_highs(whole or stated)
+    every_low, every_high = _lows_and_highs(stated)
+    both = every_low + every_high
+    low, high = _in_order(_median(lows, property.places), _median(highs, property.places))
+    usual_low = round(_quantile(every_low or both, _TAIL), property.places)
+    usual_high = round(_quantile(every_high or both, 1 - _TAIL), property.places)
+    return _Worked(low, high, min(usual_low, usual_high), max(usual_low, usual_high), len(stated))
 
 
 @cache
@@ -179,6 +190,18 @@ def _usual(entry: dict[str, Any], worked: _Worked | None) -> tuple[float | None,
     return worked.usual_low, worked.usual_high
 
 
+def _covering(
+    usual: tuple[float | None, float | None], default: tuple[float | None, float | None]
+) -> tuple[float | None, float | None]:
+    """``usual`` widened to cover ``default``, so a type's own default is never unusual for it: the
+    table's PEI drying at 150 °C, where makers' sheets give 120-148 °C."""
+    low, high = usual
+    if low is None or high is None:
+        return usual
+    ends = [end for end in default if end is not None]
+    return min([low, *ends]), max([high, *ends])
+
+
 def _number(value: Any) -> float | None:
     return None if value is None else float(value)
 
@@ -202,6 +225,16 @@ def type_values(
         for property in PROPERTIES
     ]
     return [value for value in found if value is not None]
+
+
+@dataclass(frozen=True)
+class _Origin:
+    """Where a type's value came from: the type it was taken for, and its source, url and count."""
+
+    from_type: str
+    source: str
+    url: str | None
+    count: int | None
 
 
 @dataclass(frozen=True)
@@ -231,33 +264,43 @@ class _Lookup:
         worked = self._worked(candidate)
         if worked is None:
             return None
-        return self._row(
-            worked.low, worked.high, (worked.usual_low, worked.usual_high), candidate, CATALOG, None, worked.count
-        )
+        usual = (worked.usual_low, worked.usual_high)
+        return self._row((worked.low, worked.high), usual, _Origin(candidate.id, CATALOG, None, worked.count))
+
+    def _nearest_worked(self, candidate: Type) -> tuple[_Worked | None, Type]:
+        """The catalog's values for ``candidate``, or, for this type with none, for its base."""
+        worked = self._worked(candidate)
+        if worked is None and candidate is self.type and self.base is not None:
+            return self._worked(self.base), self.base
+        return worked, candidate
 
     def _from_table(self, candidate: Type, entry: dict[str, Any]) -> TypeValue:
-        # The table's own type's filaments first; a trait type with none takes its base's.
-        worked, worked_for = self._worked(candidate), candidate
-        if worked is None and candidate is self.type and self.base is not None:
-            worked, worked_for = self._worked(self.base), self.base
+        worked, worked_for = self._nearest_worked(candidate)
         if self.property.single and worked is not None and _a_range(entry):
-            # A range the table gives for one value widens the catalog's usual range, and the
-            # catalog's median is the default: a reference's narrow range, such as ABS's density,
-            # never marks more makers' values unusual than the catalog alone would.
-            usual = entry.get("usual") or [entry.get("low"), entry.get("high")]
-            usual_range = (min(float(usual[0]), worked.usual_low), max(float(usual[1]), worked.usual_high))
-            return self._row(worked.low, worked.high, usual_range, worked_for, CATALOG, entry["source"], worked.count)
-        low, high = _default(entry)
-        return self._row(low, high, _usual(entry, worked), candidate, TABLE, entry["source"], None)
+            return self._widened(entry, worked, worked_for)
+        default = _default(entry)
+        usual = _covering(_usual(entry, worked), default)
+        return self._row(default, usual, _Origin(candidate.id, TABLE, entry["source"], None))
+
+    def _widened(self, entry: dict[str, Any], worked: _Worked, worked_for: Type) -> TypeValue:
+        """A range the table gives for one value widens the catalog's usual range, and the catalog's
+        median is the default: a reference's narrow range, such as ABS's density, never marks more
+        makers' values unusual than the catalog alone would."""
+        usual = entry.get("usual") or [entry.get("low"), entry.get("high")]
+        widened = (min(float(usual[0]), worked.usual_low), max(float(usual[1]), worked.usual_high))
+        origin = _Origin(worked_for.id, CATALOG, entry["source"], worked.count)
+        return self._row((worked.low, worked.high), widened, origin)
 
     def _row(
-        self,
-        low: float | None,
-        high: float | None,
-        usual: tuple[float | None, float | None],
-        taken_for: Type,
-        source: str,
-        url: str | None,
-        count: int | None,
+        self, default: tuple[float | None, float | None], usual: tuple[float | None, float | None], origin: _Origin
     ) -> TypeValue:
-        return TypeValue(self.type.id, self.property.name, low, high, *usual, taken_for.id, source, url, count)
+        return TypeValue(
+            self.type.id,
+            self.property.name,
+            *default,
+            *usual,
+            origin.from_type,
+            origin.source,
+            origin.url,
+            origin.count,
+        )

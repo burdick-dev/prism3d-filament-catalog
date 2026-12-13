@@ -123,12 +123,16 @@ printing trait that changes how it prints most: PLA, PLA-CF, Silk PLA, LW-PLA, P
 3. the same two for the type's base, so PLA-Wood without a drying value takes PLA's.
 
 `from_type` names the type the value was taken for, so it reads "default for PLA". A table entry
-without a usual range takes the catalog's. A range the table gives for a single value (drying, density, glass
+without a usual range takes the catalog's, widened to cover the table's default, so a type's own
+default is never unusual for it. A range the table gives for a single value (drying, density, glass
 transition, melting point), such as PLA's density of 1.21–1.43 g/cm³, widens the catalog's usual
 range to cover it, and the default is the catalog's median (`source` `catalog`, with the table's
-`url`): a reference's narrow range never marks more makers' values unusual than the catalog would. The table can say a setting is not needed, such as a
-heated chamber for PLA, or that a plastic has none, such as ABS's melting point: a row with no
-`low`, `high` or usual range.
+`url`): a reference's narrow range never marks more makers' values unusual than the catalog would.
+The table can say a setting is not needed, such as a heated chamber for PLA, or that a plastic has
+none, such as ABS's melting point: a row with no `low`, `high` or usual range.
+
+A filament no source lists any more keeps its type, placed from its material and colors as they
+were last listed; its values stay out of the types' defaults.
 
 ### Tables
 

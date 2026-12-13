@@ -5,7 +5,16 @@ from typing import Any
 import pytest
 
 from catalog.merge.filament_types import ORDER, TRAITS, Placement, Type, placement, type_id, type_name
-from catalog.merge.filament_types.values import CATALOG, PROPERTIES, TABLE, table, type_values
+from catalog.merge.filament_types.values import (
+    CATALOG,
+    PROPERTIES,
+    TABLE,
+    _covering,
+    _in_order,
+    _stated,
+    table,
+    type_values,
+)
 from catalog.merge.model import Brand, Drying, Filament, Measurement, Range
 
 PLACEMENT = Placement(
@@ -18,6 +27,12 @@ PLACEMENT = Placement(
 def _place(material: str | None, *colors: list[str]) -> str | None:
     found = PLACEMENT.place(material, list(colors))
     return None if found is None else found.name
+
+
+def test_place_gives_the_type_with_its_base_and_trait() -> None:
+    assert PLACEMENT.place("rPLA", [["contains_carbon_fiber"]]) == Type("pla-cf", "PLA-CF", "PLA", "CF")
+    assert PLACEMENT.place("PLA", []) == Type("pla", "PLA", "PLA", None)
+    assert PLACEMENT.place("TPU / TPE", [["silk"]]) is None
 
 
 def test_names_put_prefix_traits_before_the_base_and_the_rest_after() -> None:
@@ -84,15 +99,15 @@ def test_the_lists_hold_together() -> None:
     assert len(ids) == len(set(ids))
 
 
-def test_every_table_entry_names_a_type_a_property_and_its_source() -> None:
-    ids = {t.id for t in placement().types()}
-    names = {p.name for p in PROPERTIES}
-    for type, entries in table().items():
-        assert type in ids, type
-        for property, entry in entries.items():
-            assert property in names, (type, property)
-            assert str(entry["source"]).startswith("https://"), (type, property)
-            assert entry.get("none") or "value" in entry or "low" in entry or "high" in entry, (type, property)
+def test_every_table_entry_names_a_type_and_a_property() -> None:
+    assert set(table()) <= {t.id for t in placement().types()}
+    assert {property for entries in table().values() for property in entries} <= {p.name for p in PROPERTIES}
+
+
+def test_every_table_entry_names_its_source_and_gives_something() -> None:
+    entries = [entry for entries in table().values() for entry in entries.values()]
+    assert all(str(entry["source"]).startswith("https://") for entry in entries)
+    assert all(entry.get("none") or {"value", "low", "high"} & set(entry) for entry in entries)
 
 
 BRAND = Brand("b", "B", "ofdb")
@@ -117,10 +132,33 @@ def test_a_catalog_default_is_the_median_of_each_end() -> None:
         (PLA, _filament("c", nozzle=Range(210, None))),
     ]
     value = _values(placed)["pla", "nozzle"]
-    assert (value.low, value.high) == (200, 225)
+    # The medians are of the filaments that give both ends; every end counts for the usual range.
+    assert (value.low, value.high) == (195, 225)
     assert (value.source, value.from_type, value.count, value.url) == (CATALOG, "pla", 3, None)
     assert value.usual_low == 190
     assert value.usual_high == 230
+
+
+def test_ends_from_different_filaments_never_make_an_upside_down_range() -> None:
+    placed = [(PLA, _filament("a", print_speed=Range(100, None))), (PLA, _filament("b", print_speed=Range(None, 50)))]
+    value = _values(placed)["pla", "print_speed"]
+    assert (value.low, value.high, value.usual_low, value.usual_high, value.count) == (50, 100, 50, 100, 2)
+
+
+def test_stated_keeps_filaments_that_give_either_end() -> None:
+    filaments = [_filament("a", bed=Range(55, None)), _filament("b"), _filament("c", bed=Range(None, 65))]
+    assert _stated(PROPERTIES[1], filaments) == [(55, None), (None, 65)]
+    assert _in_order(65, 55) == (55, 65)
+    assert _in_order(None, 55) == (None, 55)
+
+
+def test_a_usual_range_from_the_catalog_covers_the_tables_default() -> None:
+    placed = [(PLA, _filament("a", drying=Drying(120, None))), (PLA, _filament("b", drying=Drying(148, None)))]
+    listed = {"pla": {"drying_temp": {"value": 150, "source": "https://example.com/dry"}}}
+    drying = _values(placed, listed)["pla", "drying_temp"]
+    assert (drying.low, drying.usual_low, drying.usual_high) == (150, 121, 150)
+    assert _covering((None, None), (150, 150)) == (None, None)
+    assert _covering((10, 20), (None, 25)) == (10, 25)
 
 
 def test_single_values_and_results_are_defaulted() -> None:
