@@ -1,0 +1,236 @@
+"""The errata: each held-back value a record keeps becomes a row of the published ``errata`` table,
+and ERRATA.md lists them with the sheets held back whole, generated from catalog.db."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+from catalog import errata
+from catalog.collect import collect
+from catalog.datasheets import refresh
+from catalog.datasheets.pdf import sha256
+from catalog.datasheets.readers import READERS
+from catalog.datasheets.record import DatasheetRecord, HeldBack
+from catalog.export.artifact import plain_copy
+from catalog.export.errata import _link, render
+from catalog.jsontext import dumps
+from catalog.storage import plain, tables
+from catalog.storage.dolt import commit, connect, open_catalog, put_sheet_checks, read_committed, rows
+from catalog.storage.schema import migrate
+from tests.test_sheets import PLA_BASIC, SHEET, TODAY, fetches, pla_basic, sheets, snapshots, with_record
+
+DOUBTED: HeldBack = {
+    "property": "tensile_strength",
+    "direction": "XY",
+    "value": 25.1,
+    "plus_minus": 0.5,
+    "unit": "MPa",
+    "source_quote": "Tensile strength (X-Y) | ISO 527 | 25.1 ± 0.5 MPa",
+    "reason": "its reader doubts the sheet's word that they were printed",
+    "kind": "doubted",
+}
+SETTING: HeldBack = {
+    "property": "nozzle",
+    "direction": None,
+    "value": 600,
+    "plus_minus": None,
+    "unit": "°C",
+    "source_quote": None,
+    "reason": "600 is outside 150 to 500",
+    "kind": "failed_check",
+}
+BOUND: HeldBack = {
+    "property": "elongation_at_break",
+    "direction": None,
+    "value": None,
+    "plus_minus": None,
+    "unit": None,
+    "source_quote": "Elongation at break > 650 %",
+    "reason": "not one exact result",
+    "kind": "excluded_by_rule",
+}
+
+
+@pytest.fixture
+def path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
+    monkeypatch.setattr(refresh, "READERS", {"Bambu Lab": READERS["Bambu Lab"]})
+    return str(tmp_path / "catalog.db")
+
+
+def held(*entries: HeldBack) -> DatasheetRecord:
+    record = pla_basic("a" * 64, 1.24)
+    record["held_back"] = list(entries)
+    return record
+
+
+def test_each_held_back_value_is_an_errata_row_and_erratamd_lists_it(path: str) -> None:
+    with_record(path, held(DOUBTED, SETTING, BOUND))
+    with read_committed(path) as committed:
+        found = rows(committed.db, "select * from errata order by position")
+    assert found[0] == {
+        "filament_id": PLA_BASIC[0],
+        "position": 0,
+        "source": "maker",
+        "url": PLA_BASIC[1],
+        "property": "tensile_strength",
+        "direction": "XY",
+        "value": 25.1,
+        "plus_minus": 0.5,
+        "unit": "MPa",
+        "quote": "Tensile strength (X-Y) | ISO 527 | 25.1 ± 0.5 MPa",
+        "reason": "its reader doubts the sheet's word that they were printed",
+        "kind": "doubted",
+    }
+    assert [(row["property"], row["value"], row["quote"], row["kind"]) for row in found[1:]] == [
+        ("nozzle", 600, None, "failed_check"),
+        ("elongation_at_break", None, "Elongation at break > 650 %", "excluded_by_rule"),
+    ]
+    text = (Path(path).parent / "ERRATA.md").read_text(encoding="utf-8")
+    assert text == errata.made(path)
+    assert "3 values held back from 1 filaments' sheets: 1 failed a check, 1 doubted by its reader, 1 excluded" in text
+    assert "### Bambu Lab\n\n#### PLA Basic\n\nFrom <https://example.test/pla-basic.pdf> (`maker`)." in text
+    assert (
+        "| tensile\\_strength | X-Y | 25.1 ± 0.5 MPa | `doubted` | its reader doubts the sheet's word that they"
+        " were printed | Tensile strength (X-Y) \\| ISO 527 \\| 25.1 ± 0.5 MPa |"
+    ) in text
+    assert "| nozzle | — | 600 °C | `failed_check` | 600 is outside 150 to 500 | — |" in text
+    assert (
+        "| elongation\\_at\\_break | — | — | `excluded_by_rule` | not one exact result"
+        " | Elongation at break \\> 650 % |" in text
+    )
+    assert text.endswith("## Sheets held back whole\n\nNone.\n")
+
+
+def test_a_record_read_again_replaces_its_errata_and_one_from_before_they_were_kept_has_none(path: str) -> None:
+    with_record(path, held(DOUBTED, SETTING))
+    db = open_catalog(path)
+    db.execute("update sheet_reads set record = json_remove(record, '$.held_back')")
+    commit(db, "A record read before held-back values were kept")
+    db.close()
+    assert collect(snapshots(), "2026-11-02", path) is not None
+    with read_committed(path) as committed:
+        assert rows(committed.db, "select count(*) n from errata") == [{"n": 0}]
+        assert "0 values held back from 0 filaments' sheets" in render(committed.db)
+
+
+def test_a_sheet_held_back_whole_is_listed_with_why_and_gives_no_rows(
+    path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with_record(path, pla_basic(sha256(SHEET), 1.24))
+    fetches(monkeypatch, {PLA_BASIC[1]: SHEET})
+    why = "no text layer (its text is an image); held back"
+    monkeypatch.setattr(refresh, "read_fetched", lambda *_: why)
+    # Only why it was held back changed, besides the dates: that is committed, for ERRATA.md lists it.
+    assert collect(snapshots(), TODAY, path, sheets(stale_days=0)) is not None
+    text = (Path(path).parent / "ERRATA.md").read_text(encoding="utf-8")
+    assert f"| PLA Basic | <{PLA_BASIC[1]}> | {why} |" in text
+    assert "1 sheets held back whole" in text
+    with read_committed(path) as committed:
+        assert rows(committed.db, "select count(*) n from errata") == [{"n": 0}]
+    # The same reason the next time is only a date again.
+    assert collect(snapshots(), "2026-12-13", path, sheets(stale_days=0)) is None
+
+
+def test_a_check_that_fails_keeps_why_its_sheet_was_held_back(path: str) -> None:
+    db = open_catalog(path)
+    db.execute("begin")
+    assert put_sheet_checks(db, [("f", "u", "2026-12-01", None, None, "held back")])
+    assert not put_sheet_checks(db, [("f", "u", "2026-12-02", None, "a 404", None)])
+    assert rows(db, "select held_back, failure from sheet_checks") == [{"held_back": "held back", "failure": "a 404"}]
+    assert put_sheet_checks(db, [("f", "u", "2026-12-03", None, None, None)])
+    db.execute("rollback")
+    db.close()
+
+
+def test_a_catalog_from_before_errata_gets_the_table_and_the_column(tmp_path: Path) -> None:
+    path = str(tmp_path / "old.db")
+    db = connect(path)
+    db.execute(
+        "create table sheet_checks (filament_id text not null, url text not null, checked_at text not null,"
+        " sha256 text, failure text, primary key (filament_id, url))"
+    )
+    db.execute("select dolt_commit('-Am', 'old')")
+    with read_committed(path) as committed:
+        # Read as it is, ERRATA.md has nothing to list.
+        text = render(committed.db)
+    assert "0 values held back" in text
+    assert text.endswith("## Sheets held back whole\n\nNone.\n")
+    migrate(db)
+    assert "held_back" in {row["name"] for row in rows(db, "select name from pragma_table_info('sheet_checks')")}
+    assert rows(db, "select count(*) n from errata") == [{"n": 0}]
+    db.close()
+
+
+def test_the_published_copy_carries_the_errata(path: str) -> None:
+    with_record(path, held(DOUBTED, SETTING))
+    db = open_catalog(path)
+    copy = str(Path(path).parent / "catalog.sqlite")
+    plain_copy(db, copy)
+    db.close()
+    assert plain.read(copy, "select property, kind from errata order by position") == [
+        ["tensile_strength", "doubted"],
+        ["nozzle", "failed_check"],
+    ]
+
+
+def run(monkeypatch: pytest.MonkeyPatch, *args: str) -> None:
+    monkeypatch.setattr(sys, "argv", ["catalog-errata", *args])
+    errata.main()
+
+
+def test_the_command_writes_erratamd_and_its_check_fails_one_that_drifted(
+    path: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with_record(path, held(DOUBTED))
+    out = Path(path).parent / "ERRATA.md"
+    out.unlink()
+    with pytest.raises(SystemExit) as missing:
+        run(monkeypatch, "--check", "--catalog", path)
+    assert missing.value.code == 1
+    run(monkeypatch, "--catalog", path)
+    assert out.read_text(encoding="utf-8") == errata.made(path)
+    run(monkeypatch, "--check", "--catalog", path)
+    assert "is up to date" in capsys.readouterr().out
+    out.write_text(out.read_text(encoding="utf-8").replace("25.1", "26"), encoding="utf-8")
+    with pytest.raises(SystemExit) as drifted:
+        run(monkeypatch, "--check", "--catalog", path, "--out", str(out))
+    assert drifted.value.code == 1
+    assert "run `uv run catalog-errata`" in capsys.readouterr().err
+
+
+def test_a_sheet_of_a_filament_the_catalog_lacks_is_listed_apart(path: str) -> None:
+    with_record(path, pla_basic("a" * 64, 1.24))
+    db = open_catalog(path)
+    db.execute(
+        "insert into sheet_checks values ('gone', 'https://example.test/gone.pdf', ?, null, null, 'held')", (TODAY,)
+    )
+    commit(db, "A sheet of a filament the catalog lacks")
+    db.close()
+    text = errata.made(path)
+    assert "### Filaments the catalog lacks\n\n| Filament | Sheet | Why |\n|---|---|---|\n| gone |" in text
+
+
+def test_a_scrape_replaces_the_errata_of_the_records_it_read_again(path: str) -> None:
+    with_record(path, held(DOUBTED))
+    db = open_catalog(path)
+    db.execute("begin")
+    now = held(SETTING)
+    other = {**held(BOUND), "filament": "elsewhere"}
+    refused = {**held(BOUND), "sheet": {**held(BOUND)["sheet"], "sha256": "b" * 64}}
+    db.execute("update sheet_reads set record = ?", (dumps(now),))
+    tables.put_errata(db, [now, other, refused])  # type: ignore[list-item]
+    assert rows(db, "select filament_id, property from errata") == [{"filament_id": PLA_BASIC[0], "property": "nozzle"}]
+    db.execute("rollback")
+    db.close()
+
+
+def test_a_link_keeps_its_url_whole_in_a_table_cell() -> None:
+    assert _link("https://example.test/a b|c<d>.pdf") == "<https://example.test/a%20b%7Cc%3Cd%3E.pdf>"
+
+
+def test_a_catalog_of_another_name_has_a_report_of_its_own(tmp_path: Path) -> None:
+    assert errata.beside(str(tmp_path / "catalog.db")) == tmp_path.resolve() / "ERRATA.md"
+    assert errata.beside(str(tmp_path / "other.db")) == tmp_path.resolve() / "other.ERRATA.md"

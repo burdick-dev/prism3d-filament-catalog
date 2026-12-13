@@ -26,11 +26,14 @@ import re
 
 from catalog.datasheets.layout import Item
 from catalog.datasheets.record import Reading, Specimen, num, reading
-from catalog.datasheets.results import keep
+from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over
 from catalog.datasheets.rows import read_row
-from catalog.datasheets.specimens import keep_printed, says_moulded
+from catalog.datasheets.specimens import MOULDED, keep_printed, says_moulded
 from catalog.datasheets.text import normalize, range_of
 from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
+
+#: Why a result that depends on its test piece is left out of a table the sheet does not say was printed.
+_NOT_PRINTED = "it depends on its test piece, from a table the sheet does not say was printed"
 
 #: A results table's heading, such as "Physical Properties" or "Printing performance".
 _heading = re.compile(
@@ -95,14 +98,14 @@ def read_esun(text: str, items: list[Item]) -> Reading | None:
         property = "" if named is None or named.term.property is None else named.term.property
         # A result that depends on its test piece is kept only from a table the sheet says was printed.
         if needs_printed_specimen(property) and (specimen is None or table not in _printed_tables):
-            read["excluded"].append(quote)
+            leave_out(read, quote, MOULDED if says_moulded(text) else _NOT_PRINTED)
             continue
         if taken is None:
-            read["unparsed"].append(quote)
+            pass_over(read, quote, NOT_EXACT)
             continue
         for result in taken:
             keep(read, {**result, "source_quote": quote}, seen)
-    keep_printed(read, says_moulded(text))
+    keep_printed(read, moulded=says_moulded(text))
     return read
 
 

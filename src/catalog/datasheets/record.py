@@ -4,9 +4,14 @@ Prism3D reads these from the published ``datasheets.json``; schema/record.schema
 same shape. Records are plain dicts, so they go to JSON with their keys in this order.
 """
 
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 Direction = Literal["XY", "Z"]
+
+#: Why a value was held back: it ``failed_check`` (catalog.datasheets.checks), its reader ``doubted``
+#: the sheet's statement it depends on, or it was ``excluded_by_rule``, such as a result from molded
+#: test pieces, or one that is not one exact result.
+Kind = Literal["failed_check", "doubted", "excluded_by_rule"]
 
 
 class Range(TypedDict):
@@ -33,6 +38,26 @@ class Measurement(TypedDict):
     conditioning: str | None
     #: The sheet's row this came from, as extracted, for review.
     source_quote: str
+
+
+class HeldBack(TypedDict):
+    """One value the sheet states that the catalog held back, and why: published as errata.
+
+    The property, direction, value and unit are the row's, when the shared row reader can take them
+    apart; ``None`` when it cannot, as in "> 650%".
+    """
+
+    #: Such as ``tensile_strength``, or a setting's name, such as ``nozzle``.
+    property: str | None
+    direction: Direction | None
+    value: float | None
+    plus_minus: float | None
+    unit: str | None
+    #: The sheet's row, word for word, as a result's ``source_quote``; ``None`` for a setting, which
+    #: keeps no quote.
+    source_quote: str | None
+    reason: str
+    kind: Kind
 
 
 class Sheet(TypedDict):
@@ -88,6 +113,9 @@ class Reading(TypedDict):
     #: Rows left out on purpose: results that depend on how the test piece was made, from a sheet or
     #: table that does not say it was printed.
     excluded: list[str]
+    #: Every value held back, under ``unparsed`` or ``excluded`` or as a setting the checks dropped,
+    #: one per value, with why.
+    held_back: list[HeldBack]
 
 
 class DatasheetRecord(TypedDict):
@@ -110,6 +138,8 @@ class DatasheetRecord(TypedDict):
     measurements: list[Measurement]
     unparsed: list[str]
     excluded: list[str]
+    #: Missing from a record read before held-back values were kept.
+    held_back: NotRequired[list[HeldBack]]
 
 
 def reading(title: str, version: str | None, specimen: Specimen | None = None) -> Reading:
@@ -129,6 +159,7 @@ def reading(title: str, version: str | None, specimen: Specimen | None = None) -
         "measurements": [],
         "unparsed": [],
         "excluded": [],
+        "held_back": [],
     }
 
 
@@ -159,6 +190,21 @@ def as_record(
         "measurements": read["measurements"],
         "unparsed": read["unparsed"],
         "excluded": read["excluded"],
+        "held_back": read["held_back"],
+    }
+
+
+def held(result: Measurement, reason: str, kind: Kind) -> HeldBack:
+    """A result read whole, held back for ``reason``."""
+    return {
+        "property": result["property"],
+        "direction": result["direction"],
+        "value": result["value"],
+        "plus_minus": result["plus_minus"],
+        "unit": result["unit"],
+        "source_quote": result["source_quote"],
+        "reason": reason,
+        "kind": kind,
     }
 
 

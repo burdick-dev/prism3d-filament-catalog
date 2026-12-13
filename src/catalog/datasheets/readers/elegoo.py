@@ -51,7 +51,7 @@ def read_elegoo(text: str) -> Reading | None:
             take_row(read, line, seen)
         else:
             _setting(read, title, value)
-    keep_printed(read, says_moulded(text))
+    keep_printed(read, moulded=says_moulded(text))
     return read
 
 

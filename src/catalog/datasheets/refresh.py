@@ -68,6 +68,9 @@ class Checked:
     note: str
     #: Why it could not be fetched or read; ``None`` when it was.
     failure: str | None = None
+    #: Why the sheet was held back whole, no value read from it, such as an image with no text layer;
+    #: ``None`` when it was read, or could not be fetched.
+    held_back: str | None = None
 
 
 def key(target: Target) -> Key:
@@ -190,7 +193,7 @@ def _check(
             continue
         if isinstance(result, str):
             # Held back: the record and the sha256 it had are kept.
-            return Checked(target, today, known, None, f"{result}{where}")
+            return Checked(target, today, known, None, f"{result}{where}", held_back=f"{result}{where}")
         if had is not None and _undated(result) == _undated(had):
             return Checked(target, today, digest, None, UNCHANGED)
         notes = "".join(f"\n    check: {row}" for row in result["unparsed"])

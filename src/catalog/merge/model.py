@@ -75,6 +75,27 @@ class Measurement:
 
 
 @dataclass(frozen=True)
+class Erratum:
+    """One value a source states that the catalog held back, and why: published as errata.
+
+    ``kind`` is ``failed_check``, ``doubted`` or ``excluded_by_rule`` (catalog.datasheets.record.Kind).
+    """
+
+    property: str | None
+    direction: str | None
+    value: float | None
+    plus_minus: float | None
+    unit: str | None
+    #: The source's own words, such as a sheet's row; ``None`` for a setting, which keeps none.
+    quote: str | None
+    reason: str
+    kind: str
+    #: The source it came from, such as ``maker``, and the address of the sheet or page.
+    source: str
+    url: str
+
+
+@dataclass(frozen=True)
 class Spool:
     """The empty spool's size, millimeters."""
 
@@ -228,6 +249,8 @@ class Filament:
     safety_sheet_url: str | None = None
     #: Test results, each with the source it came from.
     datasheet: list[Measurement] = field(default_factory=list)
+    #: The values its sources state that the catalog held back.
+    errata: list[Erratum] = field(default_factory=list)
     discontinued: bool = False
     sources: Sources = field(default_factory=Sources)
     colors: list[Color] = field(default_factory=list)
