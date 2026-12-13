@@ -111,14 +111,14 @@ def due(
         shuffle = hashlib.sha256(f"{today}\n{target.filament}\n{target.url}".encode()).hexdigest()
         return (retried(target), "" if before is None else before.checked_at, shuffle)
 
-    stale = [
-        target
-        for target in every
-        if key(target) not in last
-        or last[key(target)].checked_at <= cutoff
-        or (last[key(target)].failed and last[key(target)].checked_at < today)
-    ]
+    stale = [target for target in every if _is_due(last.get(key(target)), cutoff, today)]
     return sorted(stale, key=order)[: max(budget, 0)]
+
+
+def _is_due(before: LastCheck | None, cutoff: str, today: str) -> bool:
+    """Whether a sheet is due: never checked, last checked on ``cutoff`` or before, or last checked
+    before ``today`` and failed."""
+    return before is None or before.checked_at <= cutoff or (before.failed and before.checked_at < today)
 
 
 def check_sheets(
@@ -175,10 +175,7 @@ def _check(
         page = replace(target, url=url, fallbacks=())
         # A page the filament falls back to is named in the note.
         where = f" <{url}>" if at else ""
-        try:
-            data = (fetch_fallback if at else fetch)(url)
-        except Exception as error:  # a transfer that breaks is one sheet's failure, not the run's
-            data = f"the transfer broke: {_why(error)}"
+        data = _transfer(fetch_fallback if at else fetch, url)
         if isinstance(data, str):
             return Checked(target, today, known, None, f"not fetched{where} ({data}); its record is kept", data + where)
         digest = fingerprint(data)
@@ -191,13 +188,36 @@ def _check(
             at += 1
             time.sleep(PAUSE_SECONDS)
             continue
-        if isinstance(result, str):
-            # Held back: the record and the sha256 it had are kept.
-            return Checked(target, today, known, None, f"{result}{where}", held_back=f"{result}{where}")
-        if had is not None and _undated(result) == _undated(had):
-            return Checked(target, today, digest, None, UNCHANGED)
-        notes = "".join(f"\n    check: {row}" for row in result["unparsed"])
-        return Checked(target, today, digest, result, f"{len(result['measurements'])} results{where}{notes}")
+        return _conclude(target, today, known, had, result, digest, where)
+
+
+def _transfer(fetch: Callable[[str], bytes | str], url: str) -> bytes | str:
+    """A sheet's bytes, or why not. A transfer that breaks is one sheet's failure, not the run's."""
+    try:
+        return fetch(url)
+    except Exception as error:
+        return f"the transfer broke: {_why(error)}"
+
+
+def _conclude(
+    target: Target,
+    today: str,
+    known: str | None,
+    had: DatasheetRecord | None,
+    result: DatasheetRecord | str,
+    digest: str,
+    where: str,
+) -> Checked:
+    """What a sheet's reading comes to: held back whole, the record it already has, or a new one.
+    ``known`` is the sha256 the last check kept, ``digest`` the one just read, and ``where`` names a
+    fallback page."""
+    if isinstance(result, str):
+        # Held back: the record and the sha256 it had are kept.
+        return Checked(target, today, known, None, f"{result}{where}", held_back=f"{result}{where}")
+    if had is not None and _undated(result) == _undated(had):
+        return Checked(target, today, digest, None, UNCHANGED)
+    notes = "".join(f"\n    check: {row}" for row in result["unparsed"])
+    return Checked(target, today, digest, result, f"{len(result['measurements'])} results{where}{notes}")
 
 
 def _undated(record: DatasheetRecord) -> DatasheetRecord:
