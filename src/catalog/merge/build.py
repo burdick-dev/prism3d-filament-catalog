@@ -10,6 +10,8 @@ from catalog.feeds import ofdb as ofdb_feed
 from catalog.feeds import openprinttag
 from catalog.merge import maker, ofdb
 from catalog.merge.combine import merge
+from catalog.merge.filament_types import Type, placement
+from catalog.merge.filament_types.values import TypeValue, table, type_values
 from catalog.merge.ids import History, aliases_of, claim_ids, retired_aliases
 from catalog.merge.model import Brand, Filament
 from catalog.merge.offers import openprinttag_offers
@@ -35,6 +37,11 @@ class Merged:
     dropped: list[str] = field(default_factory=list)
     #: Ids that named a different color in an earlier run, to the id their color took instead.
     moved: dict[str, str] = field(default_factory=dict)
+    #: Every filament type, and each one's defaults and usual ranges (issue #49).
+    types: list[Type] = field(default_factory=list)
+    type_values: list[TypeValue] = field(default_factory=list)
+    #: Materials named in no list of catalog.merge.filament_types, whose filaments get no type.
+    unknown_materials: list[str] = field(default_factory=list)
 
     def listed(self, source: str) -> set[str]:
         """Every color id ``source`` gave: its own colors' ids and its aliases."""
@@ -66,7 +73,23 @@ def build(
     brands = _with_their_brands(ofdb.brands(snapshot), filaments)
     aliases = aliases_of(filaments, history, moved)
     aliases |= retired_aliases(filaments, history, aliases)
-    return Merged(brands, filaments, aliases, used, strays, dropped, moved)
+    merged = Merged(brands, filaments, aliases, used, strays, dropped, moved)
+    _type(merged)
+    return merged
+
+
+def _type(merged: Merged) -> None:
+    """Places each filament in its type, and works out each type's values from the table and them."""
+    listed = placement()
+    placed: list[tuple[Type, Filament]] = []
+    for filament in merged.filaments:
+        type = listed.place(filament.material, [color.traits for color in filament.colors])
+        filament.type_id = None if type is None else type.id
+        if type is not None:
+            placed.append((type, filament))
+    merged.types = listed.types()
+    merged.type_values = type_values(merged.types, placed, table())
+    merged.unknown_materials = listed.unknown(filament.material for filament in merged.filaments)
 
 
 def _place(filament: Filament) -> tuple[str, str]:
