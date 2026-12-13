@@ -300,6 +300,10 @@ what each row states the same way for every maker.
 | Bambu Lab | `src/catalog/datasheets/readers/bambu.py`, `src/catalog/datasheets/readers/bambu_tds.py` | Technical Data Sheet V1.0 to V4.0; the newer "TDS of Bambu …" sheets |
 | Fiberlogy | `src/catalog/datasheets/readers/fiberlogy.py` | Technical Data Sheet with a text layer; results only from its "3D printed" page |
 | 3DXTech | `src/catalog/datasheets/readers/threedxtech.py` | TDS Rev 1.0 to 3.1; results from pieces only with "Printed Specimen Conditions"; results keep no direction |
+| eSUN 3D | `src/catalog/datasheets/readers/esun.py` | Technical Data Sheet Version 4.0 and its 2023–2024 Version 1.0, which say their results are from injection-moulded pieces, so only density is kept; the 2024–2026 sheets, with results only from their "Mechanical Properties" table, printed by eSUN; PLA-Metal's, with results only from its "Printing performance" table. Tables are rebuilt from where their text sits |
+| Overture | `src/catalog/datasheets/readers/overture.py` | Technical Data Sheet Version 5.1 and 5.2; results from pieces only with "All testing specimens were printed under the following conditions"; another product's tables, such as "(Carbon Fiber)", are not read |
+| Polymaker | `src/catalog/datasheets/readers/polymaker.py` | Technical Data Sheet V5.x; results from pieces only with "HOW TO MAKE SPECIMENS"; results keep X-Y and Z apart; dry results over wet. Not the V6.0, V1.x HT-PLA, PETG V3.0 or Panchroma sheets, whose text reads column by column |
+| Snapmaker | `src/catalog/datasheets/readers/snapmaker.py` | Technical Data Sheet V1.0.0 to V1.0.2; results from pieces only where the row cites a method its Specimen Test page shows a printed piece for (ISO 527, 178, 179), so no heat deflection or Vicat; impact only when marked "(Notched)" |
 | SUNLU | `src/catalog/datasheets/readers/sunlu.py` | "SL-TE-WI" sheets, in English or in Chinese and English; results from pieces only with note [1], which says how they were printed; the drying temperature only when it is one number |
 
 Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 31,
