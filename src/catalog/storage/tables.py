@@ -13,10 +13,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from catalog.datasheets.record import DatasheetRecord
-from catalog.jsontext import dumps
+from catalog.jsontext import dumps, loads
 from catalog.merge import matching
 from catalog.merge.build import Merged
 from catalog.merge.families import families
+from catalog.merge.filament_types import placement
 from catalog.merge.ids import History, Kept
 from catalog.merge.maker import errata_of
 from catalog.merge.model import Color, Erratum, Filament, Size
@@ -182,6 +183,7 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         today,
         within=("filament_id", {f.id for f in merged.filaments}),
     )
+    type_kept(db)
     counts["types"] = _put(
         db, "types", ["id", "name", "base", "trait"], [(t.id, t.name, t.base, t.trait) for t in merged.types], today
     )
@@ -203,6 +205,26 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         [(s.id, s.name, s.license, s.url, s.credit) for key, s in CREDITED.items() if key in used], today,
     )  # fmt: skip
     return Written(counts)
+
+
+def type_kept(db: Connection) -> None:
+    """Places each filament no source lists any more, kept with its last values, in its type, from its
+    material and colors as they were last listed. Its values stay out of the types' defaults, which are
+    of the filaments listed now."""
+    traits: dict[str, list[list[str]]] = {}
+    for row in rows(
+        db,
+        "select filament_id, traits from colors"
+        " where filament_id in (select id from filaments where missing_since is not null)",
+    ):
+        traits.setdefault(str(row["filament_id"]), []).append(loads(row["traits"]) if row["traits"] else [])
+    changes: list[tuple[str | None, str]] = []
+    for row in rows(db, "select id, material, type_id from filaments where missing_since is not null"):
+        found = placement().place(row["material"], traits.get(str(row["id"]), []))
+        type_id = None if found is None else found.id
+        if type_id != row["type_id"]:
+            changes.append((type_id, str(row["id"])))
+    db.executemany("update filaments set type_id = ? where id = ?", changes)
 
 
 def _store_link_rows(colors: list[tuple[Filament, Color]]) -> list[Row]:

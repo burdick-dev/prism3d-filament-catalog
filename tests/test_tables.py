@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from catalog.storage.dolt import Connection, open_catalog, rows
-from catalog.storage.tables import _put
+from catalog.storage.tables import _put, type_kept
 
 COLUMNS = ["filament_id", "position", "property", "direction", "value", "plus_minus", "unit", "standard", "source"]
 
@@ -52,3 +52,28 @@ def test_a_table_that_keeps_its_rows_marks_a_missing_one_with_the_day_and_clears
 def test_a_row_given_twice_is_refused(db: Connection) -> None:
     with pytest.raises(ValueError, match="twice"):
         _put(db, "brands", ["id", "name", "origin"], [("a", "A", "ofdb"), ("a", "A", "ofdb")], "2026-12-14")
+
+
+def test_a_kept_filament_no_source_lists_is_placed_in_its_type_from_its_last_values(db: Connection) -> None:
+    filaments = (
+        "insert into filaments (id, brand_id, name, material, missing_since, type_id) values (?, 'b', ?, ?, ?, ?)"
+    )
+    db.executemany(
+        filaments,
+        [
+            ("gone", "Gone", "rPLA", "2026-12-14", None),
+            ("listed", "Listed", "PLA", None, None),
+            ("odd", "Odd", "TPU / TPE", "2026-12-14", "tpu"),
+        ],
+    )
+    db.executemany(
+        "insert into colors (id, filament_id, name, traits) values (?, ?, ?, ?)",
+        [("c1", "gone", "Black", '["silk"]'), ("c2", "gone", "White", '["silk"]'), ("c3", "listed", "Red", '["silk"]')],
+    )
+    type_kept(db)
+    assert rows(db, "select id, type_id from filaments order by id") == [
+        {"id": "gone", "type_id": "silk-pla"},
+        # A listed filament's type is the merge's to set.
+        {"id": "listed", "type_id": None},
+        {"id": "odd", "type_id": None},
+    ]
