@@ -8,7 +8,9 @@ Each comes, in this order, from:
    them as the usual range;
 3. the same two for the type's base material, labelled with the base's type.
 
-A table entry without a usual range takes the catalog's, worked out as in 2 and 3. The table can
+A table entry without a usual range takes the catalog's, worked out as in 2 and 3. A range the
+table gives for a single value, such as a density of 1.21–1.43 g/cm³, is that value's usual range,
+and its default is the catalog's median, when the catalog has one. The table can
 say a setting is not needed (PLA needs no heated chamber), which gives a row with no values.
 Strength and other test results are never defaulted.
 """
@@ -40,6 +42,8 @@ class Property:
     ends: Callable[[Filament], tuple[float | None, float | None]]
     #: Decimal places a default is rounded to.
     places: int
+    #: Whether it is one value, such as density, rather than a range, such as the nozzle's.
+    single: bool = False
 
 
 def _range(get: Callable[[Filament], Range | None]) -> Callable[[Filament], tuple[float | None, float | None]]:
@@ -71,11 +75,11 @@ PROPERTIES: list[Property] = [
     Property("bed", _range(lambda f: f.bed), 0),
     Property("chamber", _range(lambda f: f.chamber), 0),
     Property("print_speed", _range(lambda f: f.print_speed), 0),
-    Property("drying_temp", _single(lambda f: f.drying.temperature if f.drying else None), 0),
-    Property("drying_hours", _single(lambda f: f.drying.hours if f.drying else None), 1),
-    Property("density", _single(lambda f: f.density), 2),
-    Property("glass_transition", _single(_result("glass_transition")), 0),
-    Property("melting_temperature", _single(_result("melting_temperature")), 0),
+    Property("drying_temp", _single(lambda f: f.drying.temperature if f.drying else None), 0, single=True),
+    Property("drying_hours", _single(lambda f: f.drying.hours if f.drying else None), 1, single=True),
+    Property("density", _single(lambda f: f.density), 2, single=True),
+    Property("glass_transition", _single(_result("glass_transition")), 0, single=True),
+    Property("melting_temperature", _single(_result("melting_temperature")), 0, single=True),
 ]
 
 
@@ -96,7 +100,8 @@ class TypeValue:
     from_type: str
     #: ``table`` or ``catalog``.
     source: str
-    #: The table's source for the value; ``None`` for one worked out from the catalog.
+    #: The table's source: for the value, or, for a single value the table gives as a range, for the
+    #: usual range; ``None`` when the table gave neither.
     url: str | None
     #: How many catalog filaments the default was worked out from; ``None`` for the table's.
     count: int | None
@@ -206,8 +211,16 @@ def _value(
         worked = _work_out(property, members.get(candidate.id, []))
         entry = listed.get(candidate.id, {}).get(property.name)
         if entry is not None:
+            worked_for = candidate
             if worked is None and candidate is type and base is not None:
-                worked = _work_out(property, members.get(base.id, []))
+                worked, worked_for = _work_out(property, members.get(base.id, [])), base
+            if property.single and worked is not None and _a_range(entry):
+                # A range the table gives for one value is its usual range; the catalog's median the default.
+                usual = entry.get("usual") or [entry.get("low"), entry.get("high")]
+                return TypeValue(
+                    type.id, property.name, worked.low, worked.high, _number(usual[0]), _number(usual[1]),
+                    worked_for.id, CATALOG, entry["source"], worked.count,
+                )  # fmt: skip
             value = _from_table(candidate, property, entry, worked)
             return value if candidate is type else _as_of(type, value)
         if worked is not None:
@@ -216,6 +229,11 @@ def _value(
                 candidate.id, CATALOG, None, worked.count,
             )  # fmt: skip
     return None
+
+
+def _a_range(entry: dict[str, Any]) -> bool:
+    """Whether a table entry gives a range rather than one value or none."""
+    return not entry.get("none") and "value" not in entry
 
 
 def _as_of(type: Type, value: TypeValue) -> TypeValue:
