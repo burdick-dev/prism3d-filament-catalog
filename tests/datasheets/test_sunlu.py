@@ -146,14 +146,14 @@ class TestASunluSheetInChineseAndEnglish:
 
 
 class TestASunluSheetWithoutNote1:
-    def test_keeps_only_properties_of_the_plastic_itself(self) -> None:
+    def test_keeps_only_properties_of_the_plastic_itself_and_results_naming_a_direction(self) -> None:
         sheet = fixture("sunlu-pla-glow.txt").replace("[1] Test specimens were printed", "[1] Test specimens were")
         reading = read_sunlu(sheet)
         assert reading is not None
         assert reading["specimen"] is None
         assert reading["density"] == 1.23
-        assert by_direction(reading) == {"glass_transition": 63, "melting_temperature": 164, "melt_flow_rate": 6.9}
-        assert "(X-Y) Tensile Strength ISO 527/2 50 mm/min MPa 40±6" in reading["excluded"]
+        assert by_direction(reading)["tensile_strength XY"] == 40
+        assert reading["excluded"] == ["Vicat Softening Temp. ISO 306 5kg, 50°C/h °C 54"]
         assert check(record_of(reading, "SUNLU"), sheet) == []
 
 

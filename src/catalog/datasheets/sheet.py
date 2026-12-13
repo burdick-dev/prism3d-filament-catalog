@@ -1,11 +1,13 @@
 """One sheet read into a checked record: fetched, read by its maker's reader, matched to its filament,
-and every value run through the checks (catalog.datasheets.checks)."""
+and every value run through the checks (catalog.datasheets.checks). A sheet is a PDF, or a maker's
+store page (catalog.datasheets.page)."""
 
 import re
 
 from catalog.datasheets.checks import OfdbFilament, check, hold_back
 from catalog.datasheets.layout import items_of
-from catalog.datasheets.pdf import fetch_sheet, sha256, text_of
+from catalog.datasheets.page import is_page, page_text
+from catalog.datasheets.pdf import fetch_sheet, fingerprint, text_of
 from catalog.datasheets.readers import Reader
 from catalog.datasheets.record import DatasheetRecord, as_record
 from catalog.datasheets.targets import Target, for_filament
@@ -23,12 +25,19 @@ def read_fetched(
     target: Target, read: Reader, ofdb: OfdbFilament | None, today: str, data: bytes
 ) -> DatasheetRecord | str:
     """A sheet already fetched, read on ``today``, or why it was not taken."""
-    digest = sha256(data)
-    text = text_of(data)
-    if not re.search(r"[^\W\d_]{2}", text):
-        # Drawn as pictures of its words, the sheet has no text a quote could be checked against.
-        return "no text layer (its text is an image); held back"
-    reading = read(text, items_of(data))
+    digest = fingerprint(data)
+    if is_page(data):
+        page = page_text(data)
+        if page is None:
+            return "the page lists no specifications; held back"
+        text, items = page, []
+    else:
+        text = text_of(data)
+        if not re.search(r"[^\W\d_]{2}", text):
+            # Drawn as pictures of its words, the sheet has no text a quote could be checked against.
+            return "no text layer (its text is an image); held back"
+        items = items_of(data)
+    reading = read(text, items)
     if reading is None:
         return "not a template this reader knows; held back"
     if not for_filament(target, reading["title"]):

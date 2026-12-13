@@ -1,4 +1,13 @@
-from catalog.datasheets.targets import Found, Snapshot, Target, file_title, for_filament, same_product, targets
+from catalog.datasheets.targets import (
+    Found,
+    Snapshot,
+    Target,
+    file_title,
+    for_filament,
+    same_product,
+    store_pages,
+    targets,
+)
 
 
 def test_targets_are_the_brands_filaments_that_link_a_sheet_by_name() -> None:
@@ -23,6 +32,67 @@ def test_targets_are_the_brands_filaments_that_link_a_sheet_by_name() -> None:
         ("PLA Basic", "https://example.com/pla.pdf"),
         ("PLA Silk", "https://example.com/silk.pdf"),
     ]
+
+
+def store_snapshot(brand: str) -> Snapshot:
+    """A brand selling in its own store and on Amazon: PLA with a sheet, PETG and ASA with pages of
+    their own and a bundle they share, TPU with only the bundle, and PC with no link."""
+    filaments = ["pla", "petg", "asa", "tpu", "pc"]
+    links = [
+        ("pla", "own", "https://shop.test/products/pla"),
+        ("petg", "own", "https://shop.test/products/petg?variant=1"),
+        ("petg", "own", "https://shop.test/products/petg?variant=2"),
+        ("petg", "own", "https://shop.test/products/bundle"),
+        ("petg", "amazon", "https://amazon.test/petg"),
+        ("asa", "own", "https://shop.test/products/asa#reviews"),
+        ("asa", "own", "https://shop.test/products/bundle"),
+        ("asa", "own", "https://shop.test/products/bundle"),
+        ("tpu", "own", "https://shop.test/products/bundle"),
+    ]
+    return {
+        "brands": [{"id": "b", "name": brand}],
+        "filaments": [
+            {
+                "id": name,
+                "name": name.upper(),
+                "brand_id": "b",
+                "data_sheet_url": "https://example.com/pla.pdf" if name == "pla" else None,
+            }
+            for name in filaments
+        ],
+        "variants": [{"id": f"v-{name}", "filament_id": name} for name in filaments],
+        "sizes": [{"id": f"s-{name}", "variant_id": f"v-{name}"} for name in filaments],
+        "stores": [{"id": "own", "name": brand.lower()}, {"id": "amazon", "name": "Amazon"}],
+        "purchase_links": [{"store_id": store, "size_id": f"s-{name}", "url": url} for name, store, url in links],
+    }
+
+
+class TestAStorePage:
+    def test_is_read_for_a_filament_with_no_sheet_of_a_brand_whose_store_pages_are_read(self) -> None:
+        assert [(target.name, target.url) for target in targets(store_snapshot("ELEGOO"), "ELEGOO")] == [
+            ("ASA", "https://shop.test/products/asa"),
+            ("PETG", "https://shop.test/products/petg"),
+            # The sheet ranks above the store page.
+            ("PLA", "https://example.com/pla.pdf"),
+            ("TPU", "https://shop.test/products/bundle"),
+        ]
+
+    def test_is_the_filaments_own_page_in_the_brands_own_store_without_its_query(self) -> None:
+        # The bundle three filaments link is a filament's page only when it has no page of its own;
+        # Amazon is not the brand's store.
+        assert store_pages(store_snapshot("ELEGOO"), "ELEGOO") == {
+            "pla": "https://shop.test/products/pla",
+            "petg": "https://shop.test/products/petg",
+            "asa": "https://shop.test/products/asa",
+            "tpu": "https://shop.test/products/bundle",
+        }
+
+    def test_is_not_read_for_a_brand_whose_store_pages_are_not(self) -> None:
+        assert [target.name for target in targets(store_snapshot("Other"), "Other")] == ["PLA"]
+
+    def test_needs_the_snapshots_stores_and_links(self) -> None:
+        snapshot: Snapshot = {"brands": [{"id": "b", "name": "ELEGOO"}], "filaments": []}
+        assert store_pages(snapshot, "ELEGOO") == {}
 
 
 class TestASheetsProduct:
