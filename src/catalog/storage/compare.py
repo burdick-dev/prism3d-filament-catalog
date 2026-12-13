@@ -56,6 +56,32 @@ def resolving(db: Connection) -> set[str]:
     return {id for id in colors | aliases.keys() if aliases.get(id, id) in colors}
 
 
+def _report_diff_stats(
+    base: str, base_colors: set[str], db: Connection, failures: list[str], lines: list[str]
+) -> list[str]:
+    """Append the per-table diff rows and removal failures, and return removal warnings."""
+    warnings: list[str] = []
+    for stat in rows(db, "select * from dolt_diff_stat(?, 'HEAD')", base):
+        table = stat["table_name"]
+        lines.append(f"| {table} | {stat['rows_added']} | {stat['rows_modified']} | {stat['rows_deleted']} |")
+        if table == "colors" and int(stat["rows_deleted"]) > 0:
+            # A color whose id became an alias of the color it is still finds a color: that is
+            # how a retired source's color moves to the listed one. Any other removal is a loss.
+            colors = {str(row["id"]) for row in rows(db, "select id from colors")}
+            aliased = {str(row["alias"]) for row in rows(db, "select alias from color_aliases")}
+            gone = base_colors - colors
+            lost = sorted(gone - aliased)
+            if lost:
+                failures.append(f"{len(lost)} colors removed: {', '.join(lost[:20])}")
+            if gone & aliased:
+                warnings.append(f"{len(gone & aliased)} colors removed, each id now an alias of the color it is")
+        elif table in _kept and int(stat["rows_deleted"]) > 0:
+            failures.append(f"{stat['rows_deleted']} rows removed from {table}")
+        if table in _reported and int(stat["rows_deleted"]) > 0:
+            warnings.append(f"{stat['rows_deleted']} rows removed from {table}")
+    return warnings
+
+
 def guard(base_path: str, path: str = PATH) -> tuple[int, str]:
     """The exit status and the summary, for the catalog at ``path`` against the one at ``base_path``."""
     with read_committed(base_path) as committed:
@@ -70,25 +96,7 @@ def guard(base_path: str, path: str = PATH) -> tuple[int, str]:
             return 1, f"the change does not descend from the base's Dolt commit {base}\n"
         lines = [f"Changes since {base[:12]}:", "", "| Table | Added | Modified | Removed |", "|---|---|---|---|"]
         failures: list[str] = []
-        warnings: list[str] = []
-        for stat in rows(db, "select * from dolt_diff_stat(?, 'HEAD')", base):
-            table = stat["table_name"]
-            lines.append(f"| {table} | {stat['rows_added']} | {stat['rows_modified']} | {stat['rows_deleted']} |")
-            if table == "colors" and int(stat["rows_deleted"]) > 0:
-                # A color whose id became an alias of the color it is still finds a color: that is
-                # how a retired source's color moves to the listed one. Any other removal is a loss.
-                colors = {str(row["id"]) for row in rows(db, "select id from colors")}
-                aliased = {str(row["alias"]) for row in rows(db, "select alias from color_aliases")}
-                gone = base_colors - colors
-                lost = sorted(gone - aliased)
-                if lost:
-                    failures.append(f"{len(lost)} colors removed: {', '.join(lost[:20])}")
-                if gone & aliased:
-                    warnings.append(f"{len(gone & aliased)} colors removed, each id now an alias of the color it is")
-            elif table in _kept and int(stat["rows_deleted"]) > 0:
-                failures.append(f"{stat['rows_deleted']} rows removed from {table}")
-            if table in _reported and int(stat["rows_deleted"]) > 0:
-                warnings.append(f"{stat['rows_deleted']} rows removed from {table}")
+        warnings = _report_diff_stats(base, base_colors, db, failures, lines)
         for table in _marked:
             # Rows a source listed again do not offset rows newly missing.
             newly = len(_missing(db, table) - base_missing.get(table, set()))
