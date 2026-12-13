@@ -6,21 +6,26 @@ over the days. Every sheet checked is read again by its maker's reader, and ever
 the checks, so a reader or check that changed reaches each sheet the next time it is checked. A reading that
 is the filament's record apart from the day it was read leaves the record as it is: only the day it
 was checked changes. A store page is pinned by its specifications' sha256, since the rest of the page
-changes daily (catalog.datasheets.pdf.fingerprint). A sheet that cannot be fetched or read is reported
-and skipped, and the record it had is kept. One that was held back keeps the sha256 it had.
+changes daily (catalog.datasheets.pdf.fingerprint). A store page that lists no specifications gives
+way to the filament's next page of its own, in rank order (catalog.datasheets.targets.store_pages):
+the first that lists them is read. A page given way to is fetched without following a redirect, so
+it is the page the store links for that filament alone and on the brand's own site, not wherever it
+leads. The record keeps the address of the page read, while the check is kept
+under the filament's first page, the one its target names. A sheet that cannot be fetched or read is
+reported and skipped, and the record it had is kept. One that was held back keeps the sha256 it had.
 """
 
 import datetime
 import hashlib
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from catalog.datasheets.checks import OfdbFilament
 from catalog.datasheets.pdf import fetch_sheet, fingerprint
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import DatasheetRecord
-from catalog.datasheets.sheet import read_fetched
+from catalog.datasheets.sheet import NO_SPECIFICATIONS, read_fetched
 from catalog.datasheets.targets import Snapshot, Target, found_for, targets
 
 #: Seconds between two fetches, so a maker's site is not hurried.
@@ -49,10 +54,11 @@ class LastCheck:
 class Checked:
     """What checking one sheet came to."""
 
+    #: The sheet as the filament links it: a store page's first page, whichever of its pages was read.
     target: Target
     checked_at: str
-    #: The fingerprint of the bytes fetched; the earlier one when they could not be fetched or read, or
-    #: were held back.
+    #: The fingerprint of the bytes fetched, of the page read when a store page gave way to the next;
+    #: the earlier one when they could not be fetched or read, or were held back.
     sha256: str | None
     #: The filament's new record, when the sheet was read and its reading is not the record it had.
     record: DatasheetRecord | None
@@ -103,19 +109,28 @@ def check_sheets(
     *,
     held: Mapping[str, DatasheetRecord] | None = None,
     fetch: Callable[[str], bytes | str] | None = None,
+    fetch_fallback: Callable[[str], bytes | str] | None = None,
 ) -> list[Checked]:
     """Fetches each of ``chosen`` again, one at a time with a pause between, and reads it. ``ofdb`` is
     the Open Filament Database's filaments by id, for the checks; ``held`` is the record each filament
-    has, by id, so a reading that is the same is not written again. Each is reported as it is checked."""
+    has, by id, so a reading that is the same is not written again. Each is reported as it is checked.
+    ``fetch`` fetches a sheet, and ``fetch_fallback`` a store page given way to: by default without
+    following a redirect, or with ``fetch`` when only that is given."""
     found: list[Checked] = []
     for at, target in enumerate(chosen):
         if at:
             time.sleep(PAUSE_SECONDS)
         had = (held or {}).get(target.filament)
-        checked = _check(target, last.get(key(target)), had, ofdb.get(target.filament), today, fetch or fetch_sheet)
+        fetchers = (fetch or fetch_sheet, fetch_fallback or fetch or _without_redirects)
+        checked = _check(target, last.get(key(target)), had, ofdb.get(target.filament), today, *fetchers)
         print(f"{target.brand} {target.name}: {checked.note}", flush=True)
         found.append(checked)
     return found
+
+
+def _without_redirects(url: str) -> bytes | str:
+    """A page given way to, fetched without following a redirect."""
+    return fetch_sheet(url, redirects=False)
 
 
 def _why(error: Exception) -> str:
@@ -130,27 +145,39 @@ def _check(
     ofdb: OfdbFilament | None,
     today: str,
     fetch: Callable[[str], bytes | str],
+    fetch_fallback: Callable[[str], bytes | str],
 ) -> Checked:
     known = None if before is None else before.sha256
-    try:
-        data = fetch(target.url)
-    except Exception as error:  # a transfer that breaks is one sheet's failure, not the run's
-        data = f"the transfer broke: {_why(error)}"
-    if isinstance(data, str):
-        return Checked(target, today, known, None, f"not fetched ({data}); its record is kept", data)
-    digest = fingerprint(data)
-    try:
-        result = read_fetched(target, READERS[target.brand], ofdb, today, data)
-    except Exception as error:  # a sheet a reader trips on is reported, and tried again when next due
-        why = f"not read: {_why(error)}"
-        return Checked(target, today, known, None, f"{why}; its record is kept", why)
-    if isinstance(result, str):
-        # Held back: the record and the sha256 it had are kept.
-        return Checked(target, today, known, None, result)
-    if had is not None and _undated(result) == _undated(had):
-        return Checked(target, today, digest, None, UNCHANGED)
-    notes = "".join(f"\n    check: {row}" for row in result["unparsed"])
-    return Checked(target, today, digest, result, f"{len(result['measurements'])} results{notes}")
+    pages = (target.url, *target.fallbacks)
+    at = 0
+    while True:
+        url = pages[at]
+        page = replace(target, url=url, fallbacks=())
+        # A page the filament falls back to is named in the note.
+        where = f" <{url}>" if at else ""
+        try:
+            data = (fetch_fallback if at else fetch)(url)
+        except Exception as error:  # a transfer that breaks is one sheet's failure, not the run's
+            data = f"the transfer broke: {_why(error)}"
+        if isinstance(data, str):
+            return Checked(target, today, known, None, f"not fetched{where} ({data}); its record is kept", data + where)
+        digest = fingerprint(data)
+        try:
+            result = read_fetched(page, READERS[target.brand], ofdb, today, data)
+        except Exception as error:  # a sheet a reader trips on is reported, and tried again when next due
+            why = f"not read{where}: {_why(error)}"
+            return Checked(target, today, known, None, f"{why}; its record is kept", why)
+        if result == NO_SPECIFICATIONS and at + 1 < len(pages):
+            at += 1
+            time.sleep(PAUSE_SECONDS)
+            continue
+        if isinstance(result, str):
+            # Held back: the record and the sha256 it had are kept.
+            return Checked(target, today, known, None, f"{result}{where}")
+        if had is not None and _undated(result) == _undated(had):
+            return Checked(target, today, digest, None, UNCHANGED)
+        notes = "".join(f"\n    check: {row}" for row in result["unparsed"])
+        return Checked(target, today, digest, result, f"{len(result['measurements'])} results{where}{notes}")
 
 
 def _undated(record: DatasheetRecord) -> DatasheetRecord:
