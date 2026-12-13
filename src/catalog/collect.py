@@ -104,7 +104,7 @@ def _check_sheets(db: Connection, sheets: Sheets, today: str) -> list[refresh.Ch
     """Fetches the stale sheets, before any transaction: the fetches take minutes."""
     last = last_checks(db)
     every = refresh.every_target(sheets.snapshot)
-    chosen = refresh.due(every, last, today, sheets.stale_days, sheets.budget)
+    chosen = refresh.due(every, last, today, refresh.Schedule(sheets.stale_days, sheets.budget))
     print(f"sheets: {len(chosen)} of {len(every)} due", flush=True)
     held = {record["filament"]: record for record in records(db)}
     return refresh.check_sheets(chosen, last, by_id(sheets.snapshot), today, held=held)
