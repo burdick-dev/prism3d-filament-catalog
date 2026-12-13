@@ -1,0 +1,975 @@
+[
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 208.8,
+    "h": 9.1,
+    "text": "Maximum (short term) Use Temperature"
+  },
+  {
+    "page": 1,
+    "x": 417.8,
+    "y": 208.8,
+    "h": 9.1,
+    "text": "N/A"
+  },
+  {
+    "page": 1,
+    "x": 273.3,
+    "y": 222.4,
+    "h": 9.1,
+    "text": "IEC 60216"
+  },
+  {
+    "page": 1,
+    "x": 273.3,
+    "y": 171.5,
+    "h": 9.1,
+    "text": "DIN IEC 60167"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 222.8,
+    "h": 9.1,
+    "text": "Continuous Service Temperature"
+  },
+  {
+    "page": 1,
+    "x": 417.8,
+    "y": 222.8,
+    "h": 9.1,
+    "text": "N/A"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 187.9,
+    "h": 9.1,
+    "text": "Electrical Properties"
+  },
+  {
+    "page": 1,
+    "x": 417.8,
+    "y": 171.5,
+    "h": 9.1,
+    "text": "N/A"
+  },
+  {
+    "page": 1,
+    "x": 273.3,
+    "y": 156.5,
+    "h": 9.1,
+    "text": "DIN IEC 60093"
+  },
+  {
+    "page": 1,
+    "x": 417.8,
+    "y": 156.5,
+    "h": 9.1,
+    "text": "N/A"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 171.5,
+    "h": 9.1,
+    "text": "Insulation Resistance"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 156.9,
+    "h": 9.1,
+    "text": "Surface Resistance"
+  },
+  {
+    "page": 1,
+    "x": 192.7,
+    "y": 577.3,
+    "h": 11.2,
+    "text": "Mass Production"
+  },
+  {
+    "page": 1,
+    "x": 62.4,
+    "y": 577.3,
+    "h": 11.2,
+    "text": "Material Status"
+  },
+  {
+    "page": 1,
+    "x": 192.9,
+    "y": 508.4,
+    "h": 9.1,
+    "text": "• Machinery"
+  },
+  {
+    "page": 1,
+    "x": 192.9,
+    "y": 497.4,
+    "h": 9.1,
+    "text": "• Mould"
+  },
+  {
+    "page": 1,
+    "x": 192.9,
+    "y": 487.4,
+    "h": 9.1,
+    "text": "• Electric products"
+  },
+  {
+    "page": 1,
+    "x": 308.9,
+    "y": 508.4,
+    "h": 9.1,
+    "text": "• Toy"
+  },
+  {
+    "page": 1,
+    "x": 308.9,
+    "y": 497.4,
+    "h": 9.1,
+    "text": "• Automobile"
+  },
+  {
+    "page": 1,
+    "x": 192.9,
+    "y": 468.1,
+    "h": 9.1,
+    "text": "• Filament"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 508.4,
+    "h": 9.1,
+    "text": "Applications"
+  },
+  {
+    "page": 1,
+    "x": 192.9,
+    "y": 554.9,
+    "h": 9.1,
+    "text": "• Heat resistance"
+  },
+  {
+    "page": 1,
+    "x": 192.9,
+    "y": 543.9,
+    "h": 9.1,
+    "text": "• Sturdy and durable"
+  },
+  {
+    "page": 1,
+    "x": 192.9,
+    "y": 532.9,
+    "h": 9.1,
+    "text": "• High toughness"
+  },
+  {
+    "page": 1,
+    "x": 308.9,
+    "y": 554.9,
+    "h": 9.1,
+    "text": "• Low odor"
+  },
+  {
+    "page": 1,
+    "x": 423.9,
+    "y": 554.9,
+    "h": 9.1,
+    "text": "• Excellent printability"
+  },
+  {
+    "page": 1,
+    "x": 308.9,
+    "y": 543.9,
+    "h": 9.1,
+    "text": "• Low shrinkage"
+  },
+  {
+    "page": 1,
+    "x": 308.9,
+    "y": 532.9,
+    "h": 9.1,
+    "text": "• High impact resistance"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 554.9,
+    "h": 9.1,
+    "text": "Characteristics"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 453.2,
+    "h": 9.1,
+    "text": "Processing method"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 400.1,
+    "h": 9.1,
+    "text": "Physical Properties"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 468.1,
+    "h": 9.1,
+    "text": "Form"
+  },
+  {
+    "page": 1,
+    "x": 193.0,
+    "y": 453.2,
+    "h": 9.1,
+    "text": "• 3D Print, FDM Print"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 352.0,
+    "h": 9.1,
+    "text": "Mechanical Properties"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 384.9,
+    "h": 9.1,
+    "text": "Density"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 333.5,
+    "h": 9.1,
+    "text": "Tensile Strength"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 304.1,
+    "h": 9.1,
+    "text": "Flexural Strength"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 319.3,
+    "h": 9.1,
+    "text": "Elongation at Break"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 289.9,
+    "h": 9.1,
+    "text": "Flexural Modulus"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 275.6,
+    "h": 9.1,
+    "text": "IZOD Impact Strength"
+  },
+  {
+    "page": 1,
+    "x": 273.7,
+    "y": 415.5,
+    "h": 11.2,
+    "text": "testing method"
+  },
+  {
+    "page": 1,
+    "x": 273.3,
+    "y": 384.9,
+    "h": 9.1,
+    "text": "GB/T 1033"
+  },
+  {
+    "page": 1,
+    "x": 273.3,
+    "y": 332.8,
+    "h": 9.1,
+    "text": "GB/T 1040"
+  },
+  {
+    "page": 1,
+    "x": 273.3,
+    "y": 319.3,
+    "h": 9.1,
+    "text": "GB/T 1040"
+  },
+  {
+    "page": 1,
+    "x": 273.3,
+    "y": 290.3,
+    "h": 9.1,
+    "text": "GB/T 9341"
+  },
+  {
+    "page": 1,
+    "x": 273.3,
+    "y": 304.2,
+    "h": 9.1,
+    "text": "GB/T 9341"
+  },
+  {
+    "page": 1,
+    "x": 273.3,
+    "y": 275.2,
+    "h": 9.1,
+    "text": "GB/T 1843"
+  },
+  {
+    "page": 1,
+    "x": 417.6,
+    "y": 415.5,
+    "h": 11.2,
+    "text": "Typical value"
+  },
+  {
+    "page": 1,
+    "x": 417.8,
+    "y": 384.9,
+    "h": 9.1,
+    "text": "1.06"
+  },
+  {
+    "page": 1,
+    "x": 456.4,
+    "y": 332.7,
+    "h": 9.1,
+    "text": "MPa"
+  },
+  {
+    "page": 1,
+    "x": 456.4,
+    "y": 384.7,
+    "h": 9.1,
+    "text": "g/cm"
+  },
+  {
+    "page": 1,
+    "x": 474.7,
+    "y": 387.1,
+    "h": 5.3,
+    "text": "3"
+  },
+  {
+    "page": 1,
+    "x": 456.4,
+    "y": 370.7,
+    "h": 9.1,
+    "text": "(220℃/10kg)"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 370.9,
+    "h": 9.1,
+    "text": "Melt Flow Index"
+  },
+  {
+    "page": 1,
+    "x": 273.3,
+    "y": 370.9,
+    "h": 9.1,
+    "text": "GB/T 3682"
+  },
+  {
+    "page": 1,
+    "x": 417.8,
+    "y": 370.9,
+    "h": 9.1,
+    "text": "15"
+  },
+  {
+    "page": 1,
+    "x": 417.8,
+    "y": 332.7,
+    "h": 9.1,
+    "text": "40"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 256.0,
+    "h": 9.1,
+    "text": "Thermal Properties"
+  },
+  {
+    "page": 1,
+    "x": 417.8,
+    "y": 319.7,
+    "h": 9.1,
+    "text": "30"
+  },
+  {
+    "page": 1,
+    "x": 456.4,
+    "y": 303.7,
+    "h": 9.1,
+    "text": "MPa"
+  },
+  {
+    "page": 1,
+    "x": 456.4,
+    "y": 319.7,
+    "h": 9.1,
+    "text": "%"
+  },
+  {
+    "page": 1,
+    "x": 417.7,
+    "y": 303.7,
+    "h": 9.1,
+    "text": "68"
+  },
+  {
+    "page": 1,
+    "x": 417.8,
+    "y": 290.0,
+    "h": 9.1,
+    "text": "1203"
+  },
+  {
+    "page": 1,
+    "x": 456.4,
+    "y": 290.3,
+    "h": 9.1,
+    "text": "MPa"
+  },
+  {
+    "page": 1,
+    "x": 417.8,
+    "y": 275.7,
+    "h": 9.1,
+    "text": "42"
+  },
+  {
+    "page": 1,
+    "x": 456.4,
+    "y": 275.6,
+    "h": 9.1,
+    "text": "kJ/m"
+  },
+  {
+    "page": 1,
+    "x": 474.8,
+    "y": 278.0,
+    "h": 5.3,
+    "text": "2"
+  },
+  {
+    "page": 1,
+    "x": 456.4,
+    "y": 237.6,
+    "h": 9.1,
+    "text": "℃"
+  },
+  {
+    "page": 1,
+    "x": 446.8,
+    "y": 680.1,
+    "h": 11.2,
+    "text": "Technical Data Sheet"
+  },
+  {
+    "page": 1,
+    "x": 59.5,
+    "y": 685.3,
+    "h": 40.6,
+    "text": "ABS+"
+  },
+  {
+    "page": 1,
+    "x": 61.4,
+    "y": 663.1,
+    "h": 8.8,
+    "text": "Based on the modiﬁcation of ABS material, it has higher mechanical properties, lower odor and lower shrinkage rate than conventional"
+  },
+  {
+    "page": 1,
+    "x": 61.4,
+    "y": 652.1,
+    "h": 8.8,
+    "text": "ABS materials. With high toughness and high impact resistance, ABS+ can be used to print sturdy and durable parts; low VOC volatile"
+  },
+  {
+    "page": 1,
+    "x": 61.4,
+    "y": 641.1,
+    "h": 8.8,
+    "text": "content, low odor during printing, comfortable printing without pressure; low shrinkage, not easy to warp and crack during printing."
+  },
+  {
+    "page": 1,
+    "x": 59.4,
+    "y": 767.6,
+    "h": 12.5,
+    "text": "Nov.2021"
+  },
+  {
+    "page": 1,
+    "x": 155.4,
+    "y": 767.6,
+    "h": 12.5,
+    "text": "Version 4.0"
+  },
+  {
+    "page": 1,
+    "x": 60.5,
+    "y": 46.8,
+    "h": 8.8,
+    "text": "www.esun3d.net"
+  },
+  {
+    "page": 1,
+    "x": 60.5,
+    "y": 100.1,
+    "h": 7.5,
+    "text": "Wuhan University Building A403-I,A901,No.6 Yuexing 2 Road,Nanshan District,Shenzhen,Guangdong"
+  },
+  {
+    "page": 1,
+    "x": 60.5,
+    "y": 85.0,
+    "h": 7.5,
+    "text": "China"
+  },
+  {
+    "page": 1,
+    "x": 60.5,
+    "y": 65.9,
+    "h": 7.5,
+    "text": "fax +86 755 26031982"
+  },
+  {
+    "page": 1,
+    "x": 60.5,
+    "y": 72.9,
+    "h": 7.5,
+    "text": "Tel +86 755 86581960"
+  },
+  {
+    "page": 1,
+    "x": 60.5,
+    "y": 57.9,
+    "h": 7.5,
+    "text": "Email: bright@brightcn.net"
+  },
+  {
+    "page": 1,
+    "x": 519.8,
+    "y": 45.0,
+    "h": 11.2,
+    "text": "1/2"
+  },
+  {
+    "page": 1,
+    "x": 273.3,
+    "y": 237.4,
+    "h": 9.1,
+    "text": "GB/T 1634"
+  },
+  {
+    "page": 1,
+    "x": 63.4,
+    "y": 237.8,
+    "h": 9.1,
+    "text": "Heat distortion Temperature"
+  },
+  {
+    "page": 1,
+    "x": 417.8,
+    "y": 237.8,
+    "h": 9.1,
+    "text": "73"
+  },
+  {
+    "page": 2,
+    "x": 64.4,
+    "y": 563.9,
+    "h": 11.2,
+    "text": "Precautions:"
+  },
+  {
+    "page": 2,
+    "x": 64.0,
+    "y": 546.9,
+    "h": 9.1,
+    "text": "1. The shrinkage rate of ABS+ material is large, so you should pay attention to heat preservation when printing, and print in a printer"
+  },
+  {
+    "page": 2,
+    "x": 64.0,
+    "y": 534.9,
+    "h": 9.1,
+    "text": "with a closed chamber."
+  },
+  {
+    "page": 2,
+    "x": 64.0,
+    "y": 522.9,
+    "h": 9.1,
+    "text": "2. The cooling of ABS+ is slightly worse. You can turn on a fan to improve the printing eﬀect, or reduce the drape angle structure in the"
+  },
+  {
+    "page": 2,
+    "x": 64.0,
+    "y": 510.9,
+    "h": 9.1,
+    "text": "model; or try to reduce the speed to print."
+  },
+  {
+    "page": 2,
+    "x": 64.0,
+    "y": 189.3,
+    "h": 11.2,
+    "text": "Notice"
+  },
+  {
+    "page": 2,
+    "x": 64.7,
+    "y": 485.2,
+    "h": 11.2,
+    "text": "Mechanical Properties"
+  },
+  {
+    "page": 2,
+    "x": 64.4,
+    "y": 699.3,
+    "h": 9.1,
+    "text": "Extruder Temperature"
+  },
+  {
+    "page": 2,
+    "x": 63.4,
+    "y": 335.9,
+    "h": 11.2,
+    "text": "Print test condition："
+  },
+  {
+    "page": 2,
+    "x": 63.6,
+    "y": 253.9,
+    "h": 9.1,
+    "text": "Fan speed"
+  },
+  {
+    "page": 2,
+    "x": 63.4,
+    "y": 767.6,
+    "h": 12.5,
+    "text": "Nov.2021"
+  },
+  {
+    "page": 2,
+    "x": 159.4,
+    "y": 767.6,
+    "h": 12.5,
+    "text": "Version 4.0"
+  },
+  {
+    "page": 2,
+    "x": 64.2,
+    "y": 594.2,
+    "h": 11.2,
+    "text": "N/A"
+  },
+  {
+    "page": 2,
+    "x": 517.8,
+    "y": 44.0,
+    "h": 11.2,
+    "text": "2/2"
+  },
+  {
+    "page": 2,
+    "x": 62.5,
+    "y": 46.8,
+    "h": 8.8,
+    "text": "www.esun3d.net"
+  },
+  {
+    "page": 2,
+    "x": 62.5,
+    "y": 100.1,
+    "h": 7.5,
+    "text": "Wuhan University Building A403-I,A901,No.6 Yuexing 2 Road,Nanshan District,Shenzhen,Guangdong"
+  },
+  {
+    "page": 2,
+    "x": 62.5,
+    "y": 85.0,
+    "h": 7.5,
+    "text": "China"
+  },
+  {
+    "page": 2,
+    "x": 62.5,
+    "y": 65.9,
+    "h": 7.5,
+    "text": "fax +86 755 26031982"
+  },
+  {
+    "page": 2,
+    "x": 62.5,
+    "y": 72.9,
+    "h": 7.5,
+    "text": "Tel +86 755 86581960"
+  },
+  {
+    "page": 2,
+    "x": 62.5,
+    "y": 57.9,
+    "h": 7.5,
+    "text": "Email: bright@brightcn.net"
+  },
+  {
+    "page": 2,
+    "x": 347.5,
+    "y": 696.3,
+    "h": 11.2,
+    "text": "230- 270℃"
+  },
+  {
+    "page": 2,
+    "x": 64.4,
+    "y": 687.3,
+    "h": 9.1,
+    "text": "Build Platform Temperature"
+  },
+  {
+    "page": 2,
+    "x": 347.5,
+    "y": 684.3,
+    "h": 11.2,
+    "text": "95-110°C"
+  },
+  {
+    "page": 2,
+    "x": 64.4,
+    "y": 675.3,
+    "h": 9.1,
+    "text": "Fan Speed"
+  },
+  {
+    "page": 2,
+    "x": 347.5,
+    "y": 672.3,
+    "h": 11.2,
+    "text": "100%"
+  },
+  {
+    "page": 2,
+    "x": 64.4,
+    "y": 663.3,
+    "h": 9.1,
+    "text": "Printing Speed"
+  },
+  {
+    "page": 2,
+    "x": 347.5,
+    "y": 660.3,
+    "h": 11.2,
+    "text": "40 - 100mm/s"
+  },
+  {
+    "page": 2,
+    "x": 63.2,
+    "y": 618.9,
+    "h": 11.2,
+    "text": "Drying Recommendations"
+  },
+  {
+    "page": 2,
+    "x": 70.9,
+    "y": 398.2,
+    "h": 6.2,
+    "text": "Tensile testing specimen GB/T 1040"
+  },
+  {
+    "page": 2,
+    "x": 260.0,
+    "y": 398.2,
+    "h": 6.2,
+    "text": "Flexural testing specimen GB/T 9341"
+  },
+  {
+    "page": 2,
+    "x": 422.7,
+    "y": 398.2,
+    "h": 6.2,
+    "text": "Impact testing specimen"
+  },
+  {
+    "page": 2,
+    "x": 485.1,
+    "y": 398.2,
+    "h": 6.2,
+    "text": "GB/T 1043"
+  },
+  {
+    "page": 2,
+    "x": 63.6,
+    "y": 320.1,
+    "h": 9.1,
+    "text": "Extruder Temperature"
+  },
+  {
+    "page": 2,
+    "x": 63.6,
+    "y": 306.1,
+    "h": 9.1,
+    "text": "Build Platform Temperature"
+  },
+  {
+    "page": 2,
+    "x": 63.6,
+    "y": 293.0,
+    "h": 9.1,
+    "text": "Outline/Perimeter Shells"
+  },
+  {
+    "page": 2,
+    "x": 63.6,
+    "y": 280.0,
+    "h": 9.1,
+    "text": "Top/Bottom Layers"
+  },
+  {
+    "page": 2,
+    "x": 64.5,
+    "y": 267.0,
+    "h": 9.1,
+    "text": "Inﬁll Percentage"
+  },
+  {
+    "page": 2,
+    "x": 422.5,
+    "y": 319.1,
+    "h": 11.2,
+    "text": "230-270℃"
+  },
+  {
+    "page": 2,
+    "x": 422.5,
+    "y": 305.1,
+    "h": 11.2,
+    "text": "95℃"
+  },
+  {
+    "page": 2,
+    "x": 422.5,
+    "y": 292.1,
+    "h": 11.2,
+    "text": "4"
+  },
+  {
+    "page": 2,
+    "x": 422.4,
+    "y": 279.1,
+    "h": 11.2,
+    "text": "4"
+  },
+  {
+    "page": 2,
+    "x": 422.4,
+    "y": 266.1,
+    "h": 11.2,
+    "text": "20%"
+  },
+  {
+    "page": 2,
+    "x": 422.4,
+    "y": 253.1,
+    "h": 11.2,
+    "text": "0%"
+  },
+  {
+    "page": 2,
+    "x": 63.6,
+    "y": 240.9,
+    "h": 9.1,
+    "text": "Printing speed"
+  },
+  {
+    "page": 2,
+    "x": 422.3,
+    "y": 240.1,
+    "h": 11.2,
+    "text": "40mm/s"
+  },
+  {
+    "page": 2,
+    "x": 64.4,
+    "y": 713.9,
+    "h": 11.2,
+    "text": "Recommended printing parameters"
+  },
+  {
+    "page": 2,
+    "x": 64.1,
+    "y": 637.9,
+    "h": 11.2,
+    "text": "Based on 0.4 mm nozzle and Simplify 3D v.4.1.2. Printing conditions may vary with diﬀerent nozzle diameters"
+  },
+  {
+    "page": 2,
+    "x": 63.6,
+    "y": 212.8,
+    "h": 11.2,
+    "text": "Based on 0.4 mm nozzle and Simplify 3D v.4.1.2."
+  },
+  {
+    "page": 2,
+    "x": 65.0,
+    "y": 174.0,
+    "h": 9.1,
+    "text": "All information supplied by or on behalf of eSUN in relation to this product, whether in the nature of data, recommendations or"
+  },
+  {
+    "page": 2,
+    "x": 65.0,
+    "y": 162.0,
+    "h": 9.1,
+    "text": "otherwise, is supported by research and, in good faith, believed reliable, but the product is sold “as is”. eSUN assumes no liability and"
+  },
+  {
+    "page": 2,
+    "x": 65.0,
+    "y": 150.0,
+    "h": 9.1,
+    "text": "makes no representations or warranties, express or implied, of merchantability, ﬁtness for a particular purpose, or of any other nature"
+  },
+  {
+    "page": 2,
+    "x": 65.0,
+    "y": 138.1,
+    "h": 9.1,
+    "text": "with respect to information or the product to which information refers and nothing herein waives any of the seller's conditions of sale."
+  },
+  {
+    "page": 2,
+    "x": 63.5,
+    "y": 370.8,
+    "h": 9.1,
+    "text": "The physical properties, mechanical properties, thermal properties, and electrical properties of the line are obtained based on the"
+  },
+  {
+    "page": 2,
+    "x": 63.5,
+    "y": 360.8,
+    "h": 9.1,
+    "text": "injection molding spline test."
+  }
+]
