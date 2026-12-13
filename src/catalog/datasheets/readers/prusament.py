@@ -15,7 +15,7 @@ still loaded along their layers, so they are not the database's Z.
 import re
 
 from catalog.datasheets.record import Range, Reading, Specimen, num, reading
-from catalog.datasheets.results import keep, take_row
+from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.text import normalize, range_of
 from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
@@ -30,6 +30,8 @@ _cell = r"\d+(?:\.\d+)?(?: ± \d+(?:\.\d+)?)?|not applicable|no break|NB\*|N/A"
 _one_column = re.compile(rf"^(?P<label>.+?) (?P<horizontal>{_cell}) (?P<method>ISO .+)$")
 _two_columns = re.compile(rf"^(?P<label>.+?) (?P<horizontal>{_cell}) (?P<vertical>{_cell}) (?P<method>ISO .+)$")
 #: A footnote, "(1) 2.16 kg; 210 °C", and a line that ends a table.
+#: Why a result from "Typical material properties" that depends on its test piece is left out.
+_GENERAL = "it depends on its test piece, from the general table, which does not say how its pieces were made"
 _footnote = re.compile(r"^\((\d)\)")
 _table_end = re.compile(r"^(\(\d\)|\d+$|\*|Mechanical properties|Radiation shielding|Disclaimer)")
 
@@ -60,7 +62,7 @@ def read_prusament(text: str) -> Reading | None:
             continue
         if read["specimen"] is None:
             # A table whose footnote does not say how its pieces were printed.
-            read["excluded"].append(row)
+            leave_out(read, row, "from a table of printed specimens whose footnote does not say how they were printed")
         else:
             _printed(read, row, lines[header], seen)
     return read
@@ -139,18 +141,18 @@ def _general(read: Reading, row: str, lines: list[str], seen: set[str]) -> None:
     named = term_of(row)
     property = "" if named is None or named.term.property is None else named.term.property
     if property != "" and needs_printed_specimen(property):
-        read["excluded"].append(row)
+        leave_out(read, row, _GENERAL)
         return
     if property == "melt_flow_rate":
         # Its test conditions are a footnote: "MFR [g/10 min](1) 14.7 ISO 1133" and "(1) 230 °C; 2.16 kg".
         mark = re.search(r"\]\((\d)\)", row)
         note = None if mark is None else next((line for line in lines if line.startswith(f"({mark[1]}) ")), None)
         if note is None or not re.search(r"\bkg\b", note):
-            read["unparsed"].append(row)
+            pass_over(read, row, "a melt flow rate whose footnote does not give its test load")
             return
         taken = read_row(f"{row}; {note}")
         if not isinstance(taken, list):
-            read["unparsed"].append(f"{row}; {note}")
+            pass_over(read, f"{row}; {note}", NOT_EXACT)
             return
         for result in taken:
             standard = result["standard"]
@@ -165,22 +167,28 @@ def _printed(read: Reading, row: str, header: str, seen: set[str]) -> None:
     two = "Vertical xz" in header
     cells = (_two_columns if two else _one_column).match(row)
     if cells is None:
-        read["unparsed"].append(row)
+        pass_over(read, row, "its cells are not the table's columns")
         return
     if two and re.match(r"\d", cells["vertical"]):
-        read["excluded"].append(f"(Vertical xz) {row}")
+        leave_out(
+            read,
+            f"{header} | {row}",
+            "Vertical xz: Prusa's vertical pieces stand on their edge, still loaded along their layers, so not Z",
+            listed=f"(Vertical xz) {row}",
+            row=f"{cells['label']} {cells['vertical']} {cells['method']}",
+        )
     horizontal = cells["horizontal"]
     if not re.match(r"\d", horizontal):
         return
     # "Impact S.Charpy notch." is notched, which the row reader knows only as "notched".
     if re.search(r"notch(?!ed)", cells["label"], re.IGNORECASE):
-        read["unparsed"].append(row)
+        pass_over(read, row, "a notched impact result the row reader cannot name as notched")
         return
     taken = read_row(f"{cells['label']} {horizontal} {cells['method']}")
     if taken == "skip":
         return
     if taken is None:
-        read["unparsed"].append(row)
+        pass_over(read, row, NOT_EXACT)
         return
     for result in taken:
         keep(read, {**result, "direction": "XY", "source_quote": f"{header} | {row}"}, seen)

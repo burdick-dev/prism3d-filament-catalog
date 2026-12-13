@@ -21,7 +21,7 @@ for several products is neither template.
 import re
 
 from catalog.datasheets.record import Range, Reading, Specimen, num, reading
-from catalog.datasheets.results import take_row
+from catalog.datasheets.results import pass_over, take_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize, range_of
 
@@ -60,7 +60,9 @@ def read_polymaker(text: str) -> Reading | None:
     for row, conditioning in _rows_of(lines):
         if row.startswith("Low temperature"):
             # An impact strength at -30 °C: the catalog has no place for it apart from the usual one.
-            read["unparsed"].append(row)
+            pass_over(
+                read, row, "an impact strength at a low temperature, which the catalog has no place for", values=False
+            )
         else:
             take_row(read, row, seen, conditioning)
     absorption = next((line for line in lines if re.match(r"^Equilibrium water absorption\b", line)), None)

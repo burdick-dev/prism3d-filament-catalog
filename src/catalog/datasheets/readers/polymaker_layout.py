@@ -25,7 +25,7 @@ import re
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers.polymaker import setting_range
 from catalog.datasheets.record import Reading, Specimen, num, reading
-from catalog.datasheets.results import keep, take_row
+from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize
@@ -77,14 +77,19 @@ def read_polymaker_layout(text: str, items: list[Item]) -> Reading | None:
             continue
         if any(cell in ("+", "_") for cell in row):
             # A ± drawn as "+" over "_", apart from the numbers it stands between.
-            read["unparsed"].append(quote)
+            pass_over(
+                read,
+                quote,
+                "its ± is drawn as two marks apart from its numbers, so they cannot be told apart",
+                values=False,
+            )
             continue
         if re.search(r"\(annealed\)", quote):
             # The catalog keeps a result as printed; one from annealed pieces has no place in it.
-            read["excluded"].append(quote)
+            leave_out(read, quote, "from annealed pieces: the catalog keeps results as printed")
             continue
         if taken is None:
-            read["unparsed"].append(quote)
+            pass_over(read, quote, NOT_EXACT)
             continue
         for result in taken:
             keep(read, {**result, "source_quote": quote}, seen)

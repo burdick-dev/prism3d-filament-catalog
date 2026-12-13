@@ -10,7 +10,7 @@ PLA's temperature. Any other such result is left out and listed.
 
 import re
 
-from catalog.datasheets.record import DatasheetRecord, Measurement, Reading
+from catalog.datasheets.record import DatasheetRecord, HeldBack, Measurement, Reading, held
 from catalog.datasheets.vocabulary import needs_printed_specimen
 
 _moulded = re.compile(r"injection[\s-]*mou?ld", re.IGNORECASE)
@@ -27,18 +27,42 @@ def printed(result: Measurement, specimen_printed: bool, doubted: bool = False) 
     return specimen_printed or (result["direction"] is not None and not doubted)
 
 
-def keep_printed(reading: Reading | DatasheetRecord, doubted: bool = False) -> None:
-    """Moves every result that needs printed test pieces, and is not from them, to ``excluded``.
+#: Why a result that depends on its test piece is held back from a sheet that does not say how its
+#: pieces were made, when its row names no direction either: Vicat and heat deflection, most often.
+NOT_SAID = "it depends on its test piece, and neither the sheet nor its row says the piece was printed"
+#: Why from a sheet that says its pieces were injection moulded.
+MOULDED = "it depends on its test piece, and the sheet says the pieces were injection moulded"
 
-    ``doubted`` is whether the sheet says its pieces were made otherwise, or says how they were
-    printed in a way its reader does not trust: a direction then proves nothing.
+
+def keep_printed(
+    reading: Reading | DatasheetRecord, moulded: bool = False, doubt: str | None = None, failed: str | None = None
+) -> None:
+    """Moves every result that needs printed test pieces, and is not from them, to ``excluded``, and
+    holds it back with why.
+
+    ``moulded`` is whether the sheet says its pieces were made otherwise, and ``doubt`` why its
+    reader does not trust how it says they were printed: a direction then proves nothing. ``failed``
+    is why the checks held back the sheet's statement that they were printed.
     """
     specimen = reading["specimen"]
     specimen_printed = specimen is not None and specimen["process"] == "printed"
     kept: list[Measurement] = []
     for result in reading["measurements"]:
-        if not needs_printed_specimen(result["property"]) or printed(result, specimen_printed, doubted):
+        if not needs_printed_specimen(result["property"]) or printed(
+            result, specimen_printed, moulded or doubt is not None
+        ):
             kept.append(result)
-        elif result["source_quote"] not in reading["excluded"]:
+            continue
+        if result["source_quote"] not in reading["excluded"]:
             reading["excluded"].append(result["source_quote"])
+        reading.setdefault("held_back", []).append(_why(result, moulded, doubt, failed))
     reading["measurements"] = kept
+
+
+def _why(result: Measurement, moulded: bool, doubt: str | None, failed: str | None) -> HeldBack:
+    """A result :func:`keep_printed` holds back, with why."""
+    if failed is not None:
+        return held(result, failed, "failed_check")
+    if doubt is not None:
+        return held(result, doubt, "doubted")
+    return held(result, MOULDED if moulded else NOT_SAID, "excluded_by_rule")

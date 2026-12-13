@@ -166,6 +166,43 @@
             "type": "string"
           },
           "description": "Results left out because the sheet does not say their test pieces were printed."
+        },
+        "held_back": {
+          "type": "array",
+          "description": "Every value held back, one per value, with why: what the catalog publishes as errata. Missing from a record read before they were kept.",
+          "items": {
+            "type": "object",
+            "required": ["property", "direction", "value", "plus_minus", "unit", "source_quote", "reason", "kind"],
+            "properties": {
+              "property": {
+                "type": ["string", "null"],
+                "description": "A result's property, or a setting's name, such as nozzle; null when no term names the row."
+              },
+              "direction": {
+                "enum": ["XY", "Z", null]
+              },
+              "value": {
+                "type": ["number", "null"],
+                "description": "Null when the row cannot be taken apart into one exact result."
+              },
+              "plus_minus": {
+                "type": ["number", "null"]
+              },
+              "unit": {
+                "type": ["string", "null"]
+              },
+              "source_quote": {
+                "type": ["string", "null"],
+                "description": "The sheet's row, word for word; null for a setting, which keeps no quote."
+              },
+              "reason": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": ["failed_check", "doubted", "excluded_by_rule"]
+              }
+            }
+          }
         }
       }
     }

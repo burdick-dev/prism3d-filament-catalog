@@ -12,7 +12,7 @@ Some sheets are images with no text layer; those are not this reader's.
 import re
 
 from catalog.datasheets.record import Range, Reading, Specimen, reading
-from catalog.datasheets.results import keep, take_row
+from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.text import normalize, range_of
 from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
@@ -54,10 +54,14 @@ def read_fiberlogy(text: str) -> Reading | None:
         named = term_of(row)
         # A result that depends on its test piece is not kept from this page, read or not.
         if needs_printed_specimen("" if named is None or named.term.property is None else named.term.property):
-            read["excluded"].append(row)
+            leave_out(
+                read,
+                row,
+                "it depends on its test piece, from the first page, which does not say how its pieces were made",
+            )
             continue
         if taken is None:
-            read["unparsed"].append(row)
+            pass_over(read, row, NOT_EXACT)
         else:
             for result in taken:
                 keep(read, result, seen)

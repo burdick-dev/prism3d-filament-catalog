@@ -177,6 +177,26 @@ TABLES = [
         ["filament_id", "position"],
         kept=False,
     ),
+    # Every value a source states that the catalog held back, one per value, with why: the errata.
+    Table(
+        "errata",
+        [
+            ("filament_id", "text not null"),
+            ("position", "integer not null"),
+            ("source", "text not null"),
+            ("url", "text not null"),
+            ("property", "text"),
+            ("direction", "text"),
+            ("value", "real"),
+            ("plus_minus", "real"),
+            ("unit", "text"),
+            ("quote", "text"),
+            ("reason", "text not null"),
+            ("kind", "text not null"),
+        ],
+        ["filament_id", "position"],
+        kept=False,
+    ),
 ]
 
 BY_NAME = {table.name: table for table in TABLES}
@@ -196,11 +216,15 @@ create table if not exists sheet_reads (
 -- When each source was last checked, so a run can tell what is stale.
 create table if not exists checks (source text primary key, checked_at text not null);
 -- When each filament's sheet was last fetched, the sha256 it had and, when it could not be fetched or
--- read, why: a run fetches only the stale ones, and reads again only those that changed.
+-- read, why: a run fetches only the stale ones, and reads again only those that changed. held_back is
+-- why a sheet was held back whole, no value read from it, as ERRATA.md lists it.
 create table if not exists sheet_checks (
   filament_id text not null, url text not null, checked_at text not null, sha256 text, failure text,
-  primary key (filament_id, url));
+  held_back text, primary key (filament_id, url));
 """
+
+#: Columns added to the tables outside ``TABLES`` since they were made: (table, column, type).
+OTHER_COLUMNS = [("sheet_checks", "held_back", "text")]
 
 SCHEMA = ";\n".join(table.create() for table in TABLES) + ";\n" + OTHER_TABLES + INDEXES
 
@@ -230,3 +254,7 @@ def migrate(db: Connection) -> None:
                     db.execute(f"update {table.name} set origin = 'ofdb' where origin is null")
     for statement in statements():
         db.execute(statement)
+    for name, column, kind in OTHER_COLUMNS:
+        columns = {str(row["name"]) for row in db.execute(f"select name from pragma_table_info('{name}')").fetchall()}
+        if column not in columns:
+            db.execute(f"alter table {name} add column {column} {kind}")

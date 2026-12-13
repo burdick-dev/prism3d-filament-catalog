@@ -151,6 +151,31 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         today,
         within=("filament_id", {f.id for f in merged.filaments}),
     )
+    counts["errata"] = _put(
+        db,
+        "errata",
+        [name for name, _ in BY_NAME["errata"].columns],
+        [
+            (
+                f.id,
+                at,
+                e.source,
+                e.url,
+                e.property,
+                e.direction,
+                _number(e.value),
+                _number(e.plus_minus),
+                e.unit,
+                e.quote,
+                e.reason,
+                e.kind,
+            )
+            for f in merged.filaments
+            for at, e in enumerate(f.errata)
+        ],
+        today,
+        within=("filament_id", {f.id for f in merged.filaments}),
+    )
     # A kept color whose id is now an alias, a retired source's color that became the listed color it
     # is, gives its row up, with its sizes and store links, once every table is written: an id names
     # one color, and the alias still finds it. A listed color's id is never an alias (above).

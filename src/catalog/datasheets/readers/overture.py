@@ -28,7 +28,7 @@ name a direction, and why is listed under ``unparsed``.
 import re
 
 from catalog.datasheets.record import Reading, Specimen, num, reading
-from catalog.datasheets.results import keep
+from catalog.datasheets.results import NOT_EXACT, keep, pass_over
 from catalog.datasheets.rows import plain, read_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize, range_of
@@ -63,7 +63,7 @@ def read_overture(text: str) -> Reading | None:
     )
     read = reading(title, None if footer is None else footer[1].strip(), _specimen_of(lines))
     _settings(read, lines)
-    doubted = _doubt(read)
+    doubt = _doubt(read)
     seen: set[str] = set()
     for row, qualifier in _rows_of(lines):
         if qualifier is None or re.fullmatch(r"dry\s+state", qualifier, re.IGNORECASE):
@@ -73,12 +73,17 @@ def read_overture(text: str) -> Reading | None:
             # Each row has one value cell: a second number is a value the PDF split, as in
             # "4.85 ± 0. 35", never a second result.
             if taken is None or len(taken) != 1:
-                read["unparsed"].append(row)
+                pass_over(read, row, NOT_EXACT, values=False)
             else:
                 keep(read, taken[0], seen)
         else:
-            read["unparsed"].append(f"(from the sheet's ({qualifier}) table) {row}")
-    keep_printed(read, doubted)
+            why = (
+                f"from the sheet's ({qualifier}) table: the dry results are read"
+                if re.search(r"\bwet\b", qualifier, re.IGNORECASE)
+                else f"from the sheet's ({qualifier}) table, which may be another product's"
+            )
+            pass_over(read, row, why, listed=f"(from the sheet's ({qualifier}) table) {row}")
+    keep_printed(read, doubt=doubt)
     return read
 
 
@@ -93,30 +98,32 @@ def doubts(text: str) -> bool:
     lines = [line.strip() for line in normalize(text).split("\n")]
     read = reading("", None, _specimen_of(lines))
     _settings(read, lines)
-    return _doubt(read)
+    return _doubt(read) is not None
 
 
-def _doubt(read: Reading) -> bool:
+def _doubt(read: Reading) -> str | None:
     """Drops the statement of how the pieces were printed when its nozzle temperature is outside the
     sheet's own recommended range, so the results that depend on it are held back, though their rows
-    name a direction. Whether it did."""
+    name a direction. Why it did, or ``None``."""
     specimen, nozzle = read["specimen"], read["nozzle"]
     if specimen is None or nozzle is None:
-        return False
+        return None
     printed = re.search(r"nozzle temperature\s*=\s*(\d+(?:\.\d+)?)", specimen["source_quote"])
     low, high = nozzle.get("min"), nozzle.get("max")
     if printed is None or (low is None and high is None):
-        return False
+        return None
     at = float(printed[1])
     # Rounded, so a temperature exactly the margin away, such as 251.1 beside 256.1, is within it.
     if (low is not None and round(low - at, 6) > _MARGIN) or (high is not None and round(at - high, 6) > _MARGIN):
         read["specimen"] = None
-        read["unparsed"].append(
-            f"(held back: its pieces were printed at {printed[1]} °C, outside the nozzle range it recommends) "
-            + specimen["source_quote"]
+        why = f"its pieces were printed at {printed[1]} °C, outside the nozzle range it recommends"
+        read["unparsed"].append(f"(held back: {why}) " + specimen["source_quote"])
+        recommends = "–".join(f"{num(end)}" for end in (low, high) if end is not None)
+        return (
+            f"it depends on its test piece, and its reader doubts the sheet's word that they were printed: "
+            f"at {printed[1]} °C, outside the {recommends} °C it recommends"
         )
-        return True
-    return False
+    return None
 
 
 def _drawn(lines: list[str]) -> bool:
