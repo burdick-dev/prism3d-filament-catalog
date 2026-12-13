@@ -249,9 +249,11 @@ does not read an unchanged sheet again.
 **Store pages.** Some makers publish no data sheets but list the same values on each product's page
 in their own store: ELEGOO's "Specifications". For a brand in `STORE_PAGES`
 (`src/catalog/datasheets/targets.py`), a filament with no sheet is read from its page in the store
-whose name is the brand's, taken from the Open Filament Database's store links without the query:
-the page the fewest of the brand's filaments link, so a bundle or a large spool several filaments
-share is used only when a filament has no page of its own. `src/catalog/datasheets/page.py` turns the
+whose name is the brand's, taken from the Open Filament Database's store links without the query.
+Only an HTTPS page on the brand's own website, or a host under it (`eu.elegoo.com` for
+`elegoo.com`), is taken. A filament's page is the one the fewest of the brand's filaments link, so a
+bundle or a large spool several filaments share is used only when a filament has no page of its
+own, then the one most of its colors link. `src/catalog/datasheets/page.py` turns the
 page into the text the reader and the checks read: the product's name, from its `og:title`, then
 each category and each "title: value" a line, such as "Tensile Strength (X-Y): 38 ± 3 MPa". The
 text is made from the page's bytes alone, so `catalog-verify` makes it again from the cached page,
@@ -260,7 +262,8 @@ sheet's, with no version.
 
 A sheet is held back, and reported, when:
 - it has no text layer: its words are drawn as pictures, so no quote could be checked against it,
-- it is a web page that lists no specifications,
+- it is a web page that lists no specifications, or a web page of a brand whose store pages are
+  not read,
 - its template is not one a reader knows,
 - its title is not the filament it is linked from (the database sometimes links a sibling's
   sheet, such as PLA Basic's for PLA Basic Gradient).
@@ -272,7 +275,9 @@ pieces were printed, and `specimen` quotes where it says so, or when its row nam
 its piece was printed in, X-Y or Z: only a printed piece has one, and the row naming it is the
 quote. A direction proves nothing on a sheet that says its pieces were injection moulded, as eSUN's
 older sheets do, or whose statement of how they were printed its reader doubts, as Overture's ABS
-sheet, printed at PLA's temperature. Otherwise it is listed under `excluded`: ELEGOO's Vicat and
+sheet, printed at PLA's temperature. The checks ask the reader the same (`DOUBTS` in
+`src/catalog/datasheets/readers/__init__.py`), so `catalog-verify` holds back what the reader held
+back however a record was made. Otherwise it is listed under `excluded`: ELEGOO's Vicat and
 heat deflection name no direction, so they are. Properties of the plastic itself (density, melt flow, melting point, glass transition,
 crystallization, water absorption) do not depend on a test piece and are kept either way.
 
@@ -296,7 +301,7 @@ sheet fetched again:
    moulded.
 
 A sheet that cannot be fetched again, or has changed since it was read, leaves its quotes
-**unchecked**. That is not a pass: `catalog-verify` lists them apart from failures and exits 2 when
+**unchecked**, and a record with no quotes, only settings, unchecked as a whole. That is not a pass: `catalog-verify` lists them apart from failures and exits 2 when
 nothing failed but something is unchecked (1 when a value failed), so CI fails either way. Fetch it
 again, or scrape a changed sheet again.
 

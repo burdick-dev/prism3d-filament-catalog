@@ -1,7 +1,8 @@
 import re
 
-from catalog.datasheets.checks import check
-from catalog.datasheets.readers.overture import read_overture
+from catalog.datasheets.checks import check, verdict
+from catalog.datasheets.readers import DOUBTS
+from catalog.datasheets.readers.overture import doubts, read_overture
 from catalog.datasheets.record import Reading
 from tests.helpers import fixture, record_of, values
 
@@ -193,3 +194,30 @@ def test_a_row_whose_value_the_pdf_split_into_two_numbers_is_listed() -> None:
     assert reading is not None
     assert not {"impact_strength", "impact_strength_notched"} & set(values(reading))
     assert row in reading["unparsed"]
+
+
+class TestTheReadersDoubt:
+    def test_is_taken_from_the_sheets_text_alone(self) -> None:
+        assert doubts(fixture("overture-abs.txt"))
+        assert not doubts(in_range(fixture("overture-abs.txt")))
+        # A statement with no temperature to doubt, or no statement at all.
+        assert not doubts(
+            fixture("overture-abs.txt").replace("nozzle temperature = 205 °C", "nozzle temperature = hot")
+        )
+        assert not doubts(re.sub(r"All testing specimens were printed.*\n", "", fixture("overture-abs.txt")))
+
+    def test_holds_back_a_directed_result_in_the_checks_however_the_record_was_made(self) -> None:
+        # A record that kept ABS's directed results, as one made without the reader's doubt would.
+        text = fixture("overture-abs.txt")
+        reading = read_overture(re.sub(r"All testing specimens were printed.*\nnozzle temperature = .*\n", "", text))
+        record = record_of(reading, "Overture")
+        tensile = next(r for r in record["measurements"] if r["property"] == "tensile_strength")
+        assert tensile["direction"] == "XY"
+        assert check(record, text) == []
+        reasons = {
+            problem.quote: problem.reason for problem in verdict(record, text, None, DOUBTS["Overture"]).problems
+        }
+        assert reasons[tensile["source_quote"]] == (
+            "it depends on its test piece, and its reader doubts how the sheet says they were printed"
+        )
+        assert check(record, in_range(text), None, DOUBTS["Overture"]) == []

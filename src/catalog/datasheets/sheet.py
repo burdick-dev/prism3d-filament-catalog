@@ -8,9 +8,9 @@ from catalog.datasheets.checks import OfdbFilament, check, hold_back
 from catalog.datasheets.layout import items_of
 from catalog.datasheets.page import is_page, page_text
 from catalog.datasheets.pdf import fetch_sheet, fingerprint, text_of
-from catalog.datasheets.readers import Reader
+from catalog.datasheets.readers import DOUBTS, Reader
 from catalog.datasheets.record import DatasheetRecord, as_record
-from catalog.datasheets.targets import Target, for_filament
+from catalog.datasheets.targets import STORE_PAGES, Target, for_filament
 
 
 def read_sheet(target: Target, read: Reader, ofdb: OfdbFilament | None, today: str) -> DatasheetRecord | str:
@@ -27,6 +27,8 @@ def read_fetched(
     """A sheet already fetched, read on ``today``, or why it was not taken."""
     digest = fingerprint(data)
     if is_page(data):
+        if target.brand not in STORE_PAGES:
+            return f"a web page, not a sheet, and {target.brand}'s store pages are not read; held back"
         page = page_text(data)
         if page is None:
             return "the page lists no specifications; held back"
@@ -43,4 +45,4 @@ def read_fetched(
     if not for_filament(target, reading["title"]):
         return f'the sheet is for "{reading["title"]}"; held back'
     record = as_record(reading, target.filament, target.brand, target.name, target.url, digest, today)
-    return hold_back(record, check(record, text, ofdb))
+    return hold_back(record, check(record, text, ofdb, DOUBTS.get(target.brand)))
