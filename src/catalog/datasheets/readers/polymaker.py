@@ -35,6 +35,8 @@ _table_end = re.compile(
 _continues = re.compile(r"^(ISO|ASTM|GB\s*/\s*T|DIN|N/A|\(|[a-z0-9]|-\s*\d)")
 #: The mechanical tables' headings on nylon sheets, in the order their tables follow.
 _status = re.compile(r"^MECHANICAL PROPERTIES \((Dry|Wet) Status\)$")
+#: A heading, such as "RECOMMENDED PRINTING CONDITIONS".
+_heading = re.compile(r"[A-Z][A-Z&]*( [A-Z&]+)+:?")
 #: The list saying how the test pieces were printed ends at the disclaimer.
 _specimen_end = re.compile(r"^(DISCLAIMER|The typical values)")
 
@@ -68,12 +70,25 @@ def read_polymaker(text: str) -> Reading | None:
 
 
 def _specimen_of(lines: list[str]) -> Specimen | None:
-    """The list under "HOW TO MAKE SPECIMENS", when it gives the print settings of the pieces."""
+    """The list under "HOW TO MAKE SPECIMENS", when it gives the print settings of the pieces.
+
+    The list runs to the disclaimer or the next heading. Without either, where it ends is not
+    known, and a list cut short is no quote of it: the sheet then gives no specimen.
+    """
     if "HOW TO MAKE SPECIMENS" not in lines:
         return None
     at = lines.index("HOW TO MAKE SPECIMENS")
-    end = next((index for index, line in enumerate(lines) if index > at and _specimen_end.search(line)), -1)
-    listed = [line for line in lines[at : at + 9 if end < 0 else end] if line != ""]
+    end = next(
+        (
+            index
+            for index, line in enumerate(lines)
+            if index > at and (_specimen_end.search(line) or _heading.fullmatch(line))
+        ),
+        -1,
+    )
+    if end < 0:
+        return None
+    listed = [line for line in lines[at:end] if line != ""]
     if not any(line.startswith("Printing temperature") for line in listed):
         return None
     return {"process": "printed", "source_quote": "; ".join(listed)}

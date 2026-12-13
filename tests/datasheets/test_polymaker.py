@@ -111,6 +111,21 @@ class TestOtherSheets:
         assert reading is not None
         assert reading["print_speed"] == {"min": None, "max": 300}
 
+    def test_the_specimen_list_ends_at_the_next_heading_without_a_disclaimer(self) -> None:
+        text = fixture("polymaker-polylite-pla.txt")
+        sheet = text[: text.index("DISCLAIMER:")] + "STORAGE CONDITIONS\nKeep dry in a PolyBox from Polymaker"
+        reading = read_polymaker(sheet)
+        assert reading is not None
+        assert reading["specimen"] == PLA["specimen"]
+
+    def test_a_specimen_list_with_no_end_gives_no_specimen_rather_than_a_cut_off_one(self) -> None:
+        text = fixture("polymaker-polylite-pla.txt")
+        sheet = text[: text.index("DISCLAIMER:")] + "Nozzle diameter 0.4 mm\nLayer height 0.2 mm\nPolymaker"
+        reading = read_polymaker(sheet)
+        assert reading is not None
+        assert reading["specimen"] is None
+        assert "Young’s modulus (X-Y) ISO 527, GB/T 1040 3426.9 ± 64.8 MPa" in reading["excluded"]
+
     def test_another_makers_sheet_is_not_polymakers(self) -> None:
         assert read_polymaker(fixture("bambu-v3.txt")) is None
         assert read_polymaker(fixture("fiberlogy-abs.txt")) is None
