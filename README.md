@@ -140,7 +140,7 @@ again.
 **Which sheets a run fetches.** Every sheet a filament links is checked again once `sheet_checks`
 says it was last checked 30 days ago or more (`--stale-days`); a sheet never checked is due at once,
 and a record read before `sheet_checks` existed counts as checked the day it was read. A run fetches
-at most 40 of them (`--sheet-budget`), the longest unchecked first, one at a time with a pause of
+at most 40 of them (`--sheet-budget`), the longest unchecked first (a store page that lists no specifications fetches its filament's next page of its own too, one more fetch each; see Store pages), one at a time with a pause of
 two seconds between them, so the whole set is spread over the days. Every sheet fetched is read again by its maker's reader, and every value runs through the checks, as `catalog-scrape` does, so a reader or check that changed reaches each sheet the next time it is checked. When the reading is the filament's record apart from the day it was read, the record is left as it is and only `checked_at` changes; otherwise the reading replaces the record. A store page's prices and reviews change daily, so it is pinned by the sha256 of its specifications' text (below). A sheet that cannot be fetched, a 404 or a transfer that breaks, or that its reader trips on, is skipped and listed at the end of the run with why, and the record it had is kept: a sheet that went missing is never deleted. A sheet that was held back keeps its record and the sha256 it had. Fetched sheets are kept under `.cache/sheets`
 by their sha256, not in `catalog.db`.
 
