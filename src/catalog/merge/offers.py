@@ -75,12 +75,8 @@ def _number(value: object) -> float | None:
 
 def openprinttag_offers(database: tag_feed.Snapshot) -> list[Offer]:
     """Every filament material in the OpenPrintTag database, each one color of one product."""
-    brands = {brand["slug"]: brand.get("name") or brand["slug"] for brand in database.get("brands") or []}
-    packages: dict[str, list[tag_feed.Package]] = {}
-    for package in database.get("packages") or []:
-        material = (package.get("material") or {}).get("slug")
-        if material is not None:
-            packages.setdefault(material, []).append(package)
+    brands = _brand_names(database)
+    packages = _packages_by_material(database)
     return [
         _openprinttag_offer(material, brands.get(material["brand"]["slug"], material["brand"]["slug"]), packages)
         for material in database.get("materials") or []
@@ -88,22 +84,28 @@ def openprinttag_offers(database: tag_feed.Snapshot) -> list[Offer]:
     ]
 
 
+def _brand_names(database: tag_feed.Snapshot) -> dict[str, str]:
+    """Each brand's name by its slug; the slug itself where the brand has no name."""
+    return {brand["slug"]: brand.get("name") or brand["slug"] for brand in database.get("brands") or []}
+
+
+def _packages_by_material(database: tag_feed.Snapshot) -> dict[str, list[tag_feed.Package]]:
+    """The packages each material is sold in, by the material's slug."""
+    packages: dict[str, list[tag_feed.Package]] = {}
+    for package in database.get("packages") or []:
+        material = (package.get("material") or {}).get("slug")
+        if material is not None:
+            packages.setdefault(material, []).append(package)
+    return packages
+
+
 def _openprinttag_offer(material: tag_feed.Material, brand: str, packages: dict[str, list[tag_feed.Package]]) -> Offer:
     kind = material.get("type") or material.get("abbreviation") or ""
     primary = material.get("primary_color") or {}
     sold = packages.get(material["slug"], [])
     facts = _openprinttag_facts(material.get("properties") or {})
-    facts.diameter_tolerance = next(
-        (
-            tolerance
-            for package in sold
-            if (tolerance := _number(package.get("filament_diameter_tolerance"))) is not None
-        ),
-        None,
-    )
+    facts.diameter_tolerance = _tolerance(sold)
     hex = _rgba(primary)
-    hexes = _hexes(hex, material.get("secondary_colors") or [])
-    lab = primary.get("color_lab")
     fallback = id(f"openprinttag:{material['slug']}")
     return Offer(
         source=OPENPRINTTAG,
@@ -116,13 +118,31 @@ def _openprinttag_offer(material: tag_feed.Material, brand: str, packages: dict[
         words=matching.words([kind, material.get("name") or ""], brand),
         hex=hex,
         filament=facts,
-        color=Shade(
-            hexes=hexes,
-            lab=(lab[0], lab[1], lab[2]) if isinstance(lab, list) and len(lab) == 3 else None,
-            ral=primary.get("color_ral"),
-            traits=list(material.get("tags") or []),
-        ),
+        color=_shade(material, primary, hex),
         sizes=_sizes(sold),
+    )
+
+
+def _tolerance(sold: list[tag_feed.Package]) -> float | None:
+    """The diameter tolerance of the first package that gives one."""
+    return next(
+        (
+            tolerance
+            for package in sold
+            if (tolerance := _number(package.get("filament_diameter_tolerance"))) is not None
+        ),
+        None,
+    )
+
+
+def _shade(material: tag_feed.Material, primary: tag_feed.Color, hex: str | None) -> Shade:
+    """What a material knows about its color besides its hex: its other colors, its Lab, RAL and tags."""
+    lab = primary.get("color_lab")
+    return Shade(
+        hexes=_hexes(hex, material.get("secondary_colors") or []),
+        lab=(lab[0], lab[1], lab[2]) if isinstance(lab, list) and len(lab) == 3 else None,
+        ral=primary.get("color_ral"),
+        traits=list(material.get("tags") or []),
     )
 
 
