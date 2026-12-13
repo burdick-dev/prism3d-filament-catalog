@@ -151,6 +151,10 @@ class Size:
         self.spool = self.sources.fill("spool", self.spool, spool, source)
 
 
+#: The values of a size that come from a source, each recorded with the source it came from.
+_SIZE_VALUES = ("empty_spool_weight", "barcode", "sku", "spool")
+
+
 def add_size(sizes: list[Size], offered: Size) -> None:
     """Adds a size to a list that keeps one entry per weight, diameter and refill, each store once,
     ordered by diameter, then refill, then weight. A value already known is kept unless the offer's
@@ -160,17 +164,9 @@ def add_size(sizes: list[Size], offered: Size) -> None:
         size = Size(offered.weight, offered.diameter, offered.refill)
         at = next((at for at, known in enumerate(sizes) if known.key() > offered.key()), len(sizes))
         sizes.insert(at, size)
-    source = offered.sources.get
-    if (from_ := source("empty_spool_weight")) is not None:
-        size.empty_spool_weight = size.sources.prefer(
-            "empty_spool_weight", size.empty_spool_weight, offered.empty_spool_weight, from_
-        )
-    if (from_ := source("barcode")) is not None:
-        size.barcode = size.sources.prefer("barcode", size.barcode, offered.barcode, from_)
-    if (from_ := source("sku")) is not None:
-        size.sku = size.sources.prefer("sku", size.sku, offered.sku, from_)
-    if (from_ := source("spool")) is not None:
-        size.spool = size.sources.prefer("spool", size.spool, offered.spool, from_)
+    for name in _SIZE_VALUES:
+        if (from_ := offered.sources.get(name)) is not None:
+            setattr(size, name, size.sources.prefer(name, getattr(size, name), getattr(offered, name), from_))
     for link in offered.stores:
         if not any(known.store == link.store for known in size.stores):
             size.stores.append(link)
