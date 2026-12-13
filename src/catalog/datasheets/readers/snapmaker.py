@@ -122,18 +122,22 @@ def _specimen_of(lines: list[str]) -> tuple[Specimen | None, list[str]]:
     if "Specimen Printing Conditions" not in lines:
         return None, methods
     table: list[str] = []
+    note = 0
     for line in lines[lines.index("Specimen Printing Conditions") :]:
         if line == "" or line.startswith("Subjects"):
             continue
-        if table and table[-1].startswith("Based on"):
-            if table[-1].endswith("diameters."):
+        if note:
+            # The note wraps onto two or three lines at most; one that runs on is not this note.
+            if table[-1].endswith("diameters.") or note == 3:
                 break
             table[-1] += f" {line}"
+            note += 1
         elif len(table) < 8:
             table.append(line)
+            note = 1 if line.startswith("Based on") else 0
         else:
             break
-    if not table[-1].startswith("Based on"):
+    if not table[-1].startswith("Based on") or not table[-1].endswith("diameters."):
         # No note closes the conditions: not the page this reader knows.
         return None, methods
     listed = [*table, *(part for piece in pieces for part in piece)]
