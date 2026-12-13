@@ -111,7 +111,9 @@ def due(
     stale = [
         target
         for target in every
-        if key(target) not in last or last[key(target)].checked_at <= cutoff or last[key(target)].failed
+        if key(target) not in last
+        or last[key(target)].checked_at <= cutoff
+        or (last[key(target)].failed and last[key(target)].checked_at < today)
     ]
     return sorted(stale, key=order)[: max(budget, 0)]
 

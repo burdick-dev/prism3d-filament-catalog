@@ -242,7 +242,7 @@ record when it is not, so a site being down loses nothing. A run is one Dolt com
 it, follows a redirect only over HTTPS and to the same site as the address it was linked at: the
 domain that address is registered under, so `www.maker.com` may lead to `cdn.maker.com` but not to
 another domain (`src/catalog/datasheets/pdf.py`, `same_site`; a country's second level, as
-`co.uk`, counts as part of the suffix). It follows at most 10, and reads at most 64 MiB, the budget
+`co.uk`, counts as part of the suffix). On a domain many owners share, such as `amazonaws.com` for S3 buckets or `shopify.com`, a redirect must stay on the same host. It follows at most 10, and reads at most 64 MiB, the budget
 the sources' snapshots have. A sheet that leads off its site, redirects too often or is larger is
 not fetched: it is a failure naming where it led or why, listed at the end of the run, and the
 record it had is kept. Requests to one site are five seconds apart, besides the two-second pause
