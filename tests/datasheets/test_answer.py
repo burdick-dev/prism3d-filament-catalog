@@ -2,8 +2,8 @@ import httpx
 import pytest
 
 from catalog.datasheets import pdf
-from catalog.datasheets.pdf import MOST_REDIRECTS, RETRIES, _answer, _Ask
-from catalog.web import MIB
+from catalog.datasheets.pdf import MOST_REDIRECTS, RETRIES, _answer, _Ask, _busy_answer, _exchange, _redirect_answer
+from catalog.web import MIB, client
 
 URL = "https://www.example.com/a.pdf"
 
@@ -75,3 +75,33 @@ def test_a_body_larger_than_the_budget_is_not_fetched(monkeypatch: pytest.Monkey
     monkeypatch.setattr(pdf, "MOST_DOWNLOADED", 2 * MIB)
     big = httpx.Response(200, headers={"content-length": str(2 * MIB + 1)}, content=b"x")
     assert _answer(big, _Ask(URL, URL), True) == "larger than 2 MiB; not fetched"
+
+
+def test_a_site_still_busy_is_not_asked_and_an_error_is_the_answer_where_the_site_cannot_be_reached(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("no route", request=request)
+
+    monkeypatch.setattr(pdf, "_pace", lambda _: None)
+    with client(httpx.MockTransport(refuse)) as http:
+        assert _exchange(http, _Ask(URL, URL), True) == "no route"
+        pdf._busy.add("example.com")
+        assert _exchange(http, _Ask(URL, URL), True) == "example.com was busy earlier in this run; not asked again"
+
+
+def test_an_exchange_answers_with_what_the_response_comes_to_and_closes_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(pdf, "_pace", lambda _: None)
+    with client(httpx.MockTransport(lambda _: httpx.Response(200, content=b"%PDF"))) as http:
+        assert _exchange(http, _Ask(URL, URL), True) == b"%PDF"
+    with client(httpx.MockTransport(lambda _: redirect("https://eu.example.com/b.pdf"))) as http:
+        assert _exchange(http, _Ask(URL, URL), True) == _Ask(URL, "https://eu.example.com/b.pdf", hops=1)
+
+
+def test_the_busy_and_redirect_handlers_answer_as_the_dispatcher_does() -> None:
+    assert _busy_answer(httpx.Response(503), _Ask(URL, URL, tries=len(RETRIES))) == (
+        f"HTTP 503 after {len(RETRIES) + 1} tries; its site is not asked again this run"
+    )
+    assert _redirect_answer(redirect("https://evil.test/x"), _Ask(URL, URL), True) == (
+        "HTTP 301, a redirect to <https://evil.test/x>, another site; not followed"
+    )
