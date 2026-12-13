@@ -346,6 +346,29 @@ class TestAStorePageWithoutSpecifications:
         assert checked.failure == f"not read <{self.EU}>: a table it did not expect"
         assert checked.note == f"not read <{self.EU}>: a table it did not expect; its record is kept"
 
+    def test_given_way_to_is_not_followed_where_it_redirects(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        # The eu page redirects to a sibling's page: it is not fetched, so its title cannot pass for ABS's.
+        sibling = "https://eu.elegoo.com/products/abs-like-sibling"
+        asked: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            asked.append(str(request.url))
+            if str(request.url) == self.US:
+                return httpx.Response(200, content=self.BARE)
+            if str(request.url) == self.EU:
+                return httpx.Response(301, headers={"location": sibling})
+            return httpx.Response(200, content=page("elegoo-abs.html"))
+
+        monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
+        monkeypatch.setattr(pdf, "CACHE", tmp_path)
+        monkeypatch.setattr(pdf, "client", lambda: client(httpx.MockTransport(handler)))
+        (checked,) = refresh.check_sheets([self.TARGET], {}, {}, "2026-12-12")
+        assert asked == [self.US, self.EU]
+        assert checked.record is None
+        assert checked.failure == f"HTTP 301, a redirect to <{sibling}> not followed <{self.EU}>"
+
     def test_that_cannot_be_fetched_is_a_failure_naming_the_page(self, monkeypatch: pytest.MonkeyPatch) -> None:
         checked, asked = self.check({self.US: self.BARE}, monkeypatch)
         assert asked == [self.US, self.EU]
