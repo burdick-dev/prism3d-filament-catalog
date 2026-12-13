@@ -198,26 +198,34 @@ def sheet_checks(db: Connection) -> SheetChecks:
     return found
 
 
+#: Records one sheet as checked. A check that failed keeps why the sheet was held back before.
+_PUT_SHEET_CHECK = (
+    "insert into sheet_checks (filament_id, url, checked_at, sha256, failure, held_back) "
+    "values (?, ?, ?, ?, ?, ?) on conflict (filament_id, url) do update set "
+    "checked_at = excluded.checked_at, sha256 = excluded.sha256, failure = excluded.failure, "
+    "held_back = case when excluded.failure is null then excluded.held_back else sheet_checks.held_back end"
+)
+
+
+def _held_back_before(db: Connection) -> dict[tuple[str, str], str | None]:
+    """Why each checked sheet was held back whole, by (filament id, url), before this run's checks."""
+    return {
+        (str(row["filament_id"]), str(row["url"])): row["held_back"]
+        for row in rows(db, "select filament_id, url, held_back from sheet_checks")
+    }
+
+
 def put_sheet_checks(db: Connection, checks: list[tuple[str, str, str, str | None, str | None, str | None]]) -> bool:
     """Records sheets as checked: (filament id, url, checked on, sha256, why it failed, why it was held
     back whole). A check that failed keeps why the sheet was held back before: it says nothing new of
     the sheet. The caller holds the transaction. Answers whether why any sheet was held back whole
     changed: ERRATA.md lists those, so that is more than a date."""
-    before = {
-        (str(row["filament_id"]), str(row["url"])): row["held_back"]
-        for row in rows(db, "select filament_id, url, held_back from sheet_checks")
-    }
+    before = _held_back_before(db)
     changed = any(
         failure is None and held_back != before.get((filament, url))
         for filament, url, _, _, failure, held_back in checks
     )
-    db.executemany(
-        "insert into sheet_checks (filament_id, url, checked_at, sha256, failure, held_back) "
-        "values (?, ?, ?, ?, ?, ?) on conflict (filament_id, url) do update set "
-        "checked_at = excluded.checked_at, sha256 = excluded.sha256, failure = excluded.failure, "
-        "held_back = case when excluded.failure is null then excluded.held_back else sheet_checks.held_back end",
-        checks,
-    )
+    db.executemany(_PUT_SHEET_CHECK, checks)
     return changed
 
 
