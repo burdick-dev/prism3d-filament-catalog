@@ -234,17 +234,13 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     out, "Carbon Fiber", is the name's "CF".
     """
     titled = _words(title, brand)
-    flat = _squash(" ".join(titled))
     own = None if material is None else _squash(material)
     named = _words(name, brand)
     # A material with a plus sign, as in "PETG+", is still that material.
     other_material = any(_another_material(word.rstrip("+"), own) for word in _made_of(titled, named))
     return all(
         word in titled
-        or (
-            (_squash(word) in flat or _plus(_squash(word)) in _plus(flat))
-            and not _inside_another_material(word, titled, own)
-        )
+        or (_joined(word, titled) and not _inside_another_material(word, titled, own))
         or (_squash(word) == own and not other_material)
         or _same_as.get(word) in titled
         or (word == "nylon" and any(each in _polyamides for each in titled))
@@ -252,6 +248,30 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
         # Every filament is a filament: a title need not say so.
         if word != "filament"
     )
+
+
+def _joined(word: str, titled: list[str]) -> bool:
+    """Whether a name's word is in the title with the spaces and punctuation between the title's
+    words left out, where the PDF split it: "PETG" in "PE T G+CF".
+
+    It lies inside one of the title's words, as "Matt" in "Matte" or "G" in "PETG", or runs across
+    words from where one starts to where one ends; a "+" is a word of its own here, as in "PLAPlus".
+    So "GF" is not in "printing filament", where it would start inside "printing" and end inside
+    "filament".
+    """
+    wanted = _plus(_squash(word))
+    if not wanted:
+        return False
+    squashed = [_plus(_squash(each)) for each in titled]
+    flat = "".join(squashed)
+    pieces = [piece for each in squashed for piece in re.split(r"(\+)", each) if piece]
+    bounds = set(itertools.accumulate((len(piece) for piece in pieces), initial=0))
+    spans = list(itertools.pairwise(itertools.accumulate((len(each) for each in squashed), initial=0)))
+    for at in (found.start() for found in re.finditer(f"(?={re.escape(wanted)})", flat)):
+        end = at + len(wanted)
+        if (at in bounds and end in bounds) or any(begin <= at and end <= after for begin, after in spans):
+            return True
+    return False
 
 
 def _made_of(titled: list[str], named: list[str]) -> list[str]:
