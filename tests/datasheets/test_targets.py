@@ -365,9 +365,11 @@ def test_a_host_is_on_a_site_when_it_is_the_site_or_under_it() -> None:
     assert not _on_site("elegoo.com", set())
 
 
-def test_a_span_holds_a_match_that_starts_and_ends_inside_it() -> None:
-    assert _within(1, 3, [(0, 2), (0, 4)])
-    assert not _within(1, 5, [(0, 2), (0, 4)])
+def test_a_match_is_within_when_one_span_holds_it_from_its_start_to_its_end() -> None:
+    spans = [(0, 2), (0, 4)]
+    # The match is the first two arguments; the spans are the words it may lie inside.
+    assert _within(1, 3, spans)  # inside (0, 4), though not inside (0, 2)
+    assert not _within(1, 5, spans)  # ends past every span
     assert not _within(0, 1, [])
 
 
