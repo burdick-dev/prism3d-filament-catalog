@@ -182,7 +182,8 @@ def _site(website: object) -> str | None:
 
 
 def _page(address: str, sites: set[str]) -> str | None:
-    """A store link without its query or fragment, when it is an HTTPS page on one of ``sites``."""
+    """A store link without its query or fragment, its host in lower case, when it is an HTTPS page on
+    one of ``sites``."""
     try:
         parts = urlsplit(address)
         host = parts.hostname
@@ -190,7 +191,8 @@ def _page(address: str, sites: set[str]) -> str | None:
         return None
     if parts.scheme != "https" or not host or not any(host == site or host.endswith(f".{site}") for site in sites):
         return None
-    return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+    # A host is the same whatever its case, so two links to one page count as one; a path's case may matter.
+    return urlunsplit((parts.scheme, parts.netloc.lower(), parts.path, "", ""))
 
 
 #: Materials a sheet's title may name. A title naming another one is a different filament.
