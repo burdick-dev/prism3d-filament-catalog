@@ -1,6 +1,11 @@
 name: collect
 # Collects the merged catalog into catalog.db and opens a pull request with the change. The pull
 # request merges itself once ci passes.
+#
+# The branch and the pull request are the collect GitHub App's, not github-actions[bot]'s: a pull
+# request the bot opens starts its workflows only once a person approves them, and an App's starts
+# ci by itself. The App's id is the COLLECT_APP_ID variable and its key the COLLECT_APP_PRIVATE_KEY
+# secret; it needs Contents and Pull requests, read and write, on this repository only.
 on:
   # Daily, at an hour that isn't on the hour, when GitHub's scheduler is busiest.
   schedule:
@@ -8,9 +13,7 @@ on:
   workflow_dispatch:
 concurrency: collect
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
 jobs:
   collect:
     # The aurora runners: collection fetches whole source archives, and it grows with every source.
@@ -19,8 +22,15 @@ jobs:
     # for the 40 a run fetches by default; the rest is minutes.
     timeout-minutes: 90
     steps:
-      # The job pushes its collect branch, so the checkout keeps its token.
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.COLLECT_APP_ID }}
+          private-key: ${{ secrets.COLLECT_APP_PRIVATE_KEY }}
+      # The job pushes its collect branch as the App, so the checkout keeps the App's token.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          token: ${{ steps.app.outputs.token }}
       - uses: ./.github/actions/setup-gh
       # DoltLite takes the place of the sqlite3 module's library, which needs a Python that links
       # libsqlite3 dynamically: this one, not one uv downloads.
@@ -30,15 +40,15 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       # A second collect pull request would not descend from the first once it merged, so the
       # guard would fail it. Wait for the open one instead, and finish its handoff: a run stopped
-      # after opening it may not have turned on auto-merge or started its checks, and a token's
-      # pull request starts none by itself. Only this workflow's own pull requests count, so a
-      # branch someone else names collect/ cannot stop collection.
+      # after opening it may not have turned on auto-merge. Only the App's own pull requests count,
+      # so a branch someone else names collect/ cannot stop collection.
       - name: Skip while a collect pull request is open
         id: open
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP: ${{ steps.app.outputs.app-slug }}
         run: |
-          branches=$(gh pr list --state open --author app/github-actions \
+          branches=$(gh pr list --state open --author "app/$APP" \
             --json headRefName,isCrossRepository \
             -q '.[] | select(.isCrossRepository | not) | select(.headRefName | startswith("collect/")) | .headRefName')
           count=$(printf '%s' "$branches" | grep -c . || true)
@@ -46,8 +56,6 @@ jobs:
           for branch in $branches; do
             echo "collect pull request $branch is still open" >> "$GITHUB_STEP_SUMMARY"
             gh pr merge "$branch" --auto --merge
-            runs=$(gh run list --workflow ci.yml --branch "$branch" --json status -q 'length')
-            if [ "$runs" = 0 ]; then gh workflow run ci.yml --ref "$branch"; fi
           done
       - if: steps.open.outputs.count == '0'
         run: uv sync --locked
@@ -71,19 +79,20 @@ jobs:
       - name: Open a pull request
         if: steps.open.outputs.count == '0'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP: ${{ steps.app.outputs.app-slug }}
         run: |
           if git diff --quiet catalog.db; then
             echo "nothing changed" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           branch="collect/$(date -u +%Y-%m-%d)-${{ github.run_id }}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          id=$(gh api "/users/$APP%5Bbot%5D" -q .id)
+          git config user.name "$APP[bot]"
+          git config user.email "$id+$APP[bot]@users.noreply.github.com"
           git switch -c "$branch"
           git commit -qam "Collect sources on $(date -u +%Y-%m-%d)"
           git push -q origin "$branch"
           gh pr create --head "$branch" --title "Collect sources on $(date -u +%Y-%m-%d)" \
             --body "Collected by run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. The guard job's summary lists what changed."
           gh pr merge "$branch" --auto --merge
-          gh workflow run ci.yml --ref "$branch"
