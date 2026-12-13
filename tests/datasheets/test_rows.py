@@ -40,6 +40,11 @@ class TestWhateverOrderARowsColumnsComeIn:
         assert brief(one(row)) == ["tensile_strength", "XY", 31.4, 4, "MPa"]
         assert one(row)["standard"] == "ISO 527/2 50 mm/min"
 
+    def test_a_direction_written_as_an_axis_and_mpa_written_mpa(self) -> None:
+        assert brief(one("Tensile strength (XY axis) GB/T 1040 57 MPa")) == ["tensile_strength", "XY", 57, None, "MPa"]
+        assert brief(one("Flexural Strength (Z) GB/T 9341 30.1 Mpa")) == ["flexural_strength", "Z", 30.1, None, "MPa"]
+        assert one("Tensile strength (Z axis) GB/T 1040 30 MPa")["direction"] == "Z"
+
 
 class TestNumbersThatAreNotTheResult:
     def test_a_test_conditions_temperature_rate_load_or_energy_is_part_of_the_method(self) -> None:

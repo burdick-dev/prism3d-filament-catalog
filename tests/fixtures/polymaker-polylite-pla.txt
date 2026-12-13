@@ -1,0 +1,101 @@
+Technical Data Sheet
+V5.4
+PolyLite™️ PLA
+PolyLite™️
+PLA
+PolyLite™ PLA is a high-quality PLA designed for reliability and ease of printing.
+PHYSICAL PROPERTIES
+CHEMICAL RESISTANCE DATA
+Note:
+- Good: Material may get minor attack after long periods of storage with chemical at ambient temperature
+- Fair: Material can be used for short time contact with chemical at ambient temperature
+- Poor: Material becomes unstable on contact with chemical at ambient temperature
+MOISTURE ABSORPTION CURVE
+Property Testing Method Typical Value
+Density ISO1183, GB/T1033 1.17 g/cm3 at 23°C
+Melt index 210°C, 2.16kg 7-11 g/10min
+Light transmission N/A N/A
+Flame retardancy N/A N/A
+Property Typical Value
+Effect of weak acids Good
+Effect of strong acids Poor
+Effect of weak alkalis Fair
+Effect of strong alkalis Poor
+Effect of oils and grease Good
+Equilibrium water absorption (%)= 0.51%
+THERMAL PROPERTIES
+HDT CURVE
+Property Testing Method Typical Value
+Glass transition temperature DSC, 10°C/min 61 °C
+Melting temperature DSC, 10°C/min 150 °C
+Crystallization temperature DSC, 10°C/min 114 °C
+Decomposition temperature TGA, 20°C/min 325˚C
+Vicat softening temperature ISO 306, GB/T 1633 63 °C
+Heat deflection temperature ISO 75 1.8MPa 58 °C
+Heat deflection temperature ISO 75 0.45MPa 60 °C
+MECHANICAL PROPERTIES
+RECOMMENDED PRINTING CONDITIONS
+* Based on 0.4 mm nozzle. Printing conditions may vary with different nozzle diameters
+Property Testing Method Typical Value
+Young’s modulus (X-Y)
+ISO 527, GB/T 1040
+3426.9 ± 64.8 MPa
+Young’s modulus (Z) 3064.9 ± 83.4 MPa
+Tensile strength (X-Y)
+ISO 527, GB/T 1040
+52.3 ± 0.3 MPa
+Tensile strength (Z) 40.5 ± 0.5 MPa
+Elongation at break (X-Y)
+ISO 527, GB/T 1040
+6.3 ± 0.6 %
+Elongation at break (Z) 1.8 ± 0.1 %
+Bending modulus (X-Y)
+ISO 178, GB/T 9341
+3230.9 ± 55.3 MPa
+Bending modulus (Z) N/A
+Bending strength (X-Y)
+ISO 178, GB/T 9341
+86.9 ± 1.2 MPa
+Bending strength (Z) N/A
+Notched Charpy impact
+strength (X-Y)
+ISO 179, GB/T 1043
+3.3 ±0.2 kJ/m2
+Notched Charpy impact
+strength (Z)
+N/A
+Parameter
+Nozzle temperature 190 – 230 (℃)
+Build surface treatment PC and Texture PEI (Glue when needed)
+Build plate temperature 25 - 60 (˚C)
+Cooling fan ON
+Printing speed 50 - 200 (mm/s)
+Retraction distance 1 - 3 (mm)
+Retraction speed 20 - 40 (mm/s)
+Closure Chamber No Needed
+Recommended support material PolySupport™ and PolyDissolve™ S1
+Drying setting 55˚C for 6h
+Annealing setting -
+TENSILE TESTING SPECIMEN
+ISO 527, GB/T 1040
+FLEXURAL TESTING SPECIMEN
+ISO 178, GB/T 9341
+IMPACT TESTING SPECIMEN
+ISO 179, GB/T 1043
+HOW TO MAKE SPECIMENS
+Printing temperature 230 °C
+Bed temperature 50 °C
+Shell 2
+Top & bottom layer 3
+Infill 100 %
+Environmental temperature Ambient temperature
+Cooling fan ON
+DISCLAIMER:
+The typical values presented in this data sheet are intended for reference and comparison purposes only. They
+should not be used for design specifications or quality control purposes. Actual values may vary significantly with
+printing conditions. End- use performance of printed parts depends not only on materials, but also on part design,
+environmental conditions, printing conditions, etc. Product specifications are subject to change without notice.
+Each user is responsible for determining the safety, lawfulness, technical suitability, and disposal/ recycling practices
+of Polymaker materials for the intended application. Polymaker makes no warranty of any kind, unless announced
+separately, to the fitness for any use or application. Polymaker shall not be made liable for any damage, injury or loss
+induced from the use of Polymaker materials in any application.
