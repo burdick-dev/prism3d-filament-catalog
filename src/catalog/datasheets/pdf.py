@@ -83,7 +83,7 @@ def cached(known: str) -> bool:
     return _copy(known) is not None
 
 
-def fetch_sheet(url: str, known: str | None = None) -> bytes | str:
+def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True) -> bytes | str:
     """A sheet's bytes, from the cache when ``known`` names a PDF there; a store page is always
     fetched again. A string says why not.
 
@@ -91,7 +91,8 @@ def fetch_sheet(url: str, known: str | None = None) -> bytes | str:
     off its site (:func:`same_site`), or more than ``MOST_REDIRECTS`` times, and one larger than
     ``MOST_DOWNLOADED``. A transfer that breaks after the maker answered is not: it raises, so a
     check cannot pass without the sheet it checks. The copy is kept by its fingerprint, taken from
-    the bytes as fetched.
+    the bytes as fetched. Without ``redirects``, no redirect is followed: it is unavailable, and
+    the string names where it leads.
     """
     copy = _copy(known) if known else None
     if copy is not None:
@@ -106,6 +107,10 @@ def fetch_sheet(url: str, known: str | None = None) -> bytes | str:
             try:
                 if response.is_redirect and "location" in response.headers:
                     to = _join(at, response.headers["location"])
+                    if not redirects:
+                        return (
+                            f"HTTP {response.status_code}, a redirect to <{response.headers['location']}> not followed"
+                        )
                     refused = same_site(url, to)
                     if refused is not None:
                         return f"HTTP {response.status_code}, a redirect to <{to}>, {refused}; not followed"
