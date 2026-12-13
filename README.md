@@ -304,6 +304,7 @@ what each row states the same way for every maker.
 | Overture | `src/catalog/datasheets/readers/overture.py` | Technical Data Sheet Version 5.1 and 5.2; results from pieces only with "All testing specimens were printed under the following conditions"; another product's tables, such as "(Carbon Fiber)", are not read |
 | Polymaker | `src/catalog/datasheets/readers/polymaker.py` | Technical Data Sheet V5.x; results from pieces only with "HOW TO MAKE SPECIMENS"; results keep X-Y and Z apart; dry results over wet. Not the V6.0, V1.x HT-PLA, PETG V3.0 or Panchroma sheets, whose text reads column by column |
 | Snapmaker | `src/catalog/datasheets/readers/snapmaker.py` | Technical Data Sheet V1.0.0 to V1.0.2; results from pieces only where the row cites a method its Specimen Test page shows a printed piece for (ISO 527, 178, 179), so no heat deflection or Vicat; impact only when marked "(Notched)" |
+| SUNLU | `src/catalog/datasheets/readers/sunlu.py` | "SL-TE-WI" sheets, in English or in Chinese and English; results from pieces only with note [1], which says how they were printed; the drying temperature only when it is one number |
 
 Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 31,
 the ones it updated in May and June 2025, in the same template as the rest. No reader can take
