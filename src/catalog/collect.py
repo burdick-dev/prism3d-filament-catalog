@@ -9,7 +9,7 @@ A source given as a file is read from it instead of fetched, whatever the file h
 keeps each snapshot. Each is checked against its source's shape (catalog.feeds) before it is merged.
 The sheets are those the Open Filament Database snapshot links for a brand with a reader, and those
 in targets/; the ones last checked ``--stale-days`` ago or more are fetched again, at most
-``--sheet-budget`` of them, and read again when they changed (catalog.datasheets.refresh).
+``--sheet-budget`` of them, and read again (catalog.datasheets.refresh).
 ``--no-sheets`` fetches none and merges the records catalog.db has. An entry a source no longer lists
 is kept and marked with the day it went missing. A source whose snapshot drops more than a small
 share of the colors it gave before is refused, and nothing is written. A run that changes nothing but
@@ -102,7 +102,8 @@ def _check_sheets(db: Connection, sheets: Sheets, today: str) -> list[refresh.Ch
     every = refresh.every_target(sheets.snapshot)
     chosen = refresh.due(every, last, today, sheets.stale_days, sheets.budget)
     print(f"sheets: {len(chosen)} of {len(every)} due", flush=True)
-    return refresh.check_sheets(chosen, last, by_id(sheets.snapshot), today)
+    held = {record["filament"]: record for record in records(db)}
+    return refresh.check_sheets(chosen, last, by_id(sheets.snapshot), today, held=held)
 
 
 def _collect(snapshots: Snapshots, today: str, path: str, sheets: Sheets | None) -> str | None:
