@@ -17,7 +17,7 @@ give their direction, "(X-Y)" or "(Z)". An impact result is read only when its r
 import re
 
 from catalog.datasheets.record import Range, Reading, Specimen, num, reading
-from catalog.datasheets.results import take_row
+from catalog.datasheets.results import leave_out, pass_over, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize, range_of, rows_of
@@ -181,14 +181,16 @@ def _result(read: Reading, row: str, methods: list[str], seen: set[str]) -> None
     named = term_of(row)
     property = "" if named is None or named.term.property is None else named.term.property
     if needs_printed_specimen(property) and not any(method in row for method in methods):
-        read["excluded"].append(row)
+        leave_out(read, row, "it depends on its test piece, and the sheet shows no printed piece for its method")
         return
     if property == "impact_strength" and "(Notched)" not in row:
         # Some sheets mark the notched result and some do not: an unmarked one could be either.
-        read["unparsed"].append(f"(not read: the row does not say whether its pieces were notched) {row}")
+        why = "the row does not say whether its pieces were notched"
+        pass_over(read, row, why, listed=f"(not read: {why}) {row}", values=False)
         return
     notched = _notched_first.match(row)
     if notched:
-        read["unparsed"].append(f"(only the notched result is read) {row}")
+        why = "the unnotched result beside the notched one: only the notched result is read"
+        pass_over(read, row, why, listed=f"(only the notched result is read) {row}", values=False)
         row = notched[1]
     take_row(read, row, seen)

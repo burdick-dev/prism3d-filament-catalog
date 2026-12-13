@@ -7,7 +7,7 @@ catalog does not have is left out, and reported.
 
 from catalog.datasheets.record import DatasheetRecord
 from catalog.datasheets.record import Range as Ends
-from catalog.merge.model import Drying, Filament, Measurement, Range
+from catalog.merge.model import Drying, Erratum, Filament, Measurement, Range
 from catalog.sources import MAKER
 
 
@@ -46,6 +46,21 @@ def _take(filament: Filament, record: DatasheetRecord) -> None:
     filament.min_nozzle = sources.claim("min_nozzle", filament.min_nozzle, record.get("min_nozzle"), MAKER)
     filament.data_sheet_url = sources.claim("data_sheet_url", filament.data_sheet_url, record["sheet"]["url"], MAKER)
     _results(filament, record)
+    filament.errata = [
+        Erratum(
+            held["property"],
+            held["direction"],
+            held["value"],
+            held["plus_minus"],
+            held["unit"],
+            held["source_quote"],
+            held["reason"],
+            held["kind"],
+            MAKER,
+            record["sheet"]["url"],
+        )
+        for held in record.get("held_back") or []
+    ]
 
 
 def _results(filament: Filament, record: DatasheetRecord) -> None:

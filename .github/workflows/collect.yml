@@ -80,7 +80,8 @@ jobs:
           key: sheets-${{ hashFiles('catalog.db') }}
           restore-keys: sheets-
       # Fetches the Open Filament Database and OpenPrintTag and the makers' data sheets that are
-      # due, reads those sheets again, and merges them all.
+      # due, reads those sheets again, and merges them all. It writes ERRATA.md from the catalog
+      # it leaves, so the pull request carries both.
       - if: steps.open.outputs.count == '0'
         env:
           # Empty on the daily schedule, which takes the defaults. Not `inputs.x || 30`: 0 is falsy.
@@ -110,7 +111,8 @@ jobs:
           git config user.name "$APP[bot]"
           git config user.email "$id+$APP[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          git commit -qam "Collect sources on $(date -u +%Y-%m-%d)"
+          git add catalog.db ERRATA.md
+          git commit -qm "Collect sources on $(date -u +%Y-%m-%d)"
           git push -q origin "$branch"
           gh pr create --head "$branch" --title "Collect sources on $(date -u +%Y-%m-%d)" \
             --body "Collected by run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. The guard job's summary lists what changed."

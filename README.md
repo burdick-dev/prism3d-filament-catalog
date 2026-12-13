@@ -57,6 +57,38 @@ not "eSUN 3D". Resins are left out.
 Stock and price are never stored: they change by the hour and differ by store and region. Store
 links are kept, so they can be looked up live.
 
+### Errata
+
+Every value the catalog held back from a maker's sheet is published, never dropped: one row per
+value in the `errata` table, which ships in `catalog.sqlite`, and in [ERRATA.md](ERRATA.md), grouped
+by brand, then filament. Each names its filament, the sheet or store page it came from (`url`, and
+`source`, `maker`), the property, direction (`XY`, `Z` or none), value, ± and unit when the row
+could be read (a bound such as "> 650%" has none), the sheet's row word for word as `quote` (none
+for a setting, which keeps no quote), why in `reason`, and its `kind`:
+
+| `kind` | Held back because | Such as |
+|---|---|---|
+| `failed_check` | it failed a check (below, *Every value is checked*) | a quote not in the sheet, a value not in its quote, a value outside what the property can be, a ± larger than its value, a result the Open Filament Database gives otherwise; a setting out of range, such as a 600 °C nozzle |
+| `doubted` | its reader doubts the sheet's statement it depends on (`DOUBTS` in `src/catalog/datasheets/readers/__init__.py`) | Overture's ABS results, whose pieces the sheet says were printed at 205 °C, outside its own 245–265 °C |
+| `excluded_by_rule` | a rule leaves it out | a result from injection-molded pieces; a result that depends on its test piece where neither the sheet nor its row says the piece was printed (ELEGOO's Vicat and heat deflection); Prusament's Vertical xz results; annealed results; another product's table; a repeated row; a row that is not one exact result |
+
+A record keeps them as `held_back` (one per value, beside the `unparsed` and `excluded` notes it
+always had), set as the sheet is read: the reader, the row reader and the checks each add the values
+they hold back, with why. A record read before held-back values were kept has none until its sheet
+is checked again (a run by hand with `stale-days` 0 reaches every sheet at once). The `errata` rows
+are the records' `held_back` for the filaments the merge has, replaced when a record is; a value the
+merge itself passes over, such as a sheet's value that another source's beats, is not an erratum.
+
+A sheet held back whole, from which no value was read (it has no text layer, it is a brochure for
+several products or a template no reader knows, its title is another product's, or it is a store
+page with no specifications), gives no rows; ERRATA.md lists it apart, under *Sheets held back
+whole*, with why, as `sheet_checks.held_back` records it.
+
+ERRATA.md is generated, never edited by hand: `catalog-collect` and `catalog-scrape` write it from
+the catalog they leave, so each collect pull request carries it with `catalog.db`, and CI's `guard`
+job runs `uv run catalog-errata --check`, which fails a change whose ERRATA.md is not the one its
+`catalog.db` makes. `uv run catalog-errata` writes it again.
+
 ### Tables
 
 | Table | One row per | Holds |
@@ -69,9 +101,10 @@ links are kept, so they can be looked up live.
 | `sizes` | way a color is sold | keyed by `color_id`, `diameter`, `refill`, `weight`; `empty_spool_weight`, `barcode`, `sku`, `spool_outer_diameter`, `spool_width`, `spool_hole_diameter`, `sources`, `missing_since` |
 | `store_links` | store selling a size | the size's key, `store`, `url`, `product_id` (the store's own id, when a source gives it), `source` |
 | `measurements` | test result of a filament | `filament_id`, `position`, `property`, `direction`, `value`, `plus_minus`, `unit`, `standard`, `source` |
+| `errata` | value a sheet states that the catalog held back | `filament_id`, `position`, `source` and `url` (the sheet or store page it came from), `property`, `direction`, `value`, `plus_minus` and `unit` (when the row could be read), `quote` (the sheet's row, word for word), `reason` and `kind` (below) |
 | `sheet_reads` | data sheet record | `filament_id`, the sheet's `sha256` and `url`, and the `record` as JSON |
 | `checks` | source | `checked_at`, the day a committed collect run last fetched it |
-| `sheet_checks` | filament's sheet | `filament_id`, `url`, `checked_at` (the day a committed run last fetched it), the `sha256` it had then, and `failure`, why it could not be fetched or read that day |
+| `sheet_checks` | filament's sheet | `filament_id`, `url`, `checked_at` (the day a committed run last fetched it), the `sha256` it had then, `failure`, why it could not be fetched or read that day, and `held_back`, why it was held back whole when last read |
 
 A data sheet record names the Open Filament Database filament it is for and the sheet it came from
 (address, title, version, SHA-256 and the day it was read), and every result keeps the row it was
@@ -125,7 +158,7 @@ uv run catalog-collect --stale-days 30 --sheet-budget 40   # the defaults: which
 
 A collect run fetches the Open Filament Database and OpenPrintTag, checks the makers' sheets that are due against that Open Filament Database snapshot (below), merges them with
 the data sheet records in `sheet_reads`, and writes the merged catalog into the tables in one
-transaction and one Dolt commit. It writes only the rows that changed. It refuses a source
+transaction and one Dolt commit, then writes ERRATA.md from it (see Errata). It writes only the rows that changed. It refuses a source
 whose snapshot lists no colors, or drops more than 2% (and more than 50) of the colors it gave
 before, and writes nothing. A source given as a file is read from it, whatever it holds. Every
 snapshot, fetched or given, is checked against the fields the catalog reads and their types before
@@ -145,13 +178,13 @@ two seconds between them, so the whole set is spread over the days. Every sheet 
 by their sha256, not in `catalog.db`.
 
 **A run that only checked things commits nothing.** When nothing changed but `checks` and
-`sheet_checks`, the run rolls its transaction back and leaves `catalog.db` as it was, so the
+`sheet_checks`, besides why a sheet was held back whole, which ERRATA.md lists, the run rolls its transaction back and leaves `catalog.db` as it was, so the
 workflow finds no change and opens no pull request. The next run that changes something records
 its own day for every source and sheet it checked. The sheets a run that committed nothing checked
 are due again the next day; sheets last checked on the same day are taken in an order that changes
 daily, so those days still spread over the whole set rather than fetching the same sheets again.
 
-`collect.yml` runs it daily on the aurora runners and opens a pull request that merges itself once `check`, `verify` and
+`collect.yml` runs it daily on the aurora runners and opens a pull request, with `catalog.db` and ERRATA.md, that merges itself once `check`, `verify` and
 `guard` pass. `guard` fails a change that does not descend from main's Dolt commit, removes a brand,
 filament or color (unless the color's id is now an alias, which it warns of), leaves a filament without its data sheet record, or leaves an id that resolved
 on main resolving to nothing: every color's own id and every alias that found a color by the lookup
@@ -166,7 +199,7 @@ changed, through the same pull request and checks as the daily run.
 ### Publishing
 
 A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog` as an OCI
-artifact of type `application/vnd.burdick-dev.filament-catalog.v3`. Versions are numbered 1, 2, 3…:
+artifact of type `application/vnd.burdick-dev.filament-catalog.v4`. Versions are numbered 1, 2, 3…:
 the next tag is the last one's number plus one. The catalogs before 1 were named for their date,
 such as `2026.12.12.4`; Prism3D's Dependabot ignores those, because they compare as newer than any
 number.
@@ -192,7 +225,9 @@ or empty file, or one with uncommitted changes, rather than create or migrate it
 `catalog-collect` and `catalog-scrape` create or migrate one.
 
 Version 3 changed `catalog.sqlite`'s tables from version 2's three Open Filament Database tables to
-the merged tables above.
+the merged tables above. Version 4 adds the `errata` table, and changes nothing else: Prism3D reads
+exactly one schema, so a table added is a new artifact type. A catalog.db made before it has no
+`errata` table until a collect run migrates it, and `catalog-publish` refuses it until then.
 
 `uv run catalog-gather dist/datasheets.json` gathers every data sheet record into one file:
 `{version, license, records}`. [schema/record.schema.json](schema/record.schema.json) describes a
@@ -211,6 +246,7 @@ uv run catalog-scrape path/to/ofdb/all.json "Bambu Lab"  # read every one of a b
 git show main:catalog.db > ../base.db && uv run catalog-guard ../base.db
 uv run catalog-collect                               # fetch and merge every source into catalog.db
 uv run catalog-publish dist/catalog 2                # the files a catalog-* tag publishes
+uv run catalog-errata                                # write ERRATA.md from catalog.db (--check: fail if it differs)
 uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
 ```
 
@@ -320,7 +356,8 @@ nothing failed but something is unchecked (1 when a value failed), so CI fails e
 again, or scrape a changed sheet again.
 
 A result that fails moves to `unparsed` with why, such as "(held back: ± 1430 is larger than the
-value)"; a setting that fails becomes `null`. In CI a failing value fails the run, so it never
+value)"; a setting that fails becomes `null`. Either is kept in the record's `held_back`, and
+published as errata (above). In CI a failing value fails the run, so it never
 reaches `main`. The checks do not depend on the reader that took the value, so they hold for
 Claude's readings as well as a brand reader's. They catch a value that is not on the sheet, or not
 where its quote says; they cannot catch a sheet that is itself wrong within bounds.
@@ -379,13 +416,13 @@ The package is `src/catalog`, in areas that depend on each other one way only
 | `feeds/` | downloading the open sources (`download`), and each one's typed records, checked at the edge (`ofdb`, `openprinttag`, `shape`) | `sources` |
 | `merge/` | the in-memory catalog (`model`), matching (`matching`, `combine`), precedence (`precedence`, `maker`), stable ids and aliases (`ids`), the base from the Open Filament Database (`ofdb`), the other sources' offers (`offers`), and putting them together (`build`) | the feeds' typed records and the data sheet record; never an HTTP client or SQLite |
 | `storage/` | catalog.db: DoltLite, transactions and committed snapshots (`dolt`), tables and migrations (`schema`), writing a merged catalog (`tables`), the guard's comparison (`compare`), and the plain SQLite copy, written in a process of its own (`plain`) | `merge` |
-| `export/` | the published files (`artifact`) and the rows as JSON-LD (`jsonld`) | `storage` |
+| `export/` | the published files (`artifact`), the rows as JSON-LD (`jsonld`), and ERRATA.md (`errata`) | `storage` |
 
 `sources` (the sources, the order they win in, the retired ones and their credits), `web` (the HTTP client),
 `collation` and `jsontext` are shared by every area. `context.jsonld` stays at the package's root:
 each published line names it there, at its release's tag.
 
-The commands, `scrape`, `verify`, `collect`, `guard`, `publish` and `gather`, are thin `argparse`
+The commands, `scrape`, `verify`, `collect`, `guard`, `publish`, `gather` and `errata`, are thin `argparse`
 entrypoints at the root that put the areas together. A new maker is a module in
 `datasheets/readers/`, its entry in `READERS` there, and its fixtures; a new open source is its typed
 records and download in `feeds/` and its offers in `merge/`.

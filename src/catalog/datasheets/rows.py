@@ -178,6 +178,20 @@ def read_row(
     return taken
 
 
+def label_of(source: str) -> tuple[str | None, Direction | None]:
+    """The property a row names and the direction it states, for a row that cannot be read whole:
+    ``heat_deflection`` without its load when the row names none, ``None`` when no term names it."""
+    row = plain(source)
+    named = term_of(row)
+    if named is None or named.term.property is None:
+        return None, _direction_of(row)
+    property = named.term.property
+    if property == "heat_deflection":
+        load = _load_of(row)
+        property = property if load is None else load[0]
+    return property, _direction_of(_blank(row, named.start, named.end))
+
+
 def plain(row: str) -> str:
     """The row without what trips the pieces up: footnote marks, odd spellings, decimal commas."""
     row = normalize(row).replace("㎡", "m²")

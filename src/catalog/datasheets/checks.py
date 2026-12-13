@@ -27,9 +27,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, NotRequired, TypedDict
 
-from catalog.datasheets.record import DatasheetRecord, Measurement, Range
+from catalog.datasheets.record import DatasheetRecord, HeldBack, Kind, Measurement, Range, held
 from catalog.datasheets.rows import results_in
-from catalog.datasheets.specimens import keep_printed, printed, says_moulded
+from catalog.datasheets.specimens import MOULDED, keep_printed, printed, says_moulded
 from catalog.datasheets.text import normalize
 from catalog.datasheets.vocabulary import needs_printed_specimen
 
@@ -41,6 +41,10 @@ class Problem:
     field: str
     quote: str | None
     reason: str
+    #: What holding it back is published as: check 5 holds back by a rule, or by its reader's doubt.
+    kind: Kind = "failed_check"
+    #: A setting's value that failed, when one did.
+    value: float | None = None
 
 
 class OfdbResult(TypedDict):
@@ -98,6 +102,22 @@ _settings: dict[str, tuple[float, float]] = {
     "print_speed": (1, 1000),
     "min_nozzle": (0.1, 1.2),
 }
+
+#: Each setting's unit, for its errata.
+_setting_units: dict[str, str] = {
+    "density": "g/cm³",
+    "nozzle": "°C",
+    "bed": "°C",
+    "chamber": "°C",
+    "drying_temperature": "°C",
+    "drying_hours": "h",
+    "fan": "%",
+    "print_speed": "mm/s",
+    "min_nozzle": "mm",
+}
+
+#: Why check 5 holds back a result whose sheet's statement of how its pieces were printed its reader doubts.
+DOUBTED = "it depends on its test piece, and its reader doubts how the sheet says they were printed"
 
 #: The sha256 of no bytes at all.
 _empty_file = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -190,7 +210,8 @@ def _setting_problems(record: DatasheetRecord) -> list[Problem]:
         if value is None or bound is None:
             return
         if value < bound[0] or value > bound[1]:
-            problems.append(Problem(field, None, f"{_js(value)} is outside {_js(bound[0])} to {_js(bound[1])}"))
+            reason = f"{_js(value)} is outside {_js(bound[0])} to {_js(bound[1])}"
+            problems.append(Problem(field, None, reason, value=value))
 
     def range_(field: str, value: Range | None) -> None:
         if value is None:
@@ -295,55 +316,75 @@ def check(
         other = _disagreement(result, ofdb)
         if other:
             reasons.append(other)
+        found = [Problem(result["property"], result["source_quote"], reason) for reason in reasons]
         if needs_printed_specimen(result["property"]) and not printed(result, specimen_printed, doubted):
             if result["direction"] is not None and moulded:
-                reasons.append("it depends on its test piece, and the sheet says the pieces were injection moulded")
+                found.append(Problem(result["property"], result["source_quote"], MOULDED, "excluded_by_rule"))
             elif result["direction"] is not None:
-                reasons.append(
-                    "it depends on its test piece, and its reader doubts how the sheet says they were printed"
-                )
+                found.append(Problem(result["property"], result["source_quote"], DOUBTED, "doubted"))
             else:
-                reasons.append("it depends on its test piece, and the record does not say the pieces were printed")
-        problems.extend(Problem(result["property"], result["source_quote"], reason) for reason in reasons)
+                reason = "it depends on its test piece, and the record does not say the pieces were printed"
+                found.append(Problem(result["property"], result["source_quote"], reason, "excluded_by_rule"))
+        problems.extend(found)
     if specimen is not None and not in_sheet(specimen["source_quote"]):
         problems.append(Problem("specimen", specimen["source_quote"], "the quote is not in the sheet"))
     return problems
 
 
 def hold_back(record: DatasheetRecord, problems: list[Problem]) -> DatasheetRecord:
-    """``record`` with every value that failed held back.
+    """``record`` with every value that failed held back, and listed under ``held_back`` with why.
 
     A result moves to ``unparsed`` with its reason, a setting becomes ``None``, and results that
     needed the specimen's quote go to ``excluded``.
     """
     if not problems:
         return record
-    held = copy.deepcopy(record)
-    failed: dict[tuple[str, str], list[str]] = {}
+    out = copy.deepcopy(record)
+    held_back: list[HeldBack] = out.setdefault("held_back", [])
+    failed: dict[tuple[str, str], list[Problem]] = {}
     for problem in problems:
         if problem.quote is None or problem.field == "specimen":
             continue
-        failed.setdefault((problem.field, problem.quote), []).append(problem.reason)
+        failed.setdefault((problem.field, problem.quote), []).append(problem)
     kept: list[Measurement] = []
-    for result in held["measurements"]:
-        reasons = failed.get((result["property"], result["source_quote"]))
-        if reasons is None:
+    for result in out["measurements"]:
+        found = failed.get((result["property"], result["source_quote"]))
+        if found is None:
             kept.append(result)
-        else:
-            held["unparsed"].append(f"(held back: {'; '.join(reasons)}) {result['source_quote']}")
-    held["measurements"] = kept
-    fields: dict[str, Any] = held  # type: ignore[assignment]
-    for problem in problems:
-        if problem.quote is not None:
             continue
+        reasons = "; ".join(problem.reason for problem in found)
+        out["unparsed"].append(f"(held back: {reasons}) {result['source_quote']}")
+        # A value that failed a check of its own is a failure, whatever rule also held it back.
+        kinds = [problem.kind for problem in found]
+        held_back.append(held(result, reasons, "failed_check" if "failed_check" in kinds else kinds[0]))
+    out["measurements"] = kept
+    fields: dict[str, Any] = out  # type: ignore[assignment]
+    for problem in problems:
+        if problem.quote is not None or problem.field in ("filament", "brand", "name", "sheet"):
+            continue
+        held_back.append(
+            {
+                "property": problem.field,
+                "direction": None,
+                "value": problem.value,
+                "plus_minus": None,
+                "unit": _setting_units.get(problem.field),
+                "source_quote": None,
+                "reason": problem.reason,
+                "kind": problem.kind,
+            }
+        )
         if problem.field in ("drying_temperature", "drying_hours"):
-            held["drying"] = None
-        elif problem.field in fields and problem.field not in ("filament", "brand", "name", "sheet"):
+            out["drying"] = None
+        elif problem.field in fields:
             fields[problem.field] = None
     if any(problem.field == "specimen" for problem in problems):
-        specimen = held["specimen"]
+        specimen = out["specimen"]
         quote = None if specimen is None else specimen["source_quote"]
-        held["unparsed"].append(f"(held back: the quote is not in the sheet) {quote}")
-        held["specimen"] = None
-        keep_printed(held)
-    return held
+        out["unparsed"].append(f"(held back: the quote is not in the sheet) {quote}")
+        out["specimen"] = None
+        keep_printed(
+            out,
+            failed="it depends on its test piece, and the sheet's statement that the pieces were printed is not in it",
+        )
+    return out

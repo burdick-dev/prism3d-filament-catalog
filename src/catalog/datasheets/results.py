@@ -4,8 +4,11 @@ A reader finds its sheet's rows; these take each row through the shared row read
 (catalog.datasheets.rows) into the reading, so every maker's results are kept the same way.
 """
 
-from catalog.datasheets.record import Measurement, Reading
-from catalog.datasheets.rows import read_row
+from catalog.datasheets.record import DatasheetRecord, HeldBack, Kind, Measurement, Reading, held
+from catalog.datasheets.rows import label_of, read_row
+
+#: Why a row that cannot be read as one exact result is held back.
+NOT_EXACT = "not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together"
 
 
 def keep(read: Reading, result: Measurement, seen: set[str]) -> None:
@@ -21,6 +24,7 @@ def keep(read: Reading, result: Measurement, seen: set[str]) -> None:
     key = f"{result['property']}:{result['direction']}"
     if key in seen:
         read["unparsed"].append(f"(repeated) {result['source_quote']}")
+        read["held_back"].append(held(result, "repeated: the sheet's first result for it is kept", "excluded_by_rule"))
         return
     seen.add(key)
     read["measurements"].append(result)
@@ -34,7 +38,59 @@ def take_row(read: Reading, row: str, seen: set[str], conditioning: str | None =
     if taken == "skip":
         return
     if taken is None:
-        read["unparsed"].append(row)
+        pass_over(read, row, NOT_EXACT)
         return
     for result in taken:
         keep(read, result, seen)
+
+
+def stated(
+    quote: str, reason: str, kind: Kind = "excluded_by_rule", row: str | None = None, values: bool = True
+) -> list[HeldBack]:
+    """Each value ``quote`` states, held back for ``reason``: one per result the row reader takes
+    from ``row`` (``quote`` by default, its cells apart by " | " read as one row), or one without a
+    value when it takes none, or when ``values`` is false: a row whose numbers it would misread."""
+    taken = read_row((quote if row is None else row).replace(" | ", " ")) if values else None
+    if isinstance(taken, list) and taken:
+        return [held({**result, "source_quote": quote}, reason, kind) for result in taken]
+    property, direction = label_of((quote if row is None else row).replace(" | ", " "))
+    return [
+        {
+            "property": property,
+            "direction": direction,
+            "value": None,
+            "plus_minus": None,
+            "unit": None,
+            "source_quote": quote,
+            "reason": reason,
+            "kind": kind,
+        }
+    ]
+
+
+def leave_out(
+    read: Reading | DatasheetRecord,
+    quote: str,
+    reason: str,
+    listed: str | None = None,
+    row: str | None = None,
+    values: bool = True,
+) -> None:
+    """A row left out by a rule: ``listed`` (``quote`` by default) under ``excluded``, and each value
+    it states held back for ``reason`` (:func:`stated`)."""
+    read["excluded"].append(quote if listed is None else listed)
+    read.setdefault("held_back", []).extend(stated(quote, reason, row=row, values=values))
+
+
+def pass_over(
+    read: Reading | DatasheetRecord,
+    quote: str,
+    reason: str,
+    listed: str | None = None,
+    row: str | None = None,
+    values: bool = True,
+) -> None:
+    """A row not read: ``listed`` (``quote`` by default) under ``unparsed``, and each value it states
+    held back for ``reason`` (:func:`stated`)."""
+    read["unparsed"].append(quote if listed is None else listed)
+    read.setdefault("held_back", []).extend(stated(quote, reason, row=row, values=values))

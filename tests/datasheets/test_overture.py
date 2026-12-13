@@ -120,6 +120,9 @@ def test_reads_a_dry_table_as_dry_and_lists_a_wet_ones_rows() -> None:
         "(from the sheet's (Wet Status) table) Tensile strength (Z) ISO 527, GB/T 1040 21.3 ± 0.6 (MPa)"
         in (wet["unparsed"])
     )
+    assert {held["reason"] for held in wet["held_back"]} == {
+        "from the sheet's (Wet Status) table: the dry results are read"
+    }
 
 
 def test_pieces_printed_a_few_degrees_past_the_range_keep_their_results() -> None:

@@ -21,6 +21,7 @@ catalog-gather = "catalog.gather:main"
 catalog-collect = "catalog.collect:main"
 catalog-guard = "catalog.guard:main"
 catalog-publish = "catalog.publish:main"
+catalog-errata = "catalog.errata:main"
 
 [dependency-groups]
 dev = [
