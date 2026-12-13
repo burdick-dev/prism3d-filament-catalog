@@ -331,6 +331,42 @@ def check(
     return problems
 
 
+def _dropped_with(record: DatasheetRecord, problems: list[Problem]) -> list[HeldBack]:
+    """The parts of each setting the checks drop whole that did not fail themselves: the other end of
+    a range, or the hours of a drying whose temperature failed. Each is held back too."""
+    failed: dict[str, list[Problem]] = {}
+    for problem in problems:
+        if problem.quote is None and problem.field in _setting_units:
+            failed.setdefault(problem.field, []).append(problem)
+    parts: list[tuple[str, str, float | None]] = []
+    for field in ("nozzle", "bed", "chamber", "fan", "print_speed"):
+        if field in failed:
+            ends: Range | None = record[field]
+            parts += [(field, field, None if ends is None else ends[end]) for end in ("min", "max")]
+    drying = record["drying"]
+    if drying is not None and ("drying_temperature" in failed or "drying_hours" in failed):
+        cause = "drying_temperature" if "drying_temperature" in failed else "drying_hours"
+        parts += [(cause, "drying_temperature", drying["temperature"]), (cause, "drying_hours", drying["hours"])]
+    found: list[HeldBack] = []
+    for cause, field, value in parts:
+        if value is None or any(problem.value == value and problem.field == field for problem in failed.get(field, [])):
+            continue
+        why = "; ".join(problem.reason for problem in failed[cause])
+        found.append(
+            {
+                "property": field,
+                "direction": None,
+                "value": value,
+                "plus_minus": None,
+                "unit": _setting_units[field],
+                "source_quote": None,
+                "reason": f"dropped with the rest of its {cause.replace('_', ' ')} setting: {why}",
+                "kind": "failed_check",
+            }
+        )
+    return found
+
+
 def hold_back(record: DatasheetRecord, problems: list[Problem]) -> DatasheetRecord:
     """``record`` with every value that failed held back, and listed under ``held_back`` with why.
 
@@ -378,6 +414,7 @@ def hold_back(record: DatasheetRecord, problems: list[Problem]) -> DatasheetReco
             out["drying"] = None
         elif problem.field in fields:
             fields[problem.field] = None
+    held_back.extend(_dropped_with(record, problems))
     if any(problem.field == "specimen" for problem in problems):
         specimen = out["specimen"]
         quote = None if specimen is None else specimen["source_quote"]

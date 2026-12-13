@@ -35,7 +35,7 @@ MOULDED = "it depends on its test piece, and the sheet says the pieces were inje
 
 
 def keep_printed(
-    reading: Reading | DatasheetRecord, moulded: bool = False, doubt: str | None = None, failed: str | None = None
+    reading: Reading | DatasheetRecord, moulded: bool = False, *, doubt: str | None = None, failed: str | None = None
 ) -> None:
     """Moves every result that needs printed test pieces, and is not from them, to ``excluded``, and
     holds it back with why.

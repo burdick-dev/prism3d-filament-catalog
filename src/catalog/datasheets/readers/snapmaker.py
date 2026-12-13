@@ -191,6 +191,15 @@ def _result(read: Reading, row: str, methods: list[str], seen: set[str]) -> None
     notched = _notched_first.match(row)
     if notched:
         why = "the unnotched result beside the notched one: only the notched result is read"
-        pass_over(read, row, why, listed=f"(only the notched result is read) {row}", values=False)
+        # The second result alone, after the row's label and direction, so its value is kept.
+        label = re.match(r"^.*?\((?:X-?Y|Z)\)", row) or re.match(r"^\D*", row)
+        second = row[notched.end(1) + 1 :].strip()
+        pass_over(
+            read,
+            row,
+            why,
+            listed=f"(only the notched result is read) {row}",
+            row=f"{'' if label is None else label[0].strip()} {second}",
+        )
         row = notched[1]
     take_row(read, row, seen)

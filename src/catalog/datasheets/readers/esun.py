@@ -105,7 +105,7 @@ def read_esun(text: str, items: list[Item]) -> Reading | None:
             continue
         for result in taken:
             keep(read, {**result, "source_quote": quote}, seen)
-    keep_printed(read, says_moulded(text))
+    keep_printed(read, moulded=says_moulded(text))
     return read
 
 

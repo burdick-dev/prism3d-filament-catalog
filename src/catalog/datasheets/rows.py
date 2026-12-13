@@ -189,7 +189,7 @@ def label_of(source: str) -> tuple[str | None, Direction | None]:
     if property == "heat_deflection":
         load = _load_of(row)
         property = property if load is None else load[0]
-    return property, _direction_of(_blank(row, named.start, named.end))
+    return _notched_name(property, row), _direction_of(_blank(row, named.start, named.end))
 
 
 def plain(row: str) -> str:

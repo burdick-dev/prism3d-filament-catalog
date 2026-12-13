@@ -46,7 +46,12 @@ def _take(filament: Filament, record: DatasheetRecord) -> None:
     filament.min_nozzle = sources.claim("min_nozzle", filament.min_nozzle, record.get("min_nozzle"), MAKER)
     filament.data_sheet_url = sources.claim("data_sheet_url", filament.data_sheet_url, record["sheet"]["url"], MAKER)
     _results(filament, record)
-    filament.errata = [
+    filament.errata = errata_of(record)
+
+
+def errata_of(record: DatasheetRecord) -> list[Erratum]:
+    """The values ``record`` holds back, as its filament's errata."""
+    return [
         Erratum(
             held["property"],
             held["direction"],
