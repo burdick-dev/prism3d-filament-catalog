@@ -268,19 +268,19 @@ def _joined(word: str, titled: list[str]) -> bool:
     words left out, where the PDF split it: "PETG" in "PE T G+CF".
 
     It lies inside one of the title's words, as "Matt" in "Matte" or "G" in "PETG", or runs across
-    words from where one starts to where one ends; a "+" is a word of its own here, as in "PLAPlus".
-    So "GF" is not in "printing filament", where it would start inside "printing" and end inside
-    "filament".
+    words from where one starts to where one ends; a "+" or "Plus" is a word of its own here, as in
+    "PLAPlus". A "+" is "Plus" however the PDF split it, as in "PLA Pl us". So "GF" is not in
+    "printing filament", where it would start inside "printing" and end inside "filament".
     """
     # Never empty: a name's words are runs of letters, digits and "+".
-    wanted = _plus(_squash(word))
-    squashed = [_plus(_squash(each)) for each in titled]
+    wanted = "(?:\\+|plus)".join(re.escape(part) for part in _plus(_squash(word)).split("+"))
+    squashed = [_squash(each) for each in titled]
     flat = "".join(squashed)
-    pieces = [piece for each in squashed for piece in re.split(r"(\+)", each) if piece]
+    pieces = [piece for each in squashed for piece in re.split(r"(\+|plus)", each) if piece]
     bounds = set(itertools.accumulate((len(piece) for piece in pieces), initial=0))
     spans = list(itertools.pairwise(itertools.accumulate((len(each) for each in squashed), initial=0)))
-    for at in (found.start() for found in re.finditer(f"(?={re.escape(wanted)})", flat)):
-        end = at + len(wanted)
+    for found in re.finditer(f"(?=({wanted}))", flat):
+        at, end = found.start(), found.end(1)
         if (at in bounds and end in bounds) or any(begin <= at and end <= after for begin, after in spans):
             return True
     return False

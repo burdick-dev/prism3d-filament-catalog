@@ -231,6 +231,7 @@ class TestASheetsProduct:
         assert not same_product("PLA Plus", "OVERTURE PLA", "Overture", "PLA")
         assert same_product("PLA Plus", "OVERTURE PLAPlus", "Overture", "PLA")
         assert same_product("PLA+", "OVERTURE PLA Plus", "Overture", "PLA")
+        assert same_product("PLA+", "OVERTURE PLA Pl us", "Overture", "PLA")
         assert same_product("PLA Super", "OVERTURE SUPER PLA+", "Overture", "PLA")
 
     def test_a_material_with_a_plus_sign_is_still_another_material(self) -> None:
