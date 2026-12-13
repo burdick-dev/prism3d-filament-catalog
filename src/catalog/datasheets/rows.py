@@ -99,16 +99,9 @@ def _take_apart(source: str) -> _Apart | Literal["skip"] | None:
         method.append(piece)
         rest = _blank(rest, piece.start, piece.end)
     patterns = [_standards, *_conditions, *([] if named.term.kind == "thermal" else [_temperature])]
-    for pattern in patterns:
-        for piece in _pieces(rest, pattern):
-            method.append(piece)
-            rest = _blank(rest, piece.start, piece.end)
-    found: list[str] = []
-    for pattern, unit_name in _units:
-        for piece in _pieces(rest, pattern):
-            if unit_name not in found:
-                found.append(unit_name)
-            rest = _blank(rest, piece.start, piece.end)
+    rest, found_method = _without_method(rest, patterns)
+    method += found_method
+    rest, found = _without_units(rest)
     values = list(_result.finditer(rest))
     if not values:
         return "skip" if re.search(r"\bN/A\b|(^|\s)[/-](\s|$)", rest) else None
@@ -117,6 +110,27 @@ def _take_apart(source: str) -> _Apart | Literal["skip"] | None:
     if re.search(r"\d\s*-\s*\d", rest[values[0].start() :]):
         return None
     return _Apart(row, property, direction, method, found[0], values)
+
+
+def _without_method(rest: str, patterns: list[re.Pattern[str]]) -> tuple[str, list[Piece]]:
+    """``rest`` with each standard and test condition ``patterns`` find blanked out, and those pieces."""
+    method: list[Piece] = []
+    for pattern in patterns:
+        for piece in _pieces(rest, pattern):
+            method.append(piece)
+            rest = _blank(rest, piece.start, piece.end)
+    return rest, method
+
+
+def _without_units(rest: str) -> tuple[str, list[str]]:
+    """``rest`` with each unit blanked out, and the distinct units found, in the order found."""
+    found: list[str] = []
+    for pattern, unit_name in _units:
+        for piece in _pieces(rest, pattern):
+            if unit_name not in found:
+                found.append(unit_name)
+            rest = _blank(rest, piece.start, piece.end)
+    return rest, found
 
 
 def results_in(source: str) -> list[Result]:
