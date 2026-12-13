@@ -166,7 +166,10 @@ and of entries a source stopped listing.
 ### Publishing
 
 A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog` as an OCI
-artifact of type `application/vnd.burdick-dev.filament-catalog.v3`:
+artifact of type `application/vnd.burdick-dev.filament-catalog.v3`. Versions are numbered 1, 2, 3…:
+the next tag is the last one's number plus one. The catalogs before 1 were named for their date,
+such as `2026.12.12.4`; Prism3D's Dependabot ignores those, because they compare as newer than any
+number.
 
 - `catalog.sqlite.gz`: a plain SQLite file with exactly the schema in [src/catalog/export/catalog.sqlite.sql](src/catalog/export/catalog.sqlite.sql), holding the rows of those tables from `catalog.db`, without Dolt history. The repository's own bookkeeping, such as `sheet_checks`, is not published. `catalog-publish` refuses to publish when a published table's columns in `catalog.db` differ from that file. Prism3D reads that schema exactly, so a change to it goes with the matching change to Prism3D's `crates/filament/src/catalog/schema.sql`.
   Prism3D reads this.
@@ -207,7 +210,7 @@ uv sync
 uv run catalog-scrape path/to/ofdb/all.json "Bambu Lab"  # read every one of a brand's sheets again, now
 git show main:catalog.db > ../base.db && uv run catalog-guard ../base.db
 uv run catalog-collect                               # fetch and merge every source into catalog.db
-uv run catalog-publish dist/catalog 2026.12.12       # the files a catalog-* tag publishes
+uv run catalog-publish dist/catalog 2                # the files a catalog-* tag publishes
 uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
 ```
 
