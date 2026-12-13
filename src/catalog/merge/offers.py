@@ -92,14 +92,6 @@ def _openprinttag_offer(material: tag_feed.Material, brand: str, packages: dict[
     kind = material.get("type") or material.get("abbreviation") or ""
     primary = material.get("primary_color") or {}
     sold = packages.get(material["slug"], [])
-    sizes: list[Size] = []
-    for package in sold:
-        weight, diameter = _number(package.get("nominal_netto_full_weight")), _number(package.get("filament_diameter"))
-        if weight is None or diameter is None:
-            continue
-        size = Size(weight, diameter, False)
-        size.offer(OPENPRINTTAG, None, _code(package.get("gtin")), _code(package.get("brand_specific_id")), None)
-        sizes.append(size)
     facts = _openprinttag_facts(material.get("properties") or {})
     facts.diameter_tolerance = next(
         (
@@ -110,10 +102,7 @@ def _openprinttag_offer(material: tag_feed.Material, brand: str, packages: dict[
         None,
     )
     hex = _rgba(primary)
-    # A multicolor filament lists every color, the primary first; a single color lists none.
-    hexes = [found for color in material.get("secondary_colors") or [] if (found := _rgba(color)) is not None]
-    if hexes and hex is not None:
-        hexes.insert(0, hex)
+    hexes = _hexes(hex, material.get("secondary_colors") or [])
     lab = primary.get("color_lab")
     fallback = id(f"openprinttag:{material['slug']}")
     return Offer(
@@ -133,8 +122,29 @@ def _openprinttag_offer(material: tag_feed.Material, brand: str, packages: dict[
             ral=primary.get("color_ral"),
             traits=list(material.get("tags") or []),
         ),
-        sizes=sizes,
+        sizes=_sizes(sold),
     )
+
+
+def _sizes(sold: list[tag_feed.Package]) -> list[Size]:
+    """A size for each package with a weight and a diameter, with the codes it is sold under."""
+    sizes: list[Size] = []
+    for package in sold:
+        weight, diameter = _number(package.get("nominal_netto_full_weight")), _number(package.get("filament_diameter"))
+        if weight is None or diameter is None:
+            continue
+        size = Size(weight, diameter, False)
+        size.offer(OPENPRINTTAG, None, _code(package.get("gtin")), _code(package.get("brand_specific_id")), None)
+        sizes.append(size)
+    return sizes
+
+
+def _hexes(primary: str | None, secondary: list[tag_feed.Color]) -> list[str]:
+    """A multicolor filament lists every color, the primary first; a single color lists none."""
+    hexes = [found for color in secondary if (found := _rgba(color)) is not None]
+    if hexes and primary is not None:
+        hexes.insert(0, primary)
+    return hexes
 
 
 def _rgba(color: tag_feed.Color) -> str | None:
