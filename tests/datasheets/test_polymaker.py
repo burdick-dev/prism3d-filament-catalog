@@ -6,10 +6,15 @@ from catalog.datasheets.layout import Item
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.readers.polymaker import read_polymaker
 from catalog.datasheets.readers.polymaker_layout import (
+    _below,
     _body_under,
     _cells_by_row,
     _column_of,
+    _end_of,
+    _keeps,
+    _quote_column,
     _quoted_row,
+    _rows_of,
     _rows_under,
     read_polymaker_layout,
 )
@@ -389,3 +394,35 @@ class TestTheStepsOfRowsUnder:
         label = cell("Impact", 0, 600)
         row = [label, cell("ISO 179", 100, 600), cell("kJ/m", 200, 600), cell("2", 215, 604), cell("3", 100, 604)]
         assert _quoted_row(row, self.starts) == ["Impact", "ISO 179", "kJ/m", "2"]
+
+    def test_text_under_the_header_in_a_column_and_before_the_chart_is_below(self) -> None:
+        inside = cell("1.2", 200, 600)
+        page = [inside, cell("chart", 600, 600), cell("above", 0, 800), cell("left", -50, 600)]
+        assert _below(page, self.header, self.starts) == [inside]
+
+    def test_the_table_ends_at_a_taller_first_column_text_or_the_header_again(self) -> None:
+        title, again = cell("TITLE", 0, 500, h=14), cell("PROPERTY", 0, 400)
+        rows = [cell("Density", 0, 600), cell("1.2", 200, 600)]
+        assert _end_of([*rows, title, again], self.header, self.starts) == title
+        assert _end_of([*rows, again], self.header, self.starts) == again
+        assert _end_of(rows, self.header, self.starts) is None
+
+    def test_a_cell_belongs_to_its_nearest_row_to_both_when_between_and_to_none_when_far(self) -> None:
+        labels = [cell("A", 0, 600), cell("B", 0, 584)]
+        assert _rows_of(cell("1", 200, 601), labels) == [0]
+        assert _rows_of(cell("m", 100, 592), labels) == [0, 1]
+        assert _rows_of(cell("x", 200, 300), labels) == []
+
+    def test_a_raised_digit_is_kept_only_after_text_ending_in_m(self) -> None:
+        label = cell("Impact", 0, 600)
+        digit, word = cell("2", 215, 604), cell("kJ", 215, 600)
+        assert _keeps(digit, label, ["Impact", "kJ/m"])
+        assert not _keeps(digit, label, ["Impact", "x"])
+        assert _keeps(word, label, ["Impact", "x"])
+
+    def test_a_column_adds_its_lines_to_the_row_in_order(self) -> None:
+        quoted = ["Impact"]
+        _quote_column(
+            quoted, [cell("kJ/m", 200, 600), cell("2", 215, 604), cell("33", 200, 580)], cell("Impact", 0, 600)
+        )
+        assert quoted == ["Impact", "kJ/m", "2", "33"]
