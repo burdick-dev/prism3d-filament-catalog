@@ -195,6 +195,12 @@ def test_a_range_the_table_gives_for_a_single_value_is_its_usual_range() -> None
     values = _values(placed, listed)
     density = values["pla", "density"]
     assert (density.low, density.high, density.usual_low, density.usual_high) == (1.25, 1.25, 1.21, 1.43)
+    # A range narrower than the catalog's own only widens it.
+    narrow = {"pla": {"density": {"low": 1.245, "high": 1.25, "source": "https://example.com/pla"}}}
+    assert (
+        _values(placed, narrow)["pla", "density"].usual_low,
+        _values(placed, narrow)["pla", "density"].usual_high,
+    ) == (1.24, 1.26)
     assert (density.source, density.url, density.count, density.from_type) == (
         CATALOG,
         "https://example.com/pla",
