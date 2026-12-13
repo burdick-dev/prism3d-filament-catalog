@@ -3,10 +3,30 @@ from typing import Literal
 
 import pytest
 
-from catalog.datasheets.checks import DOUBTED, OfdbFilament, _specimen_problems, check, hold_back, verdict
+from catalog.datasheets.checks import (
+    DOUBTED,
+    OfdbFilament,
+    OfdbResult,
+    Problem,
+    _bound_problems,
+    _direction_problems,
+    _dropped,
+    _dropped_parts,
+    _failed_itself,
+    _pm_problem,
+    _same_result,
+    _specimen_problems,
+    _specimen_state,
+    _unit_problem,
+    _value_problem,
+    check,
+    hold_back,
+    verdict,
+)
 from catalog.datasheets.pdf import sha256, text_of
 from catalog.datasheets.readers.bambu import read_bambu
 from catalog.datasheets.record import DatasheetRecord, Measurement
+from catalog.datasheets.rows import Result
 from catalog.datasheets.specimens import MOULDED
 from tests.helpers import fixture, pdf, record_of
 
@@ -302,3 +322,86 @@ class TestCheckFiveForOneResult:
         (problem,) = _specimen_problems(self.result("tensile_strength", None), False, False, False)
         assert problem.kind == "excluded_by_rule"
         assert "does not say the pieces were printed" in problem.reason
+
+
+STATED = [Result(45, 2, "MPa"), Result(30, None, "kJ/m²")]
+
+
+class TestTheStepsOfTheChecks:
+    def test_a_value_is_one_a_result_the_quote_states_or_a_number_that_is_only_in_it(self) -> None:
+        assert _value_problem(STATED, "45 ± 2 MPa", 45) is None
+        assert _value_problem(STATED, "45 ± 2 MPa, 7 kg", 7) == "7 is in the quote, but not as its result"
+        assert _value_problem(STATED, "45 ± 2 MPa", 9) == "the quote does not hold 9"
+
+    def test_a_plus_minus_and_a_unit_are_those_of_a_candidate_result(self) -> None:
+        assert _pm_problem(STATED, None) is None
+        assert _pm_problem(STATED, 2) is None
+        assert _pm_problem(STATED, 3) == "the quote does not hold ± 3"
+        assert _pm_problem([Result(30, None, "MPa")], 2) == "the quote does not hold ± 2"
+        assert _unit_problem(STATED, "kJ/m2") is None
+        assert _unit_problem(STATED, "°C") == "the quote does not give the unit °C"
+
+    def test_a_direction_is_one_the_quote_says(self) -> None:
+        assert _direction_problems(None, "") == []
+        assert _direction_problems("XY", "Horizontal 45 MPa") == []
+        assert _direction_problems("XY", "45 MPa") == ["the quote does not say X-Y"]
+        assert _direction_problems("Z", "Z 45 MPa") == []
+        assert _direction_problems("Z", "Zeta 45 MPa") == ["the quote does not say Z"]
+
+    def test_a_property_is_known_in_its_unit_and_within_its_bounds(self) -> None:
+        assert _bound_problems("tensile_strength", 45, "MPa") == []
+        assert _bound_problems("bogus", 45, "MPa") == ["bogus is not a property these checks know"]
+        assert _bound_problems("tensile_strength", 45, "%") == ["tensile_strength should be in MPa, not %"]
+        assert _bound_problems("tensile_strength", 900, "MPa") == ["900 MPa is outside 1 to 250"]
+        assert _bound_problems("tensile_strength", 0.5, "MPa") == ["0.5 MPa is outside 1 to 250"]
+
+    def test_the_databases_result_is_for_the_same_property_direction_and_unit(self) -> None:
+        ours = tensile_xy(abs_())
+
+        def theirs(direction: str | None = "XY", property: str = "tensile_strength", unit: str = "MPa") -> OfdbResult:
+            return {"property": property, "direction": direction, "value": 1.0, "unit": unit}
+
+        assert _same_result(theirs(), ours)
+        assert not _same_result(theirs(direction="Z"), ours)
+        assert not _same_result(theirs(property="tensile_modulus"), ours)
+        assert not _same_result(theirs(unit="kPa"), ours)
+        # A direction the database does not know is no direction.
+        assert _same_result(theirs(direction="unknown"), {**ours, "direction": None})
+
+    def test_a_specimen_is_printed_unless_its_reader_doubts_the_sheet_and_doubt_comes_with_moulding(self) -> None:
+        record = abs_()
+        record["specimen"] = {"process": "printed", "source_quote": "printed"}
+        assert _specimen_state(record, None, None) == (True, False, False)
+        assert _specimen_state(record, "printed", lambda _: False) == (True, False, False)
+        assert _specimen_state(record, "printed", lambda _: True) == (False, True, False)
+        assert _specimen_state(record, "injection moulded", None) == (True, True, True)
+        record["specimen"] = None
+        assert _specimen_state(record, "printed", None) == (False, False, False)
+
+    def test_a_part_of_a_failed_setting_is_dropped_with_it_unless_it_failed_itself(self) -> None:
+        record = abs_()
+        record["bed"] = {"min": 200, "max": 90}
+        record["drying"] = {"temperature": 500, "hours": 4}
+        failed = {
+            "bed": [Problem("bed", None, "200 is outside 0 to 150", value=200)],
+            "drying_temperature": [Problem("drying_temperature", None, "500 is outside 30 to 150", value=500)],
+        }
+        assert _dropped_parts(record, failed) == [
+            ("bed", "bed", 200),
+            ("bed", "bed", 90),
+            ("drying_temperature", "drying_temperature", 500),
+            ("drying_temperature", "drying_hours", 4),
+        ]
+        assert _dropped_parts(record, {}) == []
+        assert _failed_itself(failed["bed"], "bed", 200)
+        assert not _failed_itself(failed["bed"], "bed", 90)
+        assert _dropped("bed", "bed", 90, failed["bed"]) == {
+            "property": "bed",
+            "direction": None,
+            "value": 90,
+            "plus_minus": None,
+            "unit": "°C",
+            "source_quote": None,
+            "reason": "dropped with the rest of its bed setting: 200 is outside 0 to 150",
+            "kind": "failed_check",
+        }
