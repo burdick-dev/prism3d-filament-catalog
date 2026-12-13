@@ -1,0 +1,119 @@
+Maximum (short term) Use Temperature N/A
+IEC 60216
+DIN IEC 60167
+Continuous Service Temperature N/A
+Electrical Properties
+N/A
+DIN IEC 60093 N/A
+Insulation Resistance
+Surface Resistance
+Mass Production Material Status
+• Machinery
+• Mould
+• Electric products
+• Toy
+• Automobile
+• Filament
+Applications
+• Heat resistance
+• Sturdy and durable
+• High toughness
+• Low odor • Excellent printability
+• Low shrinkage
+• High impact resistance
+Characteristics
+Processing method
+Physical Properties
+Form
+• 3D Print, FDM Print
+Mechanical Properties
+Density
+Tensile Strength
+Flexural Strength
+Elongation at Break
+Flexural Modulus
+IZOD Impact Strength
+testing method
+GB/T 1033
+GB/T 1040
+GB/T 1040
+GB/T 9341
+GB/T 9341
+GB/T 1843
+Typical value
+1.06
+MPa
+g/cm3
+(220℃/10kg) Melt Flow Index GB/T 3682 15
+40
+Thermal Properties
+30
+MPa
+%
+68
+1203 MPa
+42 kJ/m2
+℃
+Technical Data Sheet
+ABS+
+Based on the modification of ABS material, it has higher mechanical properties, lower odor and lower shrinkage rate than conventional
+ABS materials. With high toughness and high impact resistance, ABS+ can be used to print sturdy and durable parts; low VOC volatile
+content, low odor during printing, comfortable printing without pressure; low shrinkage, not easy to warp and crack during printing.
+Nov.2021 Version 4.0
+www.esun3d.net
+Wuhan University Building A403-I,A901,No.6 Yuexing 2 Road,Nanshan District,Shenzhen,Guangdong
+China
+fax +86 755 26031982
+Tel +86 755 86581960
+Email: bright@brightcn.net
+1/2
+GB/T 1634 Heat distortion Temperature 73
+Precautions:
+1. The shrinkage rate of ABS+ material is large, so you should pay attention to heat preservation when printing, and print in a printer
+with a closed chamber.
+2. The cooling of ABS+ is slightly worse. You can turn on a fan to improve the printing effect, or reduce the drape angle structure in the
+model; or try to reduce the speed to print.
+Notice
+Mechanical Properties
+Extruder Temperature
+Print test condition：
+Fan speed
+Nov.2021 Version 4.0
+N/A
+2/2
+www.esun3d.net
+Wuhan University Building A403-I,A901,No.6 Yuexing 2 Road,Nanshan District,Shenzhen,Guangdong
+China
+fax +86 755 26031982
+Tel +86 755 86581960
+Email: bright@brightcn.net
+230- 270℃
+Build Platform Temperature
+95-110°C
+Fan Speed
+100%
+Printing Speed
+40 - 100mm/s
+Drying Recommendations
+Tensile testing specimen GB/T 1040 Flexural testing specimen GB/T 9341 Impact testing specimen GB/T 1043
+Extruder Temperature
+Build Platform Temperature
+Outline/Perimeter Shells
+Top/Bottom Layers
+Infill Percentage
+230-270℃
+95℃
+4
+4
+20%
+0%
+Printing speed 40mm/s
+Recommended printing parameters
+Based on 0.4 mm nozzle and Simplify 3D v.4.1.2. Printing conditions may vary with different nozzle diameters
+Based on 0.4 mm nozzle and Simplify 3D v.4.1.2.
+All information supplied by or on behalf of eSUN in relation to this product, whether in the nature of data, recommendations or
+otherwise, is supported by research and, in good faith, believed reliable, but the product is sold “as is”. eSUN assumes no liability and
+makes no representations or warranties, express or implied, of merchantability, fitness for a particular purpose, or of any other nature
+with respect to information or the product to which information refers and nothing herein waives any of the seller's conditions of sale.
+The physical properties, mechanical properties, thermal properties, and electrical properties of the line are obtained based on the
+injection molding spline test.
