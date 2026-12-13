@@ -1,10 +1,22 @@
+import sqlite3
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
 from catalog.storage.dolt import Connection, open_catalog, rows
-from catalog.storage.tables import _kept_color, _put, _removed, _sort_out, _updates, type_kept
+from catalog.storage.schema import BY_NAME
+from catalog.storage.tables import (
+    _kept_color,
+    _Plan,
+    _put,
+    _put_kept,
+    _put_plain,
+    _removed,
+    _sort_out,
+    _updates,
+    type_kept,
+)
 
 COLUMNS = ["filament_id", "position", "property", "direction", "value", "plus_minus", "unit", "standard", "source"]
 
@@ -120,3 +132,55 @@ def test_a_kept_color_reads_a_missing_filament_and_brand_as_blank() -> None:
     assert (kept.id, kept.filament_id, kept.hex, kept.origin) == ("c", "f", "#fff", "ofdb")
     assert kept.missing
     assert (kept.name, kept.material, kept.filament_origin) == ("", "", "")
+
+
+def plan(name: str, columns: list[str], added: list[tuple[object, ...]], updates: list[tuple[object, ...]]) -> _Plan:
+    key = BY_NAME[name].key
+    sets = ", ".join(f"{column} = ?" for column in columns if column not in key)
+    where = " and ".join(f"{column} = ?" for column in key)
+    return _Plan(name, columns, added, updates, sets, where, ", ".join("?" for _ in columns))
+
+
+def memory(name: str) -> sqlite3.Connection:
+    db = sqlite3.connect(":memory:")
+    db.row_factory = sqlite3.Row
+    db.execute(BY_NAME[name].create())
+    return db
+
+
+def test_a_table_that_keeps_its_rows_is_written_with_new_added_returned_cleared_and_gone_marked() -> None:
+    db = memory("brands")
+    db.executemany(
+        "insert into brands (id, name, origin, missing_since) values (?, ?, ?, ?)",
+        [("a", "A", "ofdb", None), ("b", "B", "ofdb", "2026-12-01"), ("c", "C", "ofdb", None), ("d", "D", "ofdb", "x")],
+    )
+    columns = ["id", "name", "origin"]
+    have: dict[tuple[object, ...], tuple[object, ...]] = {
+        ("a",): ("a", "A", "ofdb", None),
+        ("b",): ("b", "B", "ofdb", "2026-12-01"),
+        ("c",): ("c", "C", "ofdb", None),
+        ("d",): ("d", "D", "ofdb", "x"),
+    }
+    written = plan("brands", columns, [("e", "E", "ofdb")], [("B", "ofdb", "b")])
+    result = _put_kept(db, written, have, {("a",), ("b",), ("e",)}, "2026-12-14")
+    # "c" is gone and marked; "d" was already missing, so it keeps its day; "b" is back.
+    assert result == (1, 1, 1, 0)
+    assert [tuple(row) for row in db.execute("select id, missing_since from brands order by id")] == [
+        ("a", None),
+        ("b", None),
+        ("c", "2026-12-14"),
+        ("d", "x"),
+        ("e", None),
+    ]
+
+
+def test_a_table_that_keeps_no_rows_is_written_with_the_keys_removed_deleted() -> None:
+    db = memory("store_links")
+    columns = ["color_id", "diameter", "refill", "weight", "store", "url", "product_id", "source"]
+    old = ("c", 1.75, 0, 1.0, "s", "u1", None, "ofdb")
+    db.execute(f"insert into store_links ({', '.join(columns)}) values ({', '.join('?' for _ in columns)})", old)
+    new = ("c", 1.75, 0, 1.0, "t", "u2", None, "ofdb")
+    written = plan("store_links", columns, [new], [("u9", None, "ofdb", "c", 1.75, 0, 1.0, "s")])
+    assert _put_plain(db, written, [("c", 1.75, 0, 1.0, "gone")]) == (1, 1, 0, 1)
+    assert sorted(row["store"] for row in db.execute("select store from store_links")) == ["s", "t"]
+    assert db.execute("select url from store_links where store = 's'").fetchone()["url"] == "u9"

@@ -332,24 +332,60 @@ def _put(
     """
     table = BY_NAME[name]
     key_at = [columns.index(column) for column in table.key]
-    kept = table.kept
-    have = _held(db, name, columns, key_at, kept)
-    added, changed, seen = _sort_out(name, columns, key_at, kept, have, wanted)
-    marks = ", ".join("?" for _ in columns)
-    where = " and ".join(f"{column} = ?" for column in table.key)
+    have = _held(db, name, columns, key_at, table.kept)
+    added, changed, seen = _sort_out(name, columns, key_at, table.kept, have, wanted)
     sets, updates = _updates(columns, table.key, key_at, changed)
-    if kept:
-        names = ", ".join([*columns, "missing_since"])
-        db.executemany(f"insert into {name} ({names}) values ({marks}, null)", added)
-        db.executemany(f"update {name} set {sets}, missing_since = null where {where}", updates)
-        gone = [key for key, old in have.items() if key not in seen and old[-1] is None]
-        db.executemany(f"update {name} set missing_since = ? where {where}", [(today, *key) for key in gone])
-        return len(added), len(changed), len(gone), 0
-    db.executemany(f"insert into {name} ({', '.join(columns)}) values ({marks})", added)
-    db.executemany(f"update {name} set {sets} where {where}", updates)
-    removed = _removed(table.key, have, seen, within)
+    plan = _Plan(
+        name,
+        columns,
+        added,
+        updates,
+        sets,
+        " and ".join(f"{column} = ?" for column in table.key),
+        ", ".join("?" for _ in columns),
+    )
+    if table.kept:
+        return _put_kept(db, plan, have, seen, today)
+    return _put_plain(db, plan, _removed(table.key, have, seen, within))
+
+
+@dataclass(frozen=True)
+class _Plan:
+    """What a write to one table changes: the rows to add, the values to update with, and the parts
+    of the statements that write them."""
+
+    name: str
+    columns: Sequence[str]
+    added: list[Row]
+    updates: list[Row]
+    #: The ``set`` clause, the ``where`` clause on the key, and one ``?`` for each column.
+    sets: str
+    where: str
+    marks: str
+
+
+def _put_kept(
+    db: Connection, plan: _Plan, have: dict[Row, Row], seen: set[Row], today: str
+) -> tuple[int, int, int, int]:
+    """Writes into a table that keeps its rows: adds the new, changes the differing and brings back
+    the ones marked missing, and marks ``today`` on those no longer wanted."""
+    name, where = plan.name, plan.where
+    gone = [key for key, old in have.items() if key not in seen and old[-1] is None]
+    names = ", ".join([*plan.columns, "missing_since"])
+    db.executemany(f"insert into {name} ({names}) values ({plan.marks}, null)", plan.added)
+    db.executemany(f"update {name} set {plan.sets}, missing_since = null where {where}", plan.updates)
+    db.executemany(f"update {name} set missing_since = ? where {where}", [(today, *key) for key in gone])
+    return len(plan.added), len(plan.updates), len(gone), 0
+
+
+def _put_plain(db: Connection, plan: _Plan, removed: list[Row]) -> tuple[int, int, int, int]:
+    """Writes into a table that does not keep its rows: adds the new, changes the differing and
+    deletes the keys ``removed``."""
+    name, where = plan.name, plan.where
+    db.executemany(f"insert into {name} ({', '.join(plan.columns)}) values ({plan.marks})", plan.added)
+    db.executemany(f"update {name} set {plan.sets} where {where}", plan.updates)
     db.executemany(f"delete from {name} where {where}", removed)
-    return len(added), len(changed), 0, len(removed)
+    return len(plan.added), len(plan.updates), 0, len(removed)
 
 
 def _held(db: Connection, name: str, columns: Sequence[str], key_at: list[int], kept: bool) -> dict[Row, Row]:
