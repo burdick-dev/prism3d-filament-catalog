@@ -1,5 +1,6 @@
 """Which sheets to read, and whether a sheet is the filament it is linked from. Nothing here touches the network."""
 
+import itertools
 import json
 import re
 from dataclasses import dataclass
@@ -96,12 +97,22 @@ def _squash(text: str) -> str:
     return re.sub(r"[^a-z0-9+]+", "", text.lower())
 
 
+#: Fillers a title may spell out where a filament's name shortens them, as "PP Carbon Fiber" for "PP-CF".
+#: Each is matched on the words, so "Glass-Fiber" and "Glass Fiber" are one filler.
+_fillers = {("carbon", "fiber"): "cf", ("glass", "fiber"): "gf"}
+
+
 def _words(text: str, brand: str) -> list[str]:
     own = {*re.split(r"[^a-z0-9+]+", brand.lower()), "refill"}
+    split = [word for word in re.split(r"[^a-z0-9+]+", text.lower()) if word != ""]
     seen: list[str] = []
-    for word in re.split(r"[^a-z0-9+]+", text.lower()):
-        if word != "" and word not in own and word not in seen:
+    for word in split:
+        if word not in own and word not in seen:
             seen.append(word)
+    pairs = set(itertools.pairwise(split))
+    for spelled, short in _fillers.items():
+        if spelled in pairs and short not in seen:
+            seen.append(short)
     return seen
 
 
@@ -111,9 +122,9 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     Every word of the name must be in the title, as a word or, where the PDF split it
     ("PE T G+CF"), with spaces and punctuation left out. The filament's own ``material`` may be
     missing from the title, as in Fiberlogy's "FiberSilk" for "PLA FiberSilk", unless the title
-    names another material. "Plus" is "+". "Refill" is packaging, not a product. The Open Filament Database
-    sometimes links a sibling's sheet, such as PLA Basic's for PLA Basic Gradient; those are held
-    back.
+    names another material. "Plus" is "+". "Refill" is packaging, not a product. The Open Filament
+    Database sometimes links a sibling's sheet, such as PLA Basic's for PLA Basic Gradient; those are held
+    back. A filler the title spells out, "Carbon Fiber", is the name's "CF".
     """
     titled = _words(title, brand)
     flat = _squash(" ".join(titled))
@@ -122,10 +133,20 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     other_material = any(word.rstrip("+") in _materials and word.rstrip("+") != own for word in titled)
     return all(
         word in titled
-        or _squash(word) in flat
-        or _plus(_squash(word)) in _plus(flat)
+        or (
+            (_squash(word) in flat or _plus(_squash(word)) in _plus(flat))
+            and not _inside_another_material(word, titled, own)
+        )
         or (_squash(word) == own and not other_material)
         for word in _words(name, brand)
+    )
+
+
+def _inside_another_material(word: str, titled: list[str], own: str | None) -> bool:
+    """Whether a material is found in the title only inside another material's name, as "pp" in "ppa".
+    Inside the filament's own material it is a piece of it, as "pet" of "PET G" in "PETG"."""
+    return word in _materials and any(
+        word in other and other != word and other in _materials and other != own for other in titled
     )
 
 
