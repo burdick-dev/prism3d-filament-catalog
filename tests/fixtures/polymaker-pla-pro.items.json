@@ -1,0 +1,1976 @@
+[
+  {
+    "page": 1,
+    "x": 67.2,
+    "y": 498.2,
+    "h": 14.0,
+    "text": "F L E X U R A L T E S T I N G S P E C I M E N"
+  },
+  {
+    "page": 1,
+    "x": 131.1,
+    "y": 483.0,
+    "h": 12.5,
+    "text": "ISO 178, GB/T 9341"
+  },
+  {
+    "page": 1,
+    "x": 176.4,
+    "y": 437.2,
+    "h": 8.8,
+    "text": "60.00"
+  },
+  {
+    "page": 1,
+    "x": 176.4,
+    "y": 447.8,
+    "h": 8.8,
+    "text": "80.00"
+  },
+  {
+    "page": 1,
+    "x": 83.1,
+    "y": 406.5,
+    "h": 3.1,
+    "text": "1"
+  },
+  {
+    "page": 1,
+    "x": 83.1,
+    "y": 409.1,
+    "h": 5.8,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 83.1,
+    "y": 413.7,
+    "h": 1.8,
+    "text": "."
+  },
+  {
+    "page": 1,
+    "x": 83.1,
+    "y": 415.2,
+    "h": 5.8,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 83.1,
+    "y": 419.8,
+    "h": 5.8,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 94.3,
+    "y": 304.5,
+    "h": 9.7,
+    "text": "Z axis"
+  },
+  {
+    "page": 1,
+    "x": 84.7,
+    "y": 376.1,
+    "h": 4.1,
+    "text": "4"
+  },
+  {
+    "page": 1,
+    "x": 84.7,
+    "y": 379.4,
+    "h": 1.3,
+    "text": "."
+  },
+  {
+    "page": 1,
+    "x": 84.7,
+    "y": 380.5,
+    "h": 4.1,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 84.7,
+    "y": 383.8,
+    "h": 4.1,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 604.2,
+    "y": 498.2,
+    "h": 14.0,
+    "text": "I M P A C T T E S T I N G S P E C I M E N"
+  },
+  {
+    "page": 1,
+    "x": 657.3,
+    "y": 483.0,
+    "h": 12.5,
+    "text": "ISO 179, GB/T 1043"
+  },
+  {
+    "page": 1,
+    "x": 699.7,
+    "y": 435.4,
+    "h": 8.8,
+    "text": "45.00°"
+  },
+  {
+    "page": 1,
+    "x": 701.1,
+    "y": 452.0,
+    "h": 8.8,
+    "text": "80.00"
+  },
+  {
+    "page": 1,
+    "x": 610.2,
+    "y": 407.9,
+    "h": 3.1,
+    "text": "1"
+  },
+  {
+    "page": 1,
+    "x": 610.2,
+    "y": 410.4,
+    "h": 5.8,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 610.2,
+    "y": 415.0,
+    "h": 1.8,
+    "text": "."
+  },
+  {
+    "page": 1,
+    "x": 610.2,
+    "y": 416.5,
+    "h": 5.8,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 610.2,
+    "y": 421.1,
+    "h": 5.8,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 639.8,
+    "y": 332.7,
+    "h": 10.5,
+    "text": "Z axis"
+  },
+  {
+    "page": 1,
+    "x": 727.1,
+    "y": 290.5,
+    "h": 10.5,
+    "text": "Impact direction"
+  },
+  {
+    "page": 1,
+    "x": 611.8,
+    "y": 376.1,
+    "h": 4.1,
+    "text": "4"
+  },
+  {
+    "page": 1,
+    "x": 611.8,
+    "y": 379.4,
+    "h": 1.3,
+    "text": "."
+  },
+  {
+    "page": 1,
+    "x": 611.8,
+    "y": 380.5,
+    "h": 4.1,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 611.8,
+    "y": 383.8,
+    "h": 4.1,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 343.4,
+    "y": 498.2,
+    "h": 14.0,
+    "text": "T E N S I L E T E S T I N G S P E C I M E N"
+  },
+  {
+    "page": 1,
+    "x": 397.7,
+    "y": 483.0,
+    "h": 12.5,
+    "text": "ISO 527, GB/T 1040"
+  },
+  {
+    "page": 1,
+    "x": 329.9,
+    "y": 408.5,
+    "h": 4.9,
+    "text": "2"
+  },
+  {
+    "page": 1,
+    "x": 329.9,
+    "y": 412.5,
+    "h": 5.8,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 329.9,
+    "y": 417.1,
+    "h": 1.8,
+    "text": "."
+  },
+  {
+    "page": 1,
+    "x": 329.9,
+    "y": 418.5,
+    "h": 5.8,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 329.9,
+    "y": 423.2,
+    "h": 5.8,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 387.6,
+    "y": 388.0,
+    "h": 8.8,
+    "text": "4*R25"
+  },
+  {
+    "page": 1,
+    "x": 558.4,
+    "y": 408.5,
+    "h": 3.1,
+    "text": "1"
+  },
+  {
+    "page": 1,
+    "x": 558.4,
+    "y": 411.0,
+    "h": 5.8,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 558.4,
+    "y": 415.6,
+    "h": 1.8,
+    "text": "."
+  },
+  {
+    "page": 1,
+    "x": 558.4,
+    "y": 417.1,
+    "h": 5.8,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 558.4,
+    "y": 421.7,
+    "h": 5.8,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 436.9,
+    "y": 456.7,
+    "h": 8.8,
+    "text": "150.00"
+  },
+  {
+    "page": 1,
+    "x": 436.7,
+    "y": 442.1,
+    "h": 8.8,
+    "text": "114.00"
+  },
+  {
+    "page": 1,
+    "x": 437.9,
+    "y": 432.4,
+    "h": 8.8,
+    "text": "80.00"
+  },
+  {
+    "page": 1,
+    "x": 366.5,
+    "y": 321.9,
+    "h": 9.7,
+    "text": "Z axis"
+  },
+  {
+    "page": 1,
+    "x": 332.5,
+    "y": 371.9,
+    "h": 4.1,
+    "text": "4"
+  },
+  {
+    "page": 1,
+    "x": 332.5,
+    "y": 375.1,
+    "h": 1.3,
+    "text": "."
+  },
+  {
+    "page": 1,
+    "x": 332.5,
+    "y": 376.2,
+    "h": 4.1,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 332.5,
+    "y": 379.5,
+    "h": 4.1,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 65.0,
+    "y": 639.1,
+    "h": 15.0,
+    "text": "Printing temperature"
+  },
+  {
+    "page": 1,
+    "x": 65.0,
+    "y": 608.6,
+    "h": 15.0,
+    "text": "Bed temperature"
+  },
+  {
+    "page": 1,
+    "x": 65.0,
+    "y": 578.2,
+    "h": 15.0,
+    "text": "Top & bottom layer"
+  },
+  {
+    "page": 1,
+    "x": 387.1,
+    "y": 639.1,
+    "h": 15.0,
+    "text": "Infill"
+  },
+  {
+    "page": 1,
+    "x": 387.1,
+    "y": 608.6,
+    "h": 15.0,
+    "text": "Shell"
+  },
+  {
+    "page": 1,
+    "x": 387.1,
+    "y": 578.3,
+    "h": 15.0,
+    "text": "Cooling fan"
+  },
+  {
+    "page": 1,
+    "x": 255.5,
+    "y": 639.1,
+    "h": 15.0,
+    "text": "230°C"
+  },
+  {
+    "page": 1,
+    "x": 255.5,
+    "y": 608.6,
+    "h": 15.0,
+    "text": "60°C"
+  },
+  {
+    "page": 1,
+    "x": 255.5,
+    "y": 578.2,
+    "h": 15.0,
+    "text": "3"
+  },
+  {
+    "page": 1,
+    "x": 65.0,
+    "y": 547.6,
+    "h": 15.0,
+    "text": "Environmental Temperature"
+  },
+  {
+    "page": 1,
+    "x": 255.5,
+    "y": 547.6,
+    "h": 15.0,
+    "text": "24°C"
+  },
+  {
+    "page": 1,
+    "x": 577.3,
+    "y": 608.6,
+    "h": 15.0,
+    "text": "2"
+  },
+  {
+    "page": 1,
+    "x": 577.3,
+    "y": 639.1,
+    "h": 15.0,
+    "text": "100%"
+  },
+  {
+    "page": 1,
+    "x": 577.3,
+    "y": 578.3,
+    "h": 15.0,
+    "text": "100%"
+  },
+  {
+    "page": 1,
+    "x": 65.0,
+    "y": 709.2,
+    "h": 22.5,
+    "text": "H O W T O M A K E SP E CI M EN S"
+  },
+  {
+    "page": 1,
+    "x": 62.7,
+    "y": 3209.1,
+    "h": 44.6,
+    "text": "TECHNICAL"
+  },
+  {
+    "page": 1,
+    "x": 62.7,
+    "y": 3166.3,
+    "h": 44.6,
+    "text": "DATA SHEET"
+  },
+  {
+    "page": 1,
+    "x": 65.5,
+    "y": 3132.7,
+    "h": 17.5,
+    "text": "V6.0"
+  },
+  {
+    "page": 1,
+    "x": 437.4,
+    "y": 2828.5,
+    "h": 15.7,
+    "text": "W WW . P OL Y M A K E R. C O M"
+  },
+  {
+    "page": 1,
+    "x": 437.4,
+    "y": 3002.8,
+    "h": 27.5,
+    "text": "Polymaker™ PLA Pro"
+  },
+  {
+    "page": 1,
+    "x": 437.4,
+    "y": 2963.8,
+    "h": 17.5,
+    "text": "Polymaker™ PLA Pro combines exceptional"
+  },
+  {
+    "page": 1,
+    "x": 437.4,
+    "y": 2947.0,
+    "h": 17.5,
+    "text": "toughness with fast print speeds to maximize"
+  },
+  {
+    "page": 1,
+    "x": 437.4,
+    "y": 2930.2,
+    "h": 17.5,
+    "text": "productivity. Engineered for high impact resistance"
+  },
+  {
+    "page": 1,
+    "x": 437.4,
+    "y": 2913.4,
+    "h": 17.5,
+    "text": "and PLA-easy printability, it produces durable,"
+  },
+  {
+    "page": 1,
+    "x": 437.4,
+    "y": 2896.6,
+    "h": 17.5,
+    "text": "high-quality parts fast, ideal for prototypes and"
+  },
+  {
+    "page": 1,
+    "x": 437.4,
+    "y": 2879.8,
+    "h": 17.5,
+    "text": "end-use applications where speed and strength"
+  },
+  {
+    "page": 1,
+    "x": 437.4,
+    "y": 2863.0,
+    "h": 17.5,
+    "text": "matter most."
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 2561.3,
+    "h": 14.0,
+    "text": "P R OP E R T Y"
+  },
+  {
+    "page": 1,
+    "x": 209.2,
+    "y": 2561.3,
+    "h": 14.0,
+    "text": "T E S T I N G M E T H O D"
+  },
+  {
+    "page": 1,
+    "x": 377.9,
+    "y": 2561.3,
+    "h": 14.0,
+    "text": "T Y P I C A L V A L U E"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 2529.0,
+    "h": 15.0,
+    "text": "Density"
+  },
+  {
+    "page": 1,
+    "x": 209.2,
+    "y": 2529.0,
+    "h": 15.0,
+    "text": "ISO1183, GB/T 1033"
+  },
+  {
+    "page": 1,
+    "x": 440.2,
+    "y": 2534.0,
+    "h": 8.7,
+    "text": "3"
+  },
+  {
+    "page": 1,
+    "x": 377.9,
+    "y": 2529.0,
+    "h": 15.0,
+    "text": "1.237 g/cm"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 2620.1,
+    "h": 22.5,
+    "text": "P H Y S I CA L P R OP E R TI E S"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 2499.5,
+    "h": 15.0,
+    "text": "Melt index"
+  },
+  {
+    "page": 1,
+    "x": 209.2,
+    "y": 2499.5,
+    "h": 15.0,
+    "text": "210°C, 2.16 kg"
+  },
+  {
+    "page": 1,
+    "x": 377.8,
+    "y": 2499.5,
+    "h": 15.0,
+    "text": "13.4 g/10min"
+  },
+  {
+    "page": 1,
+    "x": 617.4,
+    "y": 2638.1,
+    "h": 22.5,
+    "text": "M O I S T U R E"
+  },
+  {
+    "page": 1,
+    "x": 559.9,
+    "y": 2616.5,
+    "h": 22.5,
+    "text": "A B S O R P T I O N C U R V E"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2449.6,
+    "h": 14.2,
+    "text": "W"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2460.7,
+    "h": 7.6,
+    "text": "a"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2466.5,
+    "h": 5.2,
+    "text": "t"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2470.4,
+    "h": 7.7,
+    "text": "e"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2476.4,
+    "h": 5.1,
+    "text": "r"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2482.7,
+    "h": 7.6,
+    "text": "a"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2488.5,
+    "h": 8.7,
+    "text": "b"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2495.2,
+    "h": 6.3,
+    "text": "s"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2500.2,
+    "h": 8.0,
+    "text": "o"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2506.1,
+    "h": 5.1,
+    "text": "r"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2510.0,
+    "h": 8.7,
+    "text": "p"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2516.7,
+    "h": 5.2,
+    "text": "t"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2520.6,
+    "h": 3.4,
+    "text": "i"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2523.1,
+    "h": 8.0,
+    "text": "o"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2529.5,
+    "h": 8.7,
+    "text": "n"
+  },
+  {
+    "page": 1,
+    "x": 541.9,
+    "y": 2538.4,
+    "h": 10.6,
+    "text": "%"
+  },
+  {
+    "page": 1,
+    "x": 672.5,
+    "y": 2403.9,
+    "h": 10.7,
+    "text": "Days"
+  },
+  {
+    "page": 1,
+    "x": 648.2,
+    "y": 2585.1,
+    "h": 12.5,
+    "text": "70% RH, 23°C"
+  },
+  {
+    "page": 1,
+    "x": 566.8,
+    "y": 2512.6,
+    "h": 10.4,
+    "text": "0.3"
+  },
+  {
+    "page": 1,
+    "x": 566.8,
+    "y": 2570.6,
+    "h": 10.4,
+    "text": "0.5"
+  },
+  {
+    "page": 1,
+    "x": 566.0,
+    "y": 2541.6,
+    "h": 10.4,
+    "text": "0.4"
+  },
+  {
+    "page": 1,
+    "x": 747.6,
+    "y": 2417.1,
+    "h": 10.4,
+    "text": "20"
+  },
+  {
+    "page": 1,
+    "x": 706.9,
+    "y": 2417.1,
+    "h": 10.4,
+    "text": "15"
+  },
+  {
+    "page": 1,
+    "x": 664.3,
+    "y": 2417.1,
+    "h": 10.4,
+    "text": "10"
+  },
+  {
+    "page": 1,
+    "x": 624.0,
+    "y": 2417.1,
+    "h": 10.4,
+    "text": "5"
+  },
+  {
+    "page": 1,
+    "x": 790.8,
+    "y": 2417.1,
+    "h": 10.4,
+    "text": "25"
+  },
+  {
+    "page": 1,
+    "x": 580.7,
+    "y": 2417.1,
+    "h": 10.4,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 566.8,
+    "y": 2483.7,
+    "h": 10.4,
+    "text": "0.2"
+  },
+  {
+    "page": 1,
+    "x": 568.5,
+    "y": 2454.7,
+    "h": 10.4,
+    "text": "0.1"
+  },
+  {
+    "page": 1,
+    "x": 566.0,
+    "y": 2425.7,
+    "h": 10.4,
+    "text": "0.0"
+  },
+  {
+    "page": 1,
+    "x": 641.3,
+    "y": 2455.1,
+    "h": 12.5,
+    "text": "Polymaker™ PLA Pro"
+  },
+  {
+    "page": 1,
+    "x": 626.6,
+    "y": 2597.8,
+    "h": 12.5,
+    "text": "Polymaker™ PLA Pro"
+  },
+  {
+    "page": 1,
+    "x": 578.0,
+    "y": 2383.7,
+    "h": 12.5,
+    "text": "Equilibrium water absorption (%)= 0.449%"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 142.9,
+    "h": 22.5,
+    "text": "D I S C LA IM ER"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 116.3,
+    "h": 12.5,
+    "text": "The typical values presented in this data sheet are intended for reference and comparison purposes only. They should not be used for design specifications or quality"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 104.3,
+    "h": 12.5,
+    "text": "control purposes. Actual values may vary significantly with printing conditions. End- use performance of printed parts depends not only on materials, but also on part"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 92.3,
+    "h": 12.5,
+    "text": "design, environmental conditions, printing conditions, etc. Product specifications are subject to change without notice."
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 80.3,
+    "h": 12.5,
+    "text": "Each user is responsible for determining the safety, lawfulness, technical suitability, and disposal/recycling practices of Polymaker™ materials for the intended"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 68.3,
+    "h": 12.5,
+    "text": "application. Polymaker™ makes no warranty of any kind, unless announced separately, to the fitness for any use or application. Polymaker™ shall not be made liable for"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 56.3,
+    "h": 12.5,
+    "text": "any damage, injury or loss induced from the use of Polymaker™ materials in any application."
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 216.0,
+    "h": 12.5,
+    "text": "*Based on specimen printed on Bambu Lab P1S"
+  },
+  {
+    "page": 1,
+    "x": 447.1,
+    "y": 962.7,
+    "h": 12.5,
+    "text": "*Based on 0.4mm nozzle. Printing conditions"
+  },
+  {
+    "page": 1,
+    "x": 448.0,
+    "y": 950.7,
+    "h": 12.5,
+    "text": "may vary with different nozzle diameters."
+  },
+  {
+    "page": 1,
+    "x": 445.6,
+    "y": 1372.6,
+    "h": 15.0,
+    "text": "Good:"
+  },
+  {
+    "page": 1,
+    "x": 445.6,
+    "y": 1358.2,
+    "h": 15.0,
+    "text": "Material may get minor attack after long periods of"
+  },
+  {
+    "page": 1,
+    "x": 445.6,
+    "y": 1343.8,
+    "h": 15.0,
+    "text": "storage with chemical at ambient temperature"
+  },
+  {
+    "page": 1,
+    "x": 445.6,
+    "y": 1314.7,
+    "h": 15.0,
+    "text": "Fair:"
+  },
+  {
+    "page": 1,
+    "x": 445.6,
+    "y": 1298.4,
+    "h": 15.0,
+    "text": "Material can be used for short time contact with"
+  },
+  {
+    "page": 1,
+    "x": 445.6,
+    "y": 1284.0,
+    "h": 15.0,
+    "text": "chemicals at ambient temperature"
+  },
+  {
+    "page": 1,
+    "x": 445.6,
+    "y": 1257.6,
+    "h": 15.0,
+    "text": "Poor:"
+  },
+  {
+    "page": 1,
+    "x": 445.6,
+    "y": 1243.2,
+    "h": 15.0,
+    "text": "Material becomes unstable on contact with chemical"
+  },
+  {
+    "page": 1,
+    "x": 445.6,
+    "y": 1228.8,
+    "h": 15.0,
+    "text": "at ambient temperature"
+  },
+  {
+    "page": 1,
+    "x": 652.1,
+    "y": 1052.4,
+    "h": 15.0,
+    "text": "55°C/6H"
+  },
+  {
+    "page": 1,
+    "x": 652.1,
+    "y": 1022.1,
+    "h": 15.0,
+    "text": "1-3 (mm)"
+  },
+  {
+    "page": 1,
+    "x": 448.1,
+    "y": 1022.1,
+    "h": 15.0,
+    "text": "Retraction distance"
+  },
+  {
+    "page": 1,
+    "x": 448.1,
+    "y": 1052.4,
+    "h": 15.0,
+    "text": "Drying temp. and time"
+  },
+  {
+    "page": 1,
+    "x": 448.1,
+    "y": 991.9,
+    "h": 15.0,
+    "text": "Retraction Speed"
+  },
+  {
+    "page": 1,
+    "x": 652.1,
+    "y": 991.9,
+    "h": 15.0,
+    "text": "20-40 (mm/s)"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 1052.4,
+    "h": 15.0,
+    "text": "Build plate temperature"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 1022.1,
+    "h": 15.0,
+    "text": "Build surface treatment"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 991.9,
+    "h": 15.0,
+    "text": "Cooling fan"
+  },
+  {
+    "page": 1,
+    "x": 256.6,
+    "y": 1052.4,
+    "h": 15.0,
+    "text": "30-60°C"
+  },
+  {
+    "page": 1,
+    "x": 256.6,
+    "y": 1022.1,
+    "h": 15.0,
+    "text": "PC and Textured PEI"
+  },
+  {
+    "page": 1,
+    "x": 256.6,
+    "y": 991.9,
+    "h": 15.0,
+    "text": "ON"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 962.6,
+    "h": 15.0,
+    "text": "Closure chamber"
+  },
+  {
+    "page": 1,
+    "x": 256.6,
+    "y": 962.6,
+    "h": 15.0,
+    "text": "Not needed"
+  },
+  {
+    "page": 1,
+    "x": 448.1,
+    "y": 1084.2,
+    "h": 15.0,
+    "text": "Printing Speed"
+  },
+  {
+    "page": 1,
+    "x": 652.1,
+    "y": 1084.2,
+    "h": 15.0,
+    "text": "Up to 300mm/s"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 1391.8,
+    "h": 14.0,
+    "text": "P R O P E R T Y"
+  },
+  {
+    "page": 1,
+    "x": 255.6,
+    "y": 1391.8,
+    "h": 14.0,
+    "text": "T Y P I C A L V A L U E"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 1359.5,
+    "h": 15.0,
+    "text": "Effect of weak acids"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 1329.2,
+    "h": 15.0,
+    "text": "Effect of strong acids"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 1298.9,
+    "h": 15.0,
+    "text": "Effect of weak alkalis"
+  },
+  {
+    "page": 1,
+    "x": 255.6,
+    "y": 1359.5,
+    "h": 15.0,
+    "text": "Fair"
+  },
+  {
+    "page": 1,
+    "x": 255.6,
+    "y": 1329.2,
+    "h": 15.0,
+    "text": "Poor"
+  },
+  {
+    "page": 1,
+    "x": 255.6,
+    "y": 1298.9,
+    "h": 15.0,
+    "text": "Fair"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 1268.9,
+    "h": 15.0,
+    "text": "Effect of strong alkalis"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 1238.6,
+    "h": 15.0,
+    "text": "Effect of oils and grease"
+  },
+  {
+    "page": 1,
+    "x": 255.6,
+    "y": 1268.9,
+    "h": 15.0,
+    "text": "Poor"
+  },
+  {
+    "page": 1,
+    "x": 255.6,
+    "y": 1238.6,
+    "h": 15.0,
+    "text": "Fair"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 1146.3,
+    "h": 22.5,
+    "text": "R EC O M ME ND E D P R IN T I N G C O N DI T I ON S"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 1441.8,
+    "h": 22.5,
+    "text": "C H E M I C A L R E S I S T A N C E D A T A"
+  },
+  {
+    "page": 1,
+    "x": 224.7,
+    "y": 827.2,
+    "h": 15.0,
+    "text": "Recommended"
+  },
+  {
+    "page": 1,
+    "x": 224.7,
+    "y": 812.8,
+    "h": 15.0,
+    "text": "support material"
+  },
+  {
+    "page": 1,
+    "x": 224.7,
+    "y": 854.3,
+    "h": 15.0,
+    "text": "PolyDissolve™ S1"
+  },
+  {
+    "page": 1,
+    "x": 224.7,
+    "y": 869.5,
+    "h": 15.0,
+    "text": "PolySupport™"
+  },
+  {
+    "page": 1,
+    "x": 574.3,
+    "y": 830.4,
+    "h": 15.0,
+    "text": "Recommended storage for"
+  },
+  {
+    "page": 1,
+    "x": 574.3,
+    "y": 816.0,
+    "h": 15.0,
+    "text": "excellent printing quality"
+  },
+  {
+    "page": 1,
+    "x": 573.4,
+    "y": 857.5,
+    "h": 15.0,
+    "text": "PolyBox™ or PolyDryer™ Box"
+  },
+  {
+    "page": 1,
+    "x": 64.8,
+    "y": 1084.2,
+    "h": 15.0,
+    "text": "Nozzle temperature"
+  },
+  {
+    "page": 1,
+    "x": 256.6,
+    "y": 1084.2,
+    "h": 15.0,
+    "text": "210-230°C"
+  },
+  {
+    "page": 1,
+    "x": 62.5,
+    "y": 1961.6,
+    "h": 22.5,
+    "text": "M E C HA N IC A L P R OP E RT IE S"
+  },
+  {
+    "page": 1,
+    "x": 62.5,
+    "y": 1902.9,
+    "h": 14.0,
+    "text": "P R O P E R T Y"
+  },
+  {
+    "page": 1,
+    "x": 377.1,
+    "y": 1902.8,
+    "h": 14.0,
+    "text": "T E S T I N G M E T H O D"
+  },
+  {
+    "page": 1,
+    "x": 596.4,
+    "y": 1902.9,
+    "h": 14.0,
+    "text": "T Y P I C A L V A L U E"
+  },
+  {
+    "page": 1,
+    "x": 62.5,
+    "y": 1872.2,
+    "h": 15.0,
+    "text": "Young’s modulus (X-Y)"
+  },
+  {
+    "page": 1,
+    "x": 62.5,
+    "y": 1849.2,
+    "h": 15.0,
+    "text": "Young’s modulus (Z)"
+  },
+  {
+    "page": 1,
+    "x": 62.5,
+    "y": 1816.5,
+    "h": 15.0,
+    "text": "Tensile strength (X-Y)"
+  },
+  {
+    "page": 1,
+    "x": 62.5,
+    "y": 1793.5,
+    "h": 15.0,
+    "text": "Tensile strength (Z)"
+  },
+  {
+    "page": 1,
+    "x": 596.4,
+    "y": 1872.2,
+    "h": 15.0,
+    "text": "2531.08 ± 25.16 MPa"
+  },
+  {
+    "page": 1,
+    "x": 596.4,
+    "y": 1849.2,
+    "h": 15.0,
+    "text": "2265.58 ± 48.68 MPa"
+  },
+  {
+    "page": 1,
+    "x": 596.4,
+    "y": 1816.5,
+    "h": 15.0,
+    "text": "39.93 ± 0.44 MPa"
+  },
+  {
+    "page": 1,
+    "x": 596.4,
+    "y": 1793.5,
+    "h": 15.0,
+    "text": "25.39 ± 0.45 MPa"
+  },
+  {
+    "page": 1,
+    "x": 596.4,
+    "y": 1760.8,
+    "h": 15.0,
+    "text": "16.57 ± 6.18 %"
+  },
+  {
+    "page": 1,
+    "x": 596.4,
+    "y": 1737.8,
+    "h": 15.0,
+    "text": "3.05 ± 0.19 %"
+  },
+  {
+    "page": 1,
+    "x": 377.1,
+    "y": 1860.7,
+    "h": 15.0,
+    "text": "ISO 527, GB/T 1040"
+  },
+  {
+    "page": 1,
+    "x": 377.1,
+    "y": 1805.0,
+    "h": 15.0,
+    "text": "ISO 527, GB/T 1040"
+  },
+  {
+    "page": 1,
+    "x": 377.1,
+    "y": 1749.3,
+    "h": 15.0,
+    "text": "ISO 527, GB/T 1040"
+  },
+  {
+    "page": 1,
+    "x": 62.5,
+    "y": 1705.1,
+    "h": 15.0,
+    "text": "Bending modulus (X-Y)"
+  },
+  {
+    "page": 1,
+    "x": 62.5,
+    "y": 1682.1,
+    "h": 15.0,
+    "text": "Bending modulus (Z)"
+  },
+  {
+    "page": 1,
+    "x": 62.5,
+    "y": 1590.7,
+    "h": 15.0,
+    "text": "Notched charpy impact strength (X-Y)"
+  },
+  {
+    "page": 1,
+    "x": 62.5,
+    "y": 1760.8,
+    "h": 15.0,
+    "text": "Elongation at break (X-Y)"
+  },
+  {
+    "page": 1,
+    "x": 62.5,
+    "y": 1737.8,
+    "h": 15.0,
+    "text": "Elongation at break (Z)"
+  },
+  {
+    "page": 1,
+    "x": 62.5,
+    "y": 1649.4,
+    "h": 15.0,
+    "text": "Bending strength (X-Y)"
+  },
+  {
+    "page": 1,
+    "x": 62.5,
+    "y": 1626.4,
+    "h": 15.0,
+    "text": "Bending strength (Z)"
+  },
+  {
+    "page": 1,
+    "x": 596.4,
+    "y": 1705.1,
+    "h": 15.0,
+    "text": "2438.41 ± 78.20 MPa"
+  },
+  {
+    "page": 1,
+    "x": 596.4,
+    "y": 1682.1,
+    "h": 15.0,
+    "text": "2368.62 ± 61.58 MPa"
+  },
+  {
+    "page": 1,
+    "x": 596.4,
+    "y": 1649.4,
+    "h": 15.0,
+    "text": "62.12 ± 0.78 MPa"
+  },
+  {
+    "page": 1,
+    "x": 596.4,
+    "y": 1626.4,
+    "h": 15.0,
+    "text": "49.96 ± 1.06 MPa"
+  },
+  {
+    "page": 1,
+    "x": 596.4,
+    "y": 1590.7,
+    "h": 15.0,
+    "text": "20.76 ± 2.18 kJ/m2"
+  },
+  {
+    "page": 1,
+    "x": 377.1,
+    "y": 1693.6,
+    "h": 15.0,
+    "text": "ISO 178, GB/T 9341"
+  },
+  {
+    "page": 1,
+    "x": 377.1,
+    "y": 1637.9,
+    "h": 15.0,
+    "text": "ISO 178, GB/T 9341"
+  },
+  {
+    "page": 1,
+    "x": 62.5,
+    "y": 1554.2,
+    "h": 15.0,
+    "text": "Un-notched charpy impact strength (X-Y)"
+  },
+  {
+    "page": 1,
+    "x": 62.5,
+    "y": 1531.2,
+    "h": 15.0,
+    "text": "Un-notched charpy impact strength (Z)"
+  },
+  {
+    "page": 1,
+    "x": 596.4,
+    "y": 1554.2,
+    "h": 15.0,
+    "text": "51.7 ± 4.58 kJ/m2"
+  },
+  {
+    "page": 1,
+    "x": 596.4,
+    "y": 1531.2,
+    "h": 15.0,
+    "text": "21.7 ± 2.22 kJ/m2"
+  },
+  {
+    "page": 1,
+    "x": 377.1,
+    "y": 1542.7,
+    "h": 15.0,
+    "text": "ISO 179, GB/T 1043"
+  },
+  {
+    "page": 1,
+    "x": 377.1,
+    "y": 1590.7,
+    "h": 15.0,
+    "text": "ISO 179, GB/T 1043"
+  },
+  {
+    "page": 1,
+    "x": 65.5,
+    "y": 2269.1,
+    "h": 14.0,
+    "text": "P R O P E R T Y"
+  },
+  {
+    "page": 1,
+    "x": 224.4,
+    "y": 2269.0,
+    "h": 14.0,
+    "text": "T E S T I N G M E T H O D"
+  },
+  {
+    "page": 1,
+    "x": 377.9,
+    "y": 2269.1,
+    "h": 14.0,
+    "text": "T Y P I C A L V A L U E"
+  },
+  {
+    "page": 1,
+    "x": 65.5,
+    "y": 2239.7,
+    "h": 15.0,
+    "text": "Glass transition temp."
+  },
+  {
+    "page": 1,
+    "x": 65.5,
+    "y": 2209.6,
+    "h": 15.0,
+    "text": "Melting temp."
+  },
+  {
+    "page": 1,
+    "x": 65.5,
+    "y": 2179.5,
+    "h": 15.0,
+    "text": "Crystalization temp."
+  },
+  {
+    "page": 1,
+    "x": 65.5,
+    "y": 2149.5,
+    "h": 15.0,
+    "text": "Decomposition temp."
+  },
+  {
+    "page": 1,
+    "x": 65.5,
+    "y": 2119.4,
+    "h": 15.0,
+    "text": "Vicat softening temp."
+  },
+  {
+    "page": 1,
+    "x": 224.4,
+    "y": 2239.7,
+    "h": 15.0,
+    "text": "DSC, 10°C/min"
+  },
+  {
+    "page": 1,
+    "x": 224.4,
+    "y": 2209.6,
+    "h": 15.0,
+    "text": "DSC, 10°C/min"
+  },
+  {
+    "page": 1,
+    "x": 224.4,
+    "y": 2179.5,
+    "h": 15.0,
+    "text": "DSC, 10°C/min"
+  },
+  {
+    "page": 1,
+    "x": 377.9,
+    "y": 2239.7,
+    "h": 15.0,
+    "text": "58.3°C"
+  },
+  {
+    "page": 1,
+    "x": 377.9,
+    "y": 2209.6,
+    "h": 15.0,
+    "text": "158.9°C"
+  },
+  {
+    "page": 1,
+    "x": 224.4,
+    "y": 2149.5,
+    "h": 15.0,
+    "text": "TGA, 20°C/min"
+  },
+  {
+    "page": 1,
+    "x": 377.9,
+    "y": 2179.5,
+    "h": 15.0,
+    "text": "113.3°C"
+  },
+  {
+    "page": 1,
+    "x": 224.4,
+    "y": 2119.4,
+    "h": 15.0,
+    "text": "ISO 306, GB/T 1633"
+  },
+  {
+    "page": 1,
+    "x": 377.9,
+    "y": 2149.5,
+    "h": 15.0,
+    "text": "357.2°C"
+  },
+  {
+    "page": 1,
+    "x": 65.5,
+    "y": 2089.3,
+    "h": 15.0,
+    "text": "Heat deflection temp."
+  },
+  {
+    "page": 1,
+    "x": 65.5,
+    "y": 2059.3,
+    "h": 15.0,
+    "text": "Heat deflection temp."
+  },
+  {
+    "page": 1,
+    "x": 224.4,
+    "y": 2089.3,
+    "h": 15.0,
+    "text": "ISO 75 1.8MPa"
+  },
+  {
+    "page": 1,
+    "x": 377.9,
+    "y": 2119.4,
+    "h": 15.0,
+    "text": "63.5°C"
+  },
+  {
+    "page": 1,
+    "x": 377.9,
+    "y": 2089.3,
+    "h": 15.0,
+    "text": "55.6°C"
+  },
+  {
+    "page": 1,
+    "x": 224.4,
+    "y": 2059.3,
+    "h": 15.0,
+    "text": "ISO 75 0.45MPa"
+  },
+  {
+    "page": 1,
+    "x": 377.9,
+    "y": 2059.3,
+    "h": 15.0,
+    "text": "58.1°C"
+  },
+  {
+    "page": 1,
+    "x": 65.5,
+    "y": 2310.8,
+    "h": 22.5,
+    "text": "T H E R MA L P R O PE R T I E S"
+  },
+  {
+    "page": 1,
+    "x": 549.6,
+    "y": 2051.5,
+    "h": 12.5,
+    "text": "*Curve results are the average of 3 samples"
+  },
+  {
+    "page": 1,
+    "x": 589.5,
+    "y": 2293.9,
+    "h": 22.5,
+    "text": "H D T C U R V E"
+  },
+  {
+    "page": 1,
+    "x": 606.6,
+    "y": 2275.1,
+    "h": 12.5,
+    "text": "Polymaker™ PLA Pro"
+  },
+  {
+    "page": 1,
+    "x": 614.6,
+    "y": 2073.5,
+    "h": 12.8,
+    "text": "Temperature / °C"
+  },
+  {
+    "page": 1,
+    "x": 532.3,
+    "y": 2137.7,
+    "h": 10.0,
+    "text": "D"
+  },
+  {
+    "page": 1,
+    "x": 532.3,
+    "y": 2145.5,
+    "h": 7.6,
+    "text": "e"
+  },
+  {
+    "page": 1,
+    "x": 532.3,
+    "y": 2151.3,
+    "h": 4.7,
+    "text": "f"
+  },
+  {
+    "page": 1,
+    "x": 532.3,
+    "y": 2154.8,
+    "h": 3.4,
+    "text": "l"
+  },
+  {
+    "page": 1,
+    "x": 532.3,
+    "y": 2157.3,
+    "h": 7.6,
+    "text": "e"
+  },
+  {
+    "page": 1,
+    "x": 532.3,
+    "y": 2163.1,
+    "h": 7.3,
+    "text": "c"
+  },
+  {
+    "page": 1,
+    "x": 532.3,
+    "y": 2168.7,
+    "h": 5.2,
+    "text": "t"
+  },
+  {
+    "page": 1,
+    "x": 532.3,
+    "y": 2172.6,
+    "h": 3.4,
+    "text": "i"
+  },
+  {
+    "page": 1,
+    "x": 532.3,
+    "y": 2175.0,
+    "h": 8.3,
+    "text": "o"
+  },
+  {
+    "page": 1,
+    "x": 532.3,
+    "y": 2181.4,
+    "h": 7.9,
+    "text": "n"
+  },
+  {
+    "page": 1,
+    "x": 532.3,
+    "y": 2190.3,
+    "h": 6.5,
+    "text": "/"
+  },
+  {
+    "page": 1,
+    "x": 532.3,
+    "y": 2198.1,
+    "h": 12.2,
+    "text": "m"
+  },
+  {
+    "page": 1,
+    "x": 532.3,
+    "y": 2207.6,
+    "h": 12.2,
+    "text": "m"
+  },
+  {
+    "page": 1,
+    "x": 548.8,
+    "y": 2122.6,
+    "h": 11.5,
+    "text": "-0.10"
+  },
+  {
+    "page": 1,
+    "x": 549.0,
+    "y": 2149.5,
+    "h": 11.6,
+    "text": "0.00"
+  },
+  {
+    "page": 1,
+    "x": 552.4,
+    "y": 2176.2,
+    "h": 11.5,
+    "text": "0.10"
+  },
+  {
+    "page": 1,
+    "x": 550.1,
+    "y": 2202.9,
+    "h": 11.5,
+    "text": "0.20"
+  },
+  {
+    "page": 1,
+    "x": 550.0,
+    "y": 2229.7,
+    "h": 11.5,
+    "text": "0.30"
+  },
+  {
+    "page": 1,
+    "x": 549.5,
+    "y": 2256.4,
+    "h": 11.5,
+    "text": "0.40"
+  },
+  {
+    "page": 1,
+    "x": 571.6,
+    "y": 2114.4,
+    "h": 11.5,
+    "text": "0"
+  },
+  {
+    "page": 1,
+    "x": 608.8,
+    "y": 2114.4,
+    "h": 11.5,
+    "text": "14"
+  },
+  {
+    "page": 1,
+    "x": 648.3,
+    "y": 2114.4,
+    "h": 11.5,
+    "text": "28"
+  },
+  {
+    "page": 1,
+    "x": 688.3,
+    "y": 2114.4,
+    "h": 11.5,
+    "text": "42"
+  },
+  {
+    "page": 1,
+    "x": 728.6,
+    "y": 2114.4,
+    "h": 11.5,
+    "text": "56"
+  },
+  {
+    "page": 1,
+    "x": 721.6,
+    "y": 2086.8,
+    "h": 7.2,
+    "text": "5"
+  },
+  {
+    "page": 1,
+    "x": 721.6,
+    "y": 2092.4,
+    "h": 7.2,
+    "text": "5"
+  },
+  {
+    "page": 1,
+    "x": 721.6,
+    "y": 2097.9,
+    "h": 3.3,
+    "text": "."
+  },
+  {
+    "page": 1,
+    "x": 721.6,
+    "y": 2100.3,
+    "h": 7.6,
+    "text": "6"
+  },
+  {
+    "page": 1,
+    "x": 767.1,
+    "y": 2114.4,
+    "h": 11.5,
+    "text": "70"
+  },
+  {
+    "page": 1,
+    "x": 742.4,
+    "y": 2086.8,
+    "h": 7.2,
+    "text": "5"
+  },
+  {
+    "page": 1,
+    "x": 742.4,
+    "y": 2092.4,
+    "h": 7.2,
+    "text": "8"
+  },
+  {
+    "page": 1,
+    "x": 742.4,
+    "y": 2097.9,
+    "h": 3.3,
+    "text": "."
+  },
+  {
+    "page": 1,
+    "x": 742.4,
+    "y": 2100.3,
+    "h": 4.8,
+    "text": "1"
+  },
+  {
+    "page": 1,
+    "x": 605.6,
+    "y": 2194.0,
+    "h": 12.5,
+    "text": "1.8 Mpa"
+  },
+  {
+    "page": 1,
+    "x": 605.6,
+    "y": 2207.0,
+    "h": 12.5,
+    "text": "0.45 Mpa"
+  }
+]

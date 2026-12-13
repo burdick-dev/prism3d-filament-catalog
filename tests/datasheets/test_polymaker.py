@@ -1,7 +1,12 @@
+import json
+
 from catalog.datasheets.checks import check
+from catalog.datasheets.layout import Item
+from catalog.datasheets.readers import READERS
 from catalog.datasheets.readers.polymaker import read_polymaker
+from catalog.datasheets.readers.polymaker_layout import read_polymaker_layout
 from catalog.datasheets.record import Reading
-from tests.helpers import fixture, record_of, values
+from tests.helpers import FIXTURES, fixture, record_of, values
 
 
 def read(name: str) -> Reading:
@@ -14,9 +19,23 @@ def by_direction(reading: Reading) -> dict[tuple[str, str | None], float]:
     return {(result["property"], result["direction"]): result["value"] for result in reading["measurements"]}
 
 
+def items(name: str) -> list[Item]:
+    found: list[Item] = json.loads((FIXTURES / f"{name}.items.json").read_text(encoding="utf-8"))
+    return found
+
+
+def read_layout(name: str) -> Reading:
+    reading = read_polymaker_layout(fixture(f"{name}.txt"), items(name))
+    assert reading is not None
+    return reading
+
+
 PLA = read("polymaker-polylite-pla.txt")
 COPA = read("polymaker-copa.txt")
 ABS = read("polymaker-polylite-abs.txt")
+PLA_PRO = read_layout("polymaker-pla-pro")
+HT_PLA_PRO = read_layout("polymaker-ht-pla-pro")
+ASA = read_layout("polymaker-asa")
 
 
 class TestAPolymakerDataSheet:
@@ -131,3 +150,145 @@ class TestOtherSheets:
         assert read_polymaker(fixture("fiberlogy-abs.txt")) is None
         unsigned = fixture("polymaker-polylite-pla.txt").replace("Polymaker", "Example")
         assert read_polymaker(unsigned) is None
+
+
+class TestTheOnePageSheets:
+    def test_name_their_product_and_version(self) -> None:
+        assert (PLA_PRO["title"], PLA_PRO["version"]) == ("Polymaker™ PLA Pro", "V6.0")
+        assert (HT_PLA_PRO["title"], HT_PLA_PRO["version"]) == ("POLYMAKER HT-PLA Pro", "V1.0")
+        assert (ASA["title"], ASA["version"]) == ("Polymaker™ ASA", "V6.0")
+
+    def test_give_the_recommended_printing_conditions(self) -> None:
+        assert PLA_PRO["nozzle"] == {"min": 210, "max": 230}
+        assert PLA_PRO["bed"] == {"min": 30, "max": 60}
+        assert PLA_PRO["print_speed"] == {"min": None, "max": 300}
+        assert PLA_PRO["drying"] == {"temperature": 55, "hours": 6}
+        assert PLA_PRO["density"] == 1.237
+
+    def test_a_setting_whose_label_is_a_picture_is_not_read(self) -> None:
+        # HT-PLA Pro's "Printing Speed" and "Drying temp. and time" are not in its text.
+        assert HT_PLA_PRO["nozzle"] == {"min": 230, "max": 230}
+        assert HT_PLA_PRO["bed"] == {"min": 25, "max": 65}
+        assert (HT_PLA_PRO["print_speed"], HT_PLA_PRO["drying"]) == (None, None)
+
+    def test_keep_x_y_and_z_apart_with_a_test_method_spanning_both_rows(self) -> None:
+        assert by_direction(PLA_PRO) == {
+            ("melt_flow_rate", None): 13.4,
+            ("glass_transition", None): 58.3,
+            ("melting_temperature", None): 158.9,
+            ("crystallization_temperature", None): 113.3,
+            ("vicat_softening", None): 63.5,
+            ("heat_deflection_18", None): 55.6,
+            ("heat_deflection_045", None): 58.1,
+            ("tensile_modulus", "XY"): 2531.08,
+            ("tensile_modulus", "Z"): 2265.58,
+            ("tensile_strength", "XY"): 39.93,
+            ("tensile_strength", "Z"): 25.39,
+            ("elongation_at_break", "XY"): 16.57,
+            ("elongation_at_break", "Z"): 3.05,
+            ("flexural_modulus", "XY"): 2438.41,
+            ("flexural_modulus", "Z"): 2368.62,
+            ("flexural_strength", "XY"): 62.12,
+            ("flexural_strength", "Z"): 49.96,
+            ("impact_strength_notched", "XY"): 20.76,
+            ("impact_strength", "XY"): 51.7,
+            ("impact_strength", "Z"): 21.7,
+            ("water_absorption", None): 0.449,
+        }
+        quotes = [result["source_quote"] for result in PLA_PRO["measurements"]]
+        assert "Young’s modulus (X-Y) | ISO 527, GB/T 1040 | 2531.08 ± 25.16 MPa" in quotes
+        assert "Young’s modulus (Z) | ISO 527, GB/T 1040 | 2265.58 ± 48.68 MPa" in quotes
+        assert "Un-notched charpy impact strength (Z) | ISO 179, GB/T 1043 | 21.7 ± 2.22 kJ/m2" in quotes
+
+    def test_quote_how_their_test_pieces_were_printed(self) -> None:
+        specimen = PLA_PRO["specimen"]
+        assert specimen is not None
+        assert specimen["source_quote"] == (
+            "H O W T O M A K E SP E CI M EN S; Printing temperature | 230°C | Infill | 100%; "
+            "Bed temperature | 60°C | Shell | 2; Top & bottom layer | 3 | Cooling fan | 100%; "
+            "Environmental Temperature | 24°C"
+        )
+
+    def test_keep_results_as_printed_and_exclude_annealed_ones(self) -> None:
+        found = by_direction(HT_PLA_PRO)
+        assert (found[("vicat_softening", None)], found[("heat_deflection_18", None)]) == (148.3, 53.8)
+        assert HT_PLA_PRO["excluded"] == [
+            "Vicat softening temp. | ISO 306: 2022 | 150.5°C | (annealed)",
+            "Heat deflection temp. | ISO 75-1: 2020 | ISO 75-2: 2013 1.8MPa | 68.6°C | (annealed)",
+            "Heat deflection temp. | ISO 75-1: 2020 | ISO 75-2: 2013 0.45MPa | 107.6°C | (annealed)",
+        ]
+
+    def test_a_units_power_set_apart_completes_its_unit(self) -> None:
+        found = by_direction(HT_PLA_PRO)
+        assert found[("impact_strength_notched", "XY")] == 10.1
+        assert found[("tensile_modulus", "XY")] == 2270
+        assert HT_PLA_PRO["density"] == 1.24
+        notched = next(
+            result for result in HT_PLA_PRO["measurements"] if result["property"] == "impact_strength_notched"
+        )
+        assert notched["source_quote"] == "Notched charpy impact strength (X-Y) | 10.1±1.3 kJ/m | 2"
+
+    def test_a_plus_minus_drawn_apart_from_its_numbers_is_left_out(self) -> None:
+        assert {result["property"] for result in ASA["measurements"]} == {
+            "melt_flow_rate",
+            "glass_transition",
+            "vicat_softening",
+            "heat_deflection_18",
+            "heat_deflection_045",
+            "water_absorption",
+        }
+        assert ASA["density"] == 1.13
+        assert "Young’s modulus (X-Y) | ISO 527, GB/T 1040 | 2379 157 MPa | + | _" in ASA["unparsed"]
+        assert len(ASA["unparsed"]) == 10
+
+    def test_without_the_print_settings_of_its_pieces_keeps_only_the_plastics_own_properties(self) -> None:
+        unsaid = [item for item in items("polymaker-pla-pro") if item["text"] != "Printing temperature"]
+        reading = read_polymaker_layout(fixture("polymaker-pla-pro.txt"), unsaid)
+        assert reading is not None
+        assert reading["specimen"] is None
+        assert set(values(reading)) == {
+            "melt_flow_rate",
+            "glass_transition",
+            "melting_temperature",
+            "crystallization_temperature",
+            "water_absorption",
+        }
+        assert "Young’s modulus (X-Y) | ISO 527, GB/T 1040 | 2531.08 ± 25.16 MPa" in reading["excluded"]
+
+    def test_pass_the_checks_against_their_own_text(self) -> None:
+        for name, reading in (
+            ("polymaker-pla-pro", PLA_PRO),
+            ("polymaker-ht-pla-pro", HT_PLA_PRO),
+            ("polymaker-asa", ASA),
+        ):
+            assert check(record_of(reading, "Polymaker"), fixture(f"{name}.txt")) == [], name
+
+    def test_are_read_for_polymaker_and_not_by_the_v5_reader(self) -> None:
+        assert read_polymaker(fixture("polymaker-pla-pro.txt")) is None
+        assert READERS["Polymaker"](fixture("polymaker-pla-pro.txt"), items("polymaker-pla-pro")) == PLA_PRO
+
+    def test_a_result_that_cannot_be_read_exactly_is_listed(self) -> None:
+        ranged: list[Item] = [
+            {**item, "text": "11-15 g/10min"} if item["text"] == "13.4 g/10min" else item
+            for item in items("polymaker-pla-pro")
+        ]
+        reading = read_polymaker_layout(fixture("polymaker-pla-pro.txt"), ranged)
+        assert reading is not None
+        assert reading["unparsed"] == ["Melt index | 210°C, 2.16 kg | 11-15 g/10min"]
+
+    def test_another_template_is_not_this_one(self) -> None:
+        assert read_polymaker_layout(fixture("polymaker-polylite-pla.txt"), []) is None
+        assert read_polymaker_layout(fixture("esun-abs.txt"), items("esun-abs")) is None
+        unsigned = fixture("polymaker-pla-pro.txt").replace("Polymaker", "Example")
+        assert read_polymaker_layout(unsigned, items("polymaker-pla-pro")) is None
+        text, found = fixture("polymaker-pla-pro.txt"), items("polymaker-pla-pro")
+        paged: list[Item] = [{**item, "page": 2} if item["text"] == "Density" else item for item in found]
+        assert read_polymaker_layout(text, paged) is None
+        assert read_polymaker_layout(text, [item for item in found if item["text"] != "TECHNICAL"]) is None
+        assert read_polymaker_layout(text, [item for item in found if item["h"] < 20]) is None
+        no_tables = [item for item in found if item["text"].replace(" ", "") != "PROPERTY"]
+        assert read_polymaker_layout(text, no_tables) is None
+        untitled = [item for item in found if item["text"].replace(" ", "") != "RECOMMENDEDPRINTINGCONDITIONS"]
+        reading = read_polymaker_layout(text, untitled)
+        assert reading is not None
+        assert (reading["nozzle"], reading["drying"]) == (None, None)
