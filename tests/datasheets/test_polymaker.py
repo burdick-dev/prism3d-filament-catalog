@@ -5,7 +5,14 @@ from catalog.datasheets.checks import check
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.readers.polymaker import read_polymaker
-from catalog.datasheets.readers.polymaker_layout import _rows_under, read_polymaker_layout
+from catalog.datasheets.readers.polymaker_layout import (
+    _body_under,
+    _cells_by_row,
+    _column_of,
+    _quoted_row,
+    _rows_under,
+    read_polymaker_layout,
+)
 from catalog.datasheets.record import Reading
 from tests.helpers import FIXTURES, fixture, record_of, values
 
@@ -342,3 +349,43 @@ class TestRowsUnder:
 
     def test_no_label_gives_no_rows(self) -> None:
         assert _rows_under([cell("1.2", 200, 600)], self.header, self.starts) == []
+
+
+class TestTheStepsOfRowsUnder:
+    header = cell("PROPERTY", 0, 700)
+    starts: ClassVar[list[float]] = [0.0, 100.0, 200.0]
+
+    def test_text_is_in_the_last_column_it_starts_at_or_past_allowing_the_slack(self) -> None:
+        assert _column_of(self.starts, cell("a", 0, 0)) == 0
+        assert _column_of(self.starts, cell("a", 85, 0)) == 1
+        assert _column_of(self.starts, cell("a", 250, 0)) == 2
+        assert _column_of(self.starts, cell("a", -50, 0)) == -1
+
+    def test_the_body_is_what_is_under_the_header_and_inside_the_value_column_down_to_a_section_title(self) -> None:
+        inside = [cell("Density", 0, 600), cell("1.2", 200, 600)]
+        page = [
+            *inside,
+            cell("chart", 600, 600),
+            cell("above", 0, 800),
+            cell("TITLE", 0, 500, h=14),
+            cell("Below", 0, 480),
+        ]
+        assert _body_under(page, self.header, self.starts) == inside
+
+    def test_the_body_runs_to_the_end_of_the_page_when_no_title_follows_and_stops_at_a_repeated_header(self) -> None:
+        rows = [cell("Density", 0, 600), cell("1.2", 200, 600)]
+        assert _body_under(rows, self.header, self.starts) == rows
+        assert _body_under([*rows, cell("PROPERTY", 0, 500), cell("Other", 0, 480)], self.header, self.starts) == rows
+
+    def test_each_label_is_a_row_and_a_cell_goes_to_its_nearest_row_or_both_when_between(self) -> None:
+        first, second = cell("A", 0, 600), cell("B", 0, 584)
+        near, between, far = cell("1", 200, 601), cell("m", 100, 592), cell("x", 200, 300)
+        assert _cells_by_row([first, second, near, between, far], [first, second]) == [
+            [first, near, between],
+            [second, between],
+        ]
+
+    def test_a_row_is_its_label_then_each_columns_lines_and_a_raised_digit_only_after_a_unit_ending_in_m(self) -> None:
+        label = cell("Impact", 0, 600)
+        row = [label, cell("ISO 179", 100, 600), cell("kJ/m", 200, 600), cell("2", 215, 604), cell("3", 100, 604)]
+        assert _quoted_row(row, self.starts) == ["Impact", "ISO 179", "kJ/m", "2"]
