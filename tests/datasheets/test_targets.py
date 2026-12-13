@@ -3,6 +3,7 @@ from catalog.datasheets.targets import (
     Snapshot,
     SnapshotFilament,
     Target,
+    _brand_scope,
     _in_title,
     _link_owner,
     _names_polyamide,
@@ -385,3 +386,21 @@ def test_words_drop_the_brands_own_and_repeats_and_add_the_filler_a_title_spells
     assert _words("PP Carbon Fiber", "X") == ["pp", "carbon", "fiber", "cf"]
     assert _words("PP CF Carbon Fiber", "X") == ["pp", "cf", "carbon", "fiber"]
     assert _words("Glass-Fiber PA", "X") == ["glass", "fiber", "pa", "gf"]
+
+
+def test_a_brands_scope_is_its_sites_its_own_stores_and_its_filaments() -> None:
+    snapshot: Snapshot = {
+        "brands": [
+            {"id": "b", "name": "ELEGOO", "website": "https://www.elegoo.com/"},
+            {"id": "n", "name": "ELEGOO", "website": None},
+            {"id": "o", "name": "Other", "website": "https://other.com"},
+        ],
+        "filaments": [
+            {"id": "f1", "name": "PLA", "brand_id": "b"},
+            {"id": "f2", "name": "PETG", "brand_id": "n"},
+            {"id": "f3", "name": "ABS", "brand_id": "o"},
+        ],
+        "stores": [{"id": "s", "name": "Elegoo"}, {"id": "a", "name": "Amazon"}],
+    }
+    assert _brand_scope(snapshot, "ELEGOO") == ({"elegoo.com"}, {"s"}, {"f1", "f2"})
+    assert _brand_scope(snapshot, "Missing") == (set(), set(), set())
