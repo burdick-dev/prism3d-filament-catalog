@@ -21,7 +21,7 @@ import httpx
 import yaml
 
 from catalog.collation import collation_key
-from catalog.web import client
+from catalog.web import MIB, MOST_DOWNLOADED, client
 
 OFDB_URL = "https://api.openfilamentdatabase.org/json/all.json.gz"
 OPENPRINTTAG_URL = "https://codeload.github.com/OpenPrintTag/openprinttag-database/tar.gz/refs/heads/main"
@@ -29,9 +29,6 @@ OPENPRINTTAG_URL = "https://codeload.github.com/OpenPrintTag/openprinttag-databa
 #: The OpenPrintTag folders gathered, and the list each becomes.
 FOLDERS = {"brands": "brands", "materials": "materials", "packages": "material-packages"}
 
-MIB = 1024 * 1024
-#: The most one download may be. The sources serve about 4 MiB each today.
-MOST_DOWNLOADED = 64 * MIB
 #: The most the Open Filament Database's all.json may unpack to. It is about 15 MiB today.
 MOST_UNPACKED = 512 * MIB
 #: The most OpenPrintTag's tarball may hold: its files' bytes, its entries, and one YAML file's
