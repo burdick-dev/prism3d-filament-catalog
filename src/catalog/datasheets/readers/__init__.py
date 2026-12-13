@@ -17,6 +17,7 @@ from catalog.datasheets.readers.prusament import read_prusament
 from catalog.datasheets.readers.overture import read_overture
 from catalog.datasheets.readers.polymaker import read_polymaker
 from catalog.datasheets.readers.snapmaker import read_snapmaker
+from catalog.datasheets.readers.sunlu import read_sunlu
 from catalog.datasheets.readers.threedxtech import read_threedxtech
 from catalog.datasheets.record import Reading
 
@@ -34,4 +35,5 @@ READERS: dict[str, Reader] = {
     "Overture": lambda text, _: read_overture(text),
     "Polymaker": lambda text, _: read_polymaker(text),
     "Snapmaker": lambda text, _: read_snapmaker(text),
+    "SUNLU": lambda text, _: read_sunlu(text),
 }
