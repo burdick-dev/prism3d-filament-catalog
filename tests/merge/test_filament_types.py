@@ -167,6 +167,9 @@ def test_the_table_wins_and_takes_the_catalogs_usual_range_when_it_gives_none() 
     assert (nozzle.usual_low, nozzle.usual_high) == (190, 230)
     chamber = values["pla", "chamber"]
     assert (chamber.low, chamber.high, chamber.usual_low, chamber.source) == (None, None, None, TABLE)
+    # A setting the table says is not needed has no usual range, even where the catalog has values.
+    placed.append((PLA, _filament("c", chamber=Range(20, 45))))
+    assert _values(placed, listed)["pla", "chamber"].usual_low is None
     drying = values["pla", "drying_temp"]
     assert (drying.low, drying.high, drying.usual_low, drying.usual_high) == (50, 50, 40, 60)
     # The base's table entry reaches a type with nothing of its own, named for the base.
