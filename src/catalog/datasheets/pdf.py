@@ -135,27 +135,11 @@ def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True) -
         return copy
     ask = _Ask(url, url)
     with client() as http:
-        while True:
-            busy = _busy_site(ask.at)
-            if busy is not None:
-                return busy
-            _pace(ask.at)
-            try:
-                response = http.send(http.build_request("GET", ask.at), stream=True, follow_redirects=False)
-            except httpx.HTTPError as error:
-                return str(error) or type(error).__name__
-            try:
-                answer = _answer(response, ask, redirects)
-            finally:
-                response.close()
-            if isinstance(answer, _Ask):
-                ask = answer
-                continue
-            if isinstance(answer, str):
-                return answer
-            break
-    CACHE.mkdir(parents=True, exist_ok=True)
-    (CACHE / f"{fingerprint(answer)}.pdf").write_bytes(answer)
+        while isinstance(answer := _exchange(http, ask, redirects), _Ask):
+            ask = answer
+    if isinstance(answer, bytes):
+        CACHE.mkdir(parents=True, exist_ok=True)
+        (CACHE / f"{fingerprint(answer)}.pdf").write_bytes(answer)
     return answer
 
 
@@ -169,29 +153,56 @@ class _Ask:
     hops: int = 0
 
 
+def _exchange(http: httpx.Client, ask: _Ask, redirects: bool) -> bytes | str | _Ask:
+    """One request, paced, and what its answer comes to (:func:`_answer`): or why a site is not asked."""
+    busy = _busy_site(ask.at)
+    if busy is not None:
+        return busy
+    _pace(ask.at)
+    try:
+        response = http.send(http.build_request("GET", ask.at), stream=True, follow_redirects=False)
+    except httpx.HTTPError as error:
+        return str(error) or type(error).__name__
+    try:
+        return _answer(response, ask, redirects)
+    finally:
+        response.close()
+
+
 def _answer(response: httpx.Response, ask: _Ask, redirects: bool) -> bytes | str | _Ask:
     """What a response comes to: the sheet's bytes, why it is not to be had, or the next request to make,
     after the wait a busy answer names or at where a redirect leads."""
     if response.status_code in BUSY:
-        if ask.tries == len(RETRIES):
-            _busy.add(_site_of(ask.at))
-            return f"HTTP {response.status_code} after {ask.tries + 1} tries; its site is not asked again this run"
-        sleep(_wait(response.headers.get("retry-after"), RETRIES[ask.tries]))
-        return replace(ask, tries=ask.tries + 1)
+        return _busy_answer(response, ask)
     if response.has_redirect_location:
-        to = _join(ask.at, response.headers["location"])
-        if not redirects:
-            return f"HTTP {response.status_code}, a redirect to <{to}> not followed"
-        refused = same_site(ask.first, to)
-        if refused is not None:
-            return f"HTTP {response.status_code}, a redirect to <{to}>, {refused}; not followed"
-        if ask.hops + 1 > MOST_REDIRECTS:
-            return f"more than {MOST_REDIRECTS} redirects; not followed"
-        return replace(ask, at=to, hops=ask.hops + 1)
+        return _redirect_answer(response, ask, redirects)
     if not response.is_success:
         return f"HTTP {response.status_code}"
     data = _body(response)
     return f"larger than {MOST_DOWNLOADED // MIB} MiB; not fetched" if data is None else data
+
+
+def _busy_answer(response: httpx.Response, ask: _Ask) -> str | _Ask:
+    """A "not now": the request again after the wait the site names, or, after every retry, why its
+    site is not asked again in this run."""
+    if ask.tries == len(RETRIES):
+        _busy.add(_site_of(ask.at))
+        return f"HTTP {response.status_code} after {ask.tries + 1} tries; its site is not asked again this run"
+    sleep(_wait(response.headers.get("retry-after"), RETRIES[ask.tries]))
+    return replace(ask, tries=ask.tries + 1)
+
+
+def _redirect_answer(response: httpx.Response, ask: _Ask, redirects: bool) -> str | _Ask:
+    """A redirect: the request at where it leads, or why it is not followed."""
+    to = _join(ask.at, response.headers["location"])
+    if not redirects:
+        return f"HTTP {response.status_code}, a redirect to <{to}> not followed"
+    refused = same_site(ask.first, to)
+    if refused is not None:
+        return f"HTTP {response.status_code}, a redirect to <{to}>, {refused}; not followed"
+    if ask.hops + 1 > MOST_REDIRECTS:
+        return f"more than {MOST_REDIRECTS} redirects; not followed"
+    return replace(ask, at=to, hops=ask.hops + 1)
 
 
 def _site_of(url: str) -> str:
