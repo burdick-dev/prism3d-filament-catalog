@@ -22,12 +22,14 @@ Only openly licensed sources are used. When more than one has a value, the first
 
 | Source | `sources` id | License | What is read |
 |---|---|---|---|
-| Makers' technical data sheets | `maker` | MIT | the sheets the Open Filament Database links, and those in `targets/`, for every brand with a reader (below); read into `sheet_reads` |
+| Makers' technical data sheets | `maker` | MIT | the sheets the Open Filament Database links, and those in `targets/`, for every brand with a reader (below); for a filament with neither, the "Specifications" of its page in the maker's own store, for a brand whose store pages are read; read into `sheet_reads` |
 | [Open Filament Database](https://openfilamentdatabase.org) | `ofdb` | MIT | `all.json` from its API |
 | [OpenPrintTag](https://openprinttag.org) | `openprinttag` | MIT | every YAML file in its database repository's `data/brands`, `data/materials` and `data/material-packages` |
 
 The Open Filament Database is the base. OpenPrintTag fills the values it lacks and adds the colors it
-lacks; a maker's sheet then replaces each value it states. A sheet's results are taken one property
+lacks; a maker's sheet then replaces each value it states. A maker's store page is read as its sheet
+only for a filament that has no sheet, so a maker's PDF data sheet ranks first, then its store page,
+then the Open Filament Database, then OpenPrintTag. A sheet's results are taken one property
 and direction at a time.
 
 **Retired sources.** [FilamentColors.xyz](https://filamentcolors.xyz) (`filamentcolors`, CC BY 4.0)
@@ -140,7 +142,8 @@ says it was last checked 30 days ago or more (`--stale-days`); a sheet never che
 and a record read before `sheet_checks` existed counts as checked the day it was read. A run fetches
 at most 40 of them (`--sheet-budget`), the longest unchecked first, one at a time with a pause of
 two seconds between them, so the whole set is spread over the days. A sheet whose bytes have the
-sha256 they had is not read again: only its `checked_at` changes. One whose bytes changed is read
+sha256 they had is not read again: only its `checked_at` changes. A store page's prices and reviews change daily,
+so it is pinned by the sha256 of its specifications' text instead (below). One whose bytes changed is read
 again by its maker's reader and every value runs through the checks, as `catalog-scrape` does, and
 its record replaces the old one. A sheet that cannot be fetched, a 404 or a transfer that breaks, or
 that its reader trips on, is skipped and listed at the end of the run with why, and the record it had
@@ -243,8 +246,21 @@ that changed (see Collecting). `catalog-scrape` fetches and reads every sheet of
 changed or not: run it for a new reader's first run, or after a reader changes, since the daily run
 does not read an unchanged sheet again.
 
+**Store pages.** Some makers publish no data sheets but list the same values on each product's page
+in their own store: ELEGOO's "Specifications". For a brand in `STORE_PAGES`
+(`src/catalog/datasheets/targets.py`), a filament with no sheet is read from its page in the store
+whose name is the brand's, taken from the Open Filament Database's store links without the query:
+the page the fewest of the brand's filaments link, so a bundle or a large spool several filaments
+share is used only when a filament has no page of its own. `src/catalog/datasheets/page.py` turns the
+page into the text the reader and the checks read: the product's name, from its `og:title`, then
+each category and each "title: value" a line, such as "Tensile Strength (X-Y): 38 ± 3 MPa". The
+text is made from the page's bytes alone, so `catalog-verify` makes it again from the cached page,
+and the record's `sha256` is the text's, not the page's. Its record is a `maker` record like a
+sheet's, with no version.
+
 A sheet is held back, and reported, when:
 - it has no text layer: its words are drawn as pictures, so no quote could be checked against it,
+- it is a web page that lists no specifications,
 - its template is not one a reader knows,
 - its title is not the filament it is linked from (the database sometimes links a sibling's
   sheet, such as PLA Basic's for PLA Basic Gradient).
@@ -252,8 +268,12 @@ A sheet is held back, and reported, when:
 **Only printed test pieces.** Results from injection-molded bars are not kept: they overstate what
 a printed part does. A result that depends on how its test piece was made (tensile, flexural,
 impact, elongation, heat deflection, Vicat) is kept only when the sheet or its table says the
-pieces were printed, and `specimen` quotes where it says so. Otherwise it is listed under
-`excluded`. Properties of the plastic itself (density, melt flow, melting point, glass transition,
+pieces were printed, and `specimen` quotes where it says so, or when its row names the direction
+its piece was printed in, X-Y or Z: only a printed piece has one, and the row naming it is the
+quote. A direction proves nothing on a sheet that says its pieces were injection moulded, as eSUN's
+older sheets do, or whose statement of how they were printed its reader doubts, as Overture's ABS
+sheet, printed at PLA's temperature. Otherwise it is listed under `excluded`: ELEGOO's Vicat and
+heat deflection name no direction, so they are. Properties of the plastic itself (density, melt flow, melting point, glass transition,
 crystallization, water absorption) do not depend on a test piece and are kept either way.
 
 A row is left out, under `unparsed`, when it is not an exact result: a bound such as
@@ -271,7 +291,9 @@ sheet fetched again:
 3. Every value, settings included, is within what that property can be for a filament, and a
    ± is not larger than its value.
 4. A result agrees with the Open Filament Database's where both have the same one.
-5. A result that depends on its test piece has the sheet's word that the pieces were printed.
+5. A result that depends on its test piece has the sheet's word that the pieces were printed, or
+   names the direction it was printed in on a sheet that does not say its pieces were injection
+   moulded.
 
 A sheet that cannot be fetched again, or has changed since it was read, leaves its quotes
 **unchecked**. That is not a pass: `catalog-verify` lists them apart from failures and exits 2 when
@@ -312,6 +334,7 @@ what each row states the same way for every maker.
 | Polymaker | `src/catalog/datasheets/readers/polymaker.py` | Technical Data Sheet V5.x; results from pieces only with "HOW TO MAKE SPECIMENS"; results keep X-Y and Z apart; dry results over wet. Not the V6.0, V1.x HT-PLA, PETG V3.0 or Panchroma sheets, whose text reads column by column |
 | Snapmaker | `src/catalog/datasheets/readers/snapmaker.py` | Technical Data Sheet V1.0.0 to V1.0.2; results from pieces only where the row cites a method its Specimen Test page shows a printed piece for (ISO 527, 178, 179), so no heat deflection or Vicat; impact only when marked "(Notched)" |
 | SUNLU | `src/catalog/datasheets/readers/sunlu.py` | "SL-TE-WI" sheets, in English or in Chinese and English; results from pieces only with note [1], which says how they were printed; the drying temperature only when it is one number |
+| ELEGOO | `src/catalog/datasheets/readers/elegoo.py` | its store pages' "Specifications" (no data sheets); results that name their direction, X-Y or Z, as printed, so no Vicat or heat deflection; drying "50 ± 5 °C for 8h" as 50 °C for 8 hours; the smallest nozzle from "≥ 0.2 mm" |
 
 Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 31,
 the ones it updated in May and June 2025, in the same template as the rest. No reader can take
@@ -329,7 +352,7 @@ The package is `src/catalog`, in areas that depend on each other one way only
 
 | Area | Holds | Depends on |
 |---|---|---|
-| `datasheets/` | fetching a sheet and reading its text (`pdf`, `layout`), each maker's reader (`readers/`), the shared row reader (`rows`, `vocabulary`, `text`, `results`, `specimens`), the checks (`checks`), which sheets to read (`targets`), which are due and what checking each came to (`refresh`), and the record a sheet becomes (`record`) | nothing else |
+| `datasheets/` | fetching a sheet and reading its text (`pdf`, `layout`, and a store page's, `page`), each maker's reader (`readers/`), the shared row reader (`rows`, `vocabulary`, `text`, `results`, `specimens`), the checks (`checks`), which sheets to read (`targets`), which are due and what checking each came to (`refresh`), and the record a sheet becomes (`record`) | nothing else |
 | `feeds/` | downloading the open sources (`download`), and each one's typed records, checked at the edge (`ofdb`, `openprinttag`, `shape`) | `sources` |
 | `merge/` | the in-memory catalog (`model`), matching (`matching`, `combine`), precedence (`precedence`, `maker`), stable ids and aliases (`ids`), the base from the Open Filament Database (`ofdb`), the other sources' offers (`offers`), and putting them together (`build`) | the feeds' typed records and the data sheet record; never an HTTP client or SQLite |
 | `storage/` | catalog.db: DoltLite, transactions and committed snapshots (`dolt`), tables and migrations (`schema`), writing a merged catalog (`tables`), the guard's comparison (`compare`), and the plain SQLite copy, written in a process of its own (`plain`) | `merge` |

@@ -165,14 +165,17 @@ def test_a_sheet_carrying_a_second_undrawn_statement_of_its_pieces_is_not_read()
     assert read_overture(text) is None
 
 
-def test_a_results_value_needs_the_sheets_statement_that_its_pieces_were_printed() -> None:
+def test_a_result_needs_the_sheets_statement_that_its_pieces_were_printed_or_its_direction() -> None:
     text = re.sub(r"All testing specimens were printed.*\nnozzle temperature = .*\n", "", fixture("overture-abs.txt"))
     assert text != fixture("overture-abs.txt")
     reading = read_overture(text)
     assert reading is not None
     assert reading["specimen"] is None
-    assert values(reading) == {"melt_flow_rate": 13.8}
-    assert "Tensile strength (X-Y) ISO 527, GB/T 1040 25.1 ± 0.5 (MPa)" in reading["excluded"]
+    # Without the statement to doubt, a row naming the direction its piece was printed in is kept.
+    assert ("XY", 25.1) in {
+        (r["direction"], r["value"]) for r in reading["measurements"] if r["property"] == "tensile_strength"
+    }
+    assert reading["excluded"] == ["Vicat Softening temperature* ISO 306 GB/T 1633 103.4 (˚C)"]
 
 
 def test_another_makers_sheet_is_not_overtures() -> None:

@@ -18,7 +18,7 @@ import time
 from dataclasses import dataclass
 
 from catalog.datasheets.checks import OfdbFilament, verdict
-from catalog.datasheets.pdf import cached, fetch_sheet, sha256, text_of
+from catalog.datasheets.pdf import cached, fetch_sheet, fingerprint, sheet_text
 from catalog.datasheets.targets import Snapshot
 
 PAUSE_SECONDS = 2.0
@@ -49,10 +49,11 @@ def verify(snapshot: Snapshot, path: str | None = None) -> Outcome:
         text: str | None = None
         if isinstance(data, str):
             print(f"{record['name']}: UNCHECKED: sheet not fetched ({data})")
-        elif sha256(data) != record["sheet"]["sha256"]:
+        elif fingerprint(data) != record["sheet"]["sha256"]:
             print(f"{record['name']}: UNCHECKED: the sheet has changed since it was read; scrape it again")
         else:
-            text = text_of(data)
+            # A store page with no specifications has no text: its quotes are unchecked.
+            text = sheet_text(data)
         ofdb: OfdbFilament | None = by_id.get(record["filament"])
         found = verdict(record, text, ofdb)
         for problem in found.problems:

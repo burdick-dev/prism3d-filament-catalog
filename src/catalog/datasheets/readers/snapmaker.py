@@ -8,10 +8,10 @@ is its last line, such as "V1.0.2".
 
 A result that depends on its test piece is kept only when its row cites a method the Specimen Test
 page shows a printed piece for. Others, such as heat deflection (ISO 75), or rows citing a method
-the page does not show, such as TPU 90A's ISO 37, are excluded, and all of them are when the page
-has no printing conditions. Rows give their direction, "(X-Y)" or "(Z)". An impact result is read
-only when its row says "(Notched)": some sheets mark it and some do not, so an unmarked one could be
-either.
+the page does not show, such as TPU 90A's ISO 37, are excluded. When the page has no printing
+conditions, only those whose row names a direction are kept (catalog.datasheets.specimens). Rows
+give their direction, "(X-Y)" or "(Z)". An impact result is read only when its row says
+"(Notched)": some sheets mark it and some do not, so an unmarked one could be either.
 """
 
 import re

@@ -11,7 +11,9 @@ up, fails them.
 3. Every value is within what that property can be for a filament.
 4. A result agrees with the Open Filament Database's, where both have the same one.
 5. A result that depends on how its test piece was made has the sheet's word that the pieces were
-   printed (catalog.datasheets.vocabulary.needs_printed_specimen).
+   printed (catalog.datasheets.vocabulary.needs_printed_specimen), or names the direction it was
+   printed in, on a sheet that does not say its pieces were injection moulded
+   (catalog.datasheets.specimens).
 
 A value that fails is held back, never published. Without the sheet's text, check 1 cannot run: the
 quotes are then unchecked, which :func:`verdict` reports apart from a pass.
@@ -26,7 +28,7 @@ from typing import Any, NotRequired, TypedDict
 
 from catalog.datasheets.record import DatasheetRecord, Measurement, Range
 from catalog.datasheets.rows import results_in
-from catalog.datasheets.specimens import keep_printed
+from catalog.datasheets.specimens import keep_printed, printed, says_moulded
 from catalog.datasheets.text import normalize
 from catalog.datasheets.vocabulary import needs_printed_specimen
 
@@ -262,7 +264,8 @@ def check(record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None =
 
     problems = _setting_problems(record)
     specimen = record["specimen"]
-    printed = specimen is not None and specimen["process"] == "printed"
+    specimen_printed = specimen is not None and specimen["process"] == "printed"
+    doubted = text is not None and says_moulded(text)
     if record["sheet"]["sha256"] == _empty_file:
         problems.append(Problem("sheet", None, "its sha256 is an empty file's, so the sheet read is not pinned"))
     for result in record["measurements"]:
@@ -272,8 +275,11 @@ def check(record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None =
         other = _disagreement(result, ofdb)
         if other:
             reasons.append(other)
-        if needs_printed_specimen(result["property"]) and not printed:
-            reasons.append("it depends on its test piece, and the record does not say the pieces were printed")
+        if needs_printed_specimen(result["property"]) and not printed(result, specimen_printed, doubted):
+            if result["direction"] is not None:
+                reasons.append("it depends on its test piece, and the sheet says the pieces were injection moulded")
+            else:
+                reasons.append("it depends on its test piece, and the record does not say the pieces were printed")
         problems.extend(Problem(result["property"], result["source_quote"], reason) for reason in reasons)
     if specimen is not None and not in_sheet(specimen["source_quote"]):
         problems.append(Problem("specimen", specimen["source_quote"], "the quote is not in the sheet"))
