@@ -1,5 +1,13 @@
 from catalog.feeds import openprinttag as tag_feed
-from catalog.merge.offers import _hexes, _sizes, openprinttag_offers
+from catalog.merge.offers import (
+    _brand_names,
+    _hexes,
+    _packages_by_material,
+    _shade,
+    _sizes,
+    _tolerance,
+    openprinttag_offers,
+)
 
 
 def package(**fields: object) -> tag_feed.Package:
@@ -47,3 +55,47 @@ def test_only_fff_materials_are_offered_each_with_the_first_tolerance_its_packag
     assert (offer.brand, offer.material, offer.name) == ("Acme", "PLA", "Red")
     assert offer.filament.diameter_tolerance == 0.02
     assert [size.weight for size in offer.sizes] == [750, 1000]
+
+
+def test_a_brand_is_named_by_its_slug_where_it_has_no_name() -> None:
+    database: tag_feed.Snapshot = {"brands": [{"slug": "acme", "name": "Acme"}, {"slug": "bare"}], "materials": []}
+    assert _brand_names(database) == {"acme": "Acme", "bare": "bare"}
+    assert _brand_names({"materials": []}) == {}
+
+
+def test_packages_are_grouped_by_their_materials_slug_and_one_with_no_material_is_left_out() -> None:
+    first, second, other = (
+        package(material={"slug": "pla"}),
+        package(material={"slug": "pla"}),
+        package(material={"slug": "abs"}),
+    )
+    database: tag_feed.Snapshot = {"materials": [], "packages": [first, other, package(), package(material={}), second]}
+    assert _packages_by_material(database) == {"pla": [first, second], "abs": [other]}
+    assert _packages_by_material({"materials": []}) == {}
+
+
+def test_the_tolerance_is_the_first_a_package_gives_as_a_number() -> None:
+    assert _tolerance([]) is None
+    assert _tolerance([package(filament_diameter_tolerance=True), package(filament_diameter_tolerance="0.1")]) is None
+    assert (
+        _tolerance([package(), package(filament_diameter_tolerance=0.03), package(filament_diameter_tolerance=0.05)])
+        == 0.03
+    )
+
+
+def test_a_shade_is_the_other_colors_the_lab_when_it_has_three_numbers_the_ral_and_the_tags() -> None:
+    material: tag_feed.Material = {
+        "slug": "m",
+        "brand": {"slug": "b"},
+        "secondary_colors": [{"color_rgba": "#00ff00ff"}],
+        "tags": ["glow"],
+    }
+    shade = _shade(material, {"color_lab": [1, 2, 3], "color_ral": "RAL 3020"}, "#ff0000")
+    assert (shade.hexes, shade.lab, shade.ral, shade.traits) == (
+        ["#ff0000", "#00FF00"],
+        (1, 2, 3),
+        "RAL 3020",
+        ["glow"],
+    )
+    bare = _shade({"slug": "m", "brand": {"slug": "b"}}, {"color_lab": [1, 2]}, None)
+    assert (bare.hexes, bare.lab, bare.ral, bare.traits) == ([], None, None, [])
