@@ -317,6 +317,10 @@ the sheet's text.
 A sheet is taken for a filament when its title names it, or when the maker's own file name does:
 Bambu serves PLA Basic's sheet as `Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf`. A filler the
 title spells out is the name's short form: "Prusament PP Carbon Fiber" is PP-CF, and "Glass Fiber" GF.
+A store page is taken only by its own title, the product's name the page gives, and only when that
+names every word of the filament's name, its material included: a page's address is not a name the
+maker gave the product, so ABS is refused on a page titled "ASA" whatever its address says, and on a
+page whose title names no material at all.
 
 Every maker's results go through one shared row reader, `src/catalog/datasheets/rows.py`. It takes a row apart
 wherever its columns sit: the label (named from `src/catalog/datasheets/vocabulary.py`), direction, test standards,
