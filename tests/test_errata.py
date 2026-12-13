@@ -13,8 +13,9 @@ from catalog.datasheets.pdf import sha256
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import DatasheetRecord, HeldBack
 from catalog.export.artifact import plain_copy
-from catalog.export.errata import render
-from catalog.storage import plain
+from catalog.export.errata import _link, render
+from catalog.jsontext import dumps
+from catalog.storage import plain, tables
 from catalog.storage.dolt import commit, connect, open_catalog, put_sheet_checks, read_committed, rows
 from catalog.storage.schema import migrate
 from tests.test_sheets import PLA_BASIC, SHEET, TODAY, fetches, pla_basic, sheets, snapshots, with_record
@@ -210,3 +211,26 @@ def test_a_sheet_of_a_filament_the_catalog_lacks_is_listed_apart(path: str) -> N
     db.close()
     text = errata.made(path)
     assert "### Filaments the catalog lacks\n\n| Filament | Sheet | Why |\n|---|---|---|\n| gone |" in text
+
+
+def test_a_scrape_replaces_the_errata_of_the_records_it_read_again(path: str) -> None:
+    with_record(path, held(DOUBTED))
+    db = open_catalog(path)
+    db.execute("begin")
+    now = held(SETTING)
+    other = {**held(BOUND), "filament": "elsewhere"}
+    refused = {**held(BOUND), "sheet": {**held(BOUND)["sheet"], "sha256": "b" * 64}}
+    db.execute("update sheet_reads set record = ?", (dumps(now),))
+    tables.put_errata(db, [now, other, refused])  # type: ignore[list-item]
+    assert rows(db, "select filament_id, property from errata") == [{"filament_id": PLA_BASIC[0], "property": "nozzle"}]
+    db.execute("rollback")
+    db.close()
+
+
+def test_a_link_keeps_its_url_whole_in_a_table_cell() -> None:
+    assert _link("https://example.test/a b|c<d>.pdf") == "<https://example.test/a%20b%7Cc%3Cd%3E.pdf>"
+
+
+def test_a_catalog_of_another_name_has_a_report_of_its_own(tmp_path: Path) -> None:
+    assert errata.beside(str(tmp_path / "catalog.db")) == tmp_path.resolve() / "ERRATA.md"
+    assert errata.beside(str(tmp_path / "other.db")) == tmp_path.resolve() / "other.ERRATA.md"

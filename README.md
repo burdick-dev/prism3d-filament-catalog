@@ -76,7 +76,7 @@ A record keeps them as `held_back` (one per value, beside the `unparsed` and `ex
 always had), set as the sheet is read: the reader, the row reader and the checks each add the values
 they hold back, with why. A record read before held-back values were kept has none until its sheet
 is checked again (a run by hand with `stale-days` 0 reaches every sheet at once). The `errata` rows
-are the records' `held_back` for the filaments the merge has, replaced when a record is; a value the
+are the records' `held_back` for the filaments the merge has, replaced when a record is (by `catalog-scrape` too, for the records it reads, so ERRATA.md never waits for the next collect); a value the
 merge itself passes over, such as a sheet's value that another source's beats, is not an erratum.
 
 A sheet held back whole, from which no value was read (it has no text layer, it is a brochure for
@@ -87,7 +87,7 @@ whole*, with why, as `sheet_checks.held_back` records it.
 ERRATA.md is generated, never edited by hand: `catalog-collect` and `catalog-scrape` write it from
 the catalog they leave, so each collect pull request carries it with `catalog.db`, and CI's `guard`
 job runs `uv run catalog-errata --check`, which fails a change whose ERRATA.md is not the one its
-`catalog.db` makes. `uv run catalog-errata` writes it again.
+`catalog.db` makes. `uv run catalog-errata` writes it again. A catalog of another name, such as `other.db`, has its own report beside it, `other.ERRATA.md`.
 
 ### Tables
 

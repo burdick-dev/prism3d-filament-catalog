@@ -15,7 +15,7 @@ still loaded along their layers, so they are not the database's Z.
 import re
 
 from catalog.datasheets.record import Range, Reading, Specimen, num, reading
-from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over, take_row
+from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over, stated, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.text import normalize, range_of
 from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
@@ -62,10 +62,27 @@ def read_prusament(text: str) -> Reading | None:
             continue
         if read["specimen"] is None:
             # A table whose footnote does not say how its pieces were printed.
-            leave_out(read, row, "from a table of printed specimens whose footnote does not say how they were printed")
+            _unprinted(read, row, lines[header])
         else:
             _printed(read, row, lines[header], seen)
     return read
+
+
+def _unprinted(read: Reading, row: str, header: str) -> None:
+    """A row of the printed table whose footnote does not say how its pieces were printed: left out,
+    each column's result held back on its own, quoted with the header that names its column."""
+    why = "from a table of printed specimens whose footnote does not say how they were printed"
+    cells = (_two_columns if "Vertical xz" in header else _one_column).match(row)
+    if cells is None:
+        leave_out(read, row, why)
+        return
+    read["excluded"].append(row)
+    for column in ("horizontal", "vertical"):
+        value = cells.groupdict().get(column)
+        if value is None or not re.match(r"\d", value):
+            continue
+        for held in stated(f"{header} | {row}", why, row=f"{cells['label']} {value} {cells['method']}"):
+            read["held_back"].append({**held, "direction": "XY"} if column == "horizontal" else held)
 
 
 def _settings(read: Reading, lines: list[str]) -> None:

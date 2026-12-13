@@ -12,12 +12,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from catalog.datasheets.record import DatasheetRecord
 from catalog.jsontext import dumps
 from catalog.merge import matching
 from catalog.merge.build import Merged
 from catalog.merge.families import families
 from catalog.merge.ids import History, Kept
-from catalog.merge.model import Color, Filament, Size
+from catalog.merge.maker import errata_of
+from catalog.merge.model import Color, Erratum, Filament, Size
 from catalog.sources import CREDITED, OFDB
 from catalog.storage.dolt import Connection, rows
 from catalog.storage.schema import BY_NAME
@@ -90,6 +92,49 @@ _COLOR_COLUMNS = [
 _SIZE_COLUMNS = [name for name, _ in BY_NAME["sizes"].columns if name != "missing_since"]
 
 
+_ERRATA_COLUMNS = [name for name, _ in BY_NAME["errata"].columns]
+
+
+def _errata_rows(filament: str, errata: list[Erratum]) -> list[Row]:
+    return [
+        (
+            filament,
+            at,
+            e.source,
+            e.url,
+            e.property,
+            e.direction,
+            _number(e.value),
+            _number(e.plus_minus),
+            e.unit,
+            e.quote,
+            e.reason,
+            e.kind,
+        )
+        for at, e in enumerate(errata)
+    ]
+
+
+def put_errata(db: Connection, records: list[DatasheetRecord]) -> None:
+    """Replaces the errata of each record's filament, as the next merge would, for a run that reads
+    sheets without merging (catalog-scrape): ERRATA.md and the published table then show what the
+    records hold back now. A filament the catalog lacks has none. The caller holds the transaction."""
+    listed = {str(row["id"]) for row in rows(db, "select id from filaments")}
+    # A record refused, as another brand's, is not the one sheet_reads holds.
+    held = {
+        (str(row["filament_id"]), str(row["sha256"])) for row in rows(db, "select filament_id, sha256 from sheet_reads")
+    }
+    records = [record for record in records if (record["filament"], record["sheet"]["sha256"]) in held]
+    marks = ", ".join("?" for _ in _ERRATA_COLUMNS)
+    for record in records:
+        db.execute("delete from errata where filament_id = ?", (record["filament"],))
+        if record["filament"] in listed:
+            db.executemany(
+                f"insert into errata ({', '.join(_ERRATA_COLUMNS)}) values ({marks})",
+                _errata_rows(record["filament"], errata_of(record)),
+            )
+
+
 @dataclass
 class Written:
     """What a write changed in each table: rows added, changed, marked missing and removed."""
@@ -154,25 +199,8 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
     counts["errata"] = _put(
         db,
         "errata",
-        [name for name, _ in BY_NAME["errata"].columns],
-        [
-            (
-                f.id,
-                at,
-                e.source,
-                e.url,
-                e.property,
-                e.direction,
-                _number(e.value),
-                _number(e.plus_minus),
-                e.unit,
-                e.quote,
-                e.reason,
-                e.kind,
-            )
-            for f in merged.filaments
-            for at, e in enumerate(f.errata)
-        ],
+        _ERRATA_COLUMNS,
+        [row for f in merged.filaments for row in _errata_rows(f.id, f.errata)],
         today,
         within=("filament_id", {f.id for f in merged.filaments}),
     )

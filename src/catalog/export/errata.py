@@ -27,6 +27,12 @@ def _escape(text: str) -> str:
     return re.sub(r"([\\`*_\[\]<>|])", r"\\\1", re.sub(r"\s+", " ", text)).strip()
 
 
+def _link(url: str) -> str:
+    """A URL as a Markdown link that keeps it whole, in a table cell too: what would end the link or
+    the cell is percent-encoded, as it means the same in a URL."""
+    return "<" + re.sub(r"[\s<>|\\`]", lambda found: "".join(f"%{byte:02X}" for byte in found[0].encode()), url) + ">"
+
+
 def _number(value: float) -> str:
     """34, not 34.0."""
     return str(int(value)) if value == int(value) else repr(value)
@@ -113,7 +119,7 @@ def render(db: Connection) -> str:
                 "",
                 f"#### {_escape(str(row['filament']))}",
                 "",
-                f"From <{row['url']}> (`{row['source']}`).",
+                f"From {_link(str(row['url']))} (`{row['source']}`).",
                 "",
                 "| Property | Direction | Value | Kind | Why | Quote |",
                 "|---|---|---|---|---|---|",
@@ -136,7 +142,7 @@ def render(db: Connection) -> str:
             brand = row["brand"]
             lines += ["", f"### {_escape(str(brand)) or 'Filaments the catalog lacks'}", ""]
             lines += ["| Filament | Sheet | Why |", "|---|---|---|"]
-        lines.append(f"| {_escape(str(row['filament']))} | <{row['url']}> | {_escape(row['held_back'])} |")
+        lines.append(f"| {_escape(str(row['filament']))} | {_link(str(row['url']))} | {_escape(row['held_back'])} |")
     if not sheets:
         lines += ["", "None."]
     return "\n".join(lines) + "\n"

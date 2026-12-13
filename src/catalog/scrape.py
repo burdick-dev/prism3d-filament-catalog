@@ -36,6 +36,7 @@ from catalog.datasheets.checks import OfdbFilament
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.refresh import UNCHANGED, Checked, Key, LastCheck, check_sheets
 from catalog.datasheets.targets import Snapshot, found_for, targets
+from catalog.storage import tables
 from catalog.storage.schema import migrate
 
 
@@ -107,6 +108,8 @@ def _scrape(snapshot: Snapshot, brand: str, path: str | None) -> str | None:
         try:
             migrate(db)
             refused, reasons = write_checked(db, checked)
+            # The errata of the records read again, so ERRATA.md shows them before the next collect.
+            tables.put_errata(db, [each.record for each in checked if each.record is not None])
             if only_dates_changed(db) and not reasons:
                 db.execute("rollback")
                 for line in summary(checked, refused):

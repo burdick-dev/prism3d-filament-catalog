@@ -82,7 +82,10 @@ def read_overture(text: str) -> Reading | None:
                 if re.search(r"\bwet\b", qualifier, re.IGNORECASE)
                 else f"from the sheet's ({qualifier}) table, which may be another product's"
             )
-            pass_over(read, row, why, listed=f"(from the sheet's ({qualifier}) table) {row}")
+            # One value cell a row: more than one result is a value the PDF split, so none is taken.
+            one = read_row(row)
+            values = isinstance(one, list) and len(one) == 1
+            pass_over(read, row, why, listed=f"(from the sheet's ({qualifier}) table) {row}", values=values)
     keep_printed(read, doubt=doubt)
     return read
 

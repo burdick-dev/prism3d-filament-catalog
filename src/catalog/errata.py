@@ -20,8 +20,11 @@ NAME = "ERRATA.md"
 
 
 def beside(catalog: str) -> Path:
-    """ERRATA.md in the folder of the catalog at ``catalog``."""
-    return Path(catalog).resolve().parent / NAME
+    """The report of the catalog at ``catalog``, in its folder: ERRATA.md for catalog.db, and
+    ``<name>.ERRATA.md`` for a catalog of another name, so two catalogs in one folder never write
+    one report."""
+    path = Path(catalog).resolve()
+    return path.parent / (NAME if path.name == PATH else f"{path.stem}.{NAME}")
 
 
 def made(catalog: str = PATH) -> str:

@@ -183,9 +183,11 @@ def test_a_value_that_fails_a_check_is_held_back_as_a_failure_and_a_setting_with
     assert [(h["property"], h["value"], h["unit"], h["source_quote"], h["kind"]) for h in held["held_back"]] == [
         ("tensile_strength", 50, "MPa", "Tensile strength (X-Y) 50 MPa", "failed_check"),
         ("nozzle", 600, "°C", None, "failed_check"),
+        ("nozzle", 190, "°C", None, "failed_check"),
     ]
     assert held["held_back"][0]["reason"].endswith("the quote is not in the sheet")
     assert held["held_back"][1]["reason"] == "600 is outside 150 to 500"
+    assert held["held_back"][2]["reason"] == "dropped with the rest of its nozzle setting: 600 is outside 150 to 500"
 
 
 def test_a_value_held_back_only_by_check_5_keeps_the_kind_of_its_rule() -> None:
@@ -245,3 +247,106 @@ def test_a_prusament_melt_flow_rate_whose_footnote_cannot_be_read_is_held_back()
     read = read_prusament(text.replace("(1) 24 °C; humidity 22 %", "(1) 230 °C; 2.16 kg"))
     assert read is not None
     assert [held["reason"] for held in read["held_back"] if held["property"] == "melt_flow_rate"] == [NOT_EXACT]
+
+
+def test_a_doubt_or_a_failure_is_passed_by_name_never_taken_for_moulded() -> None:
+    read = reading("PLA", None)
+    read["measurements"] = [result("tensile_strength", "XY", "Tensile (X-Y) 50 MPa")]
+    with pytest.raises(TypeError):
+        keep_printed(read, False, "doubt")  # type: ignore[call-arg]
+    keep_printed(read, doubt="its reader doubts it")
+    assert [(held["kind"], held["reason"]) for held in read["held_back"]] == [("doubted", "its reader doubts it")]
+
+
+def test_a_row_another_table_gives_takes_no_value_when_the_pdf_split_it() -> None:
+    text = fixture("overture-abs.txt").replace("Mechanical Properties\n", "Mechanical Properties (Carbon Fiber)\n", 1)
+    read = read_overture(text.replace("2.6 ± 0.4 (kJ/㎡)", "4.85 ± 0. 35 (kJ/㎡)"))
+    assert read is not None
+    split = [held for held in read["held_back"] if "4.85" in (held["source_quote"] or "")]
+    assert [(held["property"], held["value"]) for held in split] == [("impact_strength_notched", None)]
+    tensile = [
+        held
+        for held in read["held_back"]
+        if held["source_quote"] and held["source_quote"].startswith("Tensile strength (X-Y)")
+    ]
+    assert [held["value"] for held in tensile] == [25.1]
+
+
+def test_a_prusament_table_not_said_to_be_printed_holds_back_each_column_on_its_own() -> None:
+    text = fixture("prusament-petg.txt").replace("(2) Original Prusa i3 MK3 3D printer", "(2) Original Prusa i3 MK3")
+    read = read_prusament(text)
+    assert read is not None
+    notched = [held for held in read["held_back"] if (held["source_quote"] or "").endswith("6 ± 1 3 ± 1 ISO 179-1")]
+    assert [(held["property"], held["direction"], held["value"]) for held in notched] == [
+        ("impact_strength_notched", "XY", 6),
+        ("impact_strength_notched", None, 3),
+    ]
+    modulus = [held for held in read["held_back"] if held["property"] == "tensile_modulus"]
+    assert [held["value"] for held in modulus] == [1500, 1600]
+    assert all((held["source_quote"] or "").startswith("Property\\Print Direction") for held in notched + modulus)
+
+
+def test_snapmakers_unnotched_result_beside_the_notched_one_keeps_its_value() -> None:
+    read = READINGS["snapmaker-petg-hf"]
+    assert read is not None
+    (second,) = [held for held in read["held_back"] if held["reason"].startswith("the unnotched result")]
+    assert (second["property"], second["direction"], second["value"], second["plus_minus"]) == (
+        "impact_strength",
+        "XY",
+        20.24,
+        3.95,
+    )
+    assert "(Notched);" in (second["source_quote"] or "")
+
+
+def test_a_notched_row_that_cannot_be_read_keeps_its_notched_name() -> None:
+    assert label_of("Impact Strength (notched) (X-Y): > 6 kJ/m²") == ("impact_strength_notched", "XY")
+
+
+def test_the_rest_of_a_drying_setting_dropped_with_its_temperature_is_held_back() -> None:
+    read = reading("ABS", "V3.0")
+    read["drying"] = {"temperature": 160, "hours": 6}
+    record = record_of(read, "Bambu Lab")
+    held = hold_back(record, check(record, None))
+    assert held["drying"] is None
+    assert [(h["property"], h["value"], h["unit"]) for h in held["held_back"]] == [
+        ("drying_temperature", 160, "°C"),
+        ("drying_hours", 6, "h"),
+    ]
+    assert (
+        held["held_back"][1]["reason"]
+        == "dropped with the rest of its drying temperature setting: 160 is outside 30 to 150"
+    )
+
+
+def test_a_property_of_the_plastic_that_is_no_exact_result_is_held_back() -> None:
+    text = fixture("fiberlogy-pp.txt").replace(
+        "Specific Density ISO 1183 g/cm3 1.05", "Specific Density ISO 1183 g/cm3 >1.05"
+    )
+    read = read_fiberlogy(text)
+    assert read is not None
+    assert [(held["property"], held["reason"]) for held in read["held_back"] if held["property"] == "density"] == [
+        ("density", NOT_EXACT)
+    ]
+
+
+def test_a_bambu_cell_that_is_no_exact_result_is_held_back() -> None:
+    found: list[Item] = [
+        Item(**{**item, "text": "> 42.9 MPa"}) if item["text"] == "42.9 ± 1 MPa" else item
+        for item in items("bambu-tds-petg-matte")
+    ]
+    read = read_bambu_tds(fixture("bambu-tds-petg-matte.txt").replace("42.9 ± 1 MPa", "> 42.9 MPa"), found)
+    assert read is not None
+    assert any(
+        held["reason"] == NOT_EXACT and "> 42.9 MPa" in (held["source_quote"] or "") for held in read["held_back"]
+    )
+
+
+def test_a_prusament_row_of_an_unprinted_table_whose_cells_do_not_fit_is_left_out_whole() -> None:
+    text = fixture("prusament-petg.txt").replace("(2) Original Prusa i3 MK3 3D printer", "(2) Original Prusa i3 MK3")
+    read = read_prusament(
+        text.replace("Flexural Strength [MPa] 66 ± 2 70 ± 1 ISO 178", "Flexural Strength [MPa] 66 ± 2 ISO 178")
+    )
+    assert read is not None
+    assert "Flexural Strength [MPa] 66 ± 2 ISO 178" in read["excluded"]
+    assert [held["value"] for held in read["held_back"] if held["property"] == "flexural_strength"] == [66]
