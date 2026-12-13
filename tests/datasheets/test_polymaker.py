@@ -1,10 +1,11 @@
 import json
+from typing import ClassVar
 
 from catalog.datasheets.checks import check
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.readers.polymaker import read_polymaker
-from catalog.datasheets.readers.polymaker_layout import read_polymaker_layout
+from catalog.datasheets.readers.polymaker_layout import _rows_under, read_polymaker_layout
 from catalog.datasheets.record import Reading
 from tests.helpers import FIXTURES, fixture, record_of, values
 
@@ -298,3 +299,46 @@ class TestTheOnePageSheets:
         reading = read_polymaker_layout(text, untitled)
         assert reading is not None
         assert (reading["nozzle"], reading["drying"]) == (None, None)
+
+
+def cell(text: str, x: float, y: float, h: float = 10) -> Item:
+    return {"text": text, "x": x, "y": y, "h": h, "page": 1}
+
+
+class TestRowsUnder:
+    header = cell("PROPERTY", 0, 700)
+    starts: ClassVar[list[float]] = [0.0, 100.0, 200.0]
+
+    def test_a_cell_between_two_rows_is_quoted_in_both(self) -> None:
+        page = [
+            cell("Strength (X-Y)", 0, 600),
+            cell("Strength (Z)", 0, 584),
+            cell("ISO 527", 100, 592),
+            cell("40 MPa", 200, 600),
+            cell("30 MPa", 200, 584),
+        ]
+        assert _rows_under(page, self.header, self.starts) == [
+            ["Strength (X-Y)", "ISO 527", "40 MPa"],
+            ["Strength (Z)", "ISO 527", "30 MPa"],
+        ]
+
+    def test_a_raised_digit_completes_a_unit_ending_in_m_and_is_left_out_elsewhere(self) -> None:
+        page = [
+            cell("Impact", 0, 600),
+            cell("kJ/m", 200, 600),
+            cell("2", 215, 604),
+            cell("Density", 0, 500),
+            cell("g/cm\u00b3 at 23\u00b0C", 200, 500),
+            cell("3", 215, 504),
+        ]
+        assert _rows_under(page, self.header, self.starts) == [
+            ["Impact", "kJ/m", "2"],
+            ["Density", "g/cm\u00b3 at 23\u00b0C"],
+        ]
+
+    def test_text_from_the_next_section_title_down_is_not_read(self) -> None:
+        page = [cell("Density", 0, 600), cell("1.2", 200, 600), cell("NEXT", 0, 500, h=14), cell("Other", 0, 480)]
+        assert _rows_under(page, self.header, self.starts) == [["Density", "1.2"]]
+
+    def test_no_label_gives_no_rows(self) -> None:
+        assert _rows_under([cell("1.2", 200, 600)], self.header, self.starts) == []
