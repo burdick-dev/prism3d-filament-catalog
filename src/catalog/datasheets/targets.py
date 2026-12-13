@@ -228,10 +228,10 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     missing from the title, as in Fiberlogy's "FiberSilk" for "PLA FiberSilk", unless the title
     names another material; a material both say the product is "for", as PA12 in "PolySupport for
     PA12", is not its own. "Plus" is "+". "Refill" is packaging, not a product, and "Filament" is
-    what every product is. "Nylon" is any polyamide the title names, and "PA" names the PA6 or PA12
-    the filament is. "Luminous" is "Glow". The Open Filament Database sometimes links a sibling's
-    sheet, such as PLA Basic's for PLA Basic Gradient; those are held back. A filler the title spells
-    out, "Carbon Fiber", is the name's "CF".
+    what every product is. "Nylon" is a polyamide the title names that is the filament's own, and
+    "PA" names the PA6 or PA12 the filament is. "Luminous" is "Glow". The Open Filament Database
+    sometimes links a sibling's sheet, such as PLA Basic's for PLA Basic Gradient; those are held
+    back. A filler the title spells out, "Carbon Fiber", is the name's "CF".
     """
     titled = _words(title, brand)
     own = None if material is None else _squash(material)
@@ -243,7 +243,7 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
         or (_joined(word, titled) and not _inside_another_material(word, titled, own))
         or (_squash(word) == own and not other_material)
         or _same_as.get(word) in titled
-        or (word == "nylon" and any(each in _polyamides for each in titled))
+        or (word == "nylon" and any(each in _polyamides and not _another_material(each, own) for each in titled))
         for word in named
         # Every filament is a filament: a title need not say so.
         if word != "filament"

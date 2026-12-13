@@ -4,8 +4,9 @@ name: collect
 #
 # The branch and the pull request are the collect GitHub App's, not github-actions[bot]'s: a pull
 # request the bot opens starts its workflows only once a person approves them, and an App's starts
-# ci by itself. The App's id is the COLLECT_APP_ID variable and its key the COLLECT_APP_PRIVATE_KEY
-# secret; it needs Contents and Pull requests, read and write, on this repository only.
+# ci by itself. The App's client id is the COLLECT_APP_CLIENT_ID variable and its key the
+# COLLECT_APP_PRIVATE_KEY secret; it needs Contents and Pull requests, read and write, on this
+# repository only.
 on:
   # Daily, at an hour that isn't on the hour, when GitHub's scheduler is busiest.
   schedule:
@@ -25,7 +26,7 @@ jobs:
       - id: app
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ vars.COLLECT_APP_ID }}
+          client-id: ${{ vars.COLLECT_APP_CLIENT_ID }}
           private-key: ${{ secrets.COLLECT_APP_PRIVATE_KEY }}
       # The job pushes its collect branch as the App, so the checkout keeps the App's token.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
