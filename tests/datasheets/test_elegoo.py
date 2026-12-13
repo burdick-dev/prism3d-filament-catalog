@@ -12,9 +12,9 @@ from catalog.datasheets.page import is_page, page_text
 from catalog.datasheets.pdf import cached, fetch_sheet, fingerprint, sha256, sheet_text
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.readers.elegoo import read_elegoo
-from catalog.datasheets.record import Reading
-from catalog.datasheets.sheet import read_fetched
-from catalog.datasheets.targets import Target
+from catalog.datasheets.record import DatasheetRecord, Reading
+from catalog.datasheets.sheet import page_names, read_fetched
+from catalog.datasheets.targets import Target, for_filament
 from catalog.web import client
 from tests.helpers import FIXTURES, record_of
 from tests.helpers import pdf as make_pdf
@@ -338,3 +338,34 @@ class TestAStorePageWithoutSpecifications:
         assert asked == [self.US, self.EU]
         assert checked.failure == f"HTTP 404 <{self.EU}>"
         assert checked.note == f"not fetched <{self.EU}> (HTTP 404); its record is kept"
+
+
+class TestAStorePagesTitle:
+    """A store page passes for a filament only by its own title, never by its address."""
+
+    NAMELESS = "https://eu.elegoo.com/products/filament-1kg"
+
+    def read(self, url: str, data: bytes) -> DatasheetRecord | str:
+        target = Target("elegoo-abs", "ELEGOO", "ABS", "ABS", url)
+        return read_fetched(target, READERS["ELEGOO"], None, "2026-12-12", data)
+
+    def test_titled_for_another_material_is_refused_whatever_its_address(self) -> None:
+        asa = page("elegoo-abs.html").replace(b'og:title" content="ABS"', b'og:title" content="ASA"')
+        assert self.read(self.NAMELESS, asa) == 'the sheet is for "ASA"; held back'
+        # An address naming the filament does not make the page its.
+        assert self.read(TARGET.url, asa) == 'the sheet is for "ASA"; held back'
+
+    def test_titled_without_a_material_is_refused(self) -> None:
+        bare = page("elegoo-abs.html").replace(b'og:title" content="ABS"', b'og:title" content="ELEGOO Filament 1KG"')
+        assert self.read(self.NAMELESS, bare) == 'the sheet is for "ELEGOO Filament 1KG"; held back'
+        assert self.read(TARGET.url, bare) == 'the sheet is for "ELEGOO Filament 1KG"; held back'
+
+    def test_titled_for_the_filament_passes_whatever_its_address(self) -> None:
+        record = self.read(self.NAMELESS, page("elegoo-abs.html"))
+        assert isinstance(record, dict)
+        assert record["sheet"]["title"] == "ABS"
+
+    def test_a_pdf_keeps_its_file_name_and_its_own_materials_absence(self) -> None:
+        target = Target("abs", "ELEGOO", "ABS", "ABS", "https://example.test/ELEGOO_ABS_TDS.pdf")
+        assert for_filament(target, "Technical Data Sheet")
+        assert not page_names(target, "Technical Data Sheet")
