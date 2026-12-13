@@ -20,6 +20,7 @@ from catalog.datasheets.record import Range, Reading, Specimen, num, reading
 from catalog.datasheets.results import take_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize, range_of
+from catalog.datasheets.vocabulary import term_of
 
 #: The sheet's document number, which only SUNLU's sheets carry.
 _number = re.compile(r"^(?:Number|文件编号)\s+SL-TE-WI-\d+")
@@ -33,8 +34,8 @@ _section = re.compile(r"^(?:[^A-Za-z]*\s)?(?:Mechanical|Thermal|Others)$")
 _method = re.compile(r"\b(?:ISO|IEC|UL|ASTM)\s*\d")
 #: One of the print settings' ranges, such as "200-260", "50 -100", "≤450" or "<250mm/s".
 _range = r"[<>≤≥]?\s*\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?)?\s*(?:°C|mm/s)?"
-#: A line of the nozzle table: a temperature range, then the print speeds it is for.
-_nozzle_row = re.compile(rf"^(?P<nozzle>{_range})\s+(?P<speed>{_range})$")
+#: A line of the nozzle table: a temperature range, then the print speeds it is for, or "/" for none.
+_nozzle_row = re.compile(rf"^(?P<nozzle>{_range})\s+(?P<speed>{_range}|/)$")
 #: The note saying the results' pieces were printed, in English or in Chinese.
 _printed = re.compile(r"^\[1\]\s*(?:Test specimens were printed\b|测试样条打印)")
 
@@ -62,8 +63,9 @@ def read_sunlu(text: str) -> Reading | None:
 
 def _title_of(lines: list[str]) -> str | None:
     """The product the sheet names: after "Product Name:" on its line, or on the lines below it to
-    "Product features". The Chinese sheets add a line in Chinese, as "ABS", "阻燃", "(ABS-FR)"; it is
-    left out."""
+    "Product features". The Chinese sheets can break the name over lines with Chinese between, as
+    "ABS", "阻燃" (flame retardant), "(ABS-FR)": the lines in Chinese alone are left out, and the rest
+    are the name, "ABS (ABS-FR)"."""
     at = next((index for index, line in enumerate(lines) if line.startswith("Product Name:")), None)
     if at is None:
         return None
@@ -148,10 +150,14 @@ def _rows_of(lines: list[str]) -> list[str]:
 
     The table can run on in page two's right-hand column, below the print settings. From the page's
     header on, lines are passed over until one names a test method, which starts the table's next row.
+    A label wrapped before that line is kept with it: a line naming a result, with no number, starts
+    a label, and the lines after it continue it, until a line with a number and no method, such as a
+    setting, shows it was no label.
     """
     rows: list[str] = []
     in_table = False
     paused = False
+    label: list[str] = []
     for line in lines:
         if _header.search(line):
             in_table, paused = True, False
@@ -160,11 +166,15 @@ def _rows_of(lines: list[str]) -> list[str]:
         elif not in_table or line == "" or _section.search(line):
             continue
         elif _number.search(line):
-            paused = True
+            paused, label = True, []
         elif paused:
             if _method.search(line):
                 paused = False
-                rows.append(line)
+                rows.append(" ".join([*label, line]))
+            elif re.search(r"\d", line):
+                label = []
+            elif label or term_of(line) is not None:
+                label.append(line)
         elif rows and (not _method.search(rows[-1]) or not re.search(r"[A-Za-z]", line)):
             rows[-1] += f" {line}"
         else:
