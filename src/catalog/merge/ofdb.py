@@ -52,13 +52,7 @@ def brands(snapshot: Snapshot) -> list[Brand]:
 def filaments(snapshot: Snapshot) -> list[Filament]:
     """Every filament in the snapshot whose brand it also has. One whose brand is missing could not be shown."""
     by_brand = {brand.id: brand for brand in brands(snapshot)}
-    stores = {store["id"]: store["name"] for store in snapshot.get("stores") or []}
-    links: dict[str, list[StoreLink]] = {}
-    for link in snapshot.get("purchase_links") or []:
-        store_id = link.get("store_id")
-        store = None if store_id is None else stores.get(store_id)
-        if store is not None:
-            links.setdefault(link["size_id"], []).append(StoreLink(store, link["url"]))
+    links = _links_by_size(snapshot)
     variants: dict[str, list[feed.Variant]] = {}
     for variant in snapshot.get("variants") or []:
         variants.setdefault(variant.get("filament_id") or "", []).append(variant)
@@ -79,6 +73,19 @@ def filaments(snapshot: Snapshot) -> list[Filament]:
         _material(filament, source)
         found.append(filament)
     return found
+
+
+def _links_by_size(snapshot: Snapshot) -> dict[str, list[StoreLink]]:
+    """Each size's links to the stores that sell it, by the size's id. A link to a store the snapshot
+    does not list is left out."""
+    stores = {store["id"]: store["name"] for store in snapshot.get("stores") or []}
+    links: dict[str, list[StoreLink]] = {}
+    for link in snapshot.get("purchase_links") or []:
+        store_id = link.get("store_id")
+        store = None if store_id is None else stores.get(store_id)
+        if store is not None:
+            links.setdefault(link["size_id"], []).append(StoreLink(store, link["url"]))
+    return links
 
 
 def _print_settings(filament: Filament, source: feed.Filament) -> None:
@@ -179,21 +186,25 @@ def _sizes(listed: list[feed.Size], links: dict[str, list[StoreLink]]) -> list[S
             continue
         refill = bool(source.get("spool_refill")) or source.get("container_material") == "refill"
         offered = Size(weight, diameter, refill, stores=list(links.get(source["id"], [])))
-        outer, width, hole = (
-            source.get("container_outer_diameter"),
-            source.get("container_width"),
-            source.get("container_hole_diameter"),
-        )
-        spool = Spool(outer, width, hole) if outer is not None and width is not None and hole is not None else None
         offered.offer(
             OFDB,
             source.get("empty_spool_weight"),
             source.get("gtin") or source.get("ean"),
             source.get("article_number"),
-            spool,
+            _spool_of(source),
         )
         add_size(sizes, offered)
     return sizes
+
+
+def _spool_of(source: feed.Size) -> Spool | None:
+    """The empty spool's size, when the source gives all three of its measurements."""
+    outer, width, hole = (
+        source.get("container_outer_diameter"),
+        source.get("container_width"),
+        source.get("container_hole_diameter"),
+    )
+    return Spool(outer, width, hole) if outer is not None and width is not None and hole is not None else None
 
 
 def _first(*values: float | None) -> float | None:
