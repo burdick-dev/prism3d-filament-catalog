@@ -23,8 +23,37 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run mypy
-      - run: uv run pytest
+      - name: Test with coverage
+        run: uv run --locked pytest --cov --cov-report=term --cov-report=lcov:coverage.lcov
       - run: mkdir -p dist && uv run catalog-gather dist/datasheets.json
+      - name: Keep coverage for the upload job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: catalog-coverage
+          path: coverage.lcov
+          if-no-files-found: error
+          retention-days: 1
+  coverage:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: catalog-coverage
+          path: ${{ runner.temp }}/coverage
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: ${{ runner.temp }}/coverage/coverage.lcov
+          disable_search: true
+          use_oidc: true
+          fail_ci_if_error: true
   # Every published value, checked again against its sheet and the Open Filament Database. A
   # value that fails fails the run, so it never reaches main.
   verify:
