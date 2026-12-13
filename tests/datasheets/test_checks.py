@@ -1,5 +1,7 @@
 import copy
 
+import pytest
+
 from catalog.datasheets.checks import OfdbFilament, check, hold_back, verdict
 from catalog.datasheets.pdf import sha256, text_of
 from catalog.datasheets.readers.bambu import read_bambu
@@ -96,9 +98,10 @@ class TestTheChecks:
         ofdb = {"mechanical": [{"property": "tensile_strength", "direction": "XY", "value": 33, "unit": "MPa"}]}
         assert check(abs_(), SHEET, ofdb) == []
 
-    def test_fail_a_number_the_quote_gives_as_a_test_condition_not_as_its_result(self) -> None:
+    @pytest.mark.parametrize("load", ["2.16", "2,16"], ids=["decimal-point", "decimal-comma"])
+    def test_fail_a_number_the_quote_gives_as_a_test_condition_not_as_its_result(self, load: str) -> None:
         record = abs_()
-        quote = "Melt Index 210 °C, 2.16 kg 34.2 g/10 min"
+        quote = f"Melt Index 210 °C, {load} kg 34.2 g/10 min"
         melt = first(record, "melt_flow_rate")
         melt.update({"value": 2.16, "plus_minus": None, "source_quote": quote})
         # 2.16 and g/10 min are each in the quote, but 2.16 is the test's load in kg, not the result.
@@ -107,6 +110,25 @@ class TestTheChecks:
         assert reasons(record, f"{SHEET}\n{quote}") == ["the quote does not hold 35"]
         melt.update({"value": 34.2})
         assert reasons(record, f"{SHEET}\n{quote}") == []
+
+    def test_fail_an_inequality_presented_as_an_exact_measurement(self) -> None:
+        record = abs_()
+        quote = "Melt Index 210 °C, 2.16 kg > 34.2 g/10 min"
+        first(record, "melt_flow_rate").update({"value": 34.2, "plus_minus": None, "source_quote": quote})
+        assert reasons(record, f"{SHEET}\n{quote}") == [
+            "the quote cannot be taken apart into one result, its unit and its test conditions"
+        ]
+
+    def test_fail_an_xy_result_whose_quote_does_not_name_the_direction(self) -> None:
+        record = abs_()
+        quote = "Tensile Strength ISO 527 33 ± 3 MPa"
+        tensile_xy(record)["source_quote"] = quote
+        assert reasons(record, f"{SHEET}\n{quote}") == ["the quote does not say X-Y"]
+
+    def test_fail_a_result_with_an_unknown_property_name(self) -> None:
+        record = abs_()
+        tensile_xy(record)["property"] = "tensile_strenght"
+        assert reasons(record) == ["tensile_strenght is not a property these checks know"]
 
     def test_fail_a_pm_or_unit_that_belongs_to_another_of_the_rows_results(self) -> None:
         record = abs_()
@@ -149,6 +171,10 @@ class TestTheChecks:
 
 
 class TestHoldingBack:
+    def test_keeps_a_record_that_passes_unchanged(self) -> None:
+        record = abs_()
+        assert hold_back(record, check(record, SHEET)) == record
+
     def test_moves_a_failed_result_to_unparsed_with_why_and_keeps_the_rest(self) -> None:
         record = abs_()
         tensile_xy(record)["value"] = 34
@@ -165,6 +191,19 @@ class TestHoldingBack:
         record = abs_()
         record["fan"] = {"min": 0, "max": 180}
         assert hold_back(record, check(record, SHEET))["fan"] is None
+
+    @pytest.mark.parametrize(
+        ("temperature", "hours", "field"),
+        [(160, 6, "drying_temperature"), (60, 72, "drying_hours")],
+    )
+    def test_clears_the_drying_instruction_when_either_value_fails(
+        self, temperature: float, hours: float, field: str
+    ) -> None:
+        record = abs_()
+        record["drying"] = {"temperature": temperature, "hours": hours}
+        problems = check(record, SHEET)
+        assert [problem.field for problem in problems] == [field]
+        assert hold_back(record, problems)["drying"] is None
 
     def test_excludes_results_that_needed_printed_pieces_when_the_specimens_quote_fails(self) -> None:
         record = abs_()
