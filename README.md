@@ -245,7 +245,12 @@ whose name is the brand's, taken from the Open Filament Database's store links w
 Only an HTTPS page on the brand's own website, or a host under it (`eu.elegoo.com` for
 `elegoo.com`), is taken. A filament's page is the one the fewest of the brand's filaments link, so a
 bundle or a large spool several filaments share is used only when a filament has no page of its
-own, then the one most of its colors link. `src/catalog/datasheets/page.py` turns the
+own, then the one most of its colors link. When that page lists no specifications, as ELEGOO's
+elegoo.com page for PLA-CF does not, the filament's other pages that none of the brand's other
+filaments link are tried in the same order, and the first that lists them is read; its record keeps
+that page's address, so `catalog-verify` checks it against the page it was read from. A bundle or a
+page another filament links is never tried this way: a sibling's page, such as PLA Basic's, may pass
+for PLA's by its title. `src/catalog/datasheets/page.py` turns the
 page into the text the reader and the checks read: the product's name, from its `og:title`, then
 each category and each "title: value" a line, such as "Tensile Strength (X-Y): 38 ± 3 MPa". The
 text is made from the page's bytes alone, so `catalog-verify` makes it again from the cached page,

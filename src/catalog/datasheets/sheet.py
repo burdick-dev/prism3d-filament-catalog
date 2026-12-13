@@ -12,6 +12,9 @@ from catalog.datasheets.readers import DOUBTS, Reader
 from catalog.datasheets.record import DatasheetRecord, as_record
 from catalog.datasheets.targets import STORE_PAGES, Target, for_filament
 
+#: Why a store page with no specifications is held back: its filament's next page is tried, if it has one.
+NO_SPECIFICATIONS = "the page lists no specifications; held back"
+
 
 def read_sheet(target: Target, read: Reader, ofdb: OfdbFilament | None, today: str) -> DatasheetRecord | str:
     """One sheet, fetched and read on ``today``, or why it was not taken. A value that fails a check is held back."""
@@ -31,7 +34,7 @@ def read_fetched(
             return f"a web page, not a sheet, and {target.brand}'s store pages are not read; held back"
         page = page_text(data)
         if page is None:
-            return "the page lists no specifications; held back"
+            return NO_SPECIFICATIONS
         text, items = page, []
     else:
         text = text_of(data)

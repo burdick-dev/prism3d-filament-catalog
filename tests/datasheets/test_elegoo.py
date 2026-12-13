@@ -1,5 +1,6 @@
 """ELEGOO's store pages, read as its sheets: the page's specifications as text, and ELEGOO's reader."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import httpx
@@ -267,3 +268,73 @@ def test_a_page_whose_specifications_did_not_change_keeps_its_record(monkeypatch
         [TARGET], last, {}, "2027-01-11", held={TARGET.filament: first.record}, fetch=lambda _: later
     )
     assert (again.note, again.record) == (refresh.UNCHANGED, None)
+
+
+class TestAStorePageWithoutSpecifications:
+    """ELEGOO's elegoo.com page for PLA-CF lists none, while its eu.elegoo.com page does."""
+
+    BARE = b"<!doctype html><html><head><title>ABS</title></head><body>Sold out</body></html>"
+    US = "https://elegoo.com/products/abs"
+    # Addresses that do not name the filament, so only the page's own title can.
+    EU = "https://eu.elegoo.com/products/filament-1kg"
+    LAST = "https://elegoo.com/products/filament-2"
+    TARGET = Target("elegoo-abs", "ELEGOO", "ABS", "ABS", US, (EU, LAST))
+
+    def check(self, served: dict[str, bytes], monkeypatch: pytest.MonkeyPatch) -> tuple[refresh.Checked, list[str]]:
+        monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
+        asked: list[str] = []
+
+        def fetch(url: str) -> bytes | str:
+            asked.append(url)
+            return served.get(url, "HTTP 404")
+
+        (checked,) = refresh.check_sheets([self.TARGET], {}, {}, "2026-12-12", fetch=fetch)
+        return checked, asked
+
+    def test_gives_way_to_the_filaments_next_page_whose_address_its_record_keeps(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        data = page("elegoo-abs.html")
+        checked, asked = self.check({self.US: self.BARE, self.EU: data}, monkeypatch)
+        # The next page lists them, so the one after it is not fetched.
+        assert asked == [self.US, self.EU]
+        assert checked.record is not None
+        assert checked.record["sheet"]["url"] == self.EU
+        assert checked.sha256 == checked.record["sheet"]["sha256"] == fingerprint(data)
+        assert checked.note == f"12 results <{self.EU}>"
+        # The check is kept under the page the filament links first, as the next run looks it up.
+        assert refresh.key(checked.target) == ("elegoo-abs", self.US)
+        # Read again from the same pages, it is the record it had.
+        monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
+        served = {self.US: self.BARE, self.EU: data}
+        (again,) = refresh.check_sheets(
+            [self.TARGET], {}, {}, "2027-01-11", held={"elegoo-abs": checked.record}, fetch=lambda url: served[url]
+        )
+        assert (again.note, again.sha256) == (refresh.UNCHANGED, checked.sha256)
+
+    def test_is_read_from_its_first_page_when_that_lists_them(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        checked, asked = self.check({self.US: page("elegoo-abs.html")}, monkeypatch)
+        assert asked == [self.US]
+        assert checked.record is not None
+        assert checked.record["sheet"]["url"] == self.US
+
+    def test_is_held_back_when_no_page_lists_them(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        last = self.LAST
+        checked, asked = self.check(dict.fromkeys((self.US, self.EU, last), self.BARE), monkeypatch)
+        assert asked == [self.US, self.EU, last]
+        assert (checked.record, checked.sha256, checked.failure) == (None, None, None)
+        assert checked.note == f"the page lists no specifications; held back <{last}>"
+
+    def test_stops_at_a_page_held_back_for_another_reason(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        asa = "https://eu.elegoo.com/products/asa-filament"
+        self.TARGET = replace(self.TARGET, fallbacks=(asa, self.LAST))
+        served = {self.US: self.BARE, asa: page("elegoo-abs.html").replace(b"ABS", b"ASA")}
+        checked, asked = self.check(served, monkeypatch)
+        assert asked == [self.US, asa]
+        assert checked.note == f'the sheet is for "ASA"; held back <{asa}>'
+
+    def test_that_cannot_be_fetched_is_a_failure_naming_the_page(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        checked, asked = self.check({self.US: self.BARE}, monkeypatch)
+        assert asked == [self.US, self.EU]
+        assert checked.failure == f"HTTP 404 <{self.EU}>"
+        assert checked.note == f"not fetched <{self.EU}> (HTTP 404); its record is kept"
