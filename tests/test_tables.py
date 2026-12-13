@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from catalog.storage.dolt import Connection, open_catalog, rows
-from catalog.storage.tables import _put
+from catalog.storage.tables import _kept_color, _put, _removed, _sort_out, _updates
 
 COLUMNS = ["filament_id", "position", "property", "direction", "value", "plus_minus", "unit", "standard", "source"]
 
@@ -52,3 +52,46 @@ def test_a_table_that_keeps_its_rows_marks_a_missing_one_with_the_day_and_clears
 def test_a_row_given_twice_is_refused(db: Connection) -> None:
     with pytest.raises(ValueError, match="twice"):
         _put(db, "brands", ["id", "name", "origin"], [("a", "A", "ofdb"), ("a", "A", "ofdb")], "2026-12-14")
+
+
+def test_wanted_rows_are_sorted_into_added_changed_and_seen_with_a_marked_missing_row_changed_back() -> None:
+    columns = ["id", "name"]
+    have: dict[tuple[object, ...], tuple[object, ...]] = {
+        ("a",): ("a", "old", None),
+        ("b",): ("b", "same", None),
+        ("c",): ("c", "same", "2026-12-01"),
+    }
+    added, changed, seen = _sort_out(
+        "t", columns, [0], True, have, [("a", "new"), ("b", "same"), ("c", "same"), ("d", "x")]
+    )
+    assert (added, changed, seen) == ([("d", "x")], [("a", "new"), ("c", "same")], {("a",), ("b",), ("c",), ("d",)})
+    # A table that keeps no rows has no marker to clear, so an unchanged row stays unchanged.
+    plain = {("c",): ("c", "same")}
+    assert _sort_out("t", columns, [0], False, plain, [("c", "same")]) == ([], [], {("c",)})
+
+
+def test_a_key_wanted_twice_is_named_in_the_refusal() -> None:
+    with pytest.raises(ValueError, match=r"t would hold \('a',\) twice"):
+        _sort_out("t", ["id"], [0], False, {}, [("a",), ("a",)])
+
+
+def test_a_changed_row_is_updated_by_its_columns_but_its_key_then_its_key() -> None:
+    assert _updates(["a", "b", "c"], ["b"], [1], [(1, 2, 3), (4, 5, 6)]) == ("a = ?, c = ?", [(1, 3, 2), (4, 6, 5)])
+
+
+def test_rows_held_and_not_wanted_are_removed_only_within_the_parents_given() -> None:
+    have: dict[tuple[object, ...], tuple[object, ...]] = {("a", 0): (), ("a", 1): (), ("b", 0): ()}
+    seen: set[tuple[object, ...]] = {("a", 0)}
+    assert _removed(["p", "n"], have, seen, None) == [("a", 1), ("b", 0)]
+    assert _removed(["p", "n"], have, seen, ("p", {"a"})) == [("a", 1)]
+
+
+def test_a_kept_color_reads_a_missing_filament_and_brand_as_blank() -> None:
+    row = {
+        "id": "c", "filament_id": "f", "name": None, "hex": "#fff", "origin": "ofdb", "missing_since": "2026-12-01",
+        "filament": None, "material": None, "filament_origin": None, "brand": None,
+    }  # fmt: skip
+    kept = _kept_color(row)
+    assert (kept.id, kept.filament_id, kept.hex, kept.origin) == ("c", "f", "#fff", "ofdb")
+    assert kept.missing
+    assert (kept.name, kept.material, kept.filament_origin) == ("", "", "")
