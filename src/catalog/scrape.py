@@ -97,6 +97,26 @@ def scrape_brand(snapshot: Snapshot, brand: str, path: str | None = None) -> str
         return made
 
 
+def _write(db: Connection, checked: list[Checked]) -> tuple[list[str], bool]:
+    """Writes what the sheet checks found in one transaction, and commits it. Answers the records
+    refused, and whether anything was committed: a run that changed only when things were checked is
+    rolled back, so a day on which nothing else changed makes no commit."""
+    db.execute("begin")
+    try:
+        migrate(db)
+        refused, reasons = write_checked(db, checked)
+        # The errata of the records read again, so ERRATA.md shows them before the next collect.
+        tables.put_errata(db, [each.record for each in checked if each.record is not None])
+        if only_dates_changed(db) and not reasons:
+            db.execute("rollback")
+            return refused, False
+    except BaseException:
+        db.execute("rollback")
+        raise
+    db.execute("commit")
+    return refused, True
+
+
 def _scrape(snapshot: Snapshot, brand: str, path: str | None) -> str | None:
     with closing(open_catalog(*([path] if path else []))) as db:
         require_clean(db)
@@ -104,24 +124,10 @@ def _scrape(snapshot: Snapshot, brand: str, path: str | None) -> str | None:
         chosen = targets(snapshot, brand, found_for(brand))
         held = {record["filament"]: record for record in records(db)}
         checked = check_sheets(chosen, last_checks(db), by_id(snapshot), today, held=held)
-        db.execute("begin")
-        try:
-            migrate(db)
-            refused, reasons = write_checked(db, checked)
-            # The errata of the records read again, so ERRATA.md shows them before the next collect.
-            tables.put_errata(db, [each.record for each in checked if each.record is not None])
-            if only_dates_changed(db) and not reasons:
-                db.execute("rollback")
-                for line in summary(checked, refused):
-                    print(line)
-                return None
-        except BaseException:
-            db.execute("rollback")
-            raise
-        db.execute("commit")
+        refused, changed = _write(db, checked)
         for line in summary(checked, refused):
             print(line)
-        return commit(db, f"Read {brand}'s data sheets on {today}")
+        return commit(db, f"Read {brand}'s data sheets on {today}") if changed else None
 
 
 def main() -> None:
