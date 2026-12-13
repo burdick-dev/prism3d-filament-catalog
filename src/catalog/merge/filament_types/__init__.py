@@ -111,11 +111,12 @@ class Placement:
         if based is None:
             return None
         base, named = based
-        shared = _shared(colors)
-        if named is not None:
-            shared.add(named)
-        trait = next((t for t in ORDER if t in shared and t in self.bases[base]), None)
+        trait = self._trait(base, _shared(colors) | ({named} if named else set()))
         return Type(type_id(base, trait), type_name(base, trait), base, trait)
+
+    def _trait(self, base: str, traits: set[str]) -> str | None:
+        """The first of ``traits``, in ``ORDER``, that makes a type with ``base``."""
+        return next((trait for trait in ORDER if trait in traits and trait in self.bases[base]), None)
 
 
 def _shared(colors: Sequence[Iterable[str]]) -> set[str]:

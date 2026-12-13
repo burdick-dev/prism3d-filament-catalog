@@ -146,23 +146,29 @@ def _in_order(low: float | None, high: float | None) -> tuple[float | None, floa
     return low, high
 
 
+def _defaults(stated: list[tuple[float | None, float | None]], places: int) -> tuple[float | None, float | None]:
+    """The median of each end, of the filaments that state both ends when any do, so a default
+    range is one some filament gives the shape of; in order."""
+    whole = [ends for ends in stated if None not in ends]
+    lows, highs = _lows_and_highs(whole or stated)
+    return _in_order(_median(lows, places), _median(highs, places))
+
+
+def _usual_of(stated: list[tuple[float | None, float | None]], places: int) -> tuple[float, float]:
+    """The middle 95% of every end stated: from the lows' 2.5% to the highs' 97.5%."""
+    lows, highs = _lows_and_highs(stated)
+    low = round(_quantile(lows or highs, _TAIL), places)
+    high = round(_quantile(highs or lows, 1 - _TAIL), places)
+    return min(low, high), max(low, high)
+
+
 def _work_out(property: Property, filaments: Iterable[Filament]) -> _Worked | None:
-    """The median of each end, and the middle 95% of every end stated as the usual range; ``None``
-    when no filament states the property. The medians are of the filaments that state both ends,
-    when any do, so a default range is one some filament gives the shape of."""
+    """The type's defaults and usual range, from its filaments that state ``property``; ``None``
+    when none does."""
     stated = _stated(property, filaments)
     if not stated:
         return None
-    whole: list[tuple[float | None, float | None]] = [
-        (lo, hi) for lo, hi in stated if lo is not None and hi is not None
-    ]
-    lows, highs = _lows_and_highs(whole or stated)
-    every_low, every_high = _lows_and_highs(stated)
-    both = every_low + every_high
-    low, high = _in_order(_median(lows, property.places), _median(highs, property.places))
-    usual_low = round(_quantile(every_low or both, _TAIL), property.places)
-    usual_high = round(_quantile(every_high or both, 1 - _TAIL), property.places)
-    return _Worked(low, high, min(usual_low, usual_high), max(usual_low, usual_high), len(stated))
+    return _Worked(*_defaults(stated, property.places), *_usual_of(stated, property.places), len(stated))
 
 
 @cache
