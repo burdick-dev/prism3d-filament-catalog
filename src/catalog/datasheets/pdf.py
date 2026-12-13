@@ -30,20 +30,32 @@ def fingerprint(data: bytes) -> str:
     return sha256(data if text is None else text.encode("utf-8"))
 
 
+def _copy(known: str) -> bytes | None:
+    """The cached PDF with this fingerprint. A store page is never taken from the cache: its copy
+    holds the specifications it had, and only fetching it again shows whether they changed."""
+    path = CACHE / f"{known}.pdf"
+    if not path.exists():
+        return None
+    data = path.read_bytes()
+    return None if is_page(data) else data
+
+
 def cached(known: str) -> bool:
-    """Whether the sheet with this fingerprint is already in the cache."""
-    return (CACHE / f"{known}.pdf").exists()
+    """Whether the sheet with this fingerprint is a PDF already in the cache."""
+    return _copy(known) is not None
 
 
 def fetch_sheet(url: str, known: str | None = None) -> bytes | str:
-    """A sheet's bytes, from the cache when ``known`` names a copy there. A string says why not.
+    """A sheet's bytes, from the cache when ``known`` names a PDF there; a store page is always
+    fetched again. A string says why not.
 
     A sheet the maker does not serve is unavailable, and that is a string. A transfer that breaks
     after the maker answered is not: it raises, so a check cannot pass without the sheet it checks.
     The copy is kept by its fingerprint, taken from the bytes as fetched.
     """
-    if known and cached(known):
-        return (CACHE / f"{known}.pdf").read_bytes()
+    copy = _copy(known) if known else None
+    if copy is not None:
+        return copy
     with client() as http:
         try:
             response = http.send(http.build_request("GET", url), stream=True)

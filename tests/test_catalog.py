@@ -403,7 +403,8 @@ def test_verifying_a_record_with_only_settings_without_its_sheet_does_not_pass(
 def test_verifying_takes_no_web_page_as_the_sheet_of_a_brand_whose_store_pages_are_not_read(
     path: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    page = b"<!doctype html><html><body>PLA</body></html>"
+    # A page with specifications, which would give the record a text to pass on without the brand's gate.
+    page = (Path(__file__).parent / "fixtures" / "elegoo-abs.html").read_bytes()
     db = open_catalog(path)
     put_record(db, record("1", "PLA", 1.2, fingerprint(page)))
     commit(db, "read")

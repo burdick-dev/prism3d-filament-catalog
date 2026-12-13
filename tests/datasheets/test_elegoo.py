@@ -2,17 +2,19 @@
 
 from pathlib import Path
 
+import httpx
 import pytest
 
 from catalog.datasheets import pdf, refresh
 from catalog.datasheets.checks import check
 from catalog.datasheets.page import is_page, page_text
-from catalog.datasheets.pdf import fetch_sheet, fingerprint, sha256, sheet_text
+from catalog.datasheets.pdf import cached, fetch_sheet, fingerprint, sha256, sheet_text
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.readers.elegoo import read_elegoo
 from catalog.datasheets.record import Reading
 from catalog.datasheets.sheet import read_fetched
 from catalog.datasheets.targets import Target
+from catalog.web import client
 from tests.helpers import FIXTURES, record_of
 from tests.helpers import pdf as make_pdf
 
@@ -101,13 +103,35 @@ class TestAStorePagesFingerprint:
         sheet = make_pdf("BT /F1 9 Tf 20 100 Td (ABS) Tj ET")
         assert fingerprint(sheet) == sha256(sheet)
 
-    def test_keeps_a_fetched_page_by_it_so_verify_finds_it_again(
+    def test_keeps_a_fetched_page_by_it_but_always_fetches_a_page_again(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
-        monkeypatch.setattr(pdf, "CACHE", tmp_path)
-        data = page("elegoo-abs.html")
-        (tmp_path / f"{fingerprint(data)}.pdf").write_bytes(data)
-        assert fetch_sheet(TARGET.url, fingerprint(data)) == data
+        served = [page("elegoo-abs.html")]
+        serve(monkeypatch, tmp_path, served)
+        first = fetch_sheet(TARGET.url)
+        assert (tmp_path / f"{fingerprint(served[0])}.pdf").read_bytes() == first
+        assert not cached(fingerprint(served[0]))
+        # Its specifications changed: the copy under the old fingerprint is not handed back.
+        served[0] = changed()
+        assert fetch_sheet(TARGET.url, fingerprint(first)) == served[0]
+
+
+def changed() -> bytes:
+    """ABS's page with its X-Y tensile strength changed."""
+    return page("elegoo-abs.html").replace(b"35 \xc2\xb1 1.5 MPa", b"36 \xc2\xb1 1.5 MPa")
+
+
+def serve(monkeypatch: pytest.MonkeyPatch, cache: Path, served: list[bytes]) -> list[str]:
+    """Serves ``served[0]`` for every request through the real fetch, its cache in ``cache``."""
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(str(request.url))
+        return httpx.Response(200, content=served[0])
+
+    monkeypatch.setattr(pdf, "CACHE", cache)
+    monkeypatch.setattr(pdf, "client", lambda: client(httpx.MockTransport(handler)))
+    return asked
 
 
 class TestAnElegooStorePage:
@@ -207,6 +231,27 @@ class TestAStorePageReadAsASheet:
         assert read_fetched(target, READERS["ELEGOO"], None, "2026-12-12", page("elegoo-abs.html")) == (
             'the sheet is for "ABS"; held back'
         )
+
+
+def test_a_page_is_read_again_through_the_cache_only_when_its_specifications_changed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
+    served = [page("elegoo-abs.html")]
+    asked = serve(monkeypatch, tmp_path, served)
+    (first,) = refresh.check_sheets([TARGET], {}, {}, "2026-12-12")
+    assert first.record is not None
+    last = {refresh.key(TARGET): refresh.LastCheck("2026-12-12", first.sha256)}
+    # Its prices changed, not its specifications.
+    served[0] = served[0].replace(b"</body>", b"<p>Now 19.99</p></body>")
+    (same,) = refresh.check_sheets([TARGET], last, {}, "2027-01-11")
+    assert (same.note, same.record) == (refresh.UNCHANGED, None)
+    # Its specifications changed, while its old copy is still in the cache.
+    served[0] = changed()
+    (again,) = refresh.check_sheets([TARGET], last, {}, "2027-02-10")
+    assert again.record is not None
+    assert again.sha256 == fingerprint(served[0]) != first.sha256
+    assert len(asked) == 3
 
 
 def test_a_page_whose_specifications_did_not_change_is_not_read_again(monkeypatch: pytest.MonkeyPatch) -> None:

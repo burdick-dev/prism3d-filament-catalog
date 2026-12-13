@@ -281,9 +281,11 @@ def check(
 
     problems = _setting_problems(record)
     specimen = record["specimen"]
-    specimen_printed = specimen is not None and specimen["process"] == "printed"
     moulded = text is not None and says_moulded(text)
-    doubted = moulded or (text is not None and doubts is not None and doubts(text))
+    reader_doubts = text is not None and doubts is not None and doubts(text)
+    # A statement its reader doubts is no evidence of printed pieces, quoted as the specimen or not.
+    specimen_printed = specimen is not None and specimen["process"] == "printed" and not reader_doubts
+    doubted = moulded or reader_doubts
     if record["sheet"]["sha256"] == _empty_file:
         problems.append(Problem("sheet", None, "its sha256 is an empty file's, so the sheet read is not pinned"))
     for result in record["measurements"]:

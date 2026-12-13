@@ -221,3 +221,14 @@ class TestTheReadersDoubt:
             "it depends on its test piece, and its reader doubts how the sheet says they were printed"
         )
         assert check(record, in_range(text), None, DOUBTS["Overture"]) == []
+
+    def test_holds_back_a_result_whose_record_quotes_the_doubted_statement_as_its_specimen(self) -> None:
+        text = fixture("overture-abs.txt")
+        printed = read_overture(in_range(text))
+        assert printed is not None
+        record = record_of(printed, "Overture")
+        assert record["specimen"] is not None
+        record["specimen"]["source_quote"] = record["specimen"]["source_quote"].replace("250 °C", "205 °C")
+        failed = {problem.quote for problem in check(record, text, None, DOUBTS["Overture"])}
+        assert next(r for r in record["measurements"] if r["property"] == "tensile_strength")["source_quote"] in failed
+        assert check(record, text) == []
