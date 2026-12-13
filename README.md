@@ -211,8 +211,10 @@ uv run catalog-publish dist/catalog 2026.12.12       # the files a catalog-* tag
 uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
 ```
 
-[Main coverage](.github/workflows/main-coverage.yml) runs on pushes to `main` and sends the same
-catalog coverage report to Codecov and Repowise. To generate it locally:
+[CI](.github/workflows/ci.yml) runs the catalog tests with coverage on pull requests and uploads the
+report to Codecov. [Main coverage](.github/workflows/main-coverage.yml) sends that report to Codecov
+and Repowise on pushes to `main`. Codecov targets at least 95% line coverage for the whole catalog
+and at least 95% for the lines a pull request adds or changes. To generate the report locally:
 
 ```sh
 uv run --locked pytest --cov --cov-report=lcov:coverage.lcov
