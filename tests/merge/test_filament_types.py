@@ -182,3 +182,28 @@ def test_a_types_own_catalog_values_beat_its_bases_table() -> None:
     listed = {"pla": {"bed": {"low": 55, "high": 60, "source": "https://example.com/pla"}}}
     bed = _values(placed, listed)["pla-cf", "bed"]
     assert (bed.low, bed.source, bed.from_type) == (60, CATALOG, "pla-cf")
+
+
+def test_a_range_the_table_gives_for_a_single_value_is_its_usual_range() -> None:
+    placed = [(PLA, _filament("a", density=1.24)), (PLA, _filament("b", density=1.26))]
+    listed = {
+        "pla": {
+            "density": {"low": 1.21, "high": 1.43, "source": "https://example.com/pla"},
+            "drying_hours": {"low": 4, "high": 8, "source": "https://example.com/dry"},
+        }
+    }
+    values = _values(placed, listed)
+    density = values["pla", "density"]
+    assert (density.low, density.high, density.usual_low, density.usual_high) == (1.25, 1.25, 1.21, 1.43)
+    assert (density.source, density.url, density.count, density.from_type) == (
+        CATALOG,
+        "https://example.com/pla",
+        2,
+        "pla",
+    )
+    # With nothing in the catalog, the table's range is the default.
+    drying = values["pla", "drying_hours"]
+    assert (drying.low, drying.high, drying.source) == (4, 8, TABLE)
+    # A trait type with none of its own takes its base's median, with the table's range.
+    wood = values["pla-wood", "density"]
+    assert (wood.low, wood.usual_high, wood.from_type, wood.source) == (1.25, 1.43, "pla", CATALOG)
