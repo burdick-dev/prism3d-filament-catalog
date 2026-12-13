@@ -153,46 +153,23 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
     counts["filaments"] = _put(db, "filaments", _FILAMENT_COLUMNS, [_filament_row(f) for f in merged.filaments], today)
     colors = [(filament, color) for filament in merged.filaments for color in filament.colors]
     counts["colors"] = _put(db, "colors", _COLOR_COLUMNS, [_color_row(f, c) for f, c in colors], today)
-    # An id a listed color has as its own is never an alias: a source that now wins it lists it.
-    listed_ids = [(color.id,) for _, color in colors]
-    before = db.total_changes
-    db.executemany("delete from color_aliases where alias = ?", listed_ids)
-    unaliased = db.total_changes - before
-    counts["color_aliases"] = _put(
-        db,
-        "color_aliases",
-        ["alias", "color_id", "source"],
-        [(alias, color, source) for alias, (color, source) in sorted(merged.aliases.items())],
-        today,
-    )
-    added, changed, missing, removed = counts["color_aliases"]
-    counts["color_aliases"] = (added, changed + _retarget(db), missing, removed + unaliased)
+    counts["color_aliases"] = _put_aliases(db, merged, colors, today)
     counts["sizes"] = _put(
         db, "sizes", _SIZE_COLUMNS, [_size_row(color, size) for _, color in colors for size in color.sizes], today
     )
-    listed_colors = {color.id for _, color in colors}
     counts["store_links"] = _put(
         db,
         "store_links",
         ["color_id", "diameter", "refill", "weight", "store", "url", "product_id", "source"],
-        [
-            (color.id, float(size.diameter), int(size.refill), float(size.weight), link.store, link.url, None, OFDB)
-            for _, color in colors
-            for size in color.sizes
-            for link in size.stores
-        ],
+        _store_link_rows(colors),
         today,
-        within=("color_id", listed_colors),
+        within=("color_id", {color.id for _, color in colors}),
     )
     counts["measurements"] = _put(
         db,
         "measurements",
         ["filament_id", "position", "property", "direction", "value", "plus_minus", "unit", "standard", "source"],
-        [
-            (f.id, at, m.property, m.direction, float(m.value), _number(m.plus_minus), m.unit, m.standard, m.source)
-            for f in merged.filaments
-            for at, m in enumerate(f.datasheet)
-        ],
+        _measurement_rows(merged.filaments),
         today,
         within=("filament_id", {f.id for f in merged.filaments}),
     )
@@ -204,9 +181,55 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         today,
         within=("filament_id", {f.id for f in merged.filaments}),
     )
-    # A kept color whose id is now an alias, a retired source's color that became the listed color it
-    # is, gives its row up, with its sizes and store links, once every table is written: an id names
-    # one color, and the alias still finds it. A listed color's id is never an alias (above).
+    _give_up_aliased(db, counts)
+    # Every source a row names, those kept from earlier runs included, so the credits match the data.
+    used = {*merged.used, OFDB, *_named(db)}
+    counts["sources"] = _put(
+        db, "sources", ["id", "name", "license", "url", "credit"],
+        [(s.id, s.name, s.license, s.url, s.credit) for key, s in CREDITED.items() if key in used], today,
+    )  # fmt: skip
+    return Written(counts)
+
+
+def _store_link_rows(colors: list[tuple[Filament, Color]]) -> list[Row]:
+    return [
+        (color.id, float(size.diameter), int(size.refill), float(size.weight), link.store, link.url, None, OFDB)
+        for _, color in colors
+        for size in color.sizes
+        for link in size.stores
+    ]
+
+
+def _measurement_rows(filaments: list[Filament]) -> list[Row]:
+    return [
+        (f.id, at, m.property, m.direction, float(m.value), _number(m.plus_minus), m.unit, m.standard, m.source)
+        for f in filaments
+        for at, m in enumerate(f.datasheet)
+    ]
+
+
+def _put_aliases(
+    db: Connection, merged: Merged, colors: list[tuple[Filament, Color]], today: str
+) -> tuple[int, int, int, int]:
+    """Writes the aliases. An id a listed color has as its own is never an alias: a source that now
+    wins it lists it. Answers the counts, with the aliases removed for that, and those retargeted."""
+    before = db.total_changes
+    db.executemany("delete from color_aliases where alias = ?", [(color.id,) for _, color in colors])
+    unaliased = db.total_changes - before
+    added, changed, missing, removed = _put(
+        db,
+        "color_aliases",
+        ["alias", "color_id", "source"],
+        [(alias, color, source) for alias, (color, source) in sorted(merged.aliases.items())],
+        today,
+    )
+    return added, changed + _retarget(db), missing, removed + unaliased
+
+
+def _give_up_aliased(db: Connection, counts: dict[str, tuple[int, int, int, int]]) -> None:
+    """A kept color whose id is now an alias, a retired source's color that became the listed color it
+    is, gives its row up, with its sizes and store links, once every table is written: an id names
+    one color, and the alias still finds it. A listed color's id is never an alias (``_put_aliases``)."""
     for table, delete in (
         ("colors", "delete from colors where id in (select alias from color_aliases)"),
         ("sizes", "delete from sizes where color_id in (select alias from color_aliases)"),
@@ -216,13 +239,6 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         db.execute(delete)
         added, changed, missing, removed = counts[table]
         counts[table] = (added, changed, missing, removed + db.total_changes - before)
-    # Every source a row names, those kept from earlier runs included, so the credits match the data.
-    used = {*merged.used, OFDB, *_named(db)}
-    counts["sources"] = _put(
-        db, "sources", ["id", "name", "license", "url", "credit"],
-        [(s.id, s.name, s.license, s.url, s.credit) for key, s in CREDITED.items() if key in used], today,
-    )  # fmt: skip
-    return Written(counts)
 
 
 def _retarget(db: Connection) -> int:
@@ -295,27 +311,19 @@ def _put(
         elif (old[: len(columns)] != row) or (kept and old[-1] is not None):
             changed.append(row)
     marks = ", ".join("?" for _ in columns)
+    where = " and ".join(f"{column} = ?" for column in table.key)
+    rest = [at for at, column in enumerate(columns) if column not in table.key]
+    sets = ", ".join(f"{column} = ?" for column in columns if column not in table.key)
+    updates = [(*(row[at] for at in rest), *(row[at] for at in key_at)) for row in changed]
     if kept:
         names = ", ".join([*columns, "missing_since"])
         db.executemany(f"insert into {name} ({names}) values ({marks}, null)", added)
-        sets = ", ".join(f"{column} = ?" for column in columns if column not in table.key)
-        where = " and ".join(f"{column} = ?" for column in table.key)
-        rest = [at for at, column in enumerate(columns) if column not in table.key]
-        db.executemany(
-            f"update {name} set {sets}, missing_since = null where {where}",
-            [(*(row[at] for at in rest), *(row[at] for at in key_at)) for row in changed],
-        )
+        db.executemany(f"update {name} set {sets}, missing_since = null where {where}", updates)
         gone = [key for key, old in have.items() if key not in seen and old[-1] is None]
         db.executemany(f"update {name} set missing_since = ? where {where}", [(today, *key) for key in gone])
         return len(added), len(changed), len(gone), 0
     db.executemany(f"insert into {name} ({', '.join(columns)}) values ({marks})", added)
-    where = " and ".join(f"{column} = ?" for column in table.key)
-    rest = [at for at, column in enumerate(columns) if column not in table.key]
-    sets = ", ".join(f"{column} = ?" for column in columns if column not in table.key)
-    db.executemany(
-        f"update {name} set {sets} where {where}",
-        [(*(row[at] for at in rest), *(row[at] for at in key_at)) for row in changed],
-    )
+    db.executemany(f"update {name} set {sets} where {where}", updates)
     removed = [key for key in have if key not in seen]
     if within is not None:
         column, parents = within
