@@ -135,16 +135,19 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
         word in titled
         or (
             (_squash(word) in flat or _plus(_squash(word)) in _plus(flat))
-            and not _inside_another_material(word, titled)
+            and not _inside_another_material(word, titled, own)
         )
         or (_squash(word) == own and not other_material)
         for word in _words(name, brand)
     )
 
 
-def _inside_another_material(word: str, titled: list[str]) -> bool:
-    """Whether a material is found in the title only inside another material's name, as "pp" in "ppa"."""
-    return word in _materials and any(word in other and other != word and other in _materials for other in titled)
+def _inside_another_material(word: str, titled: list[str], own: str | None) -> bool:
+    """Whether a material is found in the title only inside another material's name, as "pp" in "ppa".
+    Inside the filament's own material it is a piece of it, as "pet" of "PET G" in "PETG"."""
+    return word in _materials and any(
+        word in other and other != word and other in _materials and other != own for other in titled
+    )
 
 
 def _plus(text: str) -> str:

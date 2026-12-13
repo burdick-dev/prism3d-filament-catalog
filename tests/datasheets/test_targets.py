@@ -42,6 +42,7 @@ class TestASheetsProduct:
     def test_reads_a_title_whose_words_the_pdf_split_and_ignores_refills(self) -> None:
         assert same_product("PETG CF", "Fiberlogy PE T G+CF", "Fiberlogy", "PETG")
         assert same_product("Matt PET G Matte PETG", "Fiberlogy MATTE PET - G", "Fiberlogy", "PETG")
+        assert same_product("Matt PET G Matte PETG", "Fiberlogy MATTE PETG", "Fiberlogy", "PETG")
         assert same_product("Refill ABS", "Fiberlogy ABS", "Fiberlogy", "ABS")
 
     def test_reads_a_filler_the_title_spells_out_as_the_names_short_form(self) -> None:
