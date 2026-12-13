@@ -116,6 +116,94 @@ def _gzip(data: bytes) -> bytes:
     return compressor.compress(data) + compressor.flush()
 
 
+def _aliases_by_color(db: Connection) -> dict[str, list[str]]:
+    aliases: dict[str, list[str]] = {}
+    for row in rows(db, "select alias, color_id from color_aliases order by alias"):
+        aliases.setdefault(str(row["color_id"]), []).append(str(row["alias"]))
+    return aliases
+
+
+def _index_lines(db: Connection, aliases: dict[str, list[str]]) -> list[dict[str, Any]]:
+    """One line per color: enough to match a spool."""
+    return [
+        jsonld.index_line(row, aliases.get(str(row["id"]), []))
+        for row in rows(
+            db,
+            """select c.id, c.name, c.hex, c.hexes, c.discontinued, c.missing_since, f.id filament,
+                 f.name filament_name, f.material, b.id brand_id, b.name brand_name
+               from colors c join filaments f on f.id = c.filament_id join brands b on b.id = f.brand_id
+               order by c.id""",
+        )
+    ]
+
+
+def _sheets_by_filament(db: Connection) -> dict[str, list[Any]]:
+    sheets: dict[str, list[Any]] = {}
+    for row in rows(db, "select filament_id, record from sheet_reads"):
+        sheets.setdefault(str(row["filament_id"]), []).append(loads(row["record"]))
+    return sheets
+
+
+def _sizes_by_color(db: Connection) -> dict[str, list[dict[str, Any]]]:
+    """Each color's sizes, each with the store links to that size."""
+    links: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    for row in rows(db, "select * from store_links order by store"):
+        links.setdefault((row["color_id"], row["diameter"], row["refill"], row["weight"]), []).append(row)
+    sizes: dict[str, list[dict[str, Any]]] = {}
+    for row in rows(db, "select * from sizes order by diameter, refill, weight"):
+        size_key = (row["color_id"], row["diameter"], row["refill"], row["weight"])
+        sizes.setdefault(str(row["color_id"]), []).append(jsonld.size(row, links.get(size_key, [])))
+    return sizes
+
+
+def _colors_by_filament(db: Connection, aliases: dict[str, list[str]]) -> dict[str, list[dict[str, Any]]]:
+    sizes = _sizes_by_color(db)
+    colors: dict[str, list[dict[str, Any]]] = {}
+    for row in rows(db, "select * from colors order by name, id"):
+        colors.setdefault(str(row["filament_id"]), []).append(
+            jsonld.color(row, aliases.get(str(row["id"]), []), sizes.get(str(row["id"]), []))
+        )
+    return colors
+
+
+def _results_by_filament(db: Connection) -> dict[str, list[dict[str, Any]]]:
+    results: dict[str, list[dict[str, Any]]] = {}
+    for row in rows(db, "select * from measurements order by filament_id, position"):
+        results.setdefault(str(row["filament_id"]), []).append(row)
+    return results
+
+
+def _filaments_by_brand(db: Connection, aliases: dict[str, list[str]]) -> dict[str, list[dict[str, Any]]]:
+    """Each brand's filaments as JSON-LD, each with its colors, results and data sheets."""
+    sheets = _sheets_by_filament(db)
+    colors = _colors_by_filament(db, aliases)
+    results = _results_by_filament(db)
+    filaments: dict[str, list[dict[str, Any]]] = {}
+    for row in rows(
+        db,
+        """select f.*, b.name brand_name from filaments f join brands b on b.id = f.brand_id order by f.id""",
+    ):
+        key = str(row["id"])
+        filaments.setdefault(str(row["brand_id"]), []).append(
+            jsonld.filament(row, colors.get(key, []), results.get(key, []), sheets.get(key, []))
+        )
+    return filaments
+
+
+def _manifest(db: Connection, version: str, files: dict[str, str]) -> dict[str, Any]:
+    sources = credits(db)
+    return {
+        "version": version,
+        "license": "MIT",
+        "attribution": attribution({str(s["id"]) for s in sources}),
+        "sources": [
+            {"id": s["id"], "name": s["name"], "license": s["license"], "url": s["url"], "credit": s["credit"]}
+            for s in sources
+        ],
+        "files": files,
+    }
+
+
 def write(db: Connection, out: str, version: str) -> dict[str, str]:
     """Writes every file from ``db``, which reads one commit throughout."""
     root = Path(out)
@@ -141,63 +229,11 @@ def write(db: Connection, out: str, version: str) -> dict[str, str]:
     (root / "context.jsonld").write_bytes(context)
     files["context.jsonld"] = hashlib.sha256(context).hexdigest()
 
-    aliases: dict[str, list[str]] = {}
-    for row in rows(db, "select alias, color_id from color_aliases order by alias"):
-        aliases.setdefault(str(row["color_id"]), []).append(str(row["alias"]))
-
-    lines(
-        "index.jsonl",
-        [
-            jsonld.index_line(row, aliases.get(str(row["id"]), []))
-            for row in rows(
-                db,
-                """select c.id, c.name, c.hex, c.hexes, c.discontinued, c.missing_since, f.id filament,
-                     f.name filament_name, f.material, b.id brand_id, b.name brand_name
-                   from colors c join filaments f on f.id = c.filament_id join brands b on b.id = f.brand_id
-                   order by c.id""",
-            )
-        ],
-    )
-
-    sheets: dict[str, list[Any]] = {}
-    for row in rows(db, "select filament_id, record from sheet_reads"):
-        sheets.setdefault(str(row["filament_id"]), []).append(loads(row["record"]))
-    links: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
-    for row in rows(db, "select * from store_links order by store"):
-        links.setdefault((row["color_id"], row["diameter"], row["refill"], row["weight"]), []).append(row)
-    sizes: dict[str, list[dict[str, Any]]] = {}
-    for row in rows(db, "select * from sizes order by diameter, refill, weight"):
-        size_key = (row["color_id"], row["diameter"], row["refill"], row["weight"])
-        sizes.setdefault(str(row["color_id"]), []).append(jsonld.size(row, links.get(size_key, [])))
-    colors: dict[str, list[dict[str, Any]]] = {}
-    for row in rows(db, "select * from colors order by name, id"):
-        colors.setdefault(str(row["filament_id"]), []).append(
-            jsonld.color(row, aliases.get(str(row["id"]), []), sizes.get(str(row["id"]), []))
-        )
-    results: dict[str, list[dict[str, Any]]] = {}
-    for row in rows(db, "select * from measurements order by filament_id, position"):
-        results.setdefault(str(row["filament_id"]), []).append(row)
-    filaments: dict[str, list[dict[str, Any]]] = {}
-    for row in rows(
-        db,
-        """select f.*, b.name brand_name from filaments f join brands b on b.id = f.brand_id order by f.id""",
-    ):
-        key = str(row["id"])
-        filaments.setdefault(str(row["brand_id"]), []).append(
-            jsonld.filament(row, colors.get(key, []), results.get(key, []), sheets.get(key, []))
-        )
+    aliases = _aliases_by_color(db)
+    lines("index.jsonl", _index_lines(db, aliases))
+    filaments = _filaments_by_brand(db, aliases)
     for brand in rows(db, "select id from brands order by id"):
         lines(f"brands/{brand['id']}.jsonl", filaments.get(str(brand["id"]), []))
-    sources = credits(db)
-    manifest = {
-        "version": version,
-        "license": "MIT",
-        "attribution": attribution({str(s["id"]) for s in sources}),
-        "sources": [
-            {"id": s["id"], "name": s["name"], "license": s["license"], "url": s["url"], "credit": s["credit"]}
-            for s in sources
-        ],
-        "files": files,
-    }
+    manifest = _manifest(db, version, files)
     (root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return files
