@@ -229,6 +229,40 @@ class TestASheetsProduct:
     def test_a_material_with_a_plus_sign_is_still_another_material(self) -> None:
         assert not same_product("PLA Plus", "OVERTURE PETG+", "Overture", "PLA")
 
+    def test_a_name_need_not_say_filament_in_a_title_that_does_not(self) -> None:
+        assert same_product("PETG Glow In The Dark Filament", "PETG Glow In The Dark", "SUNLU", "PETG")
+        assert not same_product("PLA Silk Filament", "PLA", "SUNLU", "PLA")
+
+    def test_reads_luminous_as_glow(self) -> None:
+        assert same_product("Luminous Glow In The Dark PETG", "PETG Glow In The Dark", "SUNLU", "PETG")
+        assert same_product("Luminous PETG", "PETG Glow", "SUNLU", "PETG")
+        assert not same_product("Luminous PETG", "PETG Silk", "SUNLU", "PETG")
+
+    def test_reads_pa_and_nylon_as_the_polyamide_the_filament_is(self) -> None:
+        assert same_product("PA6 Easy PA", "Easy PA", "SUNLU", "PA6")
+        assert same_product(
+            "Wearx Wear Resistant Nylon Filament PA6",
+            "WearX™ Wear Resistant PA6 Copolymer 3D Filament",
+            "3DXTech",
+            "PA6",
+        )
+        assert not same_product("PA6 Easy PA", "Easy PA12", "SUNLU", "PA6")
+        assert not same_product("Nylon Easy", "Easy PETG", "SUNLU", "PA6")
+        assert not same_product("Nylon Easy", "Easy PA12", "SUNLU", "PA6")
+        assert not same_product("Nylon Easy", "Easy PA66", "SUNLU", "PA6")
+        assert not same_product("PA6 Easy", "Easy PA66", "SUNLU", "PA6")
+        assert same_product("Nylon Easy", "Easy PA", "SUNLU", "PA6")
+        assert same_product("Nylon Easy", "Easy Nylon", "SUNLU", "PA6")
+        assert not same_product("PLA Easy", "Easy PA", "SUNLU", "PLA")
+
+    def test_a_material_the_product_is_for_is_not_its_own(self) -> None:
+        assert same_product("PVA PolySupport for PA12", "PolySupport™ for PA12", "Polymaker", "PVA")
+        assert same_product("PVA PolySupport for PA12", "PolySupport™️ for PA12", "Polymaker", "PVA")
+        assert not same_product("PVA PolySupport for PLA", "PolySupport™ for PA12", "Polymaker", "PVA")
+        assert not same_product("ASA", "Support for ABS", "Bambu Lab", "ASA")
+        assert not same_product("PVA", "Support for PLA", "Bambu Lab", "PVA")
+        assert not same_product("PC-ABS", "PC", "SUNLU", "ABS")
+
 
 class TestASheetForAFilament:
     GRADIENT = "https://store.bblcdn.com/s7/Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf?v=1"

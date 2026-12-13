@@ -197,7 +197,7 @@ def _page(address: str, sites: set[str]) -> str | None:
 
 #: Materials a sheet's title may name. A title naming another one is a different filament.
 _materials = frozenset(
-    {"pla", "petg", "pet", "abs", "asa", "hips", "pc", "pa", "pa6", "pa12", "paht", "ppa"}
+    {"pla", "petg", "pet", "abs", "asa", "hips", "pc", "pa", "pa6", "pa12", "pa66", "paht", "ppa"}
     | {"pps", "tpu", "tpe", "pctg", "cpe", "pvb", "pva", "pp", "pei", "peek", "bvoh"}
 )
 
@@ -209,6 +209,14 @@ def _squash(text: str) -> str:
 #: Fillers a title may spell out where a filament's name shortens them, as "PP Carbon Fiber" for "PP-CF".
 #: Each is matched on the words, so "Glass-Fiber" and "Glass Fiber" are one filler.
 _fillers = {("carbon", "fiber"): "cf", ("glass", "fiber"): "gf"}
+
+
+#: The polyamides, which makers also call "Nylon". A title naming the family, "PA" or "Nylon", names
+#: each of them: SUNLU's "Easy PA" is the PA6 "PA6 Easy PA".
+_polyamides = frozenset({"pa", "pa6", "pa12", "pa66", "paht", "nylon"})
+
+#: A name's word, and the title's word that says the same: "Luminous" is "Glow".
+_same_as = {"luminous": "glow"}
 
 
 def _words(text: str, brand: str) -> list[str]:
@@ -231,15 +239,19 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     Every word of the name must be in the title, as a word or, where the PDF split it
     ("PE T G+CF"), with spaces and punctuation left out. The filament's own ``material`` may be
     missing from the title, as in Fiberlogy's "FiberSilk" for "PLA FiberSilk", unless the title
-    names another material. "Plus" is "+". "Refill" is packaging, not a product. The Open Filament
-    Database sometimes links a sibling's sheet, such as PLA Basic's for PLA Basic Gradient; those are held
+    names another material; a material both say the product is "for", as PA12 in "PolySupport for
+    PA12", is not its own. "Plus" is "+". "Refill" is packaging, not a product, and "Filament" is
+    what every product is. "Nylon" is a polyamide the title names that is the filament's own, and
+    "PA" names the PA6 or PA12 the filament is. "Luminous" is "Glow". The Open Filament Database
+    sometimes links a sibling's sheet, such as PLA Basic's for PLA Basic Gradient; those are held
     back. A filler the title spells out, "Carbon Fiber", is the name's "CF".
     """
     titled = _words(title, brand)
     flat = _squash(" ".join(titled))
     own = None if material is None else _squash(material)
+    named = _words(name, brand)
     # A material with a plus sign, as in "PETG+", is still that material.
-    other_material = any(word.rstrip("+") in _materials and word.rstrip("+") != own for word in titled)
+    other_material = any(_another_material(word.rstrip("+"), own) for word in _made_of(titled, named))
     return all(
         word in titled
         or (
@@ -247,8 +259,27 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
             and not _inside_another_material(word, titled, own)
         )
         or (_squash(word) == own and not other_material)
-        for word in _words(name, brand)
+        or _same_as.get(word) in titled
+        or (word == "nylon" and any(each in _polyamides and not _another_material(each, own) for each in titled))
+        for word in named
+        # Every filament is a filament: a title need not say so.
+        if word != "filament"
     )
+
+
+def _made_of(titled: list[str], named: list[str]) -> list[str]:
+    """A title's words but those after "for" that the name has after "for" too: a support "for PA12"
+    is made to go with PA12, not of it."""
+    if "for" not in titled or "for" not in named:
+        return titled
+    after = titled.index("for")
+    return titled[:after] + [word for word in titled[after:] if word not in named[named.index("for") :]]
+
+
+def _another_material(word: str, own: str | None) -> bool:
+    """Whether a title's word names a material other than the filament's own ``own``. The family "PA"
+    names any polyamide."""
+    return word in _materials and word != own and not (word == "pa" and own in _polyamides)
 
 
 def _inside_another_material(word: str, titled: list[str], own: str | None) -> bool:
