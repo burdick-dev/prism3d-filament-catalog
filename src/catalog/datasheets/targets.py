@@ -184,7 +184,7 @@ def _page(address: str, sites: set[str]) -> str | None:
 
 #: Materials a sheet's title may name. A title naming another one is a different filament.
 _materials = frozenset(
-    {"pla", "petg", "pet", "abs", "asa", "hips", "pc", "pa", "pa6", "pa12", "paht", "ppa"}
+    {"pla", "petg", "pet", "abs", "asa", "hips", "pc", "pa", "pa6", "pa12", "pa66", "paht", "ppa"}
     | {"pps", "tpu", "tpe", "pctg", "cpe", "pvb", "pva", "pp", "pei", "peek", "bvoh"}
 )
 
