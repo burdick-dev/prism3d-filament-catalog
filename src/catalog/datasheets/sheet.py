@@ -10,7 +10,7 @@ from catalog.datasheets.page import is_page, page_text
 from catalog.datasheets.pdf import fetch_sheet, fingerprint, text_of
 from catalog.datasheets.readers import DOUBTS, Reader
 from catalog.datasheets.record import DatasheetRecord, as_record
-from catalog.datasheets.targets import STORE_PAGES, Target, for_filament
+from catalog.datasheets.targets import STORE_PAGES, Target, for_filament, same_product
 
 #: Why a store page with no specifications is held back: its filament's next page is tried, if it has one.
 NO_SPECIFICATIONS = "the page lists no specifications; held back"
@@ -29,7 +29,8 @@ def read_fetched(
 ) -> DatasheetRecord | str:
     """A sheet already fetched, read on ``today``, or why it was not taken."""
     digest = fingerprint(data)
-    if is_page(data):
+    store_page = is_page(data)
+    if store_page:
         if target.brand not in STORE_PAGES:
             return f"a web page, not a sheet, and {target.brand}'s store pages are not read; held back"
         page = page_text(data)
@@ -45,7 +46,19 @@ def read_fetched(
     reading = read(text, items)
     if reading is None:
         return "not a template this reader knows; held back"
-    if not for_filament(target, reading["title"]):
+    if not (page_names(target, reading["title"]) if store_page else for_filament(target, reading["title"])):
         return f'the sheet is for "{reading["title"]}"; held back'
     record = as_record(reading, target.filament, target.brand, target.name, target.url, digest, today)
     return hold_back(record, check(record, text, ofdb, DOUBTS.get(target.brand)))
+
+
+def page_names(target: Target, title: str) -> bool:
+    """Whether a store page titled ``title``, its product's own name (catalog.datasheets.page), is
+    ``target``'s filament: the title names every word of the filament's name, its material included.
+
+    A sheet's file name may say what a PDF is for, but a page's address is not a name the maker gave
+    the product, so it proves nothing. And a sheet's title may leave out the filament's own material,
+    as Fiberlogy's "FiberSilk" does, but a store page's title always names its product's: a page
+    whose title names none, such as "Filament 1.75mm", is not taken for the filament's.
+    """
+    return same_product(target.name, title, target.brand)
