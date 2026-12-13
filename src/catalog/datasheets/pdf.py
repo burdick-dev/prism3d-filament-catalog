@@ -45,23 +45,26 @@ def cached(known: str) -> bool:
     return _copy(known) is not None
 
 
-def fetch_sheet(url: str, known: str | None = None) -> bytes | str:
+def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True) -> bytes | str:
     """A sheet's bytes, from the cache when ``known`` names a PDF there; a store page is always
     fetched again. A string says why not.
 
     A sheet the maker does not serve is unavailable, and that is a string. A transfer that breaks
     after the maker answered is not: it raises, so a check cannot pass without the sheet it checks.
-    The copy is kept by its fingerprint, taken from the bytes as fetched.
+    The copy is kept by its fingerprint, taken from the bytes as fetched. Without ``redirects``, a
+    redirect is not followed: it is unavailable, and the string names where it leads.
     """
     copy = _copy(known) if known else None
     if copy is not None:
         return copy
     with client() as http:
         try:
-            response = http.send(http.build_request("GET", url), stream=True)
+            response = http.send(http.build_request("GET", url), stream=True, follow_redirects=redirects)
         except httpx.HTTPError as error:
             return str(error) or type(error).__name__
         try:
+            if response.is_redirect and not redirects and "location" in response.headers:
+                return f"HTTP {response.status_code}, a redirect to <{response.headers['location']}> not followed"
             if not response.is_success:
                 return f"HTTP {response.status_code}"
             data = response.read()

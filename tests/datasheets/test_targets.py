@@ -81,10 +81,10 @@ class TestAStorePage:
         # The bundle three filaments link is a filament's page only when it has no page of its own;
         # Amazon is not the brand's store.
         assert store_pages(store_snapshot("ELEGOO"), "ELEGOO") == {
-            "pla": "https://shop.test/products/pla",
-            "petg": "https://shop.test/products/petg",
-            "asa": "https://shop.test/products/asa",
-            "tpu": "https://shop.test/products/bundle",
+            "pla": ("https://shop.test/products/pla",),
+            "petg": ("https://shop.test/products/petg",),
+            "asa": ("https://shop.test/products/asa",),
+            "tpu": ("https://shop.test/products/bundle",),
         }
 
     def test_is_not_read_for_a_brand_whose_store_pages_are_not(self) -> None:
@@ -119,7 +119,7 @@ class TestAStorePage:
         ]
         assert store_pages(snapshot, "ELEGOO") == {}
         snapshot["purchase_links"].append({"store_id": "own", "size_id": "s-pc", "url": "https://eu.shop.test/pc"})
-        assert store_pages(snapshot, "ELEGOO") == {"pc": "https://eu.shop.test/pc"}
+        assert store_pages(snapshot, "ELEGOO") == {"pc": ("https://eu.shop.test/pc",)}
         snapshot["brands"] = [{"id": "b", "name": "ELEGOO"}]
         assert store_pages(snapshot, "ELEGOO") == {}
         snapshot["brands"] = [{"id": "b", "name": "ELEGOO", "website": "https://[broken/"}]
@@ -145,7 +145,44 @@ class TestAStorePage:
             {"store_id": "own", "size_id": "white-1", "url": "https://shop.test/b"},
             {"store_id": "own", "size_id": "red-1", "url": "https://shop.test/b"},
         ]
-        assert store_pages(snapshot, "ELEGOO") == {"pc": "https://shop.test/b"}
+        assert store_pages(snapshot, "ELEGOO") == {"pc": ("https://shop.test/b", "https://shop.test/a")}
+
+    def test_counts_a_page_once_whatever_the_case_of_its_host(self) -> None:
+        # PETG's page and the bundle, its host written in capitals, are one page: the bundle is shared,
+        # so it is never PETG's fallback.
+        snapshot = store_snapshot("ELEGOO")
+        snapshot["purchase_links"] = [
+            *snapshot.get("purchase_links", []),
+            {"store_id": "own", "size_id": "s-petg", "url": "https://SHOP.TEST/products/bundle"},
+            {"store_id": "own", "size_id": "s-pc", "url": "https://Shop.Test/products/PC"},
+        ]
+        pages = store_pages(snapshot, "ELEGOO")
+        assert pages["petg"] == ("https://shop.test/products/petg",)
+        # The path keeps its case.
+        assert pages["pc"] == ("https://shop.test/products/PC",)
+
+    def test_falls_back_only_to_the_filaments_other_pages_of_its_own_in_rank_order(self) -> None:
+        # PC's colors link its page on two hosts and a bundle PETG shares; PETG links only the bundle
+        # besides its own page, and TPU only the bundle.
+        snapshot = store_snapshot("ELEGOO")
+        snapshot["variants"] = [*snapshot.get("variants", []), {"id": "v-pc-2", "filament_id": "pc"}]
+        snapshot["sizes"] = [*snapshot.get("sizes", []), {"id": "s-pc-2", "variant_id": "v-pc-2"}]
+        snapshot["purchase_links"] = [
+            *snapshot.get("purchase_links", []),
+            {"store_id": "own", "size_id": "s-pc", "url": "https://shop.test/products/pc"},
+            {"store_id": "own", "size_id": "s-pc-2", "url": "https://shop.test/products/pc"},
+            {"store_id": "own", "size_id": "s-pc", "url": "https://eu.shop.test/products/pc"},
+            {"store_id": "own", "size_id": "s-pc", "url": "https://shop.test/products/bundle"},
+        ]
+        pages = store_pages(snapshot, "ELEGOO")
+        assert pages["pc"] == ("https://shop.test/products/pc", "https://eu.shop.test/products/pc")
+        assert pages["petg"] == ("https://shop.test/products/petg",)
+        assert pages["tpu"] == ("https://shop.test/products/bundle",)
+        pc = next(target for target in targets(snapshot, "ELEGOO") if target.filament == "pc")
+        assert (pc.url, pc.fallbacks) == ("https://shop.test/products/pc", ("https://eu.shop.test/products/pc",))
+        # A sheet has no fallbacks.
+        pla = next(target for target in targets(snapshot, "ELEGOO") if target.filament == "pla")
+        assert (pla.url, pla.fallbacks) == ("https://example.com/pla.pdf", ())
 
 
 class TestASheetsProduct:

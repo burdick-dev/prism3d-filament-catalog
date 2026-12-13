@@ -67,6 +67,9 @@ class Target:
     #: The filament's material in the database, such as ``PLA``, when it says.
     material: str | None
     url: str
+    #: A store page's fallbacks: the filament's other pages in its brand's store, in rank order, each
+    #: tried in turn when the page before it lists no specifications (catalog.datasheets.refresh).
+    fallbacks: tuple[str, ...] = ()
 
 
 class Found(TypedDict):
@@ -103,7 +106,8 @@ def targets(snapshot: Snapshot, brand: str, found: list[Found] | None = None) ->
 
     The sheet is the one the Open Filament Database links, or, where it links none, one in
     ``found``. The database's link wins once it has one. A filament with neither, of a brand in
-    ``STORE_PAGES``, is read from its page in the brand's own store, which ranks below a sheet.
+    ``STORE_PAGES``, is read from its page in the brand's own store, which ranks below a sheet; its
+    other pages of its own are its fallbacks.
     """
     brand_ids = {known["id"] for known in snapshot.get("brands") or [] if known.get("name") == brand}
     ours = {entry["filament"]: entry["url"] for entry in found or []}
@@ -113,14 +117,17 @@ def targets(snapshot: Snapshot, brand: str, found: list[Found] | None = None) ->
         name = filament.get("name")
         if filament.get("brand_id") not in brand_ids or not name:
             continue
-        url = filament.get("data_sheet_url") or ours.get(filament["id"]) or pages.get(filament["id"])
-        if url:
-            chosen.append(Target(filament["id"], brand, name, filament.get("material"), url))
+        sheet = filament.get("data_sheet_url") or ours.get(filament["id"])
+        material = filament.get("material")
+        if sheet:
+            chosen.append(Target(filament["id"], brand, name, material, sheet))
+        elif ranked := pages.get(filament["id"]):
+            chosen.append(Target(filament["id"], brand, name, material, ranked[0], ranked[1:]))
     return sorted(chosen, key=lambda target: collation_key(target.name))
 
 
-def store_pages(snapshot: Snapshot, brand: str) -> dict[str, str]:
-    """Each of ``brand``'s filaments' page in the brand's own store, by the filament's id: the store
+def store_pages(snapshot: Snapshot, brand: str) -> dict[str, tuple[str, ...]]:
+    """Each of ``brand``'s filaments' pages in the brand's own store, by the filament's id: the store
     whose name is the brand's, from the snapshot's purchase links, without a query or fragment.
 
     Only a page on the brand's own website, its address or one under it (``eu.elegoo.com`` for
@@ -129,7 +136,10 @@ def store_pages(snapshot: Snapshot, brand: str) -> dict[str, str]:
 
     A filament's colors may link several pages, such as a bundle of colors or a large spool shared
     with other filaments. Its own page is the one the fewest of the brand's filaments link, then the
-    one most of its colors link, then the first by address.
+    one most of its colors link, then the first by address. It comes first; after it come the
+    filament's other pages that none of the brand's other filaments link, in the same order, to be
+    tried when the one before lists no specifications. A page another filament links is never a
+    fallback: a sibling's page may pass for the filament's by its title, as "PLA Basic" does for "PLA".
     """
     known = [known for known in snapshot.get("brands") or [] if known.get("name") == brand]
     sites = {site for known in known if (site := _site(known.get("website"))) is not None}
@@ -152,10 +162,11 @@ def store_pages(snapshot: Snapshot, brand: str) -> dict[str, str]:
     for colors in links.values():
         for url in colors:
             sharing[url] = sharing.get(url, 0) + 1
-    return {
-        filament: min(colors, key=lambda url: (sharing[url], -len(colors[url]), url))
-        for filament, colors in links.items()
-    }
+    ranked: dict[str, tuple[str, ...]] = {}
+    for filament, colors in links.items():
+        first, *rest = sorted(colors, key=lambda url: (sharing[url], -len(colors[url]), url))
+        ranked[filament] = (first, *(url for url in rest if sharing[url] == 1))
+    return ranked
 
 
 def _site(website: object) -> str | None:
@@ -171,7 +182,8 @@ def _site(website: object) -> str | None:
 
 
 def _page(address: str, sites: set[str]) -> str | None:
-    """A store link without its query or fragment, when it is an HTTPS page on one of ``sites``."""
+    """A store link without its query or fragment, its host in lower case, when it is an HTTPS page on
+    one of ``sites``."""
     try:
         parts = urlsplit(address)
         host = parts.hostname
@@ -179,7 +191,8 @@ def _page(address: str, sites: set[str]) -> str | None:
         return None
     if parts.scheme != "https" or not host or not any(host == site or host.endswith(f".{site}") for site in sites):
         return None
-    return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+    # A host is the same whatever its case, so two links to one page count as one; a path's case may matter.
+    return urlunsplit((parts.scheme, parts.netloc.lower(), parts.path, "", ""))
 
 
 #: Materials a sheet's title may name. A title naming another one is a different filament.
