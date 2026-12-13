@@ -67,3 +67,22 @@ def test_a_second_scrape_that_changes_only_the_day_commits_nothing_but_still_rep
     db = open_catalog(path)
     assert rows(db, "select count(*) n from dolt_status") == [{"n": 0}]
     db.close()
+
+
+def test_a_failure_while_writing_rolls_the_transaction_back_and_is_raised(
+    path: str,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db = open_catalog(path)
+    put_record(db, record("1", "PLA", 1.2))
+    commit(db, "read")
+
+    def broken(*_: object) -> None:
+        raise RuntimeError("the write broke")
+
+    monkeypatch.setattr(scraper, "write_checked", broken)
+    with pytest.raises(RuntimeError, match="the write broke"):
+        scraper._write(db, [checked("read", read=True)])
+    assert not db.in_transaction
+    assert rows(db, "select count(*) n from dolt_status") == [{"n": 0}]
+    db.close()
