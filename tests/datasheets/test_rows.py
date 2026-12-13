@@ -99,6 +99,11 @@ class TestWhatAResultIsCalled:
         assert one("Tensile Strength @ Yield ISO 527 MPa 45")["property"] == "tensile_strength_yield"
         assert one("Tensile Yield Strength for Filament [MPa] 40 ± 1 ISO 527")["property"] == "tensile_strength_yield"
         assert one("Elongation @ Yield ISO 527 % 2.5")["property"] == "elongation_at_yield"
+        # 3DXTech's way: the result, a comma, then which.
+        assert one("Tensile Strength, Yield ISO 527 MPa 86")["property"] == "tensile_strength_yield"
+        assert one("Tensile Elongation, Yield ISO 527 % 6.9")["property"] == "elongation_at_yield"
+        assert one("Tensile Strength, Break ISO 527 MPa 68")["property"] == "tensile_strength"
+        assert one("Tensile Elongation, Break ISO 527 % 3.8")["property"] == "elongation_at_break"
         assert one("Nominal elongation at break ASTM D638 % 20")["property"] == "elongation_at_break"
 
     def test_names_and_misspellings_for_the_same_result(self) -> None:
