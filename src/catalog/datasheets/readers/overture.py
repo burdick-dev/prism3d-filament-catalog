@@ -18,9 +18,9 @@ A sheet whose text holds a second statement of how its pieces were printed, apar
 heading, carries text it does not draw: TPU 2.0's text layer holds an older sheet's rows under the
 values it shows. Such a sheet is not this reader's.
 
-A sheet whose pieces were printed at a nozzle temperature outside the range it recommends states
-conditions copied from another sheet: ABS's says 205 °C, PLA's temperature, beside its own
-245–265 °C. Its results that depend on a test piece are held back, and why is listed under
+A sheet whose pieces were printed at a nozzle temperature more than ``_MARGIN`` outside the range it
+recommends states conditions copied from another sheet: ABS's says 205 °C, PLA's temperature,
+beside its own 245–265 °C. Its results that depend on a test piece are held back, and why is listed under
 ``unparsed``.
 """
 
@@ -81,6 +81,11 @@ def read_overture(text: str) -> Reading | None:
     return read
 
 
+#: How far, in °C, the pieces may be printed past the recommended nozzle range: Easy Nylon's are
+#: printed at 265 °C beside 245–260 °C, PLA +'s at 240 °C (PETG's) beside 190–230 °C.
+_MARGIN = 5
+
+
 def _doubt(read: Reading) -> None:
     """Drops the statement of how the pieces were printed when its nozzle temperature is outside the
     sheet's own recommended range, so the results that depend on it are held back."""
@@ -92,7 +97,8 @@ def _doubt(read: Reading) -> None:
     if printed is None or (low is None and high is None):
         return
     at = float(printed[1])
-    if (low is not None and at < low) or (high is not None and at > high):
+    # Rounded, so a temperature exactly the margin away, such as 251.1 beside 256.1, is within it.
+    if (low is not None and round(low - at, 6) > _MARGIN) or (high is not None and round(at - high, 6) > _MARGIN):
         read["specimen"] = None
         read["unparsed"].append(
             f"(held back: its pieces were printed at {printed[1]} °C, outside the nozzle range it recommends) "

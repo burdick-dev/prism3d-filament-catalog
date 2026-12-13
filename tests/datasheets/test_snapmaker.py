@@ -124,3 +124,12 @@ def test_a_sheet_with_no_printing_conditions_keeps_only_properties_of_the_plasti
     assert values(reading) == {"glass_transition": 101, "water_absorption": 0.35}
     assert "Tensile Strength (X-Y) ISO 527, GB/T 1040 33.4 ± 0.6 MPa" in reading["excluded"]
     assert check(record_of(reading, "Snapmaker"), sheet) == []
+
+
+def test_a_note_that_never_closes_gives_no_specimen_rather_than_the_rest_of_the_sheet() -> None:
+    sheet = fixture("snapmaker-abs.txt").replace("different nozzle diameters.", "different nozzles")
+    reading = read_snapmaker(sheet)
+    assert reading is not None
+    assert reading["specimen"] is None
+    assert "Tensile Strength (X-Y) ISO 527, GB/T 1040 33.4 ± 0.6 MPa" in reading["excluded"]
+    assert check(record_of(reading, "Snapmaker"), sheet) == []
