@@ -5,6 +5,33 @@ on:
 permissions:
   contents: read
 jobs:
+  # Whether the pull request changes anything but the data a collect run writes (catalog.db and
+  # ERRATA.md). A data-only pull request, as every collect pull request is, gets no coverage upload,
+  # so Codecov neither reports nor comments on it; check, verify and guard still run.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$PR" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # A file list that cannot be read counts as code, so coverage is never skipped by mistake.
+          if ! files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" -q '.[].filename'); then
+            echo "::warning::could not list the pull request's files; uploading coverage"
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          other=$(printf '%s\n' "$files" | awk 'NF && $0 != "catalog.db" && $0 != "ERRATA.md"')
+          if [ -n "$other" ]; then echo "code=true"; else echo "code=false"; fi >> "$GITHUB_OUTPUT"
   check:
     runs-on: ubuntu-latest
     steps:
@@ -32,7 +59,8 @@ jobs:
           if-no-files-found: error
           retention-days: 1
   coverage:
-    needs: check
+    needs: [check, changes]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

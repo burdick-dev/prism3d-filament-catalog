@@ -1,0 +1,10 @@
+# Collect pull requests change only catalog.db and ERRATA.md, which the collect App writes and CI
+# checks (verify, guard, catalog-errata --check). With both filtered out, a collect pull request
+# has nothing for CodeRabbit to review.
+version: 3
+inheritance: true
+reviews:
+  behavior:
+    path_filters:
+      - "!catalog.db"
+      - "!ERRATA.md"
