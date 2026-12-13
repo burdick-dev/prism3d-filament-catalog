@@ -43,7 +43,7 @@ def _today() -> str:
 
 def last_checks(db: Connection) -> dict[Key, LastCheck]:
     """When each filament's sheet was last checked, as catalog.db records it."""
-    return {where: LastCheck(at, sha) for where, (at, sha) in sheet_checks(db).items()}
+    return {where: LastCheck(at, sha, failed) for where, (at, sha, failed) in sheet_checks(db).items()}
 
 
 def by_id(snapshot: Snapshot) -> Mapping[str, OfdbFilament]:

@@ -178,3 +178,86 @@ def test_a_sheet_larger_than_the_budget_is_not_fetched(monkeypatch: pytest.Monke
     assert list(tmp_path.iterdir()) == []
     serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, content=b"%PDF-1.7"))
     assert pdf.fetch_sheet("https://example.test/a.pdf") == b"%PDF-1.7"
+
+
+class TestASiteThatSaysNotNow:
+    def answers(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, replies: list[httpx.Response]) -> list[str]:
+        """Answers each request with the next of ``replies``, then with a PDF."""
+        asked: list[str] = []
+        left = iter(replies)
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            asked.append(str(request.url))
+            return next(left, httpx.Response(200, content=b"%PDF-1.7"))
+
+        serve(monkeypatch, tmp_path, handler)
+        return asked
+
+    def test_is_asked_again_after_the_wait_it_names(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, unhurried_fetches: list[float]
+    ) -> None:
+        asked = self.answers(monkeypatch, tmp_path, [httpx.Response(429, headers={"retry-after": "7"})])
+        assert pdf.fetch_sheet("https://shop.test/p") == b"%PDF-1.7"
+        assert asked == ["https://shop.test/p", "https://shop.test/p"]
+        assert unhurried_fetches == [7.0]
+
+    def test_waits_its_own_time_when_the_site_names_none_and_at_most_a_minute(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, unhurried_fetches: list[float]
+    ) -> None:
+        self.answers(monkeypatch, tmp_path, [httpx.Response(503), httpx.Response(429, headers={"retry-after": "3600"})])
+        assert pdf.fetch_sheet("https://shop.test/p") == b"%PDF-1.7"
+        assert unhurried_fetches == [pdf.RETRIES[0], pdf.MOST_WAIT]
+
+    def test_still_busy_is_a_failure_and_its_site_is_not_asked_again_this_run(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, unhurried_fetches: list[float]
+    ) -> None:
+        asked = self.answers(monkeypatch, tmp_path, [httpx.Response(429)] * 3)
+        assert pdf.fetch_sheet("https://eu.shop.test/a") == (
+            "HTTP 429 after 3 tries; its site is not asked again this run"
+        )
+        assert len(asked) == 3
+        # Not a redirect: nothing was followed or refused, and nothing kept.
+        assert list(tmp_path.iterdir()) == []
+        assert pdf.fetch_sheet("https://www.shop.test/b") == "shop.test was busy earlier in this run; not asked again"
+        assert len(asked) == 3
+        # Another site is asked.
+        assert pdf.fetch_sheet("https://other.test/c") == b"%PDF-1.7"
+
+
+@pytest.mark.parametrize(
+    ("header", "wait"),
+    [
+        (None, 10.0),
+        ("12", 12.0),
+        ("-5", 0.0),
+        ("soon", 10.0),
+        ("Wed, 21 Oct 2015 07:28:00 GMT", 0.0),
+        ("Fri, 01 Jan 2100 00:00:00 GMT", pdf.MOST_WAIT),
+        ("Fri, 01 Jan 2100 00:00:00 -0000", pdf.MOST_WAIT),
+    ],
+)
+def test_a_retry_after_is_seconds_or_a_time_at_most_a_minute(header: str | None, wait: float) -> None:
+    assert pdf._wait(header, 10.0) == wait
+
+
+def test_requests_to_one_site_are_paced_and_to_another_are_not(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, unhurried_fetches: list[float]
+) -> None:
+    now = [100.0]
+    monkeypatch.setattr(pdf, "clock", lambda: now[0])
+    monkeypatch.setattr(pdf, "sleep", unhurried_fetches.append)
+    serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, content=b"%PDF-1.7"))
+    pdf.fetch_sheet("https://eu.shop.test/a")
+    now[0] += 1.0
+    # One second later, the same site waits out the rest of its pause; another site does not wait.
+    pdf.fetch_sheet("https://shop.test/b")
+    pdf.fetch_sheet("https://other.test/c")
+    assert unhurried_fetches == [pdf.SITE_PAUSE - 1.0]
+    now[0] += pdf.SITE_PAUSE
+    pdf.fetch_sheet("https://shop.test/d")
+    assert unhurried_fetches == [pdf.SITE_PAUSE - 1.0]
+
+
+def test_an_address_without_a_readable_host_is_its_own_site() -> None:
+    assert pdf._site_of("https://[broken/a.pdf") == "https://[broken/a.pdf"
+    assert pdf._site_of("file:///a.pdf") == "file:///a.pdf"
