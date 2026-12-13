@@ -124,6 +124,8 @@ class TestAStorePage:
         assert store_pages(snapshot, "ELEGOO") == {}
         snapshot["brands"] = [{"id": "b", "name": "ELEGOO", "website": "https://[broken/"}]
         assert store_pages(snapshot, "ELEGOO") == {}
+        snapshot["brands"] = [{"id": "b", "name": "ELEGOO", "website": ["https://shop.test/"]}]  # type: ignore[typeddict-item]
+        assert store_pages(snapshot, "ELEGOO") == {}
 
     def test_ranks_pages_by_the_colors_linking_them_not_the_links(self) -> None:
         # One color sold in three sizes links page A; two colors link page B once each.

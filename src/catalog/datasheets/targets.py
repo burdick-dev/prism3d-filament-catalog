@@ -158,10 +158,13 @@ def store_pages(snapshot: Snapshot, brand: str) -> dict[str, str]:
     }
 
 
-def _site(website: str | None) -> str | None:
-    """A brand's website as the host its store must be on: "https://www.elegoo.com/" is "elegoo.com"."""
+def _site(website: object) -> str | None:
+    """A brand's website as the host its store must be on: "https://www.elegoo.com/" is "elegoo.com".
+    The snapshot's field is not checked against a type, so anything but an address is none."""
+    if not isinstance(website, str):
+        return None
     try:
-        host = urlsplit(website or "").hostname
+        host = urlsplit(website).hostname
     except ValueError:
         return None
     return None if not host else host.removeprefix("www.")
