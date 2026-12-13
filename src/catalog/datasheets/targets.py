@@ -1,5 +1,6 @@
 """Which sheets to read, and whether a sheet is the filament it is linked from. Nothing here touches the network."""
 
+import itertools
 import json
 import re
 from dataclasses import dataclass
@@ -97,17 +98,20 @@ def _squash(text: str) -> str:
 
 
 #: Fillers a title may spell out where a filament's name shortens them, as "PP Carbon Fiber" for "PP-CF".
-_fillers = {"carbon fiber": "cf", "glass fiber": "gf"}
+#: Each is matched on the words, so "Glass-Fiber" and "Glass Fiber" are one filler.
+_fillers = {("carbon", "fiber"): "cf", ("glass", "fiber"): "gf"}
 
 
 def _words(text: str, brand: str) -> list[str]:
     own = {*re.split(r"[^a-z0-9+]+", brand.lower()), "refill"}
+    split = [word for word in re.split(r"[^a-z0-9+]+", text.lower()) if word != ""]
     seen: list[str] = []
-    for word in re.split(r"[^a-z0-9+]+", text.lower()):
-        if word != "" and word not in own and word not in seen:
+    for word in split:
+        if word not in own and word not in seen:
             seen.append(word)
+    pairs = set(itertools.pairwise(split))
     for spelled, short in _fillers.items():
-        if re.search(rf"\b{spelled}\b", text, re.IGNORECASE) and short not in seen:
+        if spelled in pairs and short not in seen:
             seen.append(short)
     return seen
 
@@ -127,9 +131,16 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     own = None if material is None else _squash(material)
     other_material = any(word in _materials and word != own for word in titled)
     return all(
-        word in titled or _squash(word) in flat or (_squash(word) == own and not other_material)
+        word in titled
+        or (_squash(word) in flat and not _inside_another_material(word, titled))
+        or (_squash(word) == own and not other_material)
         for word in _words(name, brand)
     )
+
+
+def _inside_another_material(word: str, titled: list[str]) -> bool:
+    """Whether a material is found in the title only inside another material's name, as "pp" in "ppa"."""
+    return word in _materials and any(word in other and other != word and other in _materials for other in titled)
 
 
 def file_title(url: str) -> str:
