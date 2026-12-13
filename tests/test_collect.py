@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from catalog.collect import Refused, Snapshots, collect, main
+from catalog.collect import Refused, Snapshots, _parser, _save, collect, main
 from catalog.datasheets.record import DatasheetRecord
 from catalog.export import artifact
 from catalog.export.artifact import check_aliases, plain_copy
@@ -680,3 +680,15 @@ class TestARetiredSource:
         db = open_catalog(path)
         assert [r["id"] for r in rows(db, "select id from sources")] == ["ofdb", "openprinttag"]
         db.close()
+
+
+def test_each_snapshot_is_saved_as_fetched_in_a_folder_made_for_it(tmp_path: Path) -> None:
+    _save({"ofdb": {"brands": []}, "openprinttag": None}, tmp_path / "a" / "b")
+    assert json.loads((tmp_path / "a" / "b" / "ofdb.json").read_text(encoding="utf-8")) == {"brands": []}
+    assert (tmp_path / "a" / "b" / "openprinttag.json").read_text(encoding="utf-8") == "null"
+
+
+def test_the_command_line_defaults_to_sheets_checked_today() -> None:
+    args = _parser().parse_args([])
+    assert (args.ofdb, args.openprinttag, args.save, args.no_sheets) == (None, None, None, False)
+    assert _parser().parse_args(["--no-sheets", "2026-12-14"]).today == "2026-12-14"
