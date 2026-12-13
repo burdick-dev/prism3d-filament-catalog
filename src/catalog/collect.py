@@ -110,6 +110,59 @@ def _check_sheets(db: Connection, sheets: Sheets, today: str) -> list[refresh.Ch
     return refresh.check_sheets(chosen, last, by_id(sheets.snapshot), today, held=held)
 
 
+def _record_checks(db: Connection, snapshots: Snapshots, today: str) -> None:
+    """Notes today as the day each source this run fetched was checked."""
+    fetched = [OFDB]
+    fetched += [OPENPRINTTAG] if snapshots.openprinttag is not None else []
+    db.executemany(
+        "insert into checks values (?, ?) on conflict (source) do update set checked_at = excluded.checked_at",
+        [(source, today) for source in fetched],
+    )
+    # A retired source is checked no more, so it has no day to be stale from.
+    db.executemany("delete from checks where source = ?", [(source,) for source in RETIRED])
+
+
+@dataclass(frozen=True)
+class _Merge:
+    """What one run's transaction did, and whether it changed anything but dates."""
+
+    merged: Merged
+    written: tables.Written
+    refused: list[str]
+    dates_only: bool
+
+
+def _merge(db: Connection, snapshots: Snapshots, checked: list[refresh.Checked], today: str) -> _Merge:
+    """Merges everything into the open transaction. A run that changed only when things were checked
+    is rolled back: it is not committed, so a day on which nothing else changed opens no pull request.
+    The next run that changes something records its own day; the sheets checked today are due again,
+    and are taken in another order."""
+    migrate(db)
+    refused, held = write_checked(db, checked)
+    merged = build(snapshots.ofdb, snapshots.openprinttag, records(db), tables.history(db))
+    _refuse_losses(db, merged)
+    written = tables.write(db, merged, today)
+    _record_checks(db, snapshots, today)
+    dates_only = only_dates_changed(db) and not held
+    if dates_only:
+        db.execute("rollback")
+    return _Merge(merged, written, refused, dates_only)
+
+
+def _report(done: _Merge) -> None:
+    """What a committed run did to each table, and what the merge left aside."""
+    for table, (added, changed, missing, removed) in done.written.counts.items():
+        print(f"{table}: {added} added, {changed} changed, {missing} newly missing, {removed} removed")
+    merged = done.merged
+    if merged.strays:
+        print(f"data sheet records for filaments the catalog lacks: {', '.join(merged.strays)}")
+    if merged.moved:
+        moved = ", ".join(f"{old} as {new}" for old, new in merged.moved.items())
+        print(f"colors given a new id, their own naming a different color before: {moved}")
+    if merged.dropped:
+        print(f"colors left out, their ids taken: {', '.join(merged.dropped)}")
+
+
 def _collect(snapshots: Snapshots, today: str, path: str, sheets: Sheets | None) -> str | None:
     db = open_catalog(path)
     try:
@@ -117,44 +170,18 @@ def _collect(snapshots: Snapshots, today: str, path: str, sheets: Sheets | None)
         checked = [] if sheets is None else _check_sheets(db, sheets, today)
         db.execute("begin")
         try:
-            migrate(db)
-            refused, held = write_checked(db, checked)
-            merged = build(snapshots.ofdb, snapshots.openprinttag, records(db), tables.history(db))
-            _refuse_losses(db, merged)
-            written = tables.write(db, merged, today)
-            fetched = [OFDB]
-            fetched += [OPENPRINTTAG] if snapshots.openprinttag is not None else []
-            db.executemany(
-                "insert into checks values (?, ?) on conflict (source) do update set checked_at = excluded.checked_at",
-                [(source, today) for source in fetched],
-            )
-            # A retired source is checked no more, so it has no day to be stale from.
-            db.executemany("delete from checks where source = ?", [(source,) for source in RETIRED])
-            dates_only = only_dates_changed(db) and not held
-            if dates_only:
-                # Not committed, so a day on which nothing else changed opens no pull request. The
-                # next run that changes something records its own day; the sheets checked today
-                # are due again, and are taken in another order.
-                db.execute("rollback")
+            done = _merge(db, snapshots, checked, today)
         except BaseException:
             db.execute("rollback")
             raise
         if sheets is not None:
-            for line in summary(checked, refused):
+            for line in summary(checked, done.refused):
                 print(line)
-        if dates_only:
+        if done.dates_only:
             print("only when things were checked changed; nothing is committed")
             return None
         db.execute("commit")
-        for table, (added, changed, missing, removed) in written.counts.items():
-            print(f"{table}: {added} added, {changed} changed, {missing} newly missing, {removed} removed")
-        if merged.strays:
-            print(f"data sheet records for filaments the catalog lacks: {', '.join(merged.strays)}")
-        if merged.moved:
-            moved = ", ".join(f"{old} as {new}" for old, new in merged.moved.items())
-            print(f"colors given a new id, their own naming a different color before: {moved}")
-        if merged.dropped:
-            print(f"colors left out, their ids taken: {', '.join(merged.dropped)}")
+        _report(done)
         return commit(db, f"Collect the sources on {today}")
     finally:
         db.close()
@@ -167,7 +194,7 @@ def _read(path: str) -> Any:
         return json.load(file)
 
 
-def main() -> None:
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="catalog-collect", description=__doc__.split("\n\n")[0])
     parser.add_argument("today", nargs="?", default=datetime.datetime.now(datetime.UTC).date().isoformat())
     parser.add_argument("--ofdb", help="the Open Filament Database's all.json, instead of fetching it")
@@ -188,17 +215,24 @@ def main() -> None:
         default=refresh.BUDGET,
         help=f"the most sheets to fetch in one run, the longest unchecked first (default {refresh.BUDGET})",
     )
-    args = parser.parse_args()
+    return parser
+
+
+def _save(raw: dict[str, Any], folder: Path) -> None:
+    """Keeps each snapshot as fetched, before the checks, so a snapshot they refuse can be looked at."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, data in raw.items():
+        (folder / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, default=str), encoding="utf-8")
+
+
+def main() -> None:
+    args = _parser().parse_args()
     raw: dict[str, Any] = {
         "ofdb": download.ofdb() if args.ofdb is None else _read(args.ofdb),
         "openprinttag": download.openprinttag() if args.openprinttag is None else _read(args.openprinttag),
     }
-    # Kept as fetched, before the checks, so a snapshot they refuse can be looked at.
     if args.save:
-        folder = Path(args.save)
-        folder.mkdir(parents=True, exist_ok=True)
-        for name, data in raw.items():
-            (folder / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, default=str), encoding="utf-8")
+        _save(raw, Path(args.save))
     snapshots = Snapshots.of(raw["ofdb"], raw["openprinttag"])
     sheets = None if args.no_sheets else Sheets(raw["ofdb"], args.stale_days, args.sheet_budget)
     hash = collect(snapshots, args.today, sheets=sheets)
