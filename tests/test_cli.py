@@ -228,7 +228,8 @@ def test_scrape_defaults_to_bambu_and_keeps_the_last_commit_when_the_sheet_is_un
     path = Path("all.json")
     path.write_text(json.dumps(snapshot), encoding="utf-8")
     monkeypatch.setattr("sys.argv", ["catalog-scrape", str(path)])
-    replies = iter([httpx.Response(200, content=sheet), httpx.Response(503)])
+    # Unavailable however often it is asked.
+    replies = iter([httpx.Response(200, content=sheet), *(httpx.Response(503) for _ in range(3))])
 
     def maker(request: httpx.Request) -> httpx.Response:
         assert str(request.url) == SHEET_URL
@@ -249,7 +250,7 @@ def test_scrape_defaults_to_bambu_and_keeps_the_last_commit_when_the_sheet_is_un
     scrape()
 
     output = capsys.readouterr().out
-    assert f"failed: Bambu Lab ABS <{SHEET_URL}>: HTTP 503" in output
+    assert f"failed: Bambu Lab ABS <{SHEET_URL}>: HTTP 503 after 3 tries" in output
     assert output.endswith("nothing changed\n")
     with read_committed() as committed:
         assert committed.commit == first

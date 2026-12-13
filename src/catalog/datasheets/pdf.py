@@ -7,10 +7,19 @@ what is already here.
 A fetch follows a redirect only to an HTTPS address on the same site as the address it was given
 (:func:`same_site`), and reads at most ``MOST_DOWNLOADED`` bytes, the budget the sources' snapshots
 have too (catalog.web): a sheet that leads elsewhere, or is larger, is not fetched.
+
+Requests to one site are ``SITE_PAUSE`` seconds apart, so a run that checks a store's many pages
+does not hurry it. A site that answers "not now" (``BUSY``) is asked again after the wait it names,
+at most ``MOST_WAIT`` seconds, ``RETRIES`` times; one still busy then is not asked again in this run,
+so a store that turns us away costs a run a few minutes, not one wait per page.
 """
 
+import email.utils
 import hashlib
 import io
+import time
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
@@ -24,6 +33,21 @@ CACHE = Path(".cache/sheets")
 
 #: The most redirects one fetch follows.
 MOST_REDIRECTS = 10
+#: Seconds between two requests to one site (:func:`site`).
+SITE_PAUSE = 5.0
+#: The answers that mean "not now": too many requests, or unavailable for the moment.
+BUSY = frozenset({429, 503})
+#: How many times a busy answer is asked again, and the waits between when the site names none.
+RETRIES = (10.0, 30.0)
+#: The longest wait a site's Retry-After is taken for.
+MOST_WAIT = 60.0
+
+#: The clock and the sleep pacing uses: a test replaces them.
+clock: Callable[[], float] = time.monotonic
+sleep: Callable[[float], None] = time.sleep
+#: When each site was last asked, and the sites still busy after every retry, in this run.
+_asked: dict[str, float] = {}
+_busy: set[str] = set()
 #: Second-level labels under which a country's domains are registered, as "co.uk" or "com.cn": a site
 #: there is three labels long.
 _SECOND_LEVELS = frozenset({"ac", "co", "com", "edu", "gov", "net", "org"})
@@ -98,13 +122,27 @@ def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True) -
     if copy is not None:
         return copy
     at = url
+    hops = tries = 0
     with client() as http:
-        for _ in range(MOST_REDIRECTS + 1):
+        while True:
+            busy = _busy_site(at)
+            if busy is not None:
+                return busy
+            _pace(at)
             try:
                 response = http.send(http.build_request("GET", at), stream=True, follow_redirects=False)
             except httpx.HTTPError as error:
                 return str(error) or type(error).__name__
             try:
+                if response.status_code in BUSY:
+                    if tries == len(RETRIES):
+                        _busy.add(_site_of(at))
+                        return (
+                            f"HTTP {response.status_code} after {tries + 1} tries; its site is not asked again this run"
+                        )
+                    sleep(_wait(response.headers.get("retry-after"), RETRIES[tries]))
+                    tries += 1
+                    continue
                 if response.is_redirect and "location" in response.headers:
                     to = _join(at, response.headers["location"])
                     if not redirects:
@@ -114,6 +152,9 @@ def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True) -
                     refused = same_site(url, to)
                     if refused is not None:
                         return f"HTTP {response.status_code}, a redirect to <{to}>, {refused}; not followed"
+                    hops += 1
+                    if hops > MOST_REDIRECTS:
+                        return f"more than {MOST_REDIRECTS} redirects; not followed"
                     at = to
                     continue
                 if not response.is_success:
@@ -124,11 +165,50 @@ def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True) -
                 break
             finally:
                 response.close()
-        else:
-            return f"more than {MOST_REDIRECTS} redirects; not followed"
     CACHE.mkdir(parents=True, exist_ok=True)
     (CACHE / f"{fingerprint(data)}.pdf").write_bytes(data)
     return data
+
+
+def _site_of(url: str) -> str:
+    """The site an address is on, or the address itself when it has no host."""
+    try:
+        host = urlsplit(url).hostname
+    except ValueError:
+        host = None
+    return site(host) if host else url
+
+
+def _busy_site(url: str) -> str | None:
+    """Why ``url`` is not asked, when its site was still busy after every retry in this run."""
+    return f"{_site_of(url)} was busy earlier in this run; not asked again" if _site_of(url) in _busy else None
+
+
+def _pace(url: str) -> None:
+    """Waits until ``SITE_PAUSE`` has passed since ``url``'s site was last asked, and notes it asked now."""
+    where = _site_of(url)
+    last = _asked.get(where)
+    if last is not None and (wait := last + SITE_PAUSE - clock()) > 0:
+        sleep(wait)
+    _asked[where] = clock()
+
+
+def _wait(retry_after: str | None, otherwise: float) -> float:
+    """How long to wait before asking again: the seconds or the time ``retry_after`` names, at most
+    ``MOST_WAIT``, or ``otherwise`` when it names neither."""
+    if retry_after is None:
+        return otherwise
+    try:
+        seconds = float(retry_after)
+    except ValueError:
+        try:
+            when = email.utils.parsedate_to_datetime(retry_after)
+        except TypeError, ValueError:
+            return otherwise
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=UTC)
+        seconds = (when - datetime.now(UTC)).total_seconds()
+    return min(max(seconds, 0.0), MOST_WAIT)
 
 
 def _join(at: str, location: str) -> str:
