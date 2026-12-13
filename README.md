@@ -42,11 +42,15 @@ listed color of the same brand and name (below). Its credit stays in `sources` a
 while a row still names it; it is no longer checked, so it has no row in `checks`.
 
 The same color is recognized across sources as Prism3D recognized it when it merged them itself:
-brands by their letters and digits; colors by the words of their material, product and color names
+brands by their letters and digits, without a last word "3D", "Filament" or "Filaments" ("eSUN 3D" is
+"eSUN"; "Raise3D" keeps its "3D"); colors by the words of their material, product and color names
 (lower case, "grey" as "gray", without the brand's words or words such as "filament" and "1.75mm"),
 or by one's words being within the other's and their hexes within 60 of each other, summed over the
 three channels. A color that matches nothing is added to the filament whose name it fits best, or to
-a new filament. Resins are left out.
+a new filament. A brand the Open Filament Database lists with no filaments still takes another
+source's filaments of it. The ids of what only another source has are made from the brand's whole
+name, so the ending dropped for matching changes none. eSUN is named "eSUN", as it names itself,
+not "eSUN 3D". Resins are left out.
 
 Stock and price are never stored: they change by the hour and differ by store and region. Store
 links are kept, so they can be looked up live.
@@ -297,6 +301,9 @@ what each row states the same way for every maker.
 | Fiberlogy | `src/catalog/datasheets/readers/fiberlogy.py` | Technical Data Sheet with a text layer; results only from its "3D printed" page |
 | 3DXTech | `src/catalog/datasheets/readers/threedxtech.py` | TDS Rev 1.0 to 3.1; results from pieces only with "Printed Specimen Conditions"; results keep no direction |
 | eSUN 3D | `src/catalog/datasheets/readers/esun.py` | Technical Data Sheet Version 4.0 and its 2023–2024 Version 1.0, which say their results are from injection-moulded pieces, so only density is kept; the 2024–2026 sheets, with results only from their "Mechanical Properties" table, printed by eSUN; PLA-Metal's, with results only from its "Printing performance" table. Tables are rebuilt from where their text sits |
+| Overture | `src/catalog/datasheets/readers/overture.py` | Technical Data Sheet Version 5.1 and 5.2; results from pieces only with "All testing specimens were printed under the following conditions"; another product's tables, such as "(Carbon Fiber)", are not read |
+| Polymaker | `src/catalog/datasheets/readers/polymaker.py` | Technical Data Sheet V5.x; results from pieces only with "HOW TO MAKE SPECIMENS"; results keep X-Y and Z apart; dry results over wet. Not the V6.0, V1.x HT-PLA, PETG V3.0 or Panchroma sheets, whose text reads column by column |
+| Snapmaker | `src/catalog/datasheets/readers/snapmaker.py` | Technical Data Sheet V1.0.0 to V1.0.2; results from pieces only where the row cites a method its Specimen Test page shows a printed piece for (ISO 527, 178, 179), so no heat deflection or Vicat; impact only when marked "(Notched)" |
 
 Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 31,
 the ones it updated in May and June 2025, in the same template as the rest. No reader can take

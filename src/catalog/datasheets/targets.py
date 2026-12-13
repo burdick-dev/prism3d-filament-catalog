@@ -111,18 +111,27 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     Every word of the name must be in the title, as a word or, where the PDF split it
     ("PE T G+CF"), with spaces and punctuation left out. The filament's own ``material`` may be
     missing from the title, as in Fiberlogy's "FiberSilk" for "PLA FiberSilk", unless the title
-    names another material. "Refill" is packaging, not a product. The Open Filament Database
+    names another material. "Plus" is "+". "Refill" is packaging, not a product. The Open Filament Database
     sometimes links a sibling's sheet, such as PLA Basic's for PLA Basic Gradient; those are held
     back.
     """
     titled = _words(title, brand)
     flat = _squash(" ".join(titled))
     own = None if material is None else _squash(material)
-    other_material = any(word in _materials and word != own for word in titled)
+    # A material with a plus sign, as in "PETG+", is still that material.
+    other_material = any(word.rstrip("+") in _materials and word.rstrip("+") != own for word in titled)
     return all(
-        word in titled or _squash(word) in flat or (_squash(word) == own and not other_material)
+        word in titled
+        or _squash(word) in flat
+        or _plus(_squash(word)) in _plus(flat)
+        or (_squash(word) == own and not other_material)
         for word in _words(name, brand)
     )
+
+
+def _plus(text: str) -> str:
+    """ "PLA Plus" as "PLA +": makers write it either way."""
+    return text.replace("plus", "+")
 
 
 def file_title(url: str) -> str:
