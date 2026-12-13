@@ -3,19 +3,57 @@
 A sheet is a PDF, or a maker's store page read as one (catalog.datasheets.page). A fetched sheet is
 kept under .cache/sheets by its fingerprint, so checking the published records again does not fetch
 what is already here.
+
+A fetch follows a redirect only to an HTTPS address on the same site as the address it was given
+(:func:`same_site`), and reads at most ``MOST_DOWNLOADED`` bytes, the budget the sources' snapshots
+have too (catalog.web): a sheet that leads elsewhere, or is larger, is not fetched.
 """
 
 import hashlib
 import io
 from pathlib import Path
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 import pdfplumber
 
 from catalog.datasheets.page import is_page, page_text
-from catalog.web import client
+from catalog.web import MIB, MOST_DOWNLOADED, client
 
 CACHE = Path(".cache/sheets")
+
+#: The most redirects one fetch follows.
+MOST_REDIRECTS = 10
+#: Second-level labels under which a country's domains are registered, as "co.uk" or "com.cn": a site
+#: there is three labels long.
+_SECOND_LEVELS = frozenset({"ac", "co", "com", "edu", "gov", "net", "org"})
+
+
+def site(host: str) -> str:
+    """The domain a host is registered under: "eu.elegoo.com" is "elegoo.com", "www.example.co.uk"
+    is "example.co.uk"."""
+    labels = host.lower().rstrip(".").split(".")
+    long = len(labels) >= 3 and len(labels[-1]) == 2 and labels[-2] in _SECOND_LEVELS
+    return ".".join(labels[-3:] if long else labels[-2:])
+
+
+def same_site(start: str, to: str) -> str | None:
+    """Why a redirect from ``start`` to ``to`` is not followed, or ``None`` when it may be: it must be
+    HTTPS, and to the same site as ``start``: a CDN under the maker's own domain is, another domain
+    is not. No sheet read today redirects across domains (the four that redirect go from elegoo.com
+    to www.elegoo.com)."""
+    try:
+        parts = urlsplit(to)
+        host, first = parts.hostname, urlsplit(start).hostname
+    except ValueError:
+        return "not an address"
+    if parts.scheme != "https":
+        return "not HTTPS"
+    if not host or not first:
+        return "no host"
+    if site(host) != site(first):
+        return "another site"
+    return None
 
 
 def sha256(data: bytes) -> str:
@@ -49,27 +87,62 @@ def fetch_sheet(url: str, known: str | None = None) -> bytes | str:
     """A sheet's bytes, from the cache when ``known`` names a PDF there; a store page is always
     fetched again. A string says why not.
 
-    A sheet the maker does not serve is unavailable, and that is a string. A transfer that breaks
-    after the maker answered is not: it raises, so a check cannot pass without the sheet it checks.
-    The copy is kept by its fingerprint, taken from the bytes as fetched.
+    A sheet the maker does not serve is unavailable, and that is a string; so is one that redirects
+    off its site (:func:`same_site`), or more than ``MOST_REDIRECTS`` times, and one larger than
+    ``MOST_DOWNLOADED``. A transfer that breaks after the maker answered is not: it raises, so a
+    check cannot pass without the sheet it checks. The copy is kept by its fingerprint, taken from
+    the bytes as fetched.
     """
     copy = _copy(known) if known else None
     if copy is not None:
         return copy
+    at = url
     with client() as http:
-        try:
-            response = http.send(http.build_request("GET", url), stream=True)
-        except httpx.HTTPError as error:
-            return str(error) or type(error).__name__
-        try:
-            if not response.is_success:
-                return f"HTTP {response.status_code}"
-            data = response.read()
-        finally:
-            response.close()
+        for _ in range(MOST_REDIRECTS + 1):
+            try:
+                response = http.send(http.build_request("GET", at), stream=True, follow_redirects=False)
+            except httpx.HTTPError as error:
+                return str(error) or type(error).__name__
+            try:
+                if response.is_redirect and "location" in response.headers:
+                    to = _join(at, response.headers["location"])
+                    refused = same_site(url, to)
+                    if refused is not None:
+                        return f"HTTP {response.status_code}, a redirect to <{to}>, {refused}; not followed"
+                    at = to
+                    continue
+                if not response.is_success:
+                    return f"HTTP {response.status_code}"
+                data = _body(response)
+                if data is None:
+                    return f"larger than {MOST_DOWNLOADED // MIB} MiB; not fetched"
+                break
+            finally:
+                response.close()
+        else:
+            return f"more than {MOST_REDIRECTS} redirects; not followed"
     CACHE.mkdir(parents=True, exist_ok=True)
     (CACHE / f"{fingerprint(data)}.pdf").write_bytes(data)
     return data
+
+
+def _join(at: str, location: str) -> str:
+    """Where a redirect's ``location`` leads from ``at``; as it is written when it cannot be read, so
+    :func:`same_site` refuses it."""
+    try:
+        return urljoin(at, location)
+    except ValueError:
+        return location
+
+
+def _body(response: httpx.Response) -> bytes | None:
+    """A response's body, or ``None`` once it is larger than ``MOST_DOWNLOADED``."""
+    body = bytearray()
+    for chunk in response.iter_bytes():
+        body += chunk
+        if len(body) > MOST_DOWNLOADED:
+            return None
+    return bytes(body)
 
 
 def sheet_text(data: bytes) -> str | None:

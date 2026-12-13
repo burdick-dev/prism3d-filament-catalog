@@ -234,6 +234,15 @@ passes the same checks, and is held back the same way when its title is not the 
 pause between them. A run replaces a filament's record when its sheet is read, and keeps the old
 record when it is not, so a site being down loses nothing. A run is one Dolt commit.
 
+**What a fetch follows.** A sheet or store page, fetched to read it or by `catalog-verify` to check
+it, follows a redirect only over HTTPS and to the same site as the address it was linked at: the
+domain that address is registered under, so `www.maker.com` may lead to `cdn.maker.com` but not to
+another domain (`src/catalog/datasheets/pdf.py`, `same_site`; a country's second level, as
+`co.uk`, counts as part of the suffix). It follows at most 10, and reads at most 64 MiB, the budget
+the sources' snapshots have. A sheet that leads off its site, redirects too often or is larger is
+not fetched: it is a failure naming where it led or why, listed at the end of the run, and the
+record it had is kept.
+
 The daily collect run fetches and reads the stale sheets of every brand with a reader (see
 Collecting), so a changed reader reaches each sheet the next time it is checked. `catalog-scrape` fetches and reads
 every sheet of one brand now: run it for a new reader's first run, or to apply a reader's change at once.
