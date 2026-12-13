@@ -24,8 +24,13 @@ jobs:
             echo "code=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          other=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" -q '.[].filename' \
-            | grep -v -x -E 'catalog\.db|ERRATA\.md' || true)
+          # A file list that cannot be read counts as code, so coverage is never skipped by mistake.
+          if ! files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" -q '.[].filename'); then
+            echo "::warning::could not list the pull request's files; uploading coverage"
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          other=$(printf '%s\n' "$files" | awk 'NF && $0 != "catalog.db" && $0 != "ERRATA.md"')
           if [ -n "$other" ]; then echo "code=true"; else echo "code=false"; fi >> "$GITHUB_OUTPUT"
   check:
     runs-on: ubuntu-latest
