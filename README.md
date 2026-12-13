@@ -124,8 +124,9 @@ printing trait that changes how it prints most: PLA, PLA-CF, Silk PLA, LW-PLA, P
 
 `from_type` names the type the value was taken for, so it reads "default for PLA". A table entry
 without a usual range takes the catalog's. A range the table gives for a single value (drying, density, glass
-transition, melting point), such as PLA's density of 1.21–1.43 g/cm³, is its usual range instead,
-and the default is the catalog's median (`source` `catalog`, with the table's `url`). The table can say a setting is not needed, such as a
+transition, melting point), such as PLA's density of 1.21–1.43 g/cm³, widens the catalog's usual
+range to cover it, and the default is the catalog's median (`source` `catalog`, with the table's
+`url`): a reference's narrow range never marks more makers' values unusual than the catalog would. The table can say a setting is not needed, such as a
 heated chamber for PLA, or that a plastic has none, such as ABS's melting point: a row with no
 `low`, `high` or usual range.
 

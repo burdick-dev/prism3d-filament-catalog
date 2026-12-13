@@ -9,8 +9,8 @@ Each comes, in this order, from:
 3. the same two for the type's base material, labelled with the base's type.
 
 A table entry without a usual range takes the catalog's, worked out as in 2 and 3. A range the
-table gives for a single value, such as a density of 1.21–1.43 g/cm³, is that value's usual range,
-and its default is the catalog's median, when the catalog has one. The table can
+table gives for a single value, such as a density of 1.21–1.43 g/cm³, widens the catalog's usual
+range to cover it, and its default is the catalog's median, when the catalog has one. The table can
 say a setting is not needed (PLA needs no heated chamber), which gives a row with no values.
 Strength and other test results are never defaulted.
 """
@@ -125,27 +125,29 @@ def _quantile(values: Sequence[float], share: float) -> float:
     return ordered[below] + (ordered[above] - ordered[below]) * (at - below)
 
 
+def _stated(property: Property, filaments: Iterable[Filament]) -> tuple[list[float], list[float], int]:
+    """The lows and highs the filaments state for ``property``, and how many state either."""
+    stated = [property.ends(filament) for filament in filaments]
+    stated = [(low, high) for low, high in stated if low is not None or high is not None]
+    lows = [low for low, _ in stated if low is not None]
+    highs = [high for _, high in stated if high is not None]
+    return lows, highs, len(stated)
+
+
+def _median(values: list[float], places: int) -> float | None:
+    return round(statistics.median(values), places) if values else None
+
+
 def _work_out(property: Property, filaments: Iterable[Filament]) -> _Worked | None:
     """The median of each end over the filaments that state it, and the middle 95% of the lows and
     highs as the usual range; ``None`` when none states the property."""
-    lows: list[float] = []
-    highs: list[float] = []
-    count = 0
-    for filament in filaments:
-        low, high = property.ends(filament)
-        if low is None and high is None:
-            continue
-        count += 1
-        if low is not None:
-            lows.append(low)
-        if high is not None:
-            highs.append(high)
+    lows, highs, count = _stated(property, filaments)
     if count == 0:
         return None
     both = lows + highs
     return _Worked(
-        None if not lows else round(statistics.median(lows), property.places),
-        None if not highs else round(statistics.median(highs), property.places),
+        _median(lows, property.places),
+        _median(highs, property.places),
         round(_quantile(lows or both, _TAIL), property.places),
         round(_quantile(highs or both, 1 - _TAIL), property.places),
         count,
@@ -158,27 +160,32 @@ def table() -> dict[str, dict[str, dict[str, Any]]]:
     return tomllib.loads(resources.files("catalog.merge.filament_types").joinpath("values.toml").read_text("utf-8"))
 
 
-def _from_table(type: Type, property: Property, entry: dict[str, Any], worked: _Worked | None) -> TypeValue:
+def _default(entry: dict[str, Any]) -> tuple[float | None, float | None]:
+    """A table entry's default: none, one value twice, or a range's ends."""
     if entry.get("none"):
-        low = high = None
-    elif "value" in entry:
-        low = high = float(entry["value"])
-    else:
-        low, high = _number(entry.get("low")), _number(entry.get("high"))
+        return None, None
+    if "value" in entry:
+        return float(entry["value"]), float(entry["value"])
+    return _number(entry.get("low")), _number(entry.get("high"))
+
+
+def _usual(entry: dict[str, Any], worked: _Worked | None) -> tuple[float | None, float | None]:
+    """A table entry's usual range: its own, else the catalog's, and none for a setting not needed."""
     usual = entry.get("usual")
-    usual_low: float | None
-    usual_high: float | None
     if usual is not None:
-        usual_low, usual_high = float(usual[0]), float(usual[1])
-    elif worked is not None and not entry.get("none"):
-        usual_low, usual_high = worked.usual_low, worked.usual_high
-    else:
-        usual_low = usual_high = None
-    return TypeValue(type.id, property.name, low, high, usual_low, usual_high, type.id, TABLE, entry["source"], None)
+        return float(usual[0]), float(usual[1])
+    if worked is None or entry.get("none"):
+        return None, None
+    return worked.usual_low, worked.usual_high
 
 
 def _number(value: Any) -> float | None:
     return None if value is None else float(value)
+
+
+def _a_range(entry: dict[str, Any]) -> bool:
+    """Whether a table entry gives a range rather than one value or none."""
+    return not entry.get("none") and "value" not in entry
 
 
 def type_values(
@@ -189,56 +196,68 @@ def type_values(
     for type, filament in placed:
         members.setdefault(type.id, []).append(filament)
     by_id = {type.id: type for type in types}
-    found: list[TypeValue] = []
-    for type in types:
-        base = by_id.get(type_id(type.base, None)) if type.trait is not None else None
-        for property in PROPERTIES:
-            value = _value(type, base, property, members, listed)
-            if value is not None:
-                found.append(value)
-    return found
+    found = [
+        _Lookup(type, by_id.get(type_id(type.base, None)) if type.trait else None, property, members, listed).value()
+        for type in types
+        for property in PROPERTIES
+    ]
+    return [value for value in found if value is not None]
 
 
-def _value(
-    type: Type,
-    base: Type | None,
-    property: Property,
-    members: dict[str, list[Filament]],
-    listed: dict[str, dict[str, dict[str, Any]]],
-) -> TypeValue | None:
-    # Each candidate in turn: this type, then its base's.
-    for candidate in [type] if base is None else [type, base]:
-        worked = _work_out(property, members.get(candidate.id, []))
-        entry = listed.get(candidate.id, {}).get(property.name)
+@dataclass(frozen=True)
+class _Lookup:
+    """One type's value for one property: from this type, then from its base."""
+
+    type: Type
+    base: Type | None
+    property: Property
+    members: dict[str, list[Filament]]
+    listed: dict[str, dict[str, dict[str, Any]]]
+
+    def value(self) -> TypeValue | None:
+        for candidate in [self.type] if self.base is None else [self.type, self.base]:
+            found = self._for(candidate)
+            if found is not None:
+                return found
+        return None
+
+    def _worked(self, candidate: Type) -> _Worked | None:
+        return _work_out(self.property, self.members.get(candidate.id, []))
+
+    def _for(self, candidate: Type) -> TypeValue | None:
+        entry = self.listed.get(candidate.id, {}).get(self.property.name)
         if entry is not None:
-            worked_for = candidate
-            if worked is None and candidate is type and base is not None:
-                worked, worked_for = _work_out(property, members.get(base.id, [])), base
-            if property.single and worked is not None and _a_range(entry):
-                # A range the table gives for one value is its usual range; the catalog's median the default.
-                usual = entry.get("usual") or [entry.get("low"), entry.get("high")]
-                return TypeValue(
-                    type.id, property.name, worked.low, worked.high, _number(usual[0]), _number(usual[1]),
-                    worked_for.id, CATALOG, entry["source"], worked.count,
-                )  # fmt: skip
-            value = _from_table(candidate, property, entry, worked)
-            return value if candidate is type else _as_of(type, value)
-        if worked is not None:
-            return TypeValue(
-                type.id, property.name, worked.low, worked.high, worked.usual_low, worked.usual_high,
-                candidate.id, CATALOG, None, worked.count,
-            )  # fmt: skip
-    return None
+            return self._from_table(candidate, entry)
+        worked = self._worked(candidate)
+        if worked is None:
+            return None
+        return self._row(
+            worked.low, worked.high, (worked.usual_low, worked.usual_high), candidate, CATALOG, None, worked.count
+        )
 
+    def _from_table(self, candidate: Type, entry: dict[str, Any]) -> TypeValue:
+        # The table's own type's filaments first; a trait type with none takes its base's.
+        worked, worked_for = self._worked(candidate), candidate
+        if worked is None and candidate is self.type and self.base is not None:
+            worked, worked_for = self._worked(self.base), self.base
+        if self.property.single and worked is not None and _a_range(entry):
+            # A range the table gives for one value widens the catalog's usual range, and the
+            # catalog's median is the default: a reference's narrow range, such as ABS's density,
+            # never marks more makers' values unusual than the catalog alone would.
+            usual = entry.get("usual") or [entry.get("low"), entry.get("high")]
+            usual_range = (min(float(usual[0]), worked.usual_low), max(float(usual[1]), worked.usual_high))
+            return self._row(worked.low, worked.high, usual_range, worked_for, CATALOG, entry["source"], worked.count)
+        low, high = _default(entry)
+        return self._row(low, high, _usual(entry, worked), candidate, TABLE, entry["source"], None)
 
-def _a_range(entry: dict[str, Any]) -> bool:
-    """Whether a table entry gives a range rather than one value or none."""
-    return not entry.get("none") and "value" not in entry
-
-
-def _as_of(type: Type, value: TypeValue) -> TypeValue:
-    """``value``, taken for ``type`` from its base."""
-    return TypeValue(
-        type.id, value.property, value.low, value.high, value.usual_low, value.usual_high,
-        value.from_type, value.source, value.url, value.count,
-    )  # fmt: skip
+    def _row(
+        self,
+        low: float | None,
+        high: float | None,
+        usual: tuple[float | None, float | None],
+        taken_for: Type,
+        source: str,
+        url: str | None,
+        count: int | None,
+    ) -> TypeValue:
+        return TypeValue(self.type.id, self.property.name, low, high, *usual, taken_for.id, source, url, count)
