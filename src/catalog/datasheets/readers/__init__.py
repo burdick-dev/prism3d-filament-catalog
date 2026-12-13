@@ -8,12 +8,14 @@ fixtures.
 
 from collections.abc import Callable
 
+from catalog.datasheets.checks import Doubts
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers.bambu import read_bambu
 from catalog.datasheets.readers.bambu_tds import read_bambu_tds
 from catalog.datasheets.readers.elegoo import read_elegoo
 from catalog.datasheets.readers.esun import read_esun
 from catalog.datasheets.readers.fiberlogy import read_fiberlogy
+from catalog.datasheets.readers.overture import doubts as overture_doubts
 from catalog.datasheets.readers.overture import read_overture
 from catalog.datasheets.readers.polymaker import read_polymaker
 from catalog.datasheets.readers.polymaker_layout import read_polymaker_layout
@@ -42,3 +44,7 @@ READERS: dict[str, Reader] = {
     # Its store pages (catalog.datasheets.page), for ELEGOO has no data sheets.
     "ELEGOO": lambda text, _: read_elegoo(text),
 }
+
+#: Each brand whose reader may doubt how a sheet says its pieces were printed, and so hold back results
+#: whose rows name a direction: the checks ask it too, so catalog-verify holds the same back.
+DOUBTS: dict[str, Doubts] = {"Overture": overture_doubts}

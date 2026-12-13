@@ -12,8 +12,8 @@ up, fails them.
 4. A result agrees with the Open Filament Database's, where both have the same one.
 5. A result that depends on how its test piece was made has the sheet's word that the pieces were
    printed (catalog.datasheets.vocabulary.needs_printed_specimen), or names the direction it was
-   printed in, on a sheet that does not say its pieces were injection moulded
-   (catalog.datasheets.specimens).
+   printed in, on a sheet that does not say its pieces were injection moulded and whose reader does
+   not doubt how it says they were printed (catalog.datasheets.specimens).
 
 A value that fails is held back, never published. Without the sheet's text, check 1 cannot run: the
 quotes are then unchecked, which :func:`verdict` reports apart from a pass.
@@ -23,6 +23,7 @@ import contextlib
 import copy
 import math
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, NotRequired, TypedDict
 
@@ -240,22 +241,38 @@ class Verdict:
     unchecked: list[str]
 
 
-def verdict(record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None = None) -> Verdict:
-    """Every problem with ``record``, and every quote left unchecked because ``text`` is ``None``."""
+#: Whether a reader doubts, from a sheet's text alone, how the sheet says its pieces were printed
+#: (catalog.datasheets.readers.DOUBTS).
+Doubts = Callable[[str], bool]
+
+
+def verdict(
+    record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None = None, doubts: Doubts | None = None
+) -> Verdict:
+    """Every problem with ``record``, and every quote left unchecked because ``text`` is ``None``.
+
+    A record without quotes, only settings, is unchecked as a whole: its sheet is listed instead.
+    """
     unchecked: list[str] = []
     if text is None:
         unchecked = [result["source_quote"] for result in record["measurements"]]
         if record["specimen"] is not None:
             unchecked.append(record["specimen"]["source_quote"])
-    return Verdict(check(record, text, ofdb), unchecked)
+        if not unchecked:
+            unchecked.append(f"the sheet {record['sheet']['url']}")
+    return Verdict(check(record, text, ofdb, doubts), unchecked)
 
 
-def check(record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None = None) -> list[Problem]:
+def check(
+    record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None = None, doubts: Doubts | None = None
+) -> list[Problem]:
     """Every problem with ``record``.
 
     ``text`` is its sheet's text as extracted, or ``None`` when the sheet could not be fetched
     again, which skips check 1: :func:`verdict` then reports those quotes as unchecked. ``ofdb`` is
-    the database's filament, if it has it.
+    the database's filament, if it has it. ``doubts`` is its reader's doubt of how the sheet says
+    its pieces were printed, so a result the reader held back for it fails here too, however the
+    record was made.
     """
     sheet = None if text is None else _squeeze(normalize(text))
 
@@ -265,7 +282,8 @@ def check(record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None =
     problems = _setting_problems(record)
     specimen = record["specimen"]
     specimen_printed = specimen is not None and specimen["process"] == "printed"
-    doubted = text is not None and says_moulded(text)
+    moulded = text is not None and says_moulded(text)
+    doubted = moulded or (text is not None and doubts is not None and doubts(text))
     if record["sheet"]["sha256"] == _empty_file:
         problems.append(Problem("sheet", None, "its sha256 is an empty file's, so the sheet read is not pinned"))
     for result in record["measurements"]:
@@ -276,8 +294,12 @@ def check(record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None =
         if other:
             reasons.append(other)
         if needs_printed_specimen(result["property"]) and not printed(result, specimen_printed, doubted):
-            if result["direction"] is not None:
+            if result["direction"] is not None and moulded:
                 reasons.append("it depends on its test piece, and the sheet says the pieces were injection moulded")
+            elif result["direction"] is not None:
+                reasons.append(
+                    "it depends on its test piece, and its reader doubts how the sheet says they were printed"
+                )
             else:
                 reasons.append("it depends on its test piece, and the record does not say the pieces were printed")
         problems.extend(Problem(result["property"], result["source_quote"], reason) for reason in reasons)

@@ -196,6 +196,12 @@ class TestAStorePageReadAsASheet:
             "the page lists no specifications; held back"
         )
 
+    def test_of_a_brand_whose_store_pages_are_not_read_is_held_back(self) -> None:
+        target = Target("polysupport", "Polymaker", "PolySupport", "PVA", "https://wiki.test/polysupport")
+        assert read_fetched(target, READERS["Polymaker"], None, "2026-12-12", page("elegoo-abs.html")) == (
+            "a web page, not a sheet, and Polymaker's store pages are not read; held back"
+        )
+
     def test_for_another_product_is_held_back(self) -> None:
         target = Target("elegoo-asa", "ELEGOO", "ASA", "ASA", TARGET.url)
         assert read_fetched(target, READERS["ELEGOO"], None, "2026-12-12", page("elegoo-abs.html")) == (

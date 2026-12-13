@@ -87,6 +87,15 @@ def read_overture(text: str) -> Reading | None:
 _MARGIN = 5
 
 
+def doubts(text: str) -> bool:
+    """Whether this reader doubts, from the sheet's text alone, how the sheet says its pieces were
+    printed, so the checks hold back what it held back however a record was made."""
+    lines = [line.strip() for line in normalize(text).split("\n")]
+    read = reading("", None, _specimen_of(lines))
+    _settings(read, lines)
+    return _doubt(read)
+
+
 def _doubt(read: Reading) -> bool:
     """Drops the statement of how the pieces were printed when its nozzle temperature is outside the
     sheet's own recommended range, so the results that depend on it are held back, though their rows
