@@ -85,6 +85,11 @@ class TestNumbersThatAreNotTheResult:
         assert one("Specific Density ISO 1183 g/cm 3 1.05")["unit"] == "g/cm³"
         assert one("Density ISO 1183 g/cc 1.09")["unit"] == "g/cm³"
 
+    def test_a_standards_year_after_its_colon_and_a_space(self) -> None:
+        vicat = one("Vicat softening temp. ISO 306: 2022 148.3°C (as printed)")
+        assert [vicat["value"], vicat["standard"]] == [148.3, "ISO 306: 2022"]
+        assert one("Melt index ISO 1133-1: 2022 24.43 g/10min")["value"] == 24.43
+
     def test_gpa_is_written_as_mpa(self) -> None:
         assert brief(one("Tensile Modulus [GPa] 1.6 ± 0.1 ISO 527-1")) == ["tensile_modulus", None, 1600, 100, "MPa"]
 
@@ -104,6 +109,8 @@ class TestWhatAResultIsCalled:
         assert one("Bending strength 2mm/min GB/T 9341 MPa 50.1")["property"] == "flexural_strength"
         assert one("Melt Temperature DSC °C 343")["property"] == "melting_temperature"
         assert one("Melting Point (Tm) DSC °C 343")["property"] == "melting_temperature"
+        assert one("Melting temp. DSC, 10°C/min 158.9°C")["property"] == "melting_temperature"
+        assert one("Crystalization temp. DSC, 10°C/min 113.3°C")["property"] == "crystallization_temperature"
 
     def test_notched_unnotched_and_izod_impact_are_different_results(self) -> None:
         notched = "Notched Charpy impact strength (X-Y) ISO 179, GB/T 1043 2.6 ± 0.4 (kJ/㎡)"
@@ -111,6 +118,7 @@ class TestWhatAResultIsCalled:
         assert one("Unnotched impact strength ASTM D256 kj/m² 29 @ -30°C")["property"] == "impact_strength"
         izod = "Izod Impact Strength (Notched) @ 23 ℃ ISO 180 kJ/m 2 17,6"
         assert one(izod)["property"] == "izod_impact_strength_notched"
+        assert one("Un-notched charpy impact strength (X-Y) ISO 179 51.7 ± 4.58 kJ/m2")["property"] == "impact_strength"
 
     def test_iso_180_a_is_izods_notched_test(self) -> None:
         assert one("Izod Impact ISO 180/A kJ/m2 8")["property"] == "izod_impact_strength_notched"
@@ -158,6 +166,7 @@ class TestRowsWithMoreThanOneValue:
         pytest.param("Melting temperature ISO 3146-C °C 180-200", id="a range"),
         pytest.param("Melt Index 210 °C, 2.16 kg 39.4 ± 3.2 g/min", id="a unit it does not know"),
         pytest.param("Bending Modulus (Z) ISO 178, GB/T 9341 2150 ± 110", id="no unit"),
+        pytest.param("Notched charpy impact strength (X-Y) ISO 179 10.1±1.3 kJ/m", id="kJ/m without its power"),
         pytest.param("Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa ℃ 73", id="two loads"),
     ],
 )

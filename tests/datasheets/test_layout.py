@@ -54,3 +54,10 @@ def test_a_pdfs_text_is_cut_into_pieces_where_its_columns_are_and_its_words_are_
         ("ISO 527", 20, 130),
     ]
     assert text_of(sheet).split("\n") == ["Testing Methods Data", "ISO 527"]
+
+
+def test_a_ligature_is_spelled_out_as_the_pages_text_spells_it() -> None:
+    # Helvetica's "fi" and "fl" ligatures, one glyph each.
+    sheet = pdf(r"BT /F1 12 Tf 20 150 Td (In\256ll Heat de\257ection) Tj ET")
+    assert [item["text"] for item in items_of(sheet)] == ["Infill Heat deflection"]
+    assert text_of(sheet) == "Infill Heat deflection"
