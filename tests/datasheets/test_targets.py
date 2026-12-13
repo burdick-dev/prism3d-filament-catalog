@@ -42,7 +42,22 @@ class TestASheetsProduct:
     def test_reads_a_title_whose_words_the_pdf_split_and_ignores_refills(self) -> None:
         assert same_product("PETG CF", "Fiberlogy PE T G+CF", "Fiberlogy", "PETG")
         assert same_product("Matt PET G Matte PETG", "Fiberlogy MATTE PET - G", "Fiberlogy", "PETG")
+        assert same_product("Matt PET G Matte PETG", "Fiberlogy MATTE PETG", "Fiberlogy", "PETG")
         assert same_product("Refill ABS", "Fiberlogy ABS", "Fiberlogy", "ABS")
+
+    def test_reads_a_filler_the_title_spells_out_as_the_names_short_form(self) -> None:
+        assert same_product("PP-CF", "Prusament PP Carbon Fiber", "Prusament", "PP")
+        assert same_product("PP-GF", "Prusament PP Glass Fiber", "Prusament", "PP")
+        assert not same_product("PP-GF", "Prusament PP Carbon Fiber", "Prusament", "PP")
+        assert same_product("PLA CF", "SUNLU PLA Carbon Fiber", "SUNLU", "PLA")
+
+    def test_reads_a_filler_however_its_words_are_apart(self) -> None:
+        assert same_product("PP Glass Fiber", "Prusament PP Glass-Fiber", "Prusament", "PP")
+        assert same_product("PP-GF", "Prusament PP Glass-Fiber", "Prusament", "PP")
+
+    def test_does_not_find_a_material_inside_another_materials_name(self) -> None:
+        assert not same_product("PP-CF", "PPA Carbon Fiber", "Prusament", "PP")
+        assert not same_product("PP-CF", "Prusament PPA Carbon Fiber", "Prusament")
 
     def test_reads_plus_as_a_plus_sign(self) -> None:
         assert same_product("PLA Plus", "OVERTURE PLA +", "Overture", "PLA")

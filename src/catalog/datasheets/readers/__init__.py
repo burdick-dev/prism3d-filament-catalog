@@ -15,6 +15,7 @@ from catalog.datasheets.readers.esun import read_esun
 from catalog.datasheets.readers.fiberlogy import read_fiberlogy
 from catalog.datasheets.readers.overture import read_overture
 from catalog.datasheets.readers.polymaker import read_polymaker
+from catalog.datasheets.readers.prusament import read_prusament
 from catalog.datasheets.readers.snapmaker import read_snapmaker
 from catalog.datasheets.readers.sunlu import read_sunlu
 from catalog.datasheets.readers.threedxtech import read_threedxtech
@@ -29,6 +30,7 @@ READERS: dict[str, Reader] = {
     "Bambu Lab": lambda text, items: read_bambu(text) or read_bambu_tds(text, items),
     "Fiberlogy": lambda text, _: read_fiberlogy(text),
     "3DXTech": lambda text, _: read_threedxtech(text),
+    "Prusament": lambda text, _: read_prusament(text),
     "eSUN 3D": read_esun,
     "Overture": lambda text, _: read_overture(text),
     "Polymaker": lambda text, _: read_polymaker(text),
