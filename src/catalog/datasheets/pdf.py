@@ -3,19 +3,92 @@
 A sheet is a PDF, or a maker's store page read as one (catalog.datasheets.page). A fetched sheet is
 kept under .cache/sheets by its fingerprint, so checking the published records again does not fetch
 what is already here.
+
+A fetch follows a redirect only to an HTTPS address on the same site as the address it was given
+(:func:`same_site`), and reads at most ``MOST_DOWNLOADED`` bytes, the budget the sources' snapshots
+have too (catalog.web): a sheet that leads elsewhere, or is larger, is not fetched.
+
+Requests to one site are ``SITE_PAUSE`` seconds apart, so a run that checks a store's many pages
+does not hurry it. A site that answers "not now" (``BUSY``) is asked again after the wait it names,
+at most ``MOST_WAIT`` seconds, ``RETRIES`` times; one still busy then is not asked again in this run,
+so a store that turns us away costs a run a few minutes, not one wait per page.
 """
 
+import email.utils
 import hashlib
 import io
+import time
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 import pdfplumber
 
 from catalog.datasheets.page import is_page, page_text
-from catalog.web import client
+from catalog.web import MIB, MOST_DOWNLOADED, client
 
 CACHE = Path(".cache/sheets")
+
+#: The most redirects one fetch follows.
+MOST_REDIRECTS = 10
+#: Seconds between two requests to one site (:func:`site`).
+SITE_PAUSE = 5.0
+#: The answers that mean "not now": too many requests, or unavailable for the moment.
+BUSY = frozenset({429, 503})
+#: How many times a busy answer is asked again, and the waits between when the site names none.
+RETRIES = (10.0, 30.0)
+#: The longest wait a site's Retry-After is taken for.
+MOST_WAIT = 60.0
+
+#: The clock and the sleep pacing uses: a test replaces them.
+clock: Callable[[], float] = time.monotonic
+sleep: Callable[[float], None] = time.sleep
+#: When each site was last asked, and the sites still busy after every retry, in this run.
+_asked: dict[str, float] = {}
+_busy: set[str] = set()
+#: Second-level labels under which a country's domains are registered, as "co.uk" or "com.cn": a site
+#: there is three labels long.
+_SECOND_LEVELS = frozenset({"ac", "co", "com", "edu", "gov", "net", "org"})
+
+
+def site(host: str) -> str:
+    """The domain a host is registered under: "eu.elegoo.com" is "elegoo.com", "www.example.co.uk"
+    is "example.co.uk"."""
+    labels = host.lower().rstrip(".").split(".")
+    long = len(labels) >= 3 and len(labels[-1]) == 2 and labels[-2] in _SECOND_LEVELS
+    return ".".join(labels[-3:] if long else labels[-2:])
+
+
+#: Domains whose hosts many owners share, such as each S3 bucket's or each Shopify store's: a host
+#: there is a site of its own, so a redirect may only stay on it.
+SHARED = frozenset(
+    {"amazonaws.com", "cloudfront.net", "googleapis.com", "shopify.com", "myshopify.com"}
+    | {"github.io", "githubusercontent.com", "azureedge.net", "windows.net", "r2.dev"}
+)
+
+
+def same_site(start: str, to: str) -> str | None:
+    """Why a redirect from ``start`` to ``to`` is not followed, or ``None`` when it may be: it must be
+    HTTPS, and to the same site as ``start``: a CDN under the maker's own domain is, another domain
+    is not. On a domain whose hosts many owners share (``SHARED``), only the same host is. No sheet
+    read today redirects across domains (the four that redirect go from elegoo.com to
+    www.elegoo.com)."""
+    try:
+        parts = urlsplit(to)
+        host, first = parts.hostname, urlsplit(start).hostname
+    except ValueError:
+        return "not an address"
+    if parts.scheme != "https":
+        return "not HTTPS"
+    if not host or not first:
+        return "no host"
+    if site(host) != site(first):
+        return "another site"
+    if site(first) in SHARED and host.lower() != first.lower():
+        return "another host on a shared domain"
+    return None
 
 
 def sha256(data: bytes) -> str:
@@ -49,30 +122,127 @@ def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True) -
     """A sheet's bytes, from the cache when ``known`` names a PDF there; a store page is always
     fetched again. A string says why not.
 
-    A sheet the maker does not serve is unavailable, and that is a string. A transfer that breaks
-    after the maker answered is not: it raises, so a check cannot pass without the sheet it checks.
-    The copy is kept by its fingerprint, taken from the bytes as fetched. Without ``redirects``, a
-    redirect is not followed: it is unavailable, and the string names where it leads.
+    A sheet the maker does not serve is unavailable, and that is a string; so is one that redirects
+    off its site (:func:`same_site`), or more than ``MOST_REDIRECTS`` times, and one larger than
+    ``MOST_DOWNLOADED``. A transfer that breaks after the maker answered is not: it raises, so a
+    check cannot pass without the sheet it checks. The copy is kept by its fingerprint, taken from
+    the bytes as fetched. Without ``redirects``, no redirect is followed: it is unavailable, and
+    the string names where it leads.
     """
     copy = _copy(known) if known else None
     if copy is not None:
         return copy
+    at = url
+    hops = tries = 0
     with client() as http:
-        try:
-            response = http.send(http.build_request("GET", url), stream=True, follow_redirects=redirects)
-        except httpx.HTTPError as error:
-            return str(error) or type(error).__name__
-        try:
-            if response.is_redirect and not redirects and "location" in response.headers:
-                return f"HTTP {response.status_code}, a redirect to <{response.headers['location']}> not followed"
-            if not response.is_success:
-                return f"HTTP {response.status_code}"
-            data = response.read()
-        finally:
-            response.close()
+        while True:
+            busy = _busy_site(at)
+            if busy is not None:
+                return busy
+            _pace(at)
+            try:
+                response = http.send(http.build_request("GET", at), stream=True, follow_redirects=False)
+            except httpx.HTTPError as error:
+                return str(error) or type(error).__name__
+            try:
+                if response.status_code in BUSY:
+                    if tries == len(RETRIES):
+                        _busy.add(_site_of(at))
+                        return (
+                            f"HTTP {response.status_code} after {tries + 1} tries; its site is not asked again this run"
+                        )
+                    sleep(_wait(response.headers.get("retry-after"), RETRIES[tries]))
+                    tries += 1
+                    continue
+                if response.has_redirect_location:
+                    to = _join(at, response.headers["location"])
+                    if not redirects:
+                        return f"HTTP {response.status_code}, a redirect to <{to}> not followed"
+                    refused = same_site(url, to)
+                    if refused is not None:
+                        return f"HTTP {response.status_code}, a redirect to <{to}>, {refused}; not followed"
+                    hops += 1
+                    if hops > MOST_REDIRECTS:
+                        return f"more than {MOST_REDIRECTS} redirects; not followed"
+                    at = to
+                    continue
+                if not response.is_success:
+                    return f"HTTP {response.status_code}"
+                data = _body(response)
+                if data is None:
+                    return f"larger than {MOST_DOWNLOADED // MIB} MiB; not fetched"
+                break
+            finally:
+                response.close()
     CACHE.mkdir(parents=True, exist_ok=True)
     (CACHE / f"{fingerprint(data)}.pdf").write_bytes(data)
     return data
+
+
+def _site_of(url: str) -> str:
+    """The site an address is on, or the address itself when it has no host."""
+    try:
+        host = urlsplit(url).hostname
+    except ValueError:
+        host = None
+    return site(host) if host else url
+
+
+def _busy_site(url: str) -> str | None:
+    """Why ``url`` is not asked, when its site was still busy after every retry in this run."""
+    return f"{_site_of(url)} was busy earlier in this run; not asked again" if _site_of(url) in _busy else None
+
+
+def _pace(url: str) -> None:
+    """Waits until ``SITE_PAUSE`` has passed since ``url``'s site was last asked, and notes it asked now."""
+    where = _site_of(url)
+    last = _asked.get(where)
+    if last is not None and (wait := last + SITE_PAUSE - clock()) > 0:
+        sleep(wait)
+    _asked[where] = clock()
+
+
+def _wait(retry_after: str | None, otherwise: float) -> float:
+    """How long to wait before asking again: the seconds or the time ``retry_after`` names, at most
+    ``MOST_WAIT``, or ``otherwise`` when it names neither."""
+    if retry_after is None:
+        return otherwise
+    try:
+        seconds = float(retry_after)
+    except ValueError:
+        try:
+            when = email.utils.parsedate_to_datetime(retry_after)
+        except TypeError, ValueError:
+            return otherwise
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=UTC)
+        seconds = (when - datetime.now(UTC)).total_seconds()
+    return min(max(seconds, 0.0), MOST_WAIT)
+
+
+def _join(at: str, location: str) -> str:
+    """Where a redirect's ``location`` leads from ``at``; as it is written when it cannot be read, so
+    :func:`same_site` refuses it."""
+    try:
+        return urljoin(at, location)
+    except ValueError:
+        return location
+
+
+def _body(response: httpx.Response) -> bytes | None:
+    """A response's body, or ``None`` when it is larger than ``MOST_DOWNLOADED``: refused before it is
+    read when it says so, and otherwise before a chunk past the budget is kept."""
+    try:
+        if int(response.headers.get("content-length", "0")) > MOST_DOWNLOADED:
+            return None
+    except ValueError:
+        pass
+    body = bytearray()
+    for chunk in response.iter_bytes():
+        if len(body) + len(chunk) > MOST_DOWNLOADED:
+            return None
+        body += chunk
+    return bytes(body)
 
 
 def sheet_text(data: bytes) -> str | None:

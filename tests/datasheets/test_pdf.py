@@ -94,3 +94,251 @@ def test_a_transfer_that_breaks_raises_instead_of_reading_as_unavailable(
     with pytest.raises(httpx.ReadError):
         pdf.fetch_sheet("https://example.com/a.pdf")
     assert list(tmp_path.iterdir()) == []
+
+
+class TestARedirect:
+    def chain(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, hops: dict[str, str]) -> list[str]:
+        """Serves a redirect from each of ``hops`` to where it leads, and a PDF anywhere else."""
+        asked: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            asked.append(str(request.url))
+            if str(request.url) in hops:
+                return httpx.Response(302, headers={"location": hops[str(request.url)]})
+            return httpx.Response(200, content=b"%PDF-1.7")
+
+        serve(monkeypatch, tmp_path, handler)
+        return asked
+
+    def test_is_followed_on_the_same_site_and_under_it(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        asked = self.chain(
+            monkeypatch,
+            tmp_path,
+            {"https://www.maker.test/a.pdf": "https://cdn.maker.test/files/a.pdf"},
+        )
+        assert pdf.fetch_sheet("https://www.maker.test/a.pdf") == b"%PDF-1.7"
+        assert asked == ["https://www.maker.test/a.pdf", "https://cdn.maker.test/files/a.pdf"]
+
+    def test_to_a_relative_address_is_on_the_same_site(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        self.chain(monkeypatch, tmp_path, {"https://maker.test/old.pdf": "/new.pdf"})
+        assert pdf.fetch_sheet("https://maker.test/old.pdf") == b"%PDF-1.7"
+
+    @pytest.mark.parametrize(
+        ("to", "why"),
+        [
+            ("https://elsewhere.test/a.pdf", "another site"),
+            ("https://maker.test.elsewhere.test/a.pdf", "another site"),
+            ("http://maker.test/a.pdf", "not HTTPS"),
+            ("https://[broken/a.pdf", "not an address"),
+            ("https://:443/a.pdf", "no host"),
+        ],
+    )
+    def test_off_its_site_or_https_is_not_followed(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, to: str, why: str
+    ) -> None:
+        asked = self.chain(monkeypatch, tmp_path, {"https://maker.test/a.pdf": to})
+        assert pdf.fetch_sheet("https://maker.test/a.pdf") == f"HTTP 302, a redirect to <{to}>, {why}; not followed"
+        # Where it leads is never asked.
+        assert asked == ["https://maker.test/a.pdf"]
+        assert list(tmp_path.iterdir()) == []
+
+    def test_is_judged_against_the_address_given_not_the_last_hop(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        self.chain(
+            monkeypatch,
+            tmp_path,
+            {
+                "https://maker.test/a.pdf": "https://cdn.maker.test/a.pdf",
+                "https://cdn.maker.test/a.pdf": "https://x.test/a",
+            },
+        )
+        assert pdf.fetch_sheet("https://maker.test/a.pdf") == (
+            "HTTP 302, a redirect to <https://x.test/a>, another site; not followed"
+        )
+
+    def test_that_never_ends_is_not_followed(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        asked = self.chain(monkeypatch, tmp_path, {"https://maker.test/a.pdf": "https://maker.test/a.pdf"})
+        assert pdf.fetch_sheet("https://maker.test/a.pdf") == f"more than {pdf.MOST_REDIRECTS} redirects; not followed"
+        assert len(asked) == pdf.MOST_REDIRECTS + 1
+
+
+def test_a_site_is_the_domain_a_host_is_registered_under() -> None:
+    assert pdf.site("eu.elegoo.com") == "elegoo.com"
+    assert pdf.site("WWW.Elegoo.com.") == "elegoo.com"
+    assert pdf.site("www.example.co.uk") == "example.co.uk"
+    assert pdf.site("shop.example.com.cn") == "example.com.cn"
+    assert pdf.site("localhost") == "localhost"
+
+
+def test_a_sheet_larger_than_the_budget_is_not_fetched(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(pdf, "MOST_DOWNLOADED", 8)
+    serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, content=b"%PDF-1.7 and more"))
+    assert pdf.fetch_sheet("https://example.test/a.pdf") == "larger than 0 MiB; not fetched"
+    assert list(tmp_path.iterdir()) == []
+    serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, content=b"%PDF-1.7"))
+    assert pdf.fetch_sheet("https://example.test/a.pdf") == b"%PDF-1.7"
+
+
+class TestASiteThatSaysNotNow:
+    def answers(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, replies: list[httpx.Response]) -> list[str]:
+        """Answers each request with the next of ``replies``, then with a PDF."""
+        asked: list[str] = []
+        left = iter(replies)
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            asked.append(str(request.url))
+            return next(left, httpx.Response(200, content=b"%PDF-1.7"))
+
+        serve(monkeypatch, tmp_path, handler)
+        return asked
+
+    def test_is_asked_again_after_the_wait_it_names(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, unhurried_fetches: list[float]
+    ) -> None:
+        asked = self.answers(monkeypatch, tmp_path, [httpx.Response(429, headers={"retry-after": "7"})])
+        assert pdf.fetch_sheet("https://shop.test/p") == b"%PDF-1.7"
+        assert asked == ["https://shop.test/p", "https://shop.test/p"]
+        assert unhurried_fetches == [7.0]
+
+    def test_waits_its_own_time_when_the_site_names_none_and_at_most_a_minute(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, unhurried_fetches: list[float]
+    ) -> None:
+        self.answers(monkeypatch, tmp_path, [httpx.Response(503), httpx.Response(429, headers={"retry-after": "3600"})])
+        assert pdf.fetch_sheet("https://shop.test/p") == b"%PDF-1.7"
+        assert unhurried_fetches == [pdf.RETRIES[0], pdf.MOST_WAIT]
+
+    def test_still_busy_is_a_failure_and_its_site_is_not_asked_again_this_run(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, unhurried_fetches: list[float]
+    ) -> None:
+        asked = self.answers(monkeypatch, tmp_path, [httpx.Response(429)] * 3)
+        assert pdf.fetch_sheet("https://eu.shop.test/a") == (
+            "HTTP 429 after 3 tries; its site is not asked again this run"
+        )
+        assert len(asked) == 3
+        # Not a redirect: nothing was followed or refused, and nothing kept.
+        assert list(tmp_path.iterdir()) == []
+        assert pdf.fetch_sheet("https://www.shop.test/b") == "shop.test was busy earlier in this run; not asked again"
+        assert len(asked) == 3
+        # Another site is asked.
+        assert pdf.fetch_sheet("https://other.test/c") == b"%PDF-1.7"
+
+
+@pytest.mark.parametrize(
+    ("header", "wait"),
+    [
+        (None, 10.0),
+        ("12", 12.0),
+        ("-5", 0.0),
+        ("soon", 10.0),
+        ("Wed, 21 Oct 2015 07:28:00 GMT", 0.0),
+        ("Fri, 01 Jan 2100 00:00:00 GMT", pdf.MOST_WAIT),
+        ("Fri, 01 Jan 2100 00:00:00 -0000", pdf.MOST_WAIT),
+    ],
+)
+def test_a_retry_after_is_seconds_or_a_time_at_most_a_minute(header: str | None, wait: float) -> None:
+    assert pdf._wait(header, 10.0) == wait
+
+
+def test_requests_to_one_site_are_paced_and_to_another_are_not(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, unhurried_fetches: list[float]
+) -> None:
+    now = [100.0]
+    monkeypatch.setattr(pdf, "clock", lambda: now[0])
+    monkeypatch.setattr(pdf, "sleep", unhurried_fetches.append)
+    serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, content=b"%PDF-1.7"))
+    pdf.fetch_sheet("https://eu.shop.test/a")
+    now[0] += 1.0
+    # One second later, the same site waits out the rest of its pause; another site does not wait.
+    pdf.fetch_sheet("https://shop.test/b")
+    pdf.fetch_sheet("https://other.test/c")
+    assert unhurried_fetches == [pdf.SITE_PAUSE - 1.0]
+    now[0] += pdf.SITE_PAUSE
+    pdf.fetch_sheet("https://shop.test/d")
+    assert unhurried_fetches == [pdf.SITE_PAUSE - 1.0]
+
+
+def test_an_address_without_a_readable_host_is_its_own_site() -> None:
+    assert pdf._site_of("https://[broken/a.pdf") == "https://[broken/a.pdf"
+    assert pdf._site_of("file:///a.pdf") == "file:///a.pdf"
+
+
+class Chunks(httpx.SyncByteStream):
+    """A body sent in pieces, with no length said beforehand."""
+
+    def __init__(self, *chunks: bytes) -> None:
+        self.chunks = chunks
+
+    def __iter__(self) -> Iterator[bytes]:
+        yield from self.chunks
+
+
+class TestALargeSheet:
+    def test_is_refused_before_it_is_read_when_its_length_says_so(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        read: list[bytes] = []
+
+        class Watched(Chunks):
+            def __iter__(self) -> Iterator[bytes]:
+                for chunk in self.chunks:
+                    read.append(chunk)
+                    yield chunk
+
+        monkeypatch.setattr(pdf, "MOST_DOWNLOADED", 8)
+        serve(
+            monkeypatch,
+            tmp_path,
+            lambda _: httpx.Response(200, headers={"content-length": "9"}, stream=Watched(b"%PDF-1.7!")),
+        )
+        assert pdf.fetch_sheet("https://example.test/a.pdf") == "larger than 0 MiB; not fetched"
+        assert read == []
+
+    def test_is_refused_at_the_chunk_past_the_budget_when_its_length_is_not_said(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        monkeypatch.setattr(pdf, "MOST_DOWNLOADED", 8)
+        serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, stream=Chunks(b"%PDF", b"-1.7", b"!")))
+        assert pdf.fetch_sheet("https://example.test/a.pdf") == "larger than 0 MiB; not fetched"
+        serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, stream=Chunks(b"%PDF", b"-1.7")))
+        assert pdf.fetch_sheet("https://example.test/a.pdf") == b"%PDF-1.7"
+
+    def test_whose_length_cannot_be_read_is_measured_as_it_comes(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        serve(
+            monkeypatch,
+            tmp_path,
+            lambda _: httpx.Response(200, headers={"content-length": "many"}, stream=Chunks(b"%PDF-1.7")),
+        )
+        assert pdf.fetch_sheet("https://example.test/a.pdf") == b"%PDF-1.7"
+
+
+def test_a_status_that_is_not_a_redirect_is_not_followed_whatever_its_location(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.path)
+        return httpx.Response(304, headers={"location": "/other.pdf"})
+
+    serve(monkeypatch, tmp_path, handler)
+    assert pdf.fetch_sheet("https://example.test/a.pdf") == "HTTP 304"
+    assert asked == ["/a.pdf"]
+
+
+def test_a_redirect_not_followed_names_where_it_leads_in_full(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    serve(monkeypatch, tmp_path, lambda _: httpx.Response(302, headers={"location": "/moved"}))
+    assert pdf.fetch_sheet("https://example.test/page", redirects=False) == (
+        "HTTP 302, a redirect to <https://example.test/moved> not followed"
+    )
+
+
+def test_on_a_shared_domain_a_redirect_stays_on_its_host() -> None:
+    bucket = "https://maker.s3.us-west-2.amazonaws.com/sheet.pdf"
+    assert pdf.same_site(bucket, "https://maker.s3.us-west-2.amazonaws.com/v2/sheet.pdf") is None
+    assert pdf.same_site(bucket, "https://other.s3.us-west-2.amazonaws.com/sheet.pdf") == (
+        "another host on a shared domain"
+    )
+    assert pdf.same_site("https://cdn.shopify.com/a.pdf", "https://shop.myshopify.com/a.pdf") == "another site"
