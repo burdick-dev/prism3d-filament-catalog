@@ -1,0 +1,13 @@
+# Collect pull requests change only catalog.db and ERRATA.md, which the collect App writes and CI
+# checks (verify, guard, catalog-errata --check); there is nothing for a review to read.
+version: 3
+inheritance: true
+reviews:
+  auto_review:
+    ignore_title_keywords:
+      - Collect sources on
+    ignore_usernames:
+      - burdick-dev-catalog-collect[bot]
+  path_filters:
+    - "!catalog.db"
+    - "!ERRATA.md"
