@@ -1,0 +1,226 @@
+F L E X U R A L T E S T I N G S P E C I M E N
+ISO 178, GB/T 9341
+60.00
+80.00
+1 0. 0 0
+Z axis
+4. 0
+0
+I M P A C T T E S T I N G S P E C I M E N
+ISO 179, GB/T 1043
+45.00°
+80.00
+1 0. 0 0
+Z axis
+Impact direction
+4. 0
+0
+T E N S I L E T E S T I N G S P E C I M E N
+ISO 527, GB/T 1040
+2 0. 0 0
+4*R25
+1 0. 0 0
+150.00
+114.00
+80.00
+Z axis
+4.
+0 0
+Printing temperature
+Bed temperature
+Top & bottom layer
+Infill
+Shell
+Cooling fan
+230°C
+60°C
+3
+Environmental Temperature 24°C
+2
+100%
+100%
+H O W T O M A K E SP E CI M EN S
+TECHNICAL
+DATA SHEET
+V6.0
+W WW . P OL Y M A K E R. C O M
+Polymaker™ PLA Pro
+Polymaker™ PLA Pro combines exceptional
+toughness with fast print speeds to maximize
+productivity. Engineered for high impact resistance
+and PLA-easy printability, it produces durable,
+high-quality parts fast, ideal for prototypes and
+end-use applications where speed and strength
+matter most.
+P R OP E R T Y T E S T I N G M E T H O D T Y P I C A L V A L U E
+Density ISO1183, GB/T 1033 3 1.237 g/cm
+P H Y S I CA L P R OP E R TI E S
+Melt index 210°C, 2.16 kg 13.4 g/10min
+M O I S T U R E
+A B S O R P T I O N C U R V E
+W
+a
+t
+e
+r
+a
+b
+s
+o r
+p
+ti
+o
+n
+%
+Days
+70% RH, 23°C
+0.3
+0.5
+0.4
+20 15 10 5 25 0
+0.2
+0.1
+0.0
+Polymaker™ PLA Pro
+Polymaker™ PLA Pro
+Equilibrium water absorption (%)= 0.449%
+D I S C LA IM ER
+The typical values presented in this data sheet are intended for reference and comparison purposes only. They should not be used for design specifications or quality
+control purposes. Actual values may vary significantly with printing conditions. End- use performance of printed parts depends not only on materials, but also on part
+design, environmental conditions, printing conditions, etc. Product specifications are subject to change without notice.
+Each user is responsible for determining the safety, lawfulness, technical suitability, and disposal/recycling practices of Polymaker™ materials for the intended
+application. Polymaker™ makes no warranty of any kind, unless announced separately, to the fitness for any use or application. Polymaker™ shall not be made liable for
+any damage, injury or loss induced from the use of Polymaker™ materials in any application.
+*Based on specimen printed on Bambu Lab P1S
+*Based on 0.4mm nozzle. Printing conditions
+may vary with different nozzle diameters.
+Good:
+Material may get minor attack after long periods of
+storage with chemical at ambient temperature
+Fair:
+Material can be used for short time contact with
+chemicals at ambient temperature
+Poor:
+Material becomes unstable on contact with chemical
+at ambient temperature
+55°C/6H
+1-3 (mm) Retraction distance
+Drying temp. and time
+Retraction Speed 20-40 (mm/s)
+Build plate temperature
+Build surface treatment
+Cooling fan
+30-60°C
+PC and Textured PEI
+ON
+Closure chamber Not needed
+Printing Speed Up to 300mm/s
+P R O P E R T Y T Y P I C A L V A L U E
+Effect of weak acids
+Effect of strong acids
+Effect of weak alkalis
+Fair
+Poor
+Fair
+Effect of strong alkalis
+Effect of oils and grease
+Poor
+Fair
+R EC O M ME ND E D P R IN T I N G C O N DI T I ON S
+C H E M I C A L R E S I S T A N C E D A T A
+Recommended
+support material
+PolyDissolve™ S1
+PolySupport™
+Recommended storage for
+excellent printing quality
+PolyBox™ or PolyDryer™ Box
+Nozzle temperature 210-230°C
+M E C HA N IC A L P R OP E RT IE S
+P R O P E R T Y T E S T I N G M E T H O D T Y P I C A L V A L U E
+Young’s modulus (X-Y)
+Young’s modulus (Z)
+Tensile strength (X-Y)
+Tensile strength (Z)
+2531.08 ± 25.16 MPa
+2265.58 ± 48.68 MPa
+39.93 ± 0.44 MPa
+25.39 ± 0.45 MPa
+16.57 ± 6.18 %
+3.05 ± 0.19 %
+ISO 527, GB/T 1040
+ISO 527, GB/T 1040
+ISO 527, GB/T 1040
+Bending modulus (X-Y)
+Bending modulus (Z)
+Notched charpy impact strength (X-Y)
+Elongation at break (X-Y)
+Elongation at break (Z)
+Bending strength (X-Y)
+Bending strength (Z)
+2438.41 ± 78.20 MPa
+2368.62 ± 61.58 MPa
+62.12 ± 0.78 MPa
+49.96 ± 1.06 MPa
+20.76 ± 2.18 kJ/m2
+ISO 178, GB/T 9341
+ISO 178, GB/T 9341
+Un-notched charpy impact strength (X-Y)
+Un-notched charpy impact strength (Z)
+51.7 ± 4.58 kJ/m2
+21.7 ± 2.22 kJ/m2
+ISO 179, GB/T 1043
+ISO 179, GB/T 1043
+P R O P E R T Y T E S T I N G M E T H O D T Y P I C A L V A L U E
+Glass transition temp.
+Melting temp.
+Crystalization temp.
+Decomposition temp.
+Vicat softening temp.
+DSC, 10°C/min
+DSC, 10°C/min
+DSC, 10°C/min
+58.3°C
+158.9°C
+TGA, 20°C/min
+113.3°C
+ISO 306, GB/T 1633
+357.2°C
+Heat deflection temp.
+Heat deflection temp.
+ISO 75 1.8MPa
+63.5°C
+55.6°C
+ISO 75 0.45MPa 58.1°C
+T H E R MA L P R O PE R T I E S
+*Curve results are the average of 3 samples
+H D T C U R V E
+Polymaker™ PLA Pro
+Temperature / °C
+D
+e
+fl
+e
+c
+ti
+o
+n
+/
+m
+m
+-0.10
+0.00
+0.10
+0.20
+0.30
+0.40
+0 14 28 42 56
+5
+5.
+6
+70
+5
+8.
+1
+1.8 Mpa
+0.45 Mpa

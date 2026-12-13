@@ -1,0 +1,227 @@
+TECHNICAL
+DATA SHEET
+V6.0
+Nozzle temperature
+Build plate temperature
+Build surface treatment
+Cooling fan
+Retraction distance
+Retraction Speed
+Printing Speed
+Drying temp. and time
+*Based on 0.4mm nozzle. Printing conditions may vary
+with different nozzle diameters.
+Good:
+Material may get minor attack after long periods of
+storage with chemical at ambient temperature
+Fair:
+Material can be used for short time contact with
+chemicals at ambient temperature
+Poor:
+Material becomes unstable on contact with chemical
+at ambient temperature
+D I S C LA IM ER
+M O I S T U R E
+A B S O R P T I O N C U R V E
+W WW . P OL Y M A K E R. C O M
+Polymaker™ ASA
+Polymaker™ ASA is an alternative to ABS with an
+improved weather resistance. Its UV resistance
+and excellent mechanical properties make it the
+perfect choice for real life applications.
+230-260°C
+75-95°C
+PC and Textured PEI
+OFF
+Closure chamber Needed
+50-200mm/s
+70°C/7H
+1-3 (mm)
+20-40 (mm/s)
+F L E X U R A L T E S T I N G S P E C I M E N
+ISO 178, GB/T 9341
+60.00
+80.00
+1 0. 0 0
+Z axis
+4. 0
+0
+I M P A C T T E S T I N G S P E C I M E N
+ISO 179, GB/T 1043
+45.00°
+80.00
+1 0. 0 0
+Z axis
+Impact direction
+4. 0
+0
+T E N S I L E T E S T I N G S P E C I M E N
+ISO 527, GB/T 1040
+2 0. 0 0
+4*R25
+1 0. 0 0
+150.00
+114.00
+80.00
+Z axis
+4.
+0 0
+Printing temperature
+Bed temperature
+Top & bottom layer
+Infill
+Shell
+Cooling fan
+260°C
+90°C
+3
+Environmental Temperature 90°C
+2
+100%
+OFF
+The typical values presented in this data sheet are intended for reference and comparison purposes only. They should not be used for design specifications or quality
+control purposes. Actual values may vary significantly with printing conditions. End- use performance of printed parts depends not only on materials, but also on part
+design, environmental conditions, printing conditions, etc. Product specifications are subject to change without notice.
+Each user is responsible for determining the safety, lawfulness, technical suitability, and disposal/recycling practices of Polymaker™ materials for the intended
+application. Polymaker™ makes no warranty of any kind, unless announced separately, to the fitness for any use or application. Polymaker™ shall not be made liable for
+any damage, injury or loss induced from the use of Polymaker™ materials in any application.
+0.50
+0.40
+W
+a
+t
+e
+r
+A
+b
+s
+o
+r
+p
+ti
+o
+n
+%
+D
+e
+fl
+e
+c
+ti
+o
+n
+/
+m
+m
+Temperature / °C
+*Curve results are the average of 3 samples
+Days
+70% RH, 23°C
+0.30
+0.20
+0.10
+2 4 6 8 0
+0
+10 12 14 16
+*Equilibrium Water Absorption 0.40%
+ASA
+P R OP E R T Y T E S T I N G M E T H O D T Y P I C A L V A L U E
+Density ISO1183, GB/T1033 3 1.13 g/cm at 23°C
+P R O P E R T Y T Y P I C A L V A L U E
+Effect of weak acids
+Effect of strong acids
+Effect of weak alkalis
+Good
+Poor
+Good
+Effect of strong alkalis
+Effect of oils and grease
+Fair
+Good
+P H Y S I CA L P R OP E R TI E S
+P R O P E R T Y T E S T I N G M E T H O D T Y P I C A L V A L U E
+Glass transition temp.
+Melting temp.
+Crystallization temp.
+Decompoaition temp.
+Vicat softening temp.
+DSC, 10°C/min
+DSC, 10°C/min
+98°C
+N/A
+DSC, 10°C/min N/A
+TGA, 20°C/min N/A
+ISO 306, GB/T 1633 105°C
+Heat deflection temp.
+Heat deflection temp.
+ISO 75 1.8MPa 100°C
+ISO 75 0.45MPa 103°C
+T H E R MA L P R O PE R T I E S
+M E C HA N IC A L P R OP E RT IE S
+C HE MI CA L RE S I S T A N CE D A T A
+R EC O M ME ND E D P R IN T I N G C O N DI T I ON S
+H O W T O M A K E SP E CI M EN S
+P R O P E R T Y T E S T I N G M E T H O D T Y P I C A L V A L U E
+Young’s modulus (Z)
+Tensile strength (Z)
+Elongation at break (Z)
+Bending modulus (Z)
+Bending strength (Z)
+Young’s modulus (X-Y)
+Tensile strength (X-Y)
+Elongation at break (X-Y)
+Bending modulus (X-Y)
+Bending strength (X-Y)
+Notched Charpy impact strength (X-Y)
+Notched Charpy impact strength (Z)
++_ 1965 136 MPa
++_ 32 1.8 MPa
+N/A
++_ 2379 157 MPa
++_ 3206 108 MPa
+ISO 527, GB/T 1040
+ISO 527, GB/T 1040
+ISO 527, GB/T 1040
+ISO 178, GB/T 9341
+ISO 178, GB/T 9341
+ISO 179, GB/T 1043
+43.8 0.8 MPa +_
+6.7 0.6% +_
+1.65 0.2% +_
+73.4 2.1 MPa +_
+N/A
+10.3 0.4 kJ/m 2 +_
+6.7 1.4 kJ/m 2 +_
+H D T C U R V E
+0
+0.10
+0.00
+-0.10
+0.20
+0.30
+0.34
+0.40
+25 50 75
+1
+0
+0.
+2
+100 125
+1
+0
+2.
+6
+Polymaker™ ASA
+Polymaker™ ASA
+1.8 MPa
+0.45 MPa
+Melt index
+Light transmission
+220°C, 10kg
+N/A
+25g /10min
+N/A
+Light transmission N/A N/A
+Recommended storage for excellent printing quality
+PolyBox™ or PolyDryer™ Box
+*Based on testing with Polymaker™ PolyLite ASA (SKU: PF01046)

@@ -25,7 +25,9 @@ class Piece:
 
 _number = r"-?\d+(?:\.\d+)?"
 _standards = re.compile(
-    r"\b(?:ISO|ASTM|GB\s*/\s*T|DIN|EN|IEC|UL)\s*[A-Z]?\s*\d+(?:[.\-/:]\d+)*(?:/\d*[A-Z]\b|(?<=\d)[A-Z]\b|-[A-Z]\b)?|\b(?:DSC|TGA)\b"
+    # The standard's year may follow its colon after a space, as in "ISO 306: 2022".
+    r"\b(?:ISO|ASTM|GB\s*/\s*T|DIN|EN|IEC|UL)\s*[A-Z]?\s*\d+(?:[.\-/:]\d+|:\s+(?:19|20)\d\d\b)*"
+    r"(?:/\d*[A-Z]\b|(?<=\d)[A-Z]\b|-[A-Z]\b)?|\b(?:DSC|TGA)\b"
 )
 _conditions = [
     re.compile(rf"{_number}\s*°C\s*[,/]\s*{_number}\s*kg"),
@@ -42,7 +44,8 @@ _units: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"g\s*/\s*10\s*min"), "g/10 min"),
     (re.compile(r"g\s*/\s*(?:cm\s*[3³]?|cc)(?![a-z])"), "g/cm³"),
     (re.compile(r"[kK][jJ]\s*/\s*(?:[mM]\s*[2²]|㎡)"), "kJ/m2"),
-    (re.compile(r"J\s*/\s*m\b"), "J/m"),
+    # Not the "J/m" of a "kJ/m" whose power is set apart.
+    (re.compile(r"(?<![kK])J\s*/\s*m\b"), "J/m"),
     (re.compile(r"GPa"), "GPa"),
     # eSUN writes "Mpa" as often as "MPa".
     (re.compile(r"M[Pp]a"), "MPa"),
@@ -236,9 +239,10 @@ def _directions_of(
 
 def _notched_name(property: str, row: str) -> str:
     impact = property in ("impact_strength", "izod_impact_strength")
-    # ISO 180/A (or /1A) is Izod's notched test, by its method alone.
+    # "Unnotched" may be written "Un-notched". ISO 180/A (or /1A) is Izod's notched test, by its
+    # method alone.
     notched = bool(
-        re.search(r"(?<!un)notched", row, re.IGNORECASE) and not re.search(r"unnotched", row, re.IGNORECASE)
+        re.search(r"(?<!un)(?<!un-)notched", row, re.IGNORECASE) and not re.search(r"un-?notched", row, re.IGNORECASE)
     ) or bool(re.search(r"ISO\s*180\s*/\s*1?A\b", row))
     return f"{property}_notched" if impact and notched else property
 
