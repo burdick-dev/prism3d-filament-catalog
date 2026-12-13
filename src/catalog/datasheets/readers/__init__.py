@@ -15,6 +15,7 @@ from catalog.datasheets.readers.esun import read_esun
 from catalog.datasheets.readers.fiberlogy import read_fiberlogy
 from catalog.datasheets.readers.overture import read_overture
 from catalog.datasheets.readers.polymaker import read_polymaker
+from catalog.datasheets.readers.polymaker_layout import read_polymaker_layout
 from catalog.datasheets.readers.prusament import read_prusament
 from catalog.datasheets.readers.snapmaker import read_snapmaker
 from catalog.datasheets.readers.sunlu import read_sunlu
@@ -33,7 +34,7 @@ READERS: dict[str, Reader] = {
     "Prusament": lambda text, _: read_prusament(text),
     "eSUN 3D": read_esun,
     "Overture": lambda text, _: read_overture(text),
-    "Polymaker": lambda text, _: read_polymaker(text),
+    "Polymaker": lambda text, items: read_polymaker(text) or read_polymaker_layout(text, items),
     "Snapmaker": lambda text, _: read_snapmaker(text),
     "SUNLU": lambda text, _: read_sunlu(text),
 }

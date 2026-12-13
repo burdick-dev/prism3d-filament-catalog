@@ -29,8 +29,9 @@ vocabulary: list[Term] = [
     _term(r"stress\s*at\s*\d+\s*%", None),
     _term(r"melt\s*(mass[- ]?flow|flow|volume)?\s*(rate|index)|\bMF[RI]\b", "melt_flow_rate"),
     _term(r"glass\s*transition|\bTg\b", "glass_transition", "thermal"),
-    _term(r"crystalli[sz]ation", "crystallization_temperature", "thermal"),
-    _term(r"melt(ing)?\s*(temperature|point)|\bTm\b", "melting_temperature", "thermal"),
+    # Polymaker writes "Crystalization temp." and "Melting temp.".
+    _term(r"crystall?i[sz]ation", "crystallization_temperature", "thermal"),
+    _term(r"melt(ing)?\s*(temp(erature)?\b|point)|\bTm\b", "melting_temperature", "thermal"),
     _term(r"vica[tr]|\bVST\b", "vicat_softening", "thermal"),
     _term(r"heat\s*(deflection|distortion)|\bHDT\b|deflection\s*temperature", "heat_deflection", "thermal"),
     _term(r"(water|moisture)\s*absorption", "water_absorption"),

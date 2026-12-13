@@ -1,0 +1,280 @@
+TECHNICAL
+DATA SHEET
+V1.0
+Nozzle temperature
+Build plate temperature
+Build surface treatment
+Cooling fan
+Retraction distance (Direct Drive)
+Retraction Speed (Direct Drive)
+*Based on 0.4mm nozzle. Printing conditions may vary
+with different nozzle diameters.
+D I S C LA IM ER
+M O I S T U R E
+A B S O R P T I O N C U R V E
+W WW . P OL Y M A K E R. C O M
+POLYMAKER TM HT-PLA Pro
+Polymaker™ HT-PLA Pro is a tough PLA engineered
+for functional parts that need to survive real-world
+use. It prints as easily as standard PLA and keeps its
+shape in warm environments. Fast printing up to
+300 mm/s, low warp and a consistent surface finish.
+For makers, engineers and print farms who need real
+durability without the printing complexity.
+230°C
+25-65°C
+PC and Texture PEI
+Chamber temperature
+Up to 300mm/s
+60°C/6H
+1-3 (mm)
+20-40 (mm/s)
+2 0. 0 0
+4*R25
+1 0. 0 0
+170.00
+110.00
+80.00
+Z axis
+T E N S I L E T E S T I N G S P E C I M E N F L E X U R A L T E S T I N G S P E C I M E N
+ISO 527, GB/T 1040 ISO 178, GB/T 9341
+60.00
+80.00
+1 0. 0 0
+Z axis
+I M P A C T T E S T I N G S P E C I M E N
+ISO 179, GB/T 1043
+45.00°
+80.00
+1 0. 0 0
+Z axis
+Impact direction
+4. 0
+0
+4. 0
+0
+4.
+0 0
+Printing temperature
+Bed temperature
+Top & bottom layer
+Infill
+Shell
+Cooling fan
+230°C
+65°C
+3
+Environmental Temperature Ambient
+2
+100%
+ON
+ON
+The typical values presented in this data sheet are intended for reference and comparison purposes only. They should not be used for design specifications or quality
+control purposes. Actual values may vary significantly with printing conditions. End- use performance of printed parts depends not only on materials, but also on part
+design, environmental conditions, printing conditions, etc. Product specifications are subject to change without notice.
+Each user is responsible for determining the safety, lawfulness, technical suitability, and disposal/recycling practices of Polymaker™ materials for the intended
+application. Polymaker™ makes no warranty of any kind, unless announced separately, to the fitness for any use or application. Polymaker™ shall not be made liable for
+any damage, injury or loss induced from the use of Polymaker™ materials in any application.
+*Curve results are the average of 2 samples
+70% RH, 23°C
+P R OP E R T Y T E S T I N G ME T H OD T Y P I CA L VA L U E
+Density
+Melt index
+ISO 1183-1: 2015
+ISO 1133-1: 2022
+1.24 g/cm 3 at 23°C
+24.43 g/10min
+P H Y S I C A L P R O P E R T I E S
+P R O P E R T Y T E S T I N G M E T H O D T Y P I C A L V A L U E
+Glass transition temp.
+Melting temp.
+Crystallization temp.
+Decomposition temp.
+Vicat softening temp.
+Heat deflection temp.
+Heat deflection temp.
+ISO 11357-1: 2023
+ISO 11357-2: 2020
+ISO 11357-1: 2023
+ISO 11357-3: 2025
+ISO 11357-1: 2023
+ISO 11357-3：2025
+ISO 11358-1: 2022
+59.15°C
+173.35°C
+129.98°C
+320.14°C
+ISO 306: 2022 148.3°C
+Vicat softening temp. ISO 306: 2022 150.5°C
+ISO 75-1: 2020
+ISO 75-2: 2013 0.45MPa
+53.8°C
+ISO 75-1: 2020
+ISO 75-2: 2013 1.8MPa
+56.3°C
+Heat deflection temp.
+Heat deflection temp. ISO 75-1: 2020
+ISO 75-2: 2013 0.45MPa
+68.6°C
+ISO 75-1: 2020
+ISO 75-2: 2013 1.8MPa
+107.6°C
+T H E R M A L P R O P E R T I E S
+M E C H A N I C A L P R O P E R T I E S
+R E C O M M E N D E D P R I N T I N G C O N D I T I O N S
+H O W T O M A K E S P E C I M E N S
+P R O P E R T Y T E S T I N G M E T H O D T Y P I C A L V A L U E
+Young’s modulus (Z)
+Tensile strength (Z)
+Elongation at break (Z)
+Bending modulus (Z)
+Bending strength (Z)
+Young’s modulus (X-Y)
+Tensile strength (X-Y)
+Elongation at break (X-Y)
+Bending modulus (X-Y)
+Bending strength (X-Y)
+2.6±0.7 %
+37.1±1.5 MPa
+45.7±7.3 kJ/m
+7.15±1.15 kJ/m
+2
+2
+2.27±0.05 GPa
+37.6±1.1 MPa
+13±3 %
+60.1±2.1 MPa
+10.1±1.3 kJ/m 2
+ISO 179-1: 2023
+ISO 527-1: 2019
+ISO 527-2: 2025
+ISO 179-1: 2023
+ISO 527-1: 2019 ISO 527-2: 2025
+ISO 178: 2019
+ISO 178: 2019
+ISO 179-1: 2023
+H D T C U R V E
+Polymaker™ HT-PLA Pro
+26.8±1.2 MPa
+1.85±0.04 GPa
+1.91±0.04 GPa
+2.21±0.14 GPa
+Good:
+Material may get minor attack after long periods of storage with
+chemical at ambient temperature
+Fair:
+Material can be used for short time contact with chemicals
+at ambient temperature
+Poor:
+Material becomes unstable on contact with chemical at
+ambient temperature
+P R O P E R T Y T Y P I C A L V A L U E
+Effect of weak acids
+Effect of strong acids
+Effect of weak alkalis
+Good
+Poor
+Poor
+Effect of strong alkalis
+Effect of oils and grease
+Fair
+Good
+C H E M I C A L R E S I S T A N C E D A T A
+NOTE: For higher temp. stability, you can anneal this material for
+30 mins. @ 100°C.
+Not Needed
+(as printed)
+(as printed)
+(as printed)
+(as printed)
+(annealed)
+(annealed)
+(annealed)
+Unnotched charpy impact strength (X-Y)
+Unnotched charpy impact strength (Z)
+Notched charpy impact strength (X-Y)
+D
+e
+fl
+e
+c
+ti
+o
+n
+/
+m
+m
+Temperature / °C
+-0.05
+0.05
+0.00
+0.10
+0.15
+0.20
+0.25
+0.30
+0.35
+0.40
+30 26.8 40 50 60 70 80 90 100 110
+5
+5.
+8
+1 0
+7.
+9
+Annealed
+As Printed
+0.45 MPa
+Annealed
+As Printed
+1.8 MPa
+D
+e
+fl
+e
+c
+ti
+o
+n
+/
+m
+m
+Temperature / °C
+0.00
+0.05
+0.10
+0.15
+0.20
+0.25
+0.30
+0.35
+30 25 70
+5 2. 8
+60 55 50 45 40 35 65
+6 8. 5
+N O T E
+It is highly recommended to use the PolyBox™ or
+PolyDryer™ Box when printing or storing Polymaker™ HT-PLA.
+PolyBox™ or PolyDryer™ Box
+0.40
+0.30
+W
+a
+t
+e
+r
+a
+b s
+o
+r
+p
+ti
+o
+n
+%
+Days
+0.20
+0.10
+0
+0 2 4 6 8 10
+HT-PLA Pro

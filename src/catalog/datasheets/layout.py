@@ -57,7 +57,8 @@ def _runs(page: int, chars: list[dict[str, Any]]) -> list[Item]:
             if _gap(before, char) > float(before["size"]) * _space_gap and not text.endswith(" "):
                 text += " "
             text += str(char["text"])
-        text = re.sub(r"\s+", " ", text).strip()
+        # The ligatures a font draws as one glyph, spelled out as the sheet's text spells them.
+        text = re.sub(r"\s+", " ", text.translate(_ligatures)).strip()
         if text:
             # The baseline, in PDF points from the page's foot, and the type's size, as PDF.js gives
             # them: pdfminer's size is the glyphs' box, about a fifth short of the type's.
@@ -82,6 +83,9 @@ def _gap(before: dict[str, Any], char: dict[str, Any]) -> float:
     gap = float(char["x0"]) - float(before["x1"])
     return math.inf if gap < -size * 0.2 else gap
 
+
+#: Ligatures, as pdfplumber spells them out in a page's text.
+_ligatures = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "ﬅ": "st", "ﬆ": "st"})
 
 #: A type's size, in pdfminer's glyph boxes.
 _em = 1.25
