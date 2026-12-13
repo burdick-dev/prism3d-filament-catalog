@@ -2,6 +2,8 @@ from catalog.datasheets.targets import (
     Found,
     Snapshot,
     Target,
+    _in_title,
+    _rank_pages,
     file_title,
     for_filament,
     same_product,
@@ -287,3 +289,30 @@ class TestASheetForAFilament:
 
     def test_is_held_back_when_neither_its_title_nor_its_file_names_the_filament(self) -> None:
         assert not for_filament(self.target("PLA Silk Multi-Color", self.DUAL), "PLA Silk")
+
+
+def test_a_filaments_own_page_is_the_one_the_fewest_filaments_link_and_a_shared_page_is_no_fallback() -> None:
+    links = {
+        "a": {"https://x.com/shared": {"c1", "c2", "c3"}, "https://x.com/a": {"c1"}, "https://x.com/a2": {"c1"}},
+        "b": {"https://x.com/shared": {"c4"}},
+    }
+    assert _rank_pages(links) == {
+        "a": ("https://x.com/a", "https://x.com/a2"),
+        "b": ("https://x.com/shared",),
+    }
+
+
+def test_of_equal_sharing_the_page_most_colors_link_comes_first_then_the_first_by_address() -> None:
+    links = {"a": {"https://x.com/b": {"c1"}, "https://x.com/c": {"c1", "c2"}, "https://x.com/a": {"c1"}}}
+    assert _rank_pages(links) == {"a": ("https://x.com/c", "https://x.com/a", "https://x.com/b")}
+
+
+def test_a_name_s_word_is_in_a_title_as_a_word_run_together_by_its_own_material_or_by_a_synonym() -> None:
+    assert _in_title("pla", ["pla", "basic"], "pla", False)
+    assert _in_title("petg", ["pe", "t", "g", "cf"], "petg", True)
+    assert _in_title("pla", ["basic"], "pla", False)
+    assert not _in_title("pla", ["basic"], "pla", True)
+    assert _in_title("luminous", ["glow"], None, False)
+    assert _in_title("nylon", ["pa6"], "pa6", False)
+    assert not _in_title("nylon", ["pa12"], "pa6", False)
+    assert not _in_title("tough", ["basic"], None, False)
