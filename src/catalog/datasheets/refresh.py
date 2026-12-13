@@ -3,7 +3,7 @@
 Each sheet a filament links is checked again once its last check is ``STALE_DAYS`` old, at most
 ``BUDGET`` in a run, the longest unchecked first, so a run stays short and the whole set is spread
 over the days. Every sheet checked is read again by its maker's reader, and every value runs through
-the checks, so a reader or check that changed reaches every sheet within ``STALE_DAYS``. A reading that
+the checks, so a reader or check that changed reaches each sheet the next time it is checked. A reading that
 is the filament's record apart from the day it was read leaves the record as it is: only the day it
 was checked changes. A store page is pinned by its specifications' sha256, since the rest of the page
 changes daily (catalog.datasheets.pdf.fingerprint). A sheet that cannot be fetched or read is reported

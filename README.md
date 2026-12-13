@@ -141,7 +141,7 @@ again.
 says it was last checked 30 days ago or more (`--stale-days`); a sheet never checked is due at once,
 and a record read before `sheet_checks` existed counts as checked the day it was read. A run fetches
 at most 40 of them (`--sheet-budget`), the longest unchecked first, one at a time with a pause of
-two seconds between them, so the whole set is spread over the days. Every sheet fetched is read again by its maker's reader, and every value runs through the checks, as `catalog-scrape` does, so a reader or check that changed reaches every sheet within 30 days. When the reading is the filament's record apart from the day it was read, the record is left as it is and only `checked_at` changes; otherwise the reading replaces the record. A store page's prices and reviews change daily, so it is pinned by the sha256 of its specifications' text (below). A sheet that cannot be fetched, a 404 or a transfer that breaks, or that its reader trips on, is skipped and listed at the end of the run with why, and the record it had is kept: a sheet that went missing is never deleted. A sheet that was held back keeps its record and the sha256 it had. Fetched sheets are kept under `.cache/sheets`
+two seconds between them, so the whole set is spread over the days. Every sheet fetched is read again by its maker's reader, and every value runs through the checks, as `catalog-scrape` does, so a reader or check that changed reaches each sheet the next time it is checked. When the reading is the filament's record apart from the day it was read, the record is left as it is and only `checked_at` changes; otherwise the reading replaces the record. A store page's prices and reviews change daily, so it is pinned by the sha256 of its specifications' text (below). A sheet that cannot be fetched, a 404 or a transfer that breaks, or that its reader trips on, is skipped and listed at the end of the run with why, and the record it had is kept: a sheet that went missing is never deleted. A sheet that was held back keeps its record and the sha256 it had. Fetched sheets are kept under `.cache/sheets`
 by their sha256, not in `catalog.db`.
 
 **A run that only checked things commits nothing.** When nothing changed but `checks` and
@@ -235,7 +235,7 @@ pause between them. A run replaces a filament's record when its sheet is read, a
 record when it is not, so a site being down loses nothing. A run is one Dolt commit.
 
 The daily collect run fetches and reads the stale sheets of every brand with a reader (see
-Collecting), so a changed reader reaches every sheet within 30 days. `catalog-scrape` fetches and reads
+Collecting), so a changed reader reaches each sheet the next time it is checked. `catalog-scrape` fetches and reads
 every sheet of one brand now: run it for a new reader's first run, or to apply a reader's change at once.
 
 **Store pages.** Some makers publish no data sheets but list the same values on each product's page
