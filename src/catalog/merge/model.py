@@ -250,6 +250,8 @@ class Filament:
     discontinued: bool = False
     sources: Sources = field(default_factory=Sources)
     colors: list[Color] = field(default_factory=list)
+    #: Its filament type's id (catalog.merge.filament_types), or ``None`` when its material names no base.
+    type_id: str | None = None
 
     def diameters(self) -> list[float]:
         """Millimeters, from its colors' sizes, smallest first."""
