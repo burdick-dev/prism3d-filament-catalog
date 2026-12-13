@@ -12,6 +12,7 @@ with why.
 """
 
 from catalog.storage.dolt import (  # isort: skip  (loads DoltLite first)
+    PATH,
     Connection,
     commit,
     hold_run,
@@ -30,10 +31,12 @@ import json
 from collections.abc import Mapping
 from contextlib import closing
 
+from catalog import errata
 from catalog.datasheets.checks import OfdbFilament
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.refresh import UNCHANGED, Checked, Key, LastCheck, check_sheets
 from catalog.datasheets.targets import Snapshot, found_for, targets
+from catalog.storage import tables
 from catalog.storage.schema import migrate
 
 
@@ -51,9 +54,10 @@ def by_id(snapshot: Snapshot) -> Mapping[str, OfdbFilament]:
     return {filament["id"]: filament for filament in snapshot.get("filaments") or []}
 
 
-def write_checked(db: Connection, checked: list[Checked]) -> list[str]:
+def write_checked(db: Connection, checked: list[Checked]) -> tuple[list[str], bool]:
     """Writes each sheet's new record and when it was checked. The caller holds the transaction.
-    Returns the records refused: one for a filament another brand's record holds."""
+    Returns the records refused, one for a filament another brand's record holds, and whether why a
+    sheet was held back whole changed, which is more than a date (catalog.storage.dolt.put_sheet_checks)."""
     refused: list[str] = []
     for each in checked:
         if each.record is not None:
@@ -61,8 +65,10 @@ def write_checked(db: Connection, checked: list[Checked]) -> list[str]:
                 replace_record(db, each.record)
             except ValueError as error:
                 refused.append(f"{each.target.brand} {each.target.name}: refused: {error}")
-    put_sheet_checks(db, [(c.target.filament, c.target.url, c.checked_at, c.sha256, c.failure) for c in checked])
-    return refused
+    held = put_sheet_checks(
+        db, [(c.target.filament, c.target.url, c.checked_at, c.sha256, c.failure, c.held_back) for c in checked]
+    )
+    return refused, held
 
 
 def summary(checked: list[Checked], refused: list[str]) -> list[str]:
@@ -81,10 +87,18 @@ def summary(checked: list[Checked], refused: list[str]) -> list[str]:
 
 
 def scrape_brand(snapshot: Snapshot, brand: str, path: str | None = None) -> str | None:
-    """Reads every sheet of ``brand`` into the catalog at ``path``, and returns the commit."""
+    """Reads every sheet of ``brand`` into the catalog at ``path``, and returns the commit. ERRATA.md
+    beside the catalog is written from what it then holds."""
     if brand not in READERS:
         raise SystemExit(f"no reader for {brand}; known: {', '.join(READERS)}")
-    with hold_run(*([path] if path else [])), closing(open_catalog(*([path] if path else []))) as db:
+    with hold_run(*([path] if path else [])):
+        made = _scrape(snapshot, brand, path)
+        errata.write(path or PATH)
+        return made
+
+
+def _scrape(snapshot: Snapshot, brand: str, path: str | None) -> str | None:
+    with closing(open_catalog(*([path] if path else []))) as db:
         require_clean(db)
         today = _today()
         chosen = targets(snapshot, brand, found_for(brand))
@@ -93,8 +107,10 @@ def scrape_brand(snapshot: Snapshot, brand: str, path: str | None = None) -> str
         db.execute("begin")
         try:
             migrate(db)
-            refused = write_checked(db, checked)
-            if only_dates_changed(db):
+            refused, reasons = write_checked(db, checked)
+            # The errata of the records read again, so ERRATA.md shows them before the next collect.
+            tables.put_errata(db, [each.record for each in checked if each.record is not None])
+            if only_dates_changed(db) and not reasons:
                 db.execute("rollback")
                 for line in summary(checked, refused):
                     print(line)

@@ -28,7 +28,7 @@ from catalog.storage import plain
 from catalog.storage.dolt import Connection, rows
 from catalog.storage.tables import credits
 
-#: The published schema, ``sqlite3 catalog.sqlite .schema`` of artifact v3: every statement in it.
+#: The published schema, ``sqlite3 catalog.sqlite .schema`` of artifact v4: every statement in it.
 SCHEMA: list[str] = [
     statement.strip().rstrip(";") + ";"
     for statement in "\n".join(

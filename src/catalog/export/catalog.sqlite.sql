@@ -1,4 +1,4 @@
--- The tables and indexes of catalog.sqlite, as application/vnd.burdick-dev.filament-catalog.v3
+-- The tables and indexes of catalog.sqlite, as application/vnd.burdick-dev.filament-catalog.v4
 -- (ADR 0018), in `sqlite3 catalog.sqlite .schema` form. catalog-publish copies only these tables,
 -- and refuses to publish a copy whose schema is not exactly this. Prism3D refuses any other schema,
 -- so a change here is a change to what every Prism3D reads: make it with the matching change to
@@ -8,6 +8,7 @@ CREATE TABLE brands(id text primary key, name text not null, origin text, missin
 CREATE TABLE checks(source text primary key, checked_at text not null);
 CREATE TABLE color_aliases( alias text not null, color_id text not null, source text not null, missing_since text, primary key(alias));
 CREATE TABLE colors( id text primary key, filament_id text not null, name text, hex text, missing_since text, origin text, hexes text, families text, transmission_distance real, lab_l real, lab_a real, lab_b real, ral text, pantone text, traits text, measured_hex text, measured_transmission_distance real, measured_front_photo text, measured_back_photo text, measured_url text, discontinued integer, sources text);
+CREATE TABLE errata( filament_id text not null, position integer not null, source text not null, url text not null, property text, direction text, value real, plus_minus real, unit text, quote text, reason text not null, kind text not null, primary key(filament_id, position));
 CREATE TABLE filaments( id text primary key, brand_id text not null, name text not null, material text, origin text, diameters text, diameter_tolerance real, density real, nozzle_min real, nozzle_max real, bed_min real, bed_max real, chamber_min real, chamber_max real, drying_temp real, drying_hours real, fan_min real, fan_max real, max_flow real, print_speed_min real, print_speed_max real, enclosure text, min_nozzle real, shore_scale text, shore_value real, data_sheet_url text, safety_sheet_url text, discontinued integer, sources text, missing_since text);
 CREATE TABLE measurements( filament_id text not null, position integer not null, property text not null, direction text, value real not null, plus_minus real, unit text not null, standard text, source text not null, primary key(filament_id, position));
 CREATE TABLE sheet_reads( filament_id text not null, sha256 text not null, url text not null, record text not null, primary key(filament_id, sha256));

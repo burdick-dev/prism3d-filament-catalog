@@ -11,7 +11,8 @@ The sheets are those the Open Filament Database snapshot links for a brand with 
 in targets/; the ones last checked ``--stale-days`` ago or more are fetched again, at most
 ``--sheet-budget`` of them, and read again (catalog.datasheets.refresh).
 ``--no-sheets`` fetches none and merges the records catalog.db has. An entry a source no longer lists
-is kept and marked with the day it went missing. A source whose snapshot drops more than a small
+is kept and marked with the day it went missing. ERRATA.md, beside catalog.db, is written from the
+catalog the run leaves (catalog.errata). A source whose snapshot drops more than a small
 share of the colors it gave before is refused, and nothing is written. A run that changes nothing but
 when things were checked commits nothing.
 """
@@ -34,6 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from catalog import errata
 from catalog.datasheets import refresh
 from catalog.datasheets.targets import Snapshot as SheetSnapshot
 from catalog.feeds import download, ofdb, openprinttag
@@ -78,9 +80,11 @@ class Sheets:
 def collect(snapshots: Snapshots, today: str, path: str = PATH, sheets: Sheets | None = None) -> str | None:
     """Checks the stale ``sheets``, when given, and merges ``snapshots`` with every data sheet record into
     the catalog at ``path`` as one commit, and returns it: ``None`` when nothing but when things were
-    checked would change."""
+    checked would change. ERRATA.md beside the catalog is written from what it then holds."""
     with hold_run(path):
-        return _collect(snapshots, today, path, sheets)
+        made = _collect(snapshots, today, path, sheets)
+        errata.write(path)
+        return made
 
 
 def _refuse_losses(db: Connection, merged: Merged) -> None:
@@ -114,7 +118,7 @@ def _collect(snapshots: Snapshots, today: str, path: str, sheets: Sheets | None)
         db.execute("begin")
         try:
             migrate(db)
-            refused = write_checked(db, checked)
+            refused, held = write_checked(db, checked)
             merged = build(snapshots.ofdb, snapshots.openprinttag, records(db), tables.history(db))
             _refuse_losses(db, merged)
             written = tables.write(db, merged, today)
@@ -126,7 +130,7 @@ def _collect(snapshots: Snapshots, today: str, path: str, sheets: Sheets | None)
             )
             # A retired source is checked no more, so it has no day to be stale from.
             db.executemany("delete from checks where source = ?", [(source,) for source in RETIRED])
-            dates_only = only_dates_changed(db)
+            dates_only = only_dates_changed(db) and not held
             if dates_only:
                 # Not committed, so a day on which nothing else changed opens no pull request. The
                 # next run that changes something records its own day; the sheets checked today
