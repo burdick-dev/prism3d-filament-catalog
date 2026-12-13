@@ -177,22 +177,24 @@ def replace_record(db: Connection, record: DatasheetRecord) -> None:
     )
 
 
-#: A filament's sheet as last checked: (filament id, url) to (checked on, sha256).
-SheetChecks = dict[tuple[str, str], tuple[str, str | None]]
+#: A filament's sheet as last checked: (filament id, url) to (checked on, sha256, whether it failed).
+SheetChecks = dict[tuple[str, str], tuple[str, str | None, bool]]
 
 
 def sheet_checks(db: Connection) -> SheetChecks:
-    """When each filament's sheet was last checked, and its sha256 then. A record read before sheet
-    checks were kept counts as checked on the day it was read, with the sha256 it was read from."""
+    """When each filament's sheet was last checked, its sha256 then, and whether that check failed:
+    the sheet could not be fetched or read. A record read before sheet checks were kept counts as
+    checked on the day it was read, with the sha256 it was read from."""
     found: SheetChecks = {}
     for row in rows(db, "select record from sheet_reads"):
         record: DatasheetRecord = loads(row["record"])
-        found[(record["filament"], record["sheet"]["url"])] = (record["sheet"]["retrieved"], record["sheet"]["sha256"])
+        sheet = record["sheet"]
+        found[(record["filament"], sheet["url"])] = (sheet["retrieved"], sheet["sha256"], False)
     if rows(db, "select 1 from sqlite_master where type = 'table' and name = 'sheet_checks'"):
-        for row in rows(db, "select filament_id, url, checked_at, sha256 from sheet_checks"):
+        for row in rows(db, "select filament_id, url, checked_at, sha256, failure from sheet_checks"):
             where = (str(row["filament_id"]), str(row["url"]))
-            sha = row["sha256"] or found.get(where, ("", None))[1]
-            found[where] = (str(row["checked_at"]), None if sha is None else str(sha))
+            sha = row["sha256"] or found.get(where, ("", None, False))[1]
+            found[where] = (str(row["checked_at"]), None if sha is None else str(sha), row["failure"] is not None)
     return found
 
 

@@ -44,10 +44,12 @@ Key = tuple[str, str]
 
 @dataclass(frozen=True)
 class LastCheck:
-    """When a filament's sheet was last checked, and the sha256 it had then (``None`` when never fetched)."""
+    """When a filament's sheet was last checked, the sha256 it had then (``None`` when never fetched),
+    and whether that check failed: the sheet could not be fetched or read."""
 
     checked_at: str
     sha256: str | None
+    failed: bool = False
 
 
 @dataclass(frozen=True)
@@ -84,20 +86,35 @@ def due(
     stale_days: int = STALE_DAYS,
     budget: int = BUDGET,
 ) -> list[Target]:
-    """The sheets to check on ``today``: those never checked, or last checked ``stale_days`` ago or more,
-    the longest unchecked first, at most ``budget`` of them.
+    """The sheets to check on ``today``: those never checked, last checked ``stale_days`` ago or more,
+    or whose last check failed, at most ``budget`` of them.
 
-    Sheets last checked on the same day are taken in an order that changes with ``today``, so a run
-    that commits nothing, and so keeps no dates, does not pick the same ones the next day.
+    A failure is often passing, a site that was down or asked us to slow down, so a sheet whose last
+    check failed is due again the next day rather than in ``stale_days``. It comes after every sheet
+    that is due anyway, so one that fails every day takes only what is left of the budget. Otherwise
+    the longest unchecked come first. Sheets last checked on the same day are taken in an order that
+    changes with ``today``, so a run that commits nothing, and so keeps no dates, does not pick the
+    same ones the next day.
     """
     cutoff = (datetime.date.fromisoformat(today) - datetime.timedelta(days=stale_days)).isoformat()
 
-    def order(target: Target) -> tuple[str, str]:
+    def retried(target: Target) -> bool:
+        """Whether a sheet is due only because its last check failed."""
+        before = last.get(key(target))
+        return before is not None and before.failed and before.checked_at > cutoff
+
+    def order(target: Target) -> tuple[bool, str, str]:
         before = last.get(key(target))
         shuffle = hashlib.sha256(f"{today}\n{target.filament}\n{target.url}".encode()).hexdigest()
-        return ("" if before is None else before.checked_at, shuffle)
+        return (retried(target), "" if before is None else before.checked_at, shuffle)
 
-    stale = [target for target in every if key(target) not in last or last[key(target)].checked_at <= cutoff]
+    stale = [
+        target
+        for target in every
+        if key(target) not in last
+        or last[key(target)].checked_at <= cutoff
+        or (last[key(target)].failed and last[key(target)].checked_at < today)
+    ]
     return sorted(stale, key=order)[: max(budget, 0)]
 
 

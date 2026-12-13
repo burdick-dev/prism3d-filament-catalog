@@ -16,6 +16,7 @@ from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import DatasheetRecord
 from catalog.datasheets.refresh import LastCheck, due
 from catalog.datasheets.targets import Target
+from catalog.scrape import last_checks
 from catalog.storage.dolt import commit, open_catalog, put_record, records, rows
 from tests.merge.test_merge import fixture
 
@@ -51,6 +52,31 @@ class TestWhichSheetsAreDue:
         today = due(every, last, "2026-12-12", budget=5)
         assert today == due(every, last, "2026-12-12", budget=5)
         assert today != due(every, last, "2026-12-13", budget=5)
+
+    def test_a_sheet_whose_last_check_failed_is_due_the_next_day_after_the_rest(self) -> None:
+        failed, fresh, old, never = target("failed"), target("fresh"), target("old"), target("never")
+        last = {
+            (failed.filament, failed.url): LastCheck("2026-12-11", "a", failed=True),
+            (fresh.filament, fresh.url): LastCheck("2026-12-11", "b"),
+            (old.filament, old.url): LastCheck("2026-11-12", "c"),
+        }
+        assert due([failed, fresh, old, never], last, TODAY, stale_days=30) == [never, old, failed]
+        # One that fails every day takes only what the budget leaves.
+        assert due([failed, fresh, old, never], last, TODAY, stale_days=30, budget=2) == [never, old]
+
+    def test_a_sheet_that_failed_today_waits_for_tomorrow(self) -> None:
+        failed = target("failed")
+        last = {(failed.filament, failed.url): LastCheck(TODAY, "a", failed=True)}
+        assert due([failed], last, TODAY, stale_days=30) == []
+        assert due([failed], last, "2026-12-13", stale_days=30) == [failed]
+
+    def test_a_failed_sheet_that_is_stale_anyway_keeps_its_place(self) -> None:
+        failed, old = target("failed"), target("old")
+        last = {
+            (failed.filament, failed.url): LastCheck("2026-10-01", "a", failed=True),
+            (old.filament, old.url): LastCheck("2026-11-01", "b"),
+        }
+        assert due([old, failed], last, TODAY, stale_days=30) == [failed, old]
 
 
 @pytest.fixture
@@ -216,6 +242,15 @@ def test_a_sheet_that_cannot_be_fetched_is_skipped_reported_and_its_record_kept(
     failed = rows(db, "select sha256, failure from sheet_checks where filament_id = ?", PLA_BASIC[0])
     assert failed[0]["sha256"] == "old"
     assert failed[0]["failure"]
+    assert last_checks(db)[PLA_BASIC].failed
+    assert not last_checks(db)[("bambu-pla-silk", silk["data_sheet_url"])].failed
+    db.close()
+    # The next day the failed sheet is due again, and the one read is not.
+    asked = fetches(monkeypatch, {PLA_BASIC[1]: SHEET, silk["data_sheet_url"]: SHEET})
+    assert collect(Snapshots.of(ofdb, fixture("openprinttag")), "2026-12-13", path, Sheets(ofdb))
+    assert asked == [PLA_BASIC[1]]
+    db = open_catalog(path)
+    assert not last_checks(db)[PLA_BASIC].failed
     db.close()
 
 
