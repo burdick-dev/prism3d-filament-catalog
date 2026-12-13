@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from typing import Any, NotRequired, TypedDict
 
 from catalog.datasheets.record import DatasheetRecord, HeldBack, Kind, Measurement, Range, held
-from catalog.datasheets.rows import results_in
+from catalog.datasheets.rows import Result, results_in
 from catalog.datasheets.specimens import MOULDED, keep_printed, printed, says_moulded
 from catalog.datasheets.text import normalize
 from catalog.datasheets.vocabulary import needs_printed_specimen
@@ -163,42 +163,70 @@ def _stated(result: Measurement) -> list[str]:
     stated = results_in(quote.replace(" | ", " "))
     if not stated:
         return ["the quote cannot be taken apart into one result, its unit and its test conditions"]
-    problems: list[str] = []
     # The ± and the unit must be the very result's whose value it is.
-    same_value = [found for found in stated if _same(found.value, value)]
-    if not same_value:
-        if any(_same(number, value) for number in numbers_in(quote)):
-            problems.append(f"{_js(value)} is in the quote, but not as its result")
-        else:
-            problems.append(f"the quote does not hold {_js(value)}")
-    candidates = same_value or stated
-    if pm is not None and not any(found.plus_minus is not None and _same(found.plus_minus, pm) for found in candidates):
-        problems.append(f"the quote does not hold ± {_js(pm)}")
-    if not any(_unit_key(found.unit) == _unit_key(unit) for found in candidates):
-        problems.append(f"the quote does not give the unit {unit}")
-    return problems
+    candidates = [found for found in stated if _same(found.value, value)] or stated
+    found_problems = (
+        _value_problem(stated, quote, value),
+        _pm_problem(candidates, pm),
+        _unit_problem(candidates, unit),
+    )
+    return [problem for problem in found_problems if problem is not None]
+
+
+def _value_problem(stated: list[Result], quote: str, value: float) -> str | None:
+    """Why no result the quote states has ``value``, if none does."""
+    if any(_same(found.value, value) for found in stated):
+        return None
+    if any(_same(number, value) for number in numbers_in(quote)):
+        return f"{_js(value)} is in the quote, but not as its result"
+    return f"the quote does not hold {_js(value)}"
+
+
+def _pm_problem(candidates: list[Result], pm: float | None) -> str | None:
+    """Why none of ``candidates`` has the ± ``pm``, if none does."""
+    if pm is None or any(found.plus_minus is not None and _same(found.plus_minus, pm) for found in candidates):
+        return None
+    return f"the quote does not hold ± {_js(pm)}"
+
+
+def _unit_problem(candidates: list[Result], unit: str) -> str | None:
+    """Why none of ``candidates`` is in ``unit``, if none is."""
+    if any(_unit_key(found.unit) == _unit_key(unit) for found in candidates):
+        return None
+    return f"the quote does not give the unit {unit}"
 
 
 def _result_problems(result: Measurement) -> list[str]:
     """Checks 2 and 3 for one result."""
     quote = result["source_quote"]
     value, pm, unit = result["value"], result["plus_minus"], result["unit"]
-    problems = _stated(result)
-    # A table whose column says "Horizontal" holds pieces printed flat: X-Y.
-    if result["direction"] == "XY" and not re.search(r"X\s*-?\s*Y|\bHorizontal\b", quote):
-        problems.append("the quote does not say X-Y")
-    if result["direction"] == "Z" and not re.search(r"(?<![A-Za-z])Z(?![A-Za-z])", quote):
-        problems.append("the quote does not say Z")
-    bound = _bounds.get(result["property"])
-    if bound is None:
-        problems.append(f"{result['property']} is not a property these checks know")
-    elif bound.unit != unit:
-        problems.append(f"{result['property']} should be in {bound.unit}, not {unit}")
-    elif value < bound.min or value > bound.max:
-        problems.append(f"{_js(value)} {unit} is outside {_js(bound.min)} to {_js(bound.max)}")
+    problems = _stated(result) + _direction_problems(result["direction"], quote)
+    problems += _bound_problems(result["property"], value, unit)
     if pm is not None and (pm < 0 or pm > abs(value)):
         problems.append(f"± {_js(pm)} is larger than the value")
     return problems
+
+
+def _direction_problems(direction: str | None, quote: str) -> list[str]:
+    """Check 2 for a result's direction: the quote says it."""
+    # A table whose column says "Horizontal" holds pieces printed flat: X-Y.
+    if direction == "XY" and not re.search(r"X\s*-?\s*Y|\bHorizontal\b", quote):
+        return ["the quote does not say X-Y"]
+    if direction == "Z" and not re.search(r"(?<![A-Za-z])Z(?![A-Za-z])", quote):
+        return ["the quote does not say Z"]
+    return []
+
+
+def _bound_problems(property_: str, value: float, unit: str) -> list[str]:
+    """Check 3 for a result: its property is known, in its unit, and the value is within what it can be."""
+    bound = _bounds.get(property_)
+    if bound is None:
+        return [f"{property_} is not a property these checks know"]
+    if bound.unit != unit:
+        return [f"{property_} should be in {bound.unit}, not {unit}"]
+    if value < bound.min or value > bound.max:
+        return [f"{_js(value)} {unit} is outside {_js(bound.min)} to {_js(bound.max)}"]
+    return []
 
 
 def _setting_problems(record: DatasheetRecord) -> list[Problem]:
@@ -239,16 +267,21 @@ def _setting_problems(record: DatasheetRecord) -> list[Problem]:
 def _disagreement(result: Measurement, ofdb: OfdbFilament | None) -> str | None:
     """Check 4: the database's result for the same property and direction, when it differs."""
     for theirs in (ofdb or {}).get("mechanical") or []:
-        direction = None if theirs["direction"] == "unknown" else theirs["direction"]
-        if (
-            theirs["property"] == result["property"]
-            and direction == result["direction"]
-            and _unit_key(theirs["unit"]) == _unit_key(result["unit"])
-        ):
+        if _same_result(theirs, result):
             if _same(theirs["value"], result["value"]):
                 return None
             return f"the Open Filament Database gives {_js(theirs['value'])} {theirs['unit']}"
     return None
+
+
+def _same_result(theirs: OfdbResult, result: Measurement) -> bool:
+    """Whether the database's result is for the property, direction and unit of ``result``."""
+    direction = None if theirs["direction"] == "unknown" else theirs["direction"]
+    return (
+        theirs["property"] == result["property"]
+        and direction == result["direction"]
+        and _unit_key(theirs["unit"]) == _unit_key(result["unit"])
+    )
 
 
 @dataclass(frozen=True)
@@ -298,6 +331,17 @@ def _specimen_problems(result: Measurement, specimen_printed: bool, doubted: boo
     return [Problem(property_, quote, reason, "excluded_by_rule")]
 
 
+def _specimen_state(record: DatasheetRecord, text: str | None, doubts: Doubts | None) -> tuple[bool, bool, bool]:
+    """What check 5 needs of the sheet: whether the record's specimen says its pieces were printed,
+    whether the sheet's word on that is doubted, and whether the sheet says they were moulded."""
+    specimen = record["specimen"]
+    moulded = text is not None and says_moulded(text)
+    reader_doubts = text is not None and doubts is not None and doubts(text)
+    # A statement its reader doubts is no evidence of printed pieces, quoted as the specimen or not.
+    specimen_printed = specimen is not None and specimen["process"] == "printed" and not reader_doubts
+    return specimen_printed, moulded or reader_doubts, moulded
+
+
 def check(
     record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None = None, doubts: Doubts | None = None
 ) -> list[Problem]:
@@ -316,11 +360,7 @@ def check(
 
     problems = _setting_problems(record)
     specimen = record["specimen"]
-    moulded = text is not None and says_moulded(text)
-    reader_doubts = text is not None and doubts is not None and doubts(text)
-    # A statement its reader doubts is no evidence of printed pieces, quoted as the specimen or not.
-    specimen_printed = specimen is not None and specimen["process"] == "printed" and not reader_doubts
-    doubted = moulded or reader_doubts
+    specimen_printed, doubted, moulded = _specimen_state(record, text, doubts)
     if record["sheet"]["sha256"] == _empty_file:
         problems.append(Problem("sheet", None, "its sha256 is an empty file's, so the sheet read is not pinned"))
     for result in record["measurements"]:
@@ -345,6 +385,15 @@ def _dropped_with(record: DatasheetRecord, problems: list[Problem]) -> list[Held
     for problem in problems:
         if problem.quote is None and problem.field in _setting_units:
             failed.setdefault(problem.field, []).append(problem)
+    return [
+        _dropped(cause, field, value, failed[cause])
+        for cause, field, value in _dropped_parts(record, failed)
+        if value is not None and not _failed_itself(failed.get(field, []), field, value)
+    ]
+
+
+def _dropped_parts(record: DatasheetRecord, failed: dict[str, list[Problem]]) -> list[tuple[str, str, float | None]]:
+    """Each part of a setting that failed whole, as the failed field that drops it, its own field, and its value."""
     parts: list[tuple[str, str, float | None]] = []
     for field in ("nozzle", "bed", "chamber", "fan", "print_speed"):
         if field in failed:
@@ -354,24 +403,27 @@ def _dropped_with(record: DatasheetRecord, problems: list[Problem]) -> list[Held
     if drying is not None and ("drying_temperature" in failed or "drying_hours" in failed):
         cause = "drying_temperature" if "drying_temperature" in failed else "drying_hours"
         parts += [(cause, "drying_temperature", drying["temperature"]), (cause, "drying_hours", drying["hours"])]
-    found: list[HeldBack] = []
-    for cause, field, value in parts:
-        if value is None or any(problem.value == value and problem.field == field for problem in failed.get(field, [])):
-            continue
-        why = "; ".join(problem.reason for problem in failed[cause])
-        found.append(
-            {
-                "property": field,
-                "direction": None,
-                "value": value,
-                "plus_minus": None,
-                "unit": _setting_units[field],
-                "source_quote": None,
-                "reason": f"dropped with the rest of its {cause.replace('_', ' ')} setting: {why}",
-                "kind": "failed_check",
-            }
-        )
-    return found
+    return parts
+
+
+def _failed_itself(problems: list[Problem], field: str, value: float) -> bool:
+    """Whether ``value`` of ``field`` is one a check failed on its own."""
+    return any(problem.value == value and problem.field == field for problem in problems)
+
+
+def _dropped(cause: str, field: str, value: float, causes: list[Problem]) -> HeldBack:
+    """A part of a setting held back with the rest of its ``cause``, for the reasons ``causes`` gave."""
+    why = "; ".join(problem.reason for problem in causes)
+    return {
+        "property": field,
+        "direction": None,
+        "value": value,
+        "plus_minus": None,
+        "unit": _setting_units[field],
+        "source_quote": None,
+        "reason": f"dropped with the rest of its {cause.replace('_', ' ')} setting: {why}",
+        "kind": "failed_check",
+    }
 
 
 def _hold_back_results(out: DatasheetRecord, problems: list[Problem], held_back: list[HeldBack]) -> None:
