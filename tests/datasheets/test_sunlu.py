@@ -21,6 +21,7 @@ def by_direction(reading: Reading) -> dict[str, float]:
 GLOW = read("sunlu-pla-glow.txt")
 PETG = read("sunlu-petg-glow.txt")
 PETG_2 = read("sunlu-petg-2.txt")
+ABS_FR = read("sunlu-abs-fr.txt")
 
 
 class TestASunluSheetInEnglish:
@@ -85,6 +86,17 @@ class TestASunluSheetWhoseTableRunsOntoPageTwo:
     def test_passes_the_checks_against_its_own_text(self) -> None:
         assert check(record_of(PETG, "SUNLU"), fixture("sunlu-petg-glow.txt")) == []
 
+    def test_keeps_a_label_wrapped_before_the_method_below_the_settings(self) -> None:
+        izod = "(Z-X) Izod Impact Strength of Unnotched\nSpecimen\nISO 180 23℃ KJ/m2 5.0±5\n"
+        sheet = fixture("sunlu-petg-glow.txt").replace(izod, "")
+        sheet = sheet.replace("TENSILE TESTING SPECIMEN\n", f"TENSILE TESTING SPECIMEN\n{izod}")
+        assert sheet.index(izod) > sheet.index("Recommended Printing Parameters")
+        reading = read_sunlu(sheet)
+        assert reading is not None
+        assert by_direction(reading) == by_direction(PETG)
+        assert (reading["density"], reading["nozzle"], reading["unparsed"]) == (1.27, PETG["nozzle"], [])
+        assert check(record_of(reading, "SUNLU"), sheet) == []
+
 
 class TestASunluSheetInChineseAndEnglish:
     def test_names_its_product_and_version(self) -> None:
@@ -118,6 +130,11 @@ class TestASunluSheetInChineseAndEnglish:
         }
         assert PETG_2["unparsed"] == []
 
+    def test_names_a_product_whose_name_the_sheet_breaks_around_chinese(self) -> None:
+        # "Product Name:", "ABS", "阻燃" (flame retardant), "(ABS-FR)".
+        assert ABS_FR["title"] == "ABS (ABS-FR)"
+        assert check(record_of(ABS_FR, "SUNLU"), fixture("sunlu-abs-fr.txt")) == []
+
     def test_reads_the_settings_beside_their_chinese_names(self) -> None:
         assert PETG_2["nozzle"] == {"min": 230, "max": 270}
         assert PETG_2["print_speed"] == {"min": 50, "max": 200}
@@ -138,6 +155,15 @@ class TestASunluSheetWithoutNote1:
         assert by_direction(reading) == {"glass_transition": 63, "melting_temperature": 164, "melt_flow_rate": 6.9}
         assert "(X-Y) Tensile Strength ISO 527/2 50 mm/min MPa 40±6" in reading["excluded"]
         assert check(record_of(reading, "SUNLU"), sheet) == []
+
+
+def test_reads_a_nozzle_whose_speed_is_left_empty() -> None:
+    # PCL's sheet: "75-85℃ /". The checks, not the reader, hold back a nozzle that low.
+    sheet = fixture("sunlu-pla-glow.txt").replace("200-210 50-100\n210-240 100-200", "75-85℃ /")
+    reading = read_sunlu(sheet)
+    assert reading is not None
+    assert reading["nozzle"] == {"min": 75, "max": 85}
+    assert reading["print_speed"] is None
 
 
 def test_a_result_given_as_a_range_is_left_unread() -> None:
