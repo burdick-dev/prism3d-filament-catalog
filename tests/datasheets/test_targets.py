@@ -168,6 +168,13 @@ class TestASheetsProduct:
         assert same_product("Matt PET G Matte PETG", "Fiberlogy MATTE PETG", "Fiberlogy", "PETG")
         assert same_product("Refill ABS", "Fiberlogy ABS", "Fiberlogy", "ABS")
 
+    def test_does_not_find_a_word_run_together_across_the_titles_words(self) -> None:
+        assert not same_product("ABS GF", "3DXMAX® ABS 3D Printing Filament", "3DXTech", "ABS")
+        assert not same_product("PEEK GF", "ThermaX™ PEEK 3D Printing Filament", "3DXTech", "PEEK")
+        assert not same_product("PC", "Elegoo PAHT-CF High Temp Carbon Fiber Nylon 3D Filament", "ELEGOO", "PC")
+        assert same_product("PETG", "Fiberlogy PE T G", "Fiberlogy", "PETG")
+        assert same_product("ABS GF", "3DXMAX® ABS GF 3D Printing Filament", "3DXTech", "ABS")
+
     def test_reads_a_filler_the_title_spells_out_as_the_names_short_form(self) -> None:
         assert same_product("PP-CF", "Prusament PP Carbon Fiber", "Prusament", "PP")
         assert same_product("PP-GF", "Prusament PP Glass Fiber", "Prusament", "PP")
