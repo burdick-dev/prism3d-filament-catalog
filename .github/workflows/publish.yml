@@ -31,10 +31,11 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER}/filament-catalog"
           echo "$TOKEN" | oras login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
           cd "$RUNNER_TEMP/catalog"
-          # v4: catalog.sqlite adds the errata table to v3's merged tables (sources, sizes,
-          # store_links, measurements, color_aliases, and a column for each value). Prism3D reads
-          # exactly one schema, so a table added is a new artifact type.
-          oras push "$image:$version" --artifact-type application/vnd.burdick-dev.filament-catalog.v4 \
+          # v5: catalog.sqlite adds the filament types (types, type_values, filaments.type_id) to
+          # v4's tables (errata, and v3's sources, sizes, store_links, measurements, color_aliases
+          # and a column for each value). Prism3D reads exactly one schema, so a table added is a
+          # new artifact type.
+          oras push "$image:$version" --artifact-type application/vnd.burdick-dev.filament-catalog.v5 \
             --annotation "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
             manifest.json:application/json catalog.sqlite.gz:application/vnd.sqlite3+gzip \
             context.jsonld:application/ld+json \

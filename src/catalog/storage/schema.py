@@ -83,6 +83,8 @@ TABLES = [
             ("discontinued", "integer"),
             ("sources", "text"),
             ("missing_since", "text"),
+            # Its filament type (catalog.merge.filament_types), or null when its material names no base.
+            ("type_id", "text"),
         ],
         ["id"],
         kept=True,
@@ -195,6 +197,30 @@ TABLES = [
             ("kind", "text not null"),
         ],
         ["filament_id", "position"],
+        kept=False,
+    ),
+    # The filament types (issue #49), and each one's default and usual range per setting.
+    Table(
+        "types",
+        [("id", "text not null"), ("name", "text not null"), ("base", "text not null"), ("trait", "text")],
+        ["id"],
+        kept=False,
+    ),
+    Table(
+        "type_values",
+        [
+            ("type_id", "text not null"),
+            ("property", "text not null"),
+            ("low", "real"),
+            ("high", "real"),
+            ("usual_low", "real"),
+            ("usual_high", "real"),
+            ("from_type", "text not null"),
+            ("source", "text not null"),
+            ("url", "text"),
+            ("count", "integer"),
+        ],
+        ["type_id", "property"],
         kept=False,
     ),
 ]

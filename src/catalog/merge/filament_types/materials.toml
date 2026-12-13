@@ -1,0 +1,59 @@
+# Material names that are not a base on their own, each with the base it means and, where the name
+# says one, a printing trait (issue #49). A filament named here takes this base's types; its
+# material is still published as its sources give it, so people see and search by "rPLA".
+#
+# `untyped` lists names that mean no one base: brand or product names, blends, cleaning and support
+# filaments. Their filaments get no type. A material in neither list nor types.toml is reported
+# by catalog-collect, so a new untidy name shows up in the collect pull request.
+
+[names]
+"rPLA" = { base = "PLA" }
+"rPLA RE-ADD" = { base = "PLA" }
+"ePLA" = { base = "PLA" }
+"ecoPLA" = { base = "PLA" }
+"PLA+" = { base = "PLA" }
+"Pro PLA+" = { base = "PLA" }
+"PLA Pro" = { base = "PLA" }
+"Tough PLA" = { base = "PLA" }
+"HTPLA" = { base = "PLA" }
+"HTPLA+" = { base = "PLA" }
+"PLA (Antibacterial)" = { base = "PLA" }
+"Chrominal PLA" = { base = "PLA" }
+"EconoFil PLA" = { base = "PLA" }
+"Silk PLA" = { base = "PLA", trait = "Silk" }
+"Panchroma" = { base = "PLA" }
+"Panchroma Celestial" = { base = "PLA" }
+"Panchroma Galaxy" = { base = "PLA" }
+"Panchroma Metallic" = { base = "PLA" }
+"Panchroma Starlight" = { base = "PLA" }
+"Panchroma Luminous" = { base = "PLA", trait = "Glow" }
+"Panchroma Matte" = { base = "PLA", trait = "Matte" }
+"rPETG" = { base = "PETG" }
+"ePETG" = { base = "PETG" }
+"XPETG" = { base = "PETG" }
+"PETG Zenith" = { base = "PETG" }
+"Matte rPETG" = { base = "PETG", trait = "Matte" }
+"PETG Carbon Fiber" = { base = "PETG", trait = "CF" }
+"rABS" = { base = "ABS" }
+"Nylon" = { base = "PA" }
+"PAHT" = { base = "PA" }
+"NylonX" = { base = "PA", trait = "CF" }
+"PA-CF" = { base = "PA", trait = "CF" }
+"PA-CF15" = { base = "PA", trait = "CF" }
+"PACF" = { base = "PA", trait = "CF" }
+"PAHT-CF" = { base = "PA", trait = "CF" }
+"PA-GF" = { base = "PA", trait = "GF" }
+"PAGF" = { base = "PA", trait = "GF" }
+"PolyFlex TPU90" = { base = "TPU" }
+"RUBBERJET 32 TPU" = { base = "TPU" }
+
+[untyped]
+names = [
+  "A350", "APLA", "Adura™", "Alfapro", "Alfasilk", "Armadillo", "BIO", "BIOWOOD", "Bio", "BioFusion",
+  "Bone", "CARBON", "CLEANER", "COC", "Clean", "EVA", "FILATOU", "FLEX", "FPLA", "FRJet",
+  "FilaFlex40", "FilaFlex55", "G-PET", "GRIP", "Glassbend", "GreenTEC", "Greenline Blend", "HDPEGF",
+  "J260", "KERFIL", "LCP", "P150", "P190", "PA612", "PA612CF", "PCast", "PES", "PLA / Polyester",
+  "PLA/TPU", "PROTEOS", "PSU", "PolyLite Pro", "PolySupport", "RUBBERJet 88", "RW370", "S-Flex",
+  "S-WHITE", "SAN", "SpoolWorks Edge", "Support", "TPU / TPE", "Textura™", "Textura™ Flare", "Wood",
+  "colorFabb_XT", "genPHA", "i150", "i151", "i180", "i190",
+]

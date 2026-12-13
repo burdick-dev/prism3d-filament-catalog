@@ -89,19 +89,58 @@ the catalog they leave, so each collect pull request carries it with `catalog.db
 job runs `uv run catalog-errata --check`, which fails a change whose ERRATA.md is not the one its
 `catalog.db` makes. `uv run catalog-errata` writes it again. A catalog of another name, such as `other.db`, has its own report beside it, `other.ERRATA.md`.
 
+### Filament types
+
+Each filament is placed in a type, so a gap in its settings can be filled with its type's default and
+a value far from its type's usual range can be marked (#49). A type is a base material plus the one
+printing trait that changes how it prints most: PLA, PLA-CF, Silk PLA, LW-PLA, PETG-HF, Glow TPU.
+
+- **The types** are listed by hand in [types.toml](src/catalog/merge/filament_types/types.toml):
+  each base, and the traits that make a type with it. The first list took a base, and a base plus
+  one trait, when at least 3 catalog filaments fit it; a type is added or removed there by hand.
+- **The traits** come from the colors' `traits`, taking those more than half of a filament's colors
+  share: CF (`contains_carbon_fiber`), GF (`contains_glass_fiber`), Wood (`contains_wood`), LW
+  (`foaming`), Glow (`glow`, `glow_in_the_dark`), Additive (`glitter`, `imitates_marble`,
+  `imitates_stone`), HF (`high_flow`, `high_speed`), Silk and Matte. Traits that only change the
+  look, and `contains_carbon` (powder, not fibers), make none. With several, the first in that order
+  wins, so "Matte High Speed PLA" is PLA-HF; a trait that makes no type with the base is passed
+  over, down to the base's own type.
+- **Materials** that mean a base without being one, such as rPLA, ePLA, PLA+, "PETG Carbon Fiber" or
+  Nylon, are listed in [materials.toml](src/catalog/merge/filament_types/materials.toml), with the
+  trait the name says, if any. Names that mean no one base (A350, "TPU / TPE", Support) are listed
+  there as untyped, and their filaments get no type. A material in no list is untyped too, and
+  `catalog-collect` names it, so the collect pull request shows it. The type is only a placement:
+  `material` stays as the sources give it.
+
+`type_values` holds each type's default and usual range for `nozzle`, `bed`, `chamber`,
+`print_speed`, `drying_temp`, `drying_hours`, `density`, `glass_transition` and
+`melting_temperature`; never strength or other results. Each comes, first found, from:
+
+1. the hand-written table, [values.toml](src/catalog/merge/filament_types/values.toml), for the type,
+   each value naming the page that states it (`source` `table`, and `url`);
+2. the type's own filaments: the median of each end as the default, and the middle 95% of their
+   values as the usual range (`source` `catalog`, and `count`, how many filaments state it);
+3. the same two for the type's base, so PLA-Wood without a drying value takes PLA's.
+
+`from_type` names the type the value was taken for, so it reads "default for PLA". A table entry
+without a usual range takes the catalog's. The table can say a setting is not needed, such as a
+heated chamber for PLA: a row with no `low` or `high`.
+
 ### Tables
 
 | Table | One row per | Holds |
 |---|---|---|
 | `sources` | source the catalog took something from | `name`, `license`, `url`, and `credit`, the text to show wherever its data is shown |
 | `brands` | brand | `name`, `origin` (the source that lists it), `missing_since` |
-| `filaments` | filament | `brand_id`, `name`, `material`, `origin`, `diameters`, `diameter_tolerance`, `density`, `nozzle_min`/`max`, `bed_min`/`max`, `chamber_min`/`max`, `drying_temp`, `drying_hours`, `fan_min`/`max`, `max_flow`, `print_speed_min`/`max`, `enclosure`, `min_nozzle`, `shore_scale`, `shore_value`, `data_sheet_url`, `safety_sheet_url`, `discontinued`, `sources`, `missing_since` |
+| `filaments` | filament | `brand_id`, `name`, `material`, `origin`, `diameters`, `diameter_tolerance`, `density`, `nozzle_min`/`max`, `bed_min`/`max`, `chamber_min`/`max`, `drying_temp`, `drying_hours`, `fan_min`/`max`, `max_flow`, `print_speed_min`/`max`, `enclosure`, `min_nozzle`, `shore_scale`, `shore_value`, `data_sheet_url`, `safety_sheet_url`, `discontinued`, `sources`, `missing_since`, `type_id` (its filament type, or none) |
 | `colors` | color | `filament_id`, `name`, `hex`, `hexes`, `families`, `transmission_distance`, `lab_l`/`a`/`b`, `ral`, `pantone`, `traits`, `measured_hex`, `measured_transmission_distance`, `measured_front_photo`, `measured_back_photo`, `measured_url`, `discontinued`, `origin`, `sources`, `missing_since` |
 | `color_aliases` | id another source gives a color | `alias`, `color_id`, `source`, `missing_since` |
 | `sizes` | way a color is sold | keyed by `color_id`, `diameter`, `refill`, `weight`; `empty_spool_weight`, `barcode`, `sku`, `spool_outer_diameter`, `spool_width`, `spool_hole_diameter`, `sources`, `missing_since` |
 | `store_links` | store selling a size | the size's key, `store`, `url`, `product_id` (the store's own id, when a source gives it), `source` |
 | `measurements` | test result of a filament | `filament_id`, `position`, `property`, `direction`, `value`, `plus_minus`, `unit`, `standard`, `source` |
 | `errata` | value a sheet states that the catalog held back | `filament_id`, `position`, `source` and `url` (the sheet or store page it came from), `property`, `direction`, `value`, `plus_minus` and `unit` (when the row could be read), `quote` (the sheet's row, word for word), `reason` and `kind` (below) |
+| `types` | filament type | `id` (such as `pla-cf`), `name` (`PLA-CF`), `base` (`PLA`), `trait` (`CF`, or none for the base's own) |
+| `type_values` | type's setting or property | `type_id`, `property`, `low` and `high` (the default: a range's ends, or one value twice), `usual_low`/`usual_high`, `from_type`, `source` (`table` or `catalog`), `url` (the table's), `count` (the catalog's) |
 | `sheet_reads` | data sheet record | `filament_id`, the sheet's `sha256` and `url`, and the `record` as JSON |
 | `checks` | source | `checked_at`, the day a committed collect run last fetched it |
 | `sheet_checks` | filament's sheet | `filament_id`, `url`, `checked_at` (the day a committed run last fetched it), the `sha256` it had then, `failure`, why it could not be fetched or read that day, and `held_back`, why it was held back whole when last read |
@@ -199,7 +238,7 @@ changed, through the same pull request and checks as the daily run.
 ### Publishing
 
 A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog` as an OCI
-artifact of type `application/vnd.burdick-dev.filament-catalog.v4`. Versions are numbered 1, 2, 3…:
+artifact of type `application/vnd.burdick-dev.filament-catalog.v5`. Versions are numbered 1, 2, 3…:
 the next tag is the last one's number plus one. The catalogs before 1 were named for their date,
 such as `2026.12.12.4`; Prism3D's Dependabot ignores those, because they compare as newer than any
 number.
@@ -228,6 +267,7 @@ Version 3 changed `catalog.sqlite`'s tables from version 2's three Open Filament
 the merged tables above. Version 4 adds the `errata` table, and changes nothing else: Prism3D reads
 exactly one schema, so a table added is a new artifact type. A catalog.db made before it has no
 `errata` table until a collect run migrates it, and `catalog-publish` refuses it until then.
+Version 5 adds the filament types: the `types` and `type_values` tables and `filaments.type_id`.
 
 `uv run catalog-gather dist/datasheets.json` gathers every data sheet record into one file:
 `{version, license, records}`. [schema/record.schema.json](schema/record.schema.json) describes a
@@ -414,7 +454,7 @@ The package is `src/catalog`, in areas that depend on each other one way only
 |---|---|---|
 | `datasheets/` | fetching a sheet and reading its text (`pdf`, `layout`, and a store page's, `page`), each maker's reader (`readers/`), the shared row reader (`rows`, `vocabulary`, `text`, `results`, `specimens`), the checks (`checks`), which sheets to read (`targets`), which are due and what checking each came to (`refresh`), and the record a sheet becomes (`record`) | nothing else |
 | `feeds/` | downloading the open sources (`download`), and each one's typed records, checked at the edge (`ofdb`, `openprinttag`, `shape`) | `sources` |
-| `merge/` | the in-memory catalog (`model`), matching (`matching`, `combine`), precedence (`precedence`, `maker`), stable ids and aliases (`ids`), the base from the Open Filament Database (`ofdb`), the other sources' offers (`offers`), and putting them together (`build`) | the feeds' typed records and the data sheet record; never an HTTP client or SQLite |
+| `merge/` | the in-memory catalog (`model`), matching (`matching`, `combine`), precedence (`precedence`, `maker`), stable ids and aliases (`ids`), filament types and their values (`filament_types`), the base from the Open Filament Database (`ofdb`), the other sources' offers (`offers`), and putting them together (`build`) | the feeds' typed records and the data sheet record; never an HTTP client or SQLite |
 | `storage/` | catalog.db: DoltLite, transactions and committed snapshots (`dolt`), tables and migrations (`schema`), writing a merged catalog (`tables`), the guard's comparison (`compare`), and the plain SQLite copy, written in a process of its own (`plain`) | `merge` |
 | `export/` | the published files (`artifact`), the rows as JSON-LD (`jsonld`), and ERRATA.md (`errata`) | `storage` |
 

@@ -1,0 +1,11 @@
+# Each type's hand-written defaults and usual ranges (issue #49), which win over those worked
+# out from the catalog. One table per type id, one entry per property of
+# catalog.merge.filament_types.values.PROPERTIES:
+#
+#   [pla]
+#   nozzle = { low = 190, high = 220, usual = [180, 230], source = "https://…" }
+#   drying_temp = { value = 50, source = "https://…" }
+#   chamber = { none = true, source = "https://…" }
+#
+# `usual` is optional: without it, the usual range is worked out from the catalog. Every entry
+# names the page that states it.

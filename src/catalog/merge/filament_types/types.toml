@@ -1,0 +1,45 @@
+# The filament types (issue #49): each base material, and the printing traits that make a type
+# with it. A base plus one trait is listed when at least 3 catalog filaments fit it, and so is a
+# base with at least 3 filaments; the count only chose the first list, and a type is added or
+# removed here by hand. Traits are those of catalog.merge.filament_types.ORDER: CF, GF, Wood, LW, Glow,
+# Additive, HF, Silk and Matte.
+#
+# A filament whose trait makes no type with its base takes the base's own type.
+
+[types]
+PLA = { traits = ["CF", "GF", "Wood", "LW", "Glow", "Additive", "HF", "Silk", "Matte"] }
+PETG = { traits = ["CF", "GF", "Glow", "Additive", "HF", "Silk", "Matte"] }
+TPU = { traits = ["CF", "GF", "LW", "Glow", "HF", "Silk", "Matte"] }
+ABS = { traits = ["CF", "GF", "Glow", "HF", "Matte"] }
+ASA = { traits = ["CF", "GF", "LW", "HF", "Matte"] }
+PA6 = { traits = ["CF", "GF"] }
+PA12 = { traits = ["CF", "GF"] }
+PC = { traits = ["CF", "GF"] }
+PP = { traits = ["CF", "GF"] }
+HIPS = { traits = ["Matte"] }
+PCTG = { traits = ["CF", "GF"] }
+PVA = { traits = [] }
+PET = { traits = ["CF", "GF"] }
+PEI = { traits = [] }
+TPE = { traits = [] }
+PA = { traits = ["CF"] }
+PEEK = { traits = ["CF"] }
+PPS = { traits = ["CF"] }
+PEBA = { traits = [] }
+PPA = { traits = ["CF"] }
+PEKK = { traits = [] }
+CPE = { traits = [] }
+PPSU = { traits = [] }
+PVB = { traits = [] }
+BVOH = { traits = [] }
+POM = { traits = [] }
+TPC = { traits = [] }
+PA11 = { traits = ["CF"] }
+PBT = { traits = [] }
+PHA = { traits = [] }
+PMMA = { traits = [] }
+PVDF = { traits = [] }
+PCL = { traits = [] }
+PPE = { traits = [] }
+PVC = { traits = [] }
+TPI = { traits = [] }
