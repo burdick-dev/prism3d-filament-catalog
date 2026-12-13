@@ -17,6 +17,11 @@ label and value are not on one line is listed under ``unparsed`` or left out, ne
 A sheet whose text holds a second statement of how its pieces were printed, apart from its own
 heading, carries text it does not draw: TPU 2.0's text layer holds an older sheet's rows under the
 values it shows. Such a sheet is not this reader's.
+
+A sheet whose pieces were printed at a nozzle temperature outside the range it recommends states
+conditions copied from another sheet: ABS's says 205 °C, PLA's temperature, beside its own
+245–265 °C. Its results that depend on a test piece are held back, and why is listed under
+``unparsed``.
 """
 
 import re
@@ -57,6 +62,7 @@ def read_overture(text: str) -> Reading | None:
     )
     read = reading(title, None if footer is None else footer[1].strip(), _specimen_of(lines))
     _settings(read, lines)
+    _doubt(read)
     seen: set[str] = set()
     for row, qualifier in _rows_of(lines):
         if qualifier is None or re.fullmatch(r"dry\s+state", qualifier, re.IGNORECASE):
@@ -65,6 +71,25 @@ def read_overture(text: str) -> Reading | None:
             read["unparsed"].append(f"(from the sheet's ({qualifier}) table) {row}")
     keep_printed(read)
     return read
+
+
+def _doubt(read: Reading) -> None:
+    """Drops the statement of how the pieces were printed when its nozzle temperature is outside the
+    sheet's own recommended range, so the results that depend on it are held back."""
+    specimen, nozzle = read["specimen"], read["nozzle"]
+    if specimen is None or nozzle is None:
+        return
+    printed = re.search(r"nozzle temperature\s*=\s*(\d+(?:\.\d+)?)", specimen["source_quote"])
+    low, high = nozzle.get("min"), nozzle.get("max")
+    if printed is None or (low is None and high is None):
+        return
+    at = float(printed[1])
+    if (low is not None and at < low) or (high is not None and at > high):
+        read["specimen"] = None
+        read["unparsed"].append(
+            f"(held back: its pieces were printed at {printed[1]} °C, outside the nozzle range it recommends) "
+            + specimen["source_quote"]
+        )
 
 
 def _drawn(lines: list[str]) -> bool:

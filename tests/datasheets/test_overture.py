@@ -6,6 +6,11 @@ from catalog.datasheets.record import Reading
 from tests.helpers import fixture, record_of, values
 
 
+def in_range(text: str) -> str:
+    """ABS's sheet with its pieces printed within its own nozzle range, so its results are kept."""
+    return text.replace("nozzle temperature = 205 °C", "nozzle temperature = 250 °C")
+
+
 def read(name: str) -> Reading:
     reading = read_overture(fixture(name))
     assert reading is not None
@@ -35,37 +40,18 @@ class TestAVersion51Sheet:
         assert ABS["fan"] is None
         assert ABS["density"] == 1.15
 
-    def test_quotes_how_its_pieces_were_printed(self) -> None:
-        specimen = ABS["specimen"]
-        assert specimen is not None
-        assert specimen["source_quote"] == (
+    def test_holds_back_results_whose_pieces_were_printed_outside_its_own_nozzle_range(self) -> None:
+        # The pieces were printed at 205 °C, PLA's temperature, though ABS is printed at 245–265 °C.
+        assert ABS["specimen"] is None
+        assert ABS["unparsed"] == [
+            "(held back: its pieces were printed at 205 °C, outside the nozzle range it recommends) "
             "Tested with 3D printed specimen of 100% infill; "
             "All testing specimens were printed under the following conditions:; "
             "nozzle temperature = 205 °C, printing speed = 60 mm/s, build plate temperature = 40 °C, infill = 100%"
-        )
-
-    def test_keeps_every_result_with_its_direction(self) -> None:
-        assert xy(ABS) == {
-            "vicat_softening": 103.4,
-            "melt_flow_rate": 13.8,
-            "tensile_modulus": 1685,
-            "tensile_strength": 25.1,
-            "elongation_at_break": 8.2,
-            "flexural_modulus": 1965,
-            "flexural_strength": 52.1,
-            "impact_strength_notched": 2.6,
-        }
-        directions = {(result["property"], result["direction"]) for result in ABS["measurements"]}
-        assert ("tensile_strength", "XY") in directions
-        assert ("tensile_strength", "Z") in directions
-        strength_z = next(
-            result
-            for result in ABS["measurements"]
-            if result["property"] == "tensile_strength" and result["direction"] == "Z"
-        )
-        assert (strength_z["value"], strength_z["plus_minus"]) == (21.3, 0.6)
-        assert ABS["unparsed"] == []
-        assert ABS["excluded"] == []
+        ]
+        # Only what no test piece changes is kept.
+        assert xy(ABS) == {"melt_flow_rate": 13.8}
+        assert len(ABS["excluded"]) == 8
 
     def test_passes_the_checks_against_its_own_text(self) -> None:
         assert check(record_of(ABS, "Overture"), fixture("overture-abs.txt")) == []
@@ -118,7 +104,9 @@ class TestAVersion52Sheet:
 
 
 def test_reads_a_dry_table_as_dry_and_lists_a_wet_ones_rows() -> None:
-    text = fixture("overture-abs.txt").replace("Mechanical Properties\n", "Mechanical Properties (Dry State)\n", 1)
+    text = in_range(fixture("overture-abs.txt")).replace(
+        "Mechanical Properties\n", "Mechanical Properties (Dry State)\n", 1
+    )
     dry = read_overture(text)
     assert dry is not None
     assert {result["conditioning"] for result in dry["measurements"] if result["property"] == "tensile_strength"} == {
@@ -134,7 +122,7 @@ def test_reads_a_dry_table_as_dry_and_lists_a_wet_ones_rows() -> None:
 
 
 def test_a_row_split_from_its_value_is_not_joined() -> None:
-    text = fixture("overture-abs.txt").replace(
+    text = in_range(fixture("overture-abs.txt")).replace(
         "Tensile strength (Z) ISO 527, GB/T 1040 21.3 ± 0.6 (MPa)",
         "Tensile strength (Z\n) ISO 527, GB/T 1040 21.3 ± 0.6 (MPa)",
     )
