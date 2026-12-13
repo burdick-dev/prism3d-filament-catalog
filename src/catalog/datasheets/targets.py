@@ -99,8 +99,7 @@ def _squash(text: str) -> str:
 def _words(text: str, brand: str) -> list[str]:
     own = {*re.split(r"[^a-z0-9+]+", brand.lower()), "refill"}
     seen: list[str] = []
-    # "PLA Plus" is "PLA +": makers write it either way.
-    for word in ("+" if word == "plus" else word for word in re.split(r"[^a-z0-9+]+", text.lower())):
+    for word in re.split(r"[^a-z0-9+]+", text.lower()):
         if word != "" and word not in own and word not in seen:
             seen.append(word)
     return seen
@@ -119,11 +118,20 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     titled = _words(title, brand)
     flat = _squash(" ".join(titled))
     own = None if material is None else _squash(material)
-    other_material = any(word in _materials and word != own for word in titled)
+    # A material with a plus sign, as in "PETG+", is still that material.
+    other_material = any(word.rstrip("+") in _materials and word.rstrip("+") != own for word in titled)
     return all(
-        word in titled or _squash(word) in flat or (_squash(word) == own and not other_material)
+        word in titled
+        or _squash(word) in flat
+        or _plus(_squash(word)) in _plus(flat)
+        or (_squash(word) == own and not other_material)
         for word in _words(name, brand)
     )
+
+
+def _plus(text: str) -> str:
+    """ "PLA Plus" as "PLA +": makers write it either way."""
+    return text.replace("plus", "+")
 
 
 def file_title(url: str) -> str:

@@ -27,8 +27,8 @@ conditions copied from another sheet: ABS's says 205 °C, PLA's temperature, bes
 import re
 
 from catalog.datasheets.record import Reading, Specimen, num, reading
-from catalog.datasheets.results import take_row
-from catalog.datasheets.rows import plain
+from catalog.datasheets.results import keep
+from catalog.datasheets.rows import plain, read_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize, range_of
 from catalog.datasheets.vocabulary import term_of
@@ -66,7 +66,15 @@ def read_overture(text: str) -> Reading | None:
     seen: set[str] = set()
     for row, qualifier in _rows_of(lines):
         if qualifier is None or re.fullmatch(r"dry\s+state", qualifier, re.IGNORECASE):
-            take_row(read, row, seen, None if qualifier is None else "dry")
+            taken = read_row(row, conditioning=None if qualifier is None else "dry")
+            if taken == "skip":
+                continue
+            # Each row has one value cell: a second number is a value the PDF split, as in
+            # "4.85 ± 0. 35", never a second result.
+            if taken is None or len(taken) != 1:
+                read["unparsed"].append(row)
+            else:
+                keep(read, taken[0], seen)
         else:
             read["unparsed"].append(f"(from the sheet's ({qualifier}) table) {row}")
     keep_printed(read)

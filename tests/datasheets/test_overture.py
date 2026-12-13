@@ -155,3 +155,15 @@ def test_a_results_value_needs_the_sheets_statement_that_its_pieces_were_printed
 def test_another_makers_sheet_is_not_overtures() -> None:
     assert read_overture(fixture("fiberlogy-abs.txt")) is None
     assert read_overture(fixture("bambu-v3.txt")) is None
+
+
+def test_a_row_whose_value_the_pdf_split_into_two_numbers_is_listed() -> None:
+    row = "Notched Charpy impact strength (X-Y) ISO 179, GB/T 1043 4.85 ± 0. 35 (kJ/㎡)"
+    text = fixture("overture-abs.txt").replace(
+        "Notched Charpy impact strength (X-Y) ISO 179, GB/T 1043 2.6 ± 0.4 (kJ/㎡)", row
+    )
+    assert row in text
+    reading = read_overture(text)
+    assert reading is not None
+    assert not {"impact_strength", "impact_strength_notched"} & set(values(reading))
+    assert row in reading["unparsed"]
