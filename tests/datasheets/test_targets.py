@@ -219,6 +219,8 @@ class TestASheetsProduct:
         assert not same_product("PA6 Easy PA", "Easy PA12", "SUNLU", "PA6")
         assert not same_product("Nylon Easy", "Easy PETG", "SUNLU", "PA6")
         assert not same_product("Nylon Easy", "Easy PA12", "SUNLU", "PA6")
+        assert not same_product("Nylon Easy", "Easy PA66", "SUNLU", "PA6")
+        assert not same_product("PA6 Easy", "Easy PA66", "SUNLU", "PA6")
         assert same_product("Nylon Easy", "Easy PA", "SUNLU", "PA6")
         assert same_product("Nylon Easy", "Easy Nylon", "SUNLU", "PA6")
         assert not same_product("PLA Easy", "Easy PA", "SUNLU", "PLA")
