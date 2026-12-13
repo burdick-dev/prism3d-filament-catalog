@@ -115,6 +115,28 @@ def test_a_size_keeps_the_values_it_has_and_takes_the_ones_it_lacks() -> None:
     assert spool.sources["sku"] == OPENPRINTTAG
 
 
+def test_an_incomplete_package_does_not_make_up_a_size_or_hide_a_complete_one() -> None:
+    tag = acme_tags([("acme-pla-orange", "PLA Orange", "#ff8000ff")])
+    tag["packages"] = [
+        {"material": {"slug": "acme-pla-orange"}, "nominal_netto_full_weight": 500},
+        {"material": {"slug": "acme-pla-orange"}, "filament_diameter": 2.85},
+        {"material": {"slug": "acme-pla-orange"}, "nominal_netto_full_weight": 1000, "filament_diameter": 1.75},
+    ]
+    orange = only_color(brand(merged(tag, []), "acme"))
+    assert [size.key() for size in orange.sizes] == [(1.75, False, 1000)]
+
+
+def test_openprinttag_shore_a_hardness_keeps_its_scale() -> None:
+    tag = acme_tags([("acme-tpu-orange", "TPU Orange", "#ff8000ff")])
+    material = tag["materials"][0]
+    material["type"] = "TPU"
+    material["properties"]["hardness_shore_a"] = 95
+    (tpu,) = brand(merged(tag, []), "acme")
+    assert tpu.shore_hardness is not None
+    assert (tpu.shore_hardness.scale, tpu.shore_hardness.value) == ("A", 95)
+    assert tpu.sources["shore_hardness"] == OPENPRINTTAG
+
+
 def test_a_color_the_open_filament_database_lacks_is_added_once_to_its_filament() -> None:
     found, cyan = color(merged(), CYAN)
     assert found.id == "bambu-pla-basic"
@@ -503,6 +525,25 @@ def test_an_id_that_named_another_color_before_is_not_given_to_a_new_one() -> No
     assert orange.id == id("openprinttag:acme-pla-orange")
     assert catalog.moved == {REUSED: orange.id}
     assert REUSED not in catalog.aliases
+
+
+def test_a_new_color_is_left_out_rather_than_taking_another_colors_id() -> None:
+    tag = acme_tags([("acme-pla-orange", "PLA Orange", "#ff8000ff")])
+    tag["materials"][0]["uuid"] = REUSED
+    history = teal_history()
+    with_fallback = merged(tag, [], history)
+    fallback = only_color(brand(with_fallback, "acme")).id
+    history.colors[fallback] = replace(history.colors[REUSED], id=fallback)
+    with_generated_id = merged(tag, [], history)
+    generated = only_color(brand(with_generated_id, "acme")).id
+    assert generated not in {REUSED, fallback}
+    history.colors[generated] = replace(history.colors[REUSED], id=generated)
+
+    catalog = merged(tag, [], history)
+    assert not any(filament.colors for filament in brand(catalog, "acme"))
+    assert catalog.dropped == [REUSED]
+    assert catalog.moved == {}
+    assert not {REUSED, fallback, generated}.intersection(catalog.aliases)
 
 
 def test_the_same_color_returning_keeps_its_id() -> None:

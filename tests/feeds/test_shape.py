@@ -77,6 +77,26 @@ def test_a_list_of_records_that_is_not_a_list_is_refused() -> None:
         openprinttag.decode({"packages": "none"})
 
 
+def test_a_null_record_id_is_refused_even_when_optional_fields_accept_null() -> None:
+    snapshot = {"variants": [{"id": "acme-pla-red", "name": None}, {"id": None}]}
+    with pytest.raises(FeedError, match=r"^Open Filament Database: variants\[1\]\.id is null, not text$"):
+        ofdb.decode(snapshot)
+
+
+@pytest.mark.parametrize(
+    ("traits", "detail"),
+    [
+        pytest.param(["silk"], " is a list, not an object", id="not-a-map"),
+        pytest.param({1: True}, " has the key 1, not text", id="non-text-key"),
+        pytest.param({"silk": {"enabled": True}}, ".silk is an object, not true or false", id="non-boolean-value"),
+    ],
+)
+def test_variant_traits_must_map_names_to_booleans(traits: object, detail: str) -> None:
+    with pytest.raises(FeedError) as raised:
+        ofdb.decode({"variants": [{"id": "acme-pla-red", "traits": traits}]})
+    assert str(raised.value) == f"Open Filament Database: variants[0] (id 'acme-pla-red').traits{detail}"
+
+
 def test_fields_the_catalog_does_not_read_are_let_through() -> None:
     snapshot = fixture("ofdb")
     snapshot["filaments"][0]["slicer_settings"] = {"anything": ["at", 1, None]}

@@ -1,3 +1,4 @@
+import hashlib
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -19,10 +20,25 @@ class Broken(httpx.SyncByteStream):
         raise httpx.ReadError("connection reset")
 
 
-def test_a_sheet_the_maker_serves_is_kept_by_its_sha256(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, content=b"%PDF-1.7"))
-    assert pdf.fetch_sheet("https://example.com/a.pdf") == b"%PDF-1.7"
-    assert (tmp_path / f"{pdf.sha256(b'%PDF-1.7')}.pdf").exists()
+def test_a_sheet_is_saved_by_sha256_and_reused_without_another_request(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    url = "https://example.test/a.pdf"
+    data = b"%PDF-1.7"
+    digest = hashlib.sha256(data).hexdigest()
+    requests: list[httpx.URL] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request.url)
+        return httpx.Response(200, content=data)
+
+    serve(monkeypatch, tmp_path, handler)
+    assert not pdf.cached(digest)
+    assert pdf.fetch_sheet(url, known=digest) == data
+    assert pdf.cached(digest)
+    assert (tmp_path / f"{digest}.pdf").read_bytes() == data
+    assert pdf.fetch_sheet(url, known=digest) == data
+    assert requests == [httpx.URL(url)]
 
 
 def test_a_redirect_with_nowhere_to_go_is_unavailable(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -39,6 +55,18 @@ def test_a_redirect_to_the_sheet_is_followed(monkeypatch: pytest.MonkeyPatch, tm
 
     serve(monkeypatch, tmp_path, handler)
     assert pdf.fetch_sheet("https://example.com/old.pdf") == b"%PDF-1.7"
+
+
+@pytest.mark.parametrize(("message", "expected"), [("cannot connect", "cannot connect"), ("", "ConnectError")])
+def test_a_connection_failure_before_the_response_is_unavailable(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, message: str, expected: str
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError(message, request=request)
+
+    serve(monkeypatch, tmp_path, handler)
+    assert pdf.fetch_sheet("https://example.test/a.pdf") == expected
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_a_transfer_that_breaks_raises_instead_of_reading_as_unavailable(
