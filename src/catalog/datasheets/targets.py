@@ -112,18 +112,28 @@ def targets(snapshot: Snapshot, brand: str, found: list[Found] | None = None) ->
     brand_ids = {known["id"] for known in snapshot.get("brands") or [] if known.get("name") == brand}
     ours = {entry["filament"]: entry["url"] for entry in found or []}
     pages = store_pages(snapshot, brand) if brand in STORE_PAGES else {}
-    chosen: list[Target] = []
-    for filament in snapshot.get("filaments") or []:
-        name = filament.get("name")
-        if filament.get("brand_id") not in brand_ids or not name:
-            continue
-        sheet = filament.get("data_sheet_url") or ours.get(filament["id"])
-        material = filament.get("material")
-        if sheet:
-            chosen.append(Target(filament["id"], brand, name, material, sheet))
-        elif ranked := pages.get(filament["id"]):
-            chosen.append(Target(filament["id"], brand, name, material, ranked[0], ranked[1:]))
-    return sorted(chosen, key=lambda target: collation_key(target.name))
+    chosen = (
+        _target(filament, brand, ours, pages)
+        for filament in snapshot.get("filaments") or []
+        if filament.get("brand_id") in brand_ids
+    )
+    return sorted((target for target in chosen if target), key=lambda target: collation_key(target.name))
+
+
+def _target(
+    filament: SnapshotFilament, brand: str, ours: dict[str, str], pages: dict[str, tuple[str, ...]]
+) -> Target | None:
+    """One filament's target: its sheet, else its first store page with the rest as fallbacks; none
+    when it has no name or neither."""
+    name = filament.get("name")
+    if not name:
+        return None
+    sheet = filament.get("data_sheet_url") or ours.get(filament["id"])
+    material = filament.get("material")
+    if sheet:
+        return Target(filament["id"], brand, name, material, sheet)
+    ranked = pages.get(filament["id"])
+    return Target(filament["id"], brand, name, material, ranked[0], ranked[1:]) if ranked else None
 
 
 def store_pages(snapshot: Snapshot, brand: str) -> dict[str, tuple[str, ...]]:
@@ -151,14 +161,28 @@ def store_pages(snapshot: Snapshot, brand: str) -> dict[str, tuple[str, ...]]:
     #: The colors linking each page, by filament.
     links: dict[str, dict[str, set[str]]] = {}
     for link in snapshot.get("purchase_links") or []:
-        variant = sizes.get(link.get("size_id") or "")
-        filament = None if variant is None else variants.get(variant)
-        if link.get("store_id") not in stores or variant is None or filament is None or filament not in ours:
-            continue
+        owner = _link_owner(link, stores, ours, variants, sizes)
         url = _page(link.get("url") or "", sites)
-        if url is not None:
+        if owner is not None and url is not None:
+            variant, filament = owner
             links.setdefault(filament, {}).setdefault(url, set()).add(variant)
     return _rank_pages(links)
+
+
+def _link_owner(
+    link: SnapshotLink,
+    stores: set[str],
+    ours: set[str],
+    variants: dict[str, str | None],
+    sizes: dict[str, str | None],
+) -> tuple[str, str] | None:
+    """The color (variant) and the brand's filament a purchase link in one of ``stores`` is for; none
+    when the snapshot leaves the link unlinked or its filament is not the brand's."""
+    variant = sizes.get(link.get("size_id") or "")
+    filament = None if variant is None else variants.get(variant)
+    if link.get("store_id") not in stores or variant is None or filament not in ours:
+        return None
+    return variant, filament
 
 
 def _rank_pages(links: dict[str, dict[str, set[str]]]) -> dict[str, tuple[str, ...]]:
@@ -195,7 +219,7 @@ def _page(address: str, sites: set[str]) -> str | None:
         host = parts.hostname
     except ValueError:
         return None
-    if parts.scheme != "https" or not host or not any(host == site or host.endswith(f".{site}") for site in sites):
+    if parts.scheme != "https" or not host or not _on_site(host, sites):
         return None
     # A host is the same whatever its case, so two links to one page count as one; a path's case may matter.
     return urlunsplit((parts.scheme, parts.netloc.lower(), parts.path, "", ""))
@@ -206,6 +230,11 @@ _materials = frozenset(
     {"pla", "petg", "pet", "abs", "asa", "hips", "pc", "pa", "pa6", "pa12", "pa66", "paht", "ppa"}
     | {"pps", "tpu", "tpe", "pctg", "cpe", "pvb", "pva", "pp", "pei", "peek", "bvoh"}
 )
+
+
+def _on_site(host: str, sites: set[str]) -> bool:
+    """Whether ``host`` is one of ``sites`` or under one."""
+    return any(host == site or host.endswith(f".{site}") for site in sites)
 
 
 def _squash(text: str) -> str:
@@ -228,15 +257,12 @@ _same_as = {"luminous": "glow"}
 def _words(text: str, brand: str) -> list[str]:
     own = {*re.split(r"[^a-z0-9+]+", brand.lower()), "refill"}
     split = [word for word in re.split(r"[^a-z0-9+]+", text.lower()) if word != ""]
-    seen: list[str] = []
-    for word in split:
-        if word not in own and word not in seen:
-            seen.append(word)
+    seen = dict.fromkeys(word for word in split if word not in own)
     pairs = set(itertools.pairwise(split))
     for spelled, short in _fillers.items():
-        if spelled in pairs and short not in seen:
-            seen.append(short)
-    return seen
+        if spelled in pairs:
+            seen.setdefault(short)
+    return list(seen)
 
 
 def same_product(name: str, title: str, brand: str, material: str | None = None) -> bool:
@@ -269,8 +295,13 @@ def _in_title(word: str, titled: list[str], own: str | None, other_material: boo
         or (_joined(word, titled) and not _inside_another_material(word, titled, own))
         or (_squash(word) == own and not other_material)
         or _same_as.get(word) in titled
-        or (word == "nylon" and any(each in _polyamides and not _another_material(each, own) for each in titled))
+        or (word == "nylon" and _names_polyamide(titled, own))
     )
+
+
+def _names_polyamide(titled: list[str], own: str | None) -> bool:
+    """Whether the title names a polyamide that is not another material than the filament's ``own``."""
+    return any(each in _polyamides and not _another_material(each, own) for each in titled)
 
 
 def _joined(word: str, titled: list[str]) -> bool:
@@ -291,9 +322,14 @@ def _joined(word: str, titled: list[str]) -> bool:
     spans = list(itertools.pairwise(itertools.accumulate((len(each) for each in squashed), initial=0)))
     for found in re.finditer(f"(?=({wanted}))", flat):
         at, end = found.start(), found.end(1)
-        if (at in bounds and end in bounds) or any(begin <= at and end <= after for begin, after in spans):
+        if (at in bounds and end in bounds) or _within(at, end, spans):
             return True
     return False
+
+
+def _within(at: int, end: int, spans: list[tuple[int, int]]) -> bool:
+    """Whether ``at`` to ``end`` lies inside one of ``spans``."""
+    return any(begin <= at and end <= after for begin, after in spans)
 
 
 def _made_of(titled: list[str], named: list[str]) -> list[str]:
