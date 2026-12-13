@@ -1,7 +1,11 @@
 name: Semgrep
 
 on:
+  # A pull request that only changes the data a collect run writes has no code to scan.
   pull_request:
+    paths-ignore:
+      - catalog.db
+      - ERRATA.md
   push:
     branches: [main]
   workflow_dispatch:
