@@ -161,6 +161,9 @@ def _report(done: _Merge) -> None:
         print(f"colors given a new id, their own naming a different color before: {moved}")
     if merged.dropped:
         print(f"colors left out, their ids taken: {', '.join(merged.dropped)}")
+    if merged.unknown_materials:
+        names = ", ".join(merged.unknown_materials)
+        print(f"materials in no list of src/catalog/merge/filament_types, their filaments untyped: {names}")
 
 
 def _collect(snapshots: Snapshots, today: str, path: str, sheets: Sheets | None) -> str | None:

@@ -53,7 +53,7 @@ def _filament_row(filament: Filament) -> Row:
         *ends(filament.fan), _number(filament.max_flow), *ends(filament.print_speed), filament.enclosure,
         _number(filament.min_nozzle), None if hardness is None else hardness.scale,
         None if hardness is None else _number(hardness.value), filament.data_sheet_url, filament.safety_sheet_url,
-        int(filament.discontinued), _sources(filament.sources),
+        int(filament.discontinued), _sources(filament.sources), filament.type_id,
     )  # fmt: skip
 
 
@@ -84,6 +84,7 @@ def _size_row(color: Color, size: Size) -> Row:
 
 
 _FILAMENT_COLUMNS = [name for name, _ in BY_NAME["filaments"].columns if name != "missing_since"]
+_TYPE_VALUE_COLUMNS = [name for name, _ in BY_NAME["type_values"].columns]
 _COLOR_COLUMNS = [
     "id", "filament_id", "name", "hex", "origin", "hexes", "families", "transmission_distance", "lab_l", "lab_a",
     "lab_b", "ral", "pantone", "traits", "measured_hex", "measured_transmission_distance", "measured_front_photo",
@@ -180,6 +181,19 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         [row for f in merged.filaments for row in _errata_rows(f.id, f.errata)],
         today,
         within=("filament_id", {f.id for f in merged.filaments}),
+    )
+    counts["types"] = _put(
+        db, "types", ["id", "name", "base", "trait"], [(t.id, t.name, t.base, t.trait) for t in merged.types], today
+    )
+    counts["type_values"] = _put(
+        db,
+        "type_values",
+        _TYPE_VALUE_COLUMNS,
+        [
+            (v.type_id, v.property, v.low, v.high, v.usual_low, v.usual_high, v.from_type, v.source, v.url, v.count)
+            for v in merged.type_values
+        ],
+        today,
     )
     _give_up_aliased(db, counts)
     # Every source a row names, those kept from earlier runs included, so the credits match the data.
