@@ -3,9 +3,11 @@
 Each sheet a filament links is checked again once its last check is ``STALE_DAYS`` old, at most
 ``BUDGET`` in a run, the longest unchecked first, so a run stays short and the whole set is spread
 over the days. A sheet whose bytes have the sha256 they had is not read again: only the day it was
-checked changes. One whose bytes changed is read again by its maker's reader, and every value runs
-through the checks. A sheet that cannot be fetched or read is reported and skipped, and the record
-it had is kept. One that was held back keeps the sha256 it had, so it is read again when next due.
+checked changes. A store page is pinned by its specifications' sha256 instead, since the rest of the
+page changes daily (catalog.datasheets.pdf.fingerprint). One whose bytes changed is read again by its
+maker's reader, and every value runs through the checks. A sheet that cannot be fetched or read is
+reported and skipped, and the record it had is kept. One that was held back keeps the sha256 it had,
+so it is read again when next due.
 """
 
 import datetime
@@ -15,7 +17,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from catalog.datasheets.checks import OfdbFilament
-from catalog.datasheets.pdf import fetch_sheet, sha256
+from catalog.datasheets.pdf import fetch_sheet, fingerprint
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import DatasheetRecord
 from catalog.datasheets.sheet import read_fetched
@@ -49,7 +51,8 @@ class Checked:
 
     target: Target
     checked_at: str
-    #: Of the bytes fetched; the earlier one when they could not be fetched or read, or were held back.
+    #: The fingerprint of the bytes fetched; the earlier one when they could not be fetched or read, or
+    #: were held back.
     sha256: str | None
     #: The filament's new record, when the sheet changed and was read.
     record: DatasheetRecord | None
@@ -134,7 +137,7 @@ def _check(
         data = f"the transfer broke: {_why(error)}"
     if isinstance(data, str):
         return Checked(target, today, known, None, f"not fetched ({data}); its record is kept", data)
-    digest = sha256(data)
+    digest = fingerprint(data)
     if digest == known and not reread:
         return Checked(target, today, digest, None, UNCHANGED)
     try:

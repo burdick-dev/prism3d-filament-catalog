@@ -28,7 +28,7 @@ from catalog.datasheets.layout import Item
 from catalog.datasheets.record import Reading, Specimen, num, reading
 from catalog.datasheets.results import keep
 from catalog.datasheets.rows import read_row
-from catalog.datasheets.specimens import keep_printed
+from catalog.datasheets.specimens import keep_printed, says_moulded
 from catalog.datasheets.text import normalize, range_of
 from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
 
@@ -102,7 +102,7 @@ def read_esun(text: str, items: list[Item]) -> Reading | None:
             continue
         for result in taken:
             keep(read, {**result, "source_quote": quote}, seen)
-    keep_printed(read)
+    keep_printed(read, says_moulded(text))
     return read
 
 

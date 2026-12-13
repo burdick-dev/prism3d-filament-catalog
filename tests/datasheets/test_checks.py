@@ -147,22 +147,49 @@ class TestTheChecks:
         result["source_quote"] = quote
         assert reasons(record, f"{SHEET}\n{quote}") == ["the quote does not hold ± 2.2"]
 
-    def test_fail_a_result_that_depends_on_its_test_piece_when_the_record_does_not_say_it_was_printed(self) -> None:
+    def test_fail_a_result_that_depends_on_its_test_piece_when_neither_the_record_nor_its_row_says_printed(
+        self,
+    ) -> None:
         record = abs_()
         record["specimen"] = None
-        failed = {problem.field for problem in check(record, SHEET)}
+        for result in record["measurements"]:
+            result["direction"] = None
+            result["source_quote"] = result["source_quote"].replace(" (X-Y)", "").replace(" (Z)", "")
+        sheet = SHEET.replace(" (X-Y)", "").replace(" (Z)", "")
+        failed = {problem.field for problem in check(record, sheet)}
         assert "tensile_strength" in failed
-        assert {problem.reason for problem in check(record, SHEET)} == {
+        assert {problem.reason for problem in check(record, sheet)} == {
             "it depends on its test piece, and the record does not say the pieces were printed"
         }
         # Properties of the plastic itself need no test piece.
         assert failed.isdisjoint({"melt_flow_rate", "melting_temperature", "water_absorption"})
-        held = hold_back(record, check(record, SHEET))
+        held = hold_back(record, check(record, sheet))
         assert sorted(r["property"] for r in held["measurements"]) == [
             "melt_flow_rate",
             "melting_temperature",
             "water_absorption",
         ]
+
+    def test_pass_a_result_whose_row_names_the_direction_it_was_printed_in(self) -> None:
+        record = abs_()
+        record["specimen"] = None
+        failed = {problem.quote for problem in check(record, SHEET)}
+        assert tensile_xy(record)["source_quote"] not in failed
+        # Heat deflection and Vicat name no direction.
+        assert failed == {
+            r["source_quote"] for r in record["measurements"] if r["property"].startswith(("heat", "vicat"))
+        }
+
+    def test_fail_a_direction_on_a_sheet_that_says_its_pieces_were_injection_moulded(self) -> None:
+        record = abs_()
+        record["specimen"] = None
+        moulded = f"{SHEET}\nThe above data are obtained based on the injection molding spline test."
+        reasons = {problem.quote: problem.reason for problem in check(record, moulded)}
+        assert reasons[tensile_xy(record)["source_quote"]] == (
+            "it depends on its test piece, and the sheet says the pieces were injection moulded"
+        )
+        # Properties of the plastic itself need no test piece.
+        assert first(record, "melt_flow_rate")["source_quote"] not in reasons
 
     def test_report_quotes_as_unchecked_not_passed_without_the_sheet(self) -> None:
         record = abs_()
@@ -214,19 +241,20 @@ class TestHoldingBack:
         assert [problem.field for problem in problems] == [field]
         assert hold_back(record, problems)["drying"] is None
 
-    def test_excludes_results_that_needed_printed_pieces_when_the_specimens_quote_fails(self) -> None:
+    def test_excludes_results_that_needed_printed_pieces_and_name_no_direction_when_the_specimens_quote_fails(
+        self,
+    ) -> None:
         record = abs_()
         specimen = record["specimen"]
         assert specimen is not None
         specimen["source_quote"] = "Specimen Printing Conditions; Injection molded"
+        undirected = next(
+            r for r in record["measurements"] if r["direction"] is None and r["property"] == "heat_deflection_18"
+        )
         held = hold_back(record, check(record, SHEET))
         assert held["specimen"] is None
-        assert sorted(r["property"] for r in held["measurements"]) == [
-            "melt_flow_rate",
-            "melting_temperature",
-            "water_absorption",
-        ]
-        assert tensile_xy(record)["source_quote"] in held["excluded"]
+        assert undirected["source_quote"] in held["excluded"]
+        assert tensile_xy(record) in held["measurements"]
 
     def test_leaves_the_record_it_was_given_alone(self) -> None:
         record = abs_()

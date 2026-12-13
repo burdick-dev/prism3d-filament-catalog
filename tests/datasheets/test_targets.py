@@ -1,4 +1,13 @@
-from catalog.datasheets.targets import Found, Snapshot, Target, file_title, for_filament, same_product, targets
+from catalog.datasheets.targets import (
+    Found,
+    Snapshot,
+    Target,
+    file_title,
+    for_filament,
+    same_product,
+    store_pages,
+    targets,
+)
 
 
 def test_targets_are_the_brands_filaments_that_link_a_sheet_by_name() -> None:
@@ -23,6 +32,120 @@ def test_targets_are_the_brands_filaments_that_link_a_sheet_by_name() -> None:
         ("PLA Basic", "https://example.com/pla.pdf"),
         ("PLA Silk", "https://example.com/silk.pdf"),
     ]
+
+
+def store_snapshot(brand: str) -> Snapshot:
+    """A brand selling in its own store and on Amazon: PLA with a sheet, PETG and ASA with pages of
+    their own and a bundle they share, TPU with only the bundle, and PC with no link."""
+    filaments = ["pla", "petg", "asa", "tpu", "pc"]
+    links = [
+        ("pla", "own", "https://shop.test/products/pla"),
+        ("petg", "own", "https://shop.test/products/petg?variant=1"),
+        ("petg", "own", "https://shop.test/products/petg?variant=2"),
+        ("petg", "own", "https://shop.test/products/bundle"),
+        ("petg", "amazon", "https://amazon.test/petg"),
+        ("asa", "own", "https://shop.test/products/asa#reviews"),
+        ("asa", "own", "https://shop.test/products/bundle"),
+        ("asa", "own", "https://shop.test/products/bundle"),
+        ("tpu", "own", "https://shop.test/products/bundle"),
+    ]
+    return {
+        "brands": [{"id": "b", "name": brand, "website": "https://www.shop.test/"}],
+        "filaments": [
+            {
+                "id": name,
+                "name": name.upper(),
+                "brand_id": "b",
+                "data_sheet_url": "https://example.com/pla.pdf" if name == "pla" else None,
+            }
+            for name in filaments
+        ],
+        "variants": [{"id": f"v-{name}", "filament_id": name} for name in filaments],
+        "sizes": [{"id": f"s-{name}", "variant_id": f"v-{name}"} for name in filaments],
+        "stores": [{"id": "own", "name": brand.lower()}, {"id": "amazon", "name": "Amazon"}],
+        "purchase_links": [{"store_id": store, "size_id": f"s-{name}", "url": url} for name, store, url in links],
+    }
+
+
+class TestAStorePage:
+    def test_is_read_for_a_filament_with_no_sheet_of_a_brand_whose_store_pages_are_read(self) -> None:
+        assert [(target.name, target.url) for target in targets(store_snapshot("ELEGOO"), "ELEGOO")] == [
+            ("ASA", "https://shop.test/products/asa"),
+            ("PETG", "https://shop.test/products/petg"),
+            # The sheet ranks above the store page.
+            ("PLA", "https://example.com/pla.pdf"),
+            ("TPU", "https://shop.test/products/bundle"),
+        ]
+
+    def test_is_the_filaments_own_page_in_the_brands_own_store_without_its_query(self) -> None:
+        # The bundle three filaments link is a filament's page only when it has no page of its own;
+        # Amazon is not the brand's store.
+        assert store_pages(store_snapshot("ELEGOO"), "ELEGOO") == {
+            "pla": "https://shop.test/products/pla",
+            "petg": "https://shop.test/products/petg",
+            "asa": "https://shop.test/products/asa",
+            "tpu": "https://shop.test/products/bundle",
+        }
+
+    def test_is_not_read_for_a_brand_whose_store_pages_are_not(self) -> None:
+        assert [target.name for target in targets(store_snapshot("Other"), "Other")] == ["PLA"]
+
+    def test_needs_the_snapshots_stores_and_links(self) -> None:
+        snapshot: Snapshot = {"brands": [{"id": "b", "name": "ELEGOO"}], "filaments": []}
+        assert store_pages(snapshot, "ELEGOO") == {}
+
+    def test_passes_over_records_the_snapshot_leaves_unlinked(self) -> None:
+        snapshot = store_snapshot("ELEGOO")
+        snapshot["variants"] = [*snapshot.get("variants", []), {"id": "orphan"}]
+        snapshot["sizes"] = [*snapshot.get("sizes", []), {"id": "s-orphan", "variant_id": "orphan"}, {"id": "s-none"}]
+        snapshot["purchase_links"] = [
+            *snapshot.get("purchase_links", []),
+            {"store_id": "own", "size_id": "s-orphan", "url": "https://shop.test/products/orphan"},
+            {"store_id": "own", "size_id": "s-none", "url": "https://shop.test/products/none"},
+            {"size_id": "s-pc", "url": "https://shop.test/products/pc"},
+        ]
+        assert store_pages(snapshot, "ELEGOO") == store_pages(store_snapshot("ELEGOO"), "ELEGOO")
+
+    def test_is_only_an_https_page_on_the_brands_own_website(self) -> None:
+        snapshot = store_snapshot("ELEGOO")
+        snapshot["purchase_links"] = [
+            {"store_id": "own", "size_id": "s-pc", "url": url}
+            for url in [
+                "https://elsewhere.test/products/pc",
+                "http://shop.test/products/pc",
+                "https://notshop.test/products/pc",
+                "https://[broken/products/pc",
+            ]
+        ]
+        assert store_pages(snapshot, "ELEGOO") == {}
+        snapshot["purchase_links"].append({"store_id": "own", "size_id": "s-pc", "url": "https://eu.shop.test/pc"})
+        assert store_pages(snapshot, "ELEGOO") == {"pc": "https://eu.shop.test/pc"}
+        snapshot["brands"] = [{"id": "b", "name": "ELEGOO"}]
+        assert store_pages(snapshot, "ELEGOO") == {}
+        snapshot["brands"] = [{"id": "b", "name": "ELEGOO", "website": "https://[broken/"}]
+        assert store_pages(snapshot, "ELEGOO") == {}
+        snapshot["brands"] = [{"id": "b", "name": "ELEGOO", "website": ["https://shop.test/"]}]  # type: ignore[typeddict-item]
+        assert store_pages(snapshot, "ELEGOO") == {}
+
+    def test_ranks_pages_by_the_colors_linking_them_not_the_links(self) -> None:
+        # One color sold in three sizes links page A; two colors link page B once each.
+        snapshot = store_snapshot("ELEGOO")
+        snapshot["variants"] = [{"id": color, "filament_id": "pc"} for color in ("black", "white", "red")]
+        snapshot["sizes"] = [
+            {"id": "black-1", "variant_id": "black"},
+            {"id": "black-2", "variant_id": "black"},
+            {"id": "black-3", "variant_id": "black"},
+            {"id": "white-1", "variant_id": "white"},
+            {"id": "red-1", "variant_id": "red"},
+        ]
+        snapshot["purchase_links"] = [
+            {"store_id": "own", "size_id": "black-1", "url": "https://shop.test/a"},
+            {"store_id": "own", "size_id": "black-2", "url": "https://shop.test/a"},
+            {"store_id": "own", "size_id": "black-3", "url": "https://shop.test/a"},
+            {"store_id": "own", "size_id": "white-1", "url": "https://shop.test/b"},
+            {"store_id": "own", "size_id": "red-1", "url": "https://shop.test/b"},
+        ]
+        assert store_pages(snapshot, "ELEGOO") == {"pc": "https://shop.test/b"}
 
 
 class TestASheetsProduct:
