@@ -151,11 +151,7 @@ def store_pages(snapshot: Snapshot, brand: str) -> dict[str, tuple[str, ...]]:
     tried when the one before lists no specifications. A page another filament links is never a
     fallback: a sibling's page may pass for the filament's by its title, as "PLA Basic" does for "PLA".
     """
-    known = [known for known in snapshot.get("brands") or [] if known.get("name") == brand]
-    sites = {site for known in known if (site := _site(known.get("website"))) is not None}
-    stores = {store["id"] for store in snapshot.get("stores") or [] if _squash(store["name"]) == _squash(brand)}
-    brand_ids = {known["id"] for known in known}
-    ours = {filament["id"] for filament in snapshot.get("filaments") or [] if filament.get("brand_id") in brand_ids}
+    sites, stores, ours = _brand_scope(snapshot, brand)
     variants = {variant["id"]: variant.get("filament_id") for variant in snapshot.get("variants") or []}
     sizes = {size["id"]: size.get("variant_id") for size in snapshot.get("sizes") or []}
     #: The colors linking each page, by filament.
@@ -167,6 +163,16 @@ def store_pages(snapshot: Snapshot, brand: str) -> dict[str, tuple[str, ...]]:
             variant, filament = owner
             links.setdefault(filament, {}).setdefault(url, set()).add(variant)
     return _rank_pages(links)
+
+
+def _brand_scope(snapshot: Snapshot, brand: str) -> tuple[set[str], set[str], set[str]]:
+    """The hosts of ``brand``'s websites, the ids of its own stores, and the ids of its filaments."""
+    known = [known for known in snapshot.get("brands") or [] if known.get("name") == brand]
+    sites = {site for known in known if (site := _site(known.get("website"))) is not None}
+    stores = {store["id"] for store in snapshot.get("stores") or [] if _squash(store["name"]) == _squash(brand)}
+    brand_ids = {known["id"] for known in known}
+    ours = {filament["id"] for filament in snapshot.get("filaments") or [] if filament.get("brand_id") in brand_ids}
+    return sites, stores, ours
 
 
 def _link_owner(
