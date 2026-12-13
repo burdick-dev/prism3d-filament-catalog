@@ -81,10 +81,10 @@ class TestAStorePage:
         # The bundle three filaments link is a filament's page only when it has no page of its own;
         # Amazon is not the brand's store.
         assert store_pages(store_snapshot("ELEGOO"), "ELEGOO") == {
-            "pla": "https://shop.test/products/pla",
-            "petg": "https://shop.test/products/petg",
-            "asa": "https://shop.test/products/asa",
-            "tpu": "https://shop.test/products/bundle",
+            "pla": ("https://shop.test/products/pla",),
+            "petg": ("https://shop.test/products/petg",),
+            "asa": ("https://shop.test/products/asa",),
+            "tpu": ("https://shop.test/products/bundle",),
         }
 
     def test_is_not_read_for_a_brand_whose_store_pages_are_not(self) -> None:
@@ -119,7 +119,7 @@ class TestAStorePage:
         ]
         assert store_pages(snapshot, "ELEGOO") == {}
         snapshot["purchase_links"].append({"store_id": "own", "size_id": "s-pc", "url": "https://eu.shop.test/pc"})
-        assert store_pages(snapshot, "ELEGOO") == {"pc": "https://eu.shop.test/pc"}
+        assert store_pages(snapshot, "ELEGOO") == {"pc": ("https://eu.shop.test/pc",)}
         snapshot["brands"] = [{"id": "b", "name": "ELEGOO"}]
         assert store_pages(snapshot, "ELEGOO") == {}
         snapshot["brands"] = [{"id": "b", "name": "ELEGOO", "website": "https://[broken/"}]
@@ -145,7 +145,44 @@ class TestAStorePage:
             {"store_id": "own", "size_id": "white-1", "url": "https://shop.test/b"},
             {"store_id": "own", "size_id": "red-1", "url": "https://shop.test/b"},
         ]
-        assert store_pages(snapshot, "ELEGOO") == {"pc": "https://shop.test/b"}
+        assert store_pages(snapshot, "ELEGOO") == {"pc": ("https://shop.test/b", "https://shop.test/a")}
+
+    def test_counts_a_page_once_whatever_the_case_of_its_host(self) -> None:
+        # PETG's page and the bundle, its host written in capitals, are one page: the bundle is shared,
+        # so it is never PETG's fallback.
+        snapshot = store_snapshot("ELEGOO")
+        snapshot["purchase_links"] = [
+            *snapshot.get("purchase_links", []),
+            {"store_id": "own", "size_id": "s-petg", "url": "https://SHOP.TEST/products/bundle"},
+            {"store_id": "own", "size_id": "s-pc", "url": "https://Shop.Test/products/PC"},
+        ]
+        pages = store_pages(snapshot, "ELEGOO")
+        assert pages["petg"] == ("https://shop.test/products/petg",)
+        # The path keeps its case.
+        assert pages["pc"] == ("https://shop.test/products/PC",)
+
+    def test_falls_back_only_to_the_filaments_other_pages_of_its_own_in_rank_order(self) -> None:
+        # PC's colors link its page on two hosts and a bundle PETG shares; PETG links only the bundle
+        # besides its own page, and TPU only the bundle.
+        snapshot = store_snapshot("ELEGOO")
+        snapshot["variants"] = [*snapshot.get("variants", []), {"id": "v-pc-2", "filament_id": "pc"}]
+        snapshot["sizes"] = [*snapshot.get("sizes", []), {"id": "s-pc-2", "variant_id": "v-pc-2"}]
+        snapshot["purchase_links"] = [
+            *snapshot.get("purchase_links", []),
+            {"store_id": "own", "size_id": "s-pc", "url": "https://shop.test/products/pc"},
+            {"store_id": "own", "size_id": "s-pc-2", "url": "https://shop.test/products/pc"},
+            {"store_id": "own", "size_id": "s-pc", "url": "https://eu.shop.test/products/pc"},
+            {"store_id": "own", "size_id": "s-pc", "url": "https://shop.test/products/bundle"},
+        ]
+        pages = store_pages(snapshot, "ELEGOO")
+        assert pages["pc"] == ("https://shop.test/products/pc", "https://eu.shop.test/products/pc")
+        assert pages["petg"] == ("https://shop.test/products/petg",)
+        assert pages["tpu"] == ("https://shop.test/products/bundle",)
+        pc = next(target for target in targets(snapshot, "ELEGOO") if target.filament == "pc")
+        assert (pc.url, pc.fallbacks) == ("https://shop.test/products/pc", ("https://eu.shop.test/products/pc",))
+        # A sheet has no fallbacks.
+        pla = next(target for target in targets(snapshot, "ELEGOO") if target.filament == "pla")
+        assert (pla.url, pla.fallbacks) == ("https://example.com/pla.pdf", ())
 
 
 class TestASheetsProduct:
@@ -168,6 +205,13 @@ class TestASheetsProduct:
         assert same_product("Matt PET G Matte PETG", "Fiberlogy MATTE PETG", "Fiberlogy", "PETG")
         assert same_product("Refill ABS", "Fiberlogy ABS", "Fiberlogy", "ABS")
 
+    def test_does_not_find_a_word_run_together_across_the_titles_words(self) -> None:
+        assert not same_product("ABS GF", "3DXMAX® ABS 3D Printing Filament", "3DXTech", "ABS")
+        assert not same_product("PEEK GF", "ThermaX™ PEEK 3D Printing Filament", "3DXTech", "PEEK")
+        assert not same_product("PC", "Elegoo PAHT-CF High Temp Carbon Fiber Nylon 3D Filament", "ELEGOO", "PC")
+        assert same_product("PETG", "Fiberlogy PE T G", "Fiberlogy", "PETG")
+        assert same_product("ABS GF", "3DXMAX® ABS GF 3D Printing Filament", "3DXTech", "ABS")
+
     def test_reads_a_filler_the_title_spells_out_as_the_names_short_form(self) -> None:
         assert same_product("PP-CF", "Prusament PP Carbon Fiber", "Prusament", "PP")
         assert same_product("PP-GF", "Prusament PP Glass Fiber", "Prusament", "PP")
@@ -187,10 +231,45 @@ class TestASheetsProduct:
         assert not same_product("PLA Plus", "OVERTURE PLA", "Overture", "PLA")
         assert same_product("PLA Plus", "OVERTURE PLAPlus", "Overture", "PLA")
         assert same_product("PLA+", "OVERTURE PLA Plus", "Overture", "PLA")
+        assert same_product("PLA+", "OVERTURE PLA Pl us", "Overture", "PLA")
         assert same_product("PLA Super", "OVERTURE SUPER PLA+", "Overture", "PLA")
 
     def test_a_material_with_a_plus_sign_is_still_another_material(self) -> None:
         assert not same_product("PLA Plus", "OVERTURE PETG+", "Overture", "PLA")
+
+    def test_a_name_need_not_say_filament_in_a_title_that_does_not(self) -> None:
+        assert same_product("PETG Glow In The Dark Filament", "PETG Glow In The Dark", "SUNLU", "PETG")
+        assert not same_product("PLA Silk Filament", "PLA", "SUNLU", "PLA")
+
+    def test_reads_luminous_as_glow(self) -> None:
+        assert same_product("Luminous Glow In The Dark PETG", "PETG Glow In The Dark", "SUNLU", "PETG")
+        assert same_product("Luminous PETG", "PETG Glow", "SUNLU", "PETG")
+        assert not same_product("Luminous PETG", "PETG Silk", "SUNLU", "PETG")
+
+    def test_reads_pa_and_nylon_as_the_polyamide_the_filament_is(self) -> None:
+        assert same_product("PA6 Easy PA", "Easy PA", "SUNLU", "PA6")
+        assert same_product(
+            "Wearx Wear Resistant Nylon Filament PA6",
+            "WearX™ Wear Resistant PA6 Copolymer 3D Filament",
+            "3DXTech",
+            "PA6",
+        )
+        assert not same_product("PA6 Easy PA", "Easy PA12", "SUNLU", "PA6")
+        assert not same_product("Nylon Easy", "Easy PETG", "SUNLU", "PA6")
+        assert not same_product("Nylon Easy", "Easy PA12", "SUNLU", "PA6")
+        assert not same_product("Nylon Easy", "Easy PA66", "SUNLU", "PA6")
+        assert not same_product("PA6 Easy", "Easy PA66", "SUNLU", "PA6")
+        assert same_product("Nylon Easy", "Easy PA", "SUNLU", "PA6")
+        assert same_product("Nylon Easy", "Easy Nylon", "SUNLU", "PA6")
+        assert not same_product("PLA Easy", "Easy PA", "SUNLU", "PLA")
+
+    def test_a_material_the_product_is_for_is_not_its_own(self) -> None:
+        assert same_product("PVA PolySupport for PA12", "PolySupport™ for PA12", "Polymaker", "PVA")
+        assert same_product("PVA PolySupport for PA12", "PolySupport™️ for PA12", "Polymaker", "PVA")
+        assert not same_product("PVA PolySupport for PLA", "PolySupport™ for PA12", "Polymaker", "PVA")
+        assert not same_product("ASA", "Support for ABS", "Bambu Lab", "ASA")
+        assert not same_product("PVA", "Support for PLA", "Bambu Lab", "PVA")
+        assert not same_product("PC-ABS", "PC", "SUNLU", "ABS")
 
 
 class TestASheetForAFilament:
