@@ -188,14 +188,19 @@ def _column_of(starts: list[float], item: Item) -> int:
     return max((at for at, start in enumerate(starts) if item["x"] >= start - _column_slack), default=-1)
 
 
-def _body_under(page: list[Item], header: Item, starts: list[float]) -> list[Item]:
-    """The table's text below its header, down to the next section's title or a repeat of the header."""
-    below = [
+def _below(page: list[Item], header: Item, starts: list[float]) -> list[Item]:
+    """The text under the header that sits in a column and not beyond the value column, where a chart is."""
+    return [
         item
         for item in page
         if item["y"] < header["y"] - 1 and _column_of(starts, item) >= 0 and item["x"] < starts[-1] + _value_width
     ]
-    end = next(
+
+
+def _end_of(below: list[Item], header: Item, starts: list[float]) -> Item | None:
+    """The first text in the first column that ends the table: a section's title, taller than the
+    header's text, or the header again."""
+    return next(
         (
             item
             for item in below
@@ -203,23 +208,50 @@ def _body_under(page: list[Item], header: Item, starts: list[float]) -> list[Ite
         ),
         None,
     )
+
+
+def _body_under(page: list[Item], header: Item, starts: list[float]) -> list[Item]:
+    """The table's text below its header, down to the next section's title or a repeat of the header."""
+    below = _below(page, header, starts)
+    end = _end_of(below, header, starts)
     return [item for item in below if end is None or item["y"] > end["y"] + 1]
+
+
+def _rows_of(item: Item, labels: list[Item]) -> list[int]:
+    """The rows a cell belongs to: the one it is nearest, and any other it is as near as the slack
+    allows, as a cell between two rows is. None when it sits too far from every row."""
+    distances = [abs(label["y"] - item["y"]) for label in labels]
+    nearest = min(distances)
+    if nearest > item["h"] * _row_reach:
+        return []
+    return [at for at, distance in enumerate(distances) if distance <= nearest + _span_slack]
 
 
 def _cells_by_row(body: list[Item], labels: list[Item]) -> list[list[Item]]:
     """Each label's row: the label, then the cells at its height, or between it and a neighbour."""
     cells: list[list[Item]] = [[label] for label in labels]
+    given = {id(label) for label in labels}
     for item in body:
-        if any(item is label for label in labels):
-            continue
-        distances = [abs(label["y"] - item["y"]) for label in labels]
-        nearest = min(distances)
-        if nearest > item["h"] * _row_reach:
-            continue
-        for row, distance in zip(cells, distances, strict=True):
-            if distance <= nearest + _span_slack:
-                row.append(item)
+        if id(item) not in given:
+            for at in _rows_of(item, labels):
+                cells[at].append(item)
     return cells
+
+
+def _keeps(item: Item, label: Item, quoted: list[str]) -> bool:
+    """Whether a cell's text is quoted. A raised digit is a unit's power: it completes the unit it
+    follows, as "kJ/m" "2". After a cell ending otherwise it sits inside that cell, as in "g/cm\u00b3 at
+    23\u00b0C", and is left out."""
+    raised = re.fullmatch(r"[23]", item["text"]) and item["y"] - label["y"] >= 2
+    return not raised or quoted[-1].endswith("m")
+
+
+def _quote_column(quoted: list[str], items: list[Item], label: Item) -> None:
+    """Adds one column's cells to a row's text, line by line."""
+    for line in _lines(items, _cell_line_slack):
+        for item in line:
+            if _keeps(item, label, quoted):
+                quoted.append(normalize(item["text"]))
 
 
 def _quoted_row(row: list[Item], starts: list[float]) -> list[str]:
@@ -227,14 +259,7 @@ def _quoted_row(row: list[Item], starts: list[float]) -> list[str]:
     label, rest = row[0], row[1:]
     quoted = [normalize(label["text"])]
     for column in range(1, len(starts)):
-        in_column = [item for item in rest if _column_of(starts, item) == column]
-        for item in (item for line in _lines(in_column, _cell_line_slack) for item in line):
-            # A raised digit is a unit's power: it completes the unit it follows, as "kJ/m" "2".
-            # After a cell ending otherwise it sits inside that cell, as in "g/cm³ at 23°C", and
-            # is left out.
-            raised = re.fullmatch(r"[23]", item["text"]) and item["y"] - label["y"] >= 2
-            if not raised or quoted[-1].endswith("m"):
-                quoted.append(normalize(item["text"]))
+        _quote_column(quoted, [item for item in rest if _column_of(starts, item) == column], label)
     return quoted
 
 
