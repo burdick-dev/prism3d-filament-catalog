@@ -2,12 +2,12 @@
 
 Each sheet a filament links is checked again once its last check is ``STALE_DAYS`` old, at most
 ``BUDGET`` in a run, the longest unchecked first, so a run stays short and the whole set is spread
-over the days. A sheet whose bytes have the sha256 they had is not read again: only the day it was
-checked changes. A store page is pinned by its specifications' sha256 instead, since the rest of the
-page changes daily (catalog.datasheets.pdf.fingerprint). One whose bytes changed is read again by its
-maker's reader, and every value runs through the checks. A sheet that cannot be fetched or read is
-reported and skipped, and the record it had is kept. One that was held back keeps the sha256 it had,
-so it is read again when next due.
+over the days. Every sheet checked is read again by its maker's reader, and every value runs through
+the checks, so a reader or check that changed reaches every sheet within ``STALE_DAYS``. A reading that
+is the filament's record apart from the day it was read leaves the record as it is: only the day it
+was checked changes. A store page is pinned by its specifications' sha256, since the rest of the page
+changes daily (catalog.datasheets.pdf.fingerprint). A sheet that cannot be fetched or read is reported
+and skipped, and the record it had is kept. One that was held back keeps the sha256 it had.
 """
 
 import datetime
@@ -30,7 +30,7 @@ STALE_DAYS = 30
 #: The most sheets one run fetches.
 BUDGET = 40
 
-#: The note of a sheet whose bytes are what they were.
+#: The note of a sheet whose reading is the record it has.
 UNCHANGED = "unchanged"
 
 #: A sheet as one filament links it: the filament's id and the sheet's address.
@@ -54,7 +54,7 @@ class Checked:
     #: The fingerprint of the bytes fetched; the earlier one when they could not be fetched or read, or
     #: were held back.
     sha256: str | None
-    #: The filament's new record, when the sheet changed and was read.
+    #: The filament's new record, when the sheet was read and its reading is not the record it had.
     record: DatasheetRecord | None
     #: What to report of it.
     note: str
@@ -101,17 +101,18 @@ def check_sheets(
     ofdb: Mapping[str, OfdbFilament],
     today: str,
     *,
-    reread: bool = False,
+    held: Mapping[str, DatasheetRecord] | None = None,
     fetch: Callable[[str], bytes | str] | None = None,
 ) -> list[Checked]:
-    """Fetches each of ``chosen`` again, one at a time with a pause between, and reads those whose
-    bytes changed (every one when ``reread``). ``ofdb`` is the Open Filament Database's filaments by id,
-    for the checks. Each is reported as it is checked."""
+    """Fetches each of ``chosen`` again, one at a time with a pause between, and reads it. ``ofdb`` is
+    the Open Filament Database's filaments by id, for the checks; ``held`` is the record each filament
+    has, by id, so a reading that is the same is not written again. Each is reported as it is checked."""
     found: list[Checked] = []
     for at, target in enumerate(chosen):
         if at:
             time.sleep(PAUSE_SECONDS)
-        checked = _check(target, last.get(key(target)), ofdb.get(target.filament), today, reread, fetch or fetch_sheet)
+        had = (held or {}).get(target.filament)
+        checked = _check(target, last.get(key(target)), had, ofdb.get(target.filament), today, fetch or fetch_sheet)
         print(f"{target.brand} {target.name}: {checked.note}", flush=True)
         found.append(checked)
     return found
@@ -125,9 +126,9 @@ def _why(error: Exception) -> str:
 def _check(
     target: Target,
     before: LastCheck | None,
+    had: DatasheetRecord | None,
     ofdb: OfdbFilament | None,
     today: str,
-    reread: bool,
     fetch: Callable[[str], bytes | str],
 ) -> Checked:
     known = None if before is None else before.sha256
@@ -138,16 +139,20 @@ def _check(
     if isinstance(data, str):
         return Checked(target, today, known, None, f"not fetched ({data}); its record is kept", data)
     digest = fingerprint(data)
-    if digest == known and not reread:
-        return Checked(target, today, digest, None, UNCHANGED)
     try:
         result = read_fetched(target, READERS[target.brand], ofdb, today, data)
     except Exception as error:  # a sheet a reader trips on is reported, and tried again when next due
         why = f"not read: {_why(error)}"
         return Checked(target, today, known, None, f"{why}; its record is kept", why)
     if isinstance(result, str):
-        # Held back: the sha256 it had is kept, so the sheet is read again when next due, by whatever
-        # its reader has learned since, rather than passed over as unchanged.
+        # Held back: the record and the sha256 it had are kept.
         return Checked(target, today, known, None, result)
+    if had is not None and _undated(result) == _undated(had):
+        return Checked(target, today, digest, None, UNCHANGED)
     notes = "".join(f"\n    check: {row}" for row in result["unparsed"])
     return Checked(target, today, digest, result, f"{len(result['measurements'])} results{notes}")
+
+
+def _undated(record: DatasheetRecord) -> DatasheetRecord:
+    """A record without the day its sheet was read, to compare two readings of one sheet."""
+    return {**record, "sheet": {**record["sheet"], "retrieved": ""}}

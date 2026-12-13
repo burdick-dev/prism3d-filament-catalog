@@ -233,7 +233,7 @@ class TestAStorePageReadAsASheet:
         )
 
 
-def test_a_page_is_read_again_through_the_cache_only_when_its_specifications_changed(
+def test_a_page_is_fetched_fresh_and_replaces_its_record_only_when_its_specifications_changed(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
@@ -244,17 +244,17 @@ def test_a_page_is_read_again_through_the_cache_only_when_its_specifications_cha
     last = {refresh.key(TARGET): refresh.LastCheck("2026-12-12", first.sha256)}
     # Its prices changed, not its specifications.
     served[0] = served[0].replace(b"</body>", b"<p>Now 19.99</p></body>")
-    (same,) = refresh.check_sheets([TARGET], last, {}, "2027-01-11")
+    (same,) = refresh.check_sheets([TARGET], last, {}, "2027-01-11", held={TARGET.filament: first.record})
     assert (same.note, same.record) == (refresh.UNCHANGED, None)
     # Its specifications changed, while its old copy is still in the cache.
     served[0] = changed()
-    (again,) = refresh.check_sheets([TARGET], last, {}, "2027-02-10")
+    (again,) = refresh.check_sheets([TARGET], last, {}, "2027-02-10", held={TARGET.filament: first.record})
     assert again.record is not None
     assert again.sha256 == fingerprint(served[0]) != first.sha256
     assert len(asked) == 3
 
 
-def test_a_page_whose_specifications_did_not_change_is_not_read_again(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_page_whose_specifications_did_not_change_keeps_its_record(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
     data = page("elegoo-abs.html")
     (first,) = refresh.check_sheets([TARGET], {}, {}, "2026-12-12", fetch=lambda _: data)
@@ -263,5 +263,7 @@ def test_a_page_whose_specifications_did_not_change_is_not_read_again(monkeypatc
     # The next day its prices and reviews changed, but not its specifications.
     later = data.replace(b"</body>", b"<p>Now 19.99, 1,204 reviews</p></body>")
     last = {refresh.key(TARGET): refresh.LastCheck("2026-12-12", first.sha256)}
-    (again,) = refresh.check_sheets([TARGET], last, {}, "2027-01-11", fetch=lambda _: later)
+    (again,) = refresh.check_sheets(
+        [TARGET], last, {}, "2027-01-11", held={TARGET.filament: first.record}, fetch=lambda _: later
+    )
     assert (again.note, again.record) == (refresh.UNCHANGED, None)
