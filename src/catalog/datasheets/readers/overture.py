@@ -4,7 +4,8 @@
 headed "Property Testing method Typical value", one row per line, and "Recommended Printing
 Conditions". The sheet says how its test pieces were made: "All testing specimens were printed under
 the following conditions:", and on the next line the nozzle temperature, speed, bed temperature and
-infill. Results that depend on a test piece are kept only with that statement.
+infill. Results that depend on a test piece are kept only with that statement, or, without it, when
+their row names a direction (catalog.datasheets.specimens).
 
 Some sheets add tables for another product, headed such as "Mechanical Properties (Carbon Fiber)",
 "(Transparent)" or "(Other filament)". Which filament the database's entry is, the sheet cannot
@@ -20,8 +21,8 @@ values it shows. Such a sheet is not this reader's.
 
 A sheet whose pieces were printed at a nozzle temperature more than ``_MARGIN`` outside the range it
 recommends states conditions copied from another sheet: ABS's says 205 °C, PLA's temperature,
-beside its own 245–265 °C. Its results that depend on a test piece are held back, and why is listed under
-``unparsed``.
+beside its own 245–265 °C. Its results that depend on a test piece are held back, though their rows
+name a direction, and why is listed under ``unparsed``.
 """
 
 import re
@@ -62,7 +63,7 @@ def read_overture(text: str) -> Reading | None:
     )
     read = reading(title, None if footer is None else footer[1].strip(), _specimen_of(lines))
     _settings(read, lines)
-    _doubt(read)
+    doubted = _doubt(read)
     seen: set[str] = set()
     for row, qualifier in _rows_of(lines):
         if qualifier is None or re.fullmatch(r"dry\s+state", qualifier, re.IGNORECASE):
@@ -77,7 +78,7 @@ def read_overture(text: str) -> Reading | None:
                 keep(read, taken[0], seen)
         else:
             read["unparsed"].append(f"(from the sheet's ({qualifier}) table) {row}")
-    keep_printed(read)
+    keep_printed(read, doubted)
     return read
 
 
@@ -86,16 +87,26 @@ def read_overture(text: str) -> Reading | None:
 _MARGIN = 5
 
 
-def _doubt(read: Reading) -> None:
+def doubts(text: str) -> bool:
+    """Whether this reader doubts, from the sheet's text alone, how the sheet says its pieces were
+    printed, so the checks hold back what it held back however a record was made."""
+    lines = [line.strip() for line in normalize(text).split("\n")]
+    read = reading("", None, _specimen_of(lines))
+    _settings(read, lines)
+    return _doubt(read)
+
+
+def _doubt(read: Reading) -> bool:
     """Drops the statement of how the pieces were printed when its nozzle temperature is outside the
-    sheet's own recommended range, so the results that depend on it are held back."""
+    sheet's own recommended range, so the results that depend on it are held back, though their rows
+    name a direction. Whether it did."""
     specimen, nozzle = read["specimen"], read["nozzle"]
     if specimen is None or nozzle is None:
-        return
+        return False
     printed = re.search(r"nozzle temperature\s*=\s*(\d+(?:\.\d+)?)", specimen["source_quote"])
     low, high = nozzle.get("min"), nozzle.get("max")
     if printed is None or (low is None and high is None):
-        return
+        return False
     at = float(printed[1])
     # Rounded, so a temperature exactly the margin away, such as 251.1 beside 256.1, is within it.
     if (low is not None and round(low - at, 6) > _MARGIN) or (high is not None and round(at - high, 6) > _MARGIN):
@@ -104,6 +115,8 @@ def _doubt(read: Reading) -> None:
             f"(held back: its pieces were printed at {printed[1]} °C, outside the nozzle range it recommends) "
             + specimen["source_quote"]
         )
+        return True
+    return False
 
 
 def _drawn(lines: list[str]) -> bool:

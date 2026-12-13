@@ -7,6 +7,7 @@ from catalog import scrape as scraper
 from catalog import verify as verifying
 from catalog.collect import Refused, Snapshots, collect
 from catalog.datasheets import refresh
+from catalog.datasheets.pdf import fingerprint
 from catalog.datasheets.record import DatasheetRecord, Measurement
 from catalog.datasheets.targets import Target
 from catalog.export.artifact import PUBLISHED, SCHEMA, AliasesBroken, SchemaChanged, plain_copy
@@ -384,3 +385,31 @@ def test_verifying_without_a_sheet_reports_its_quotes_unchecked_and_does_not_pas
     monkeypatch.setattr(verifying, "fetch_sheet", lambda *_: "HTTP 503")
     outcome = verifying.verify({"filaments": []}, path)  # type: ignore[typeddict-item]
     assert (outcome.failed, outcome.unchecked, outcome.status) == (0, 1, 2)
+
+
+def test_verifying_a_record_with_only_settings_without_its_sheet_does_not_pass(
+    path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = open_catalog(path)
+    put_record(db, record("1", "PLA", 1.2))
+    commit(db, "read")
+    db.close()
+    monkeypatch.setattr(verifying, "cached", lambda _: True)
+    monkeypatch.setattr(verifying, "fetch_sheet", lambda *_: "HTTP 503")
+    outcome = verifying.verify({"filaments": []}, path)  # type: ignore[typeddict-item]
+    assert (outcome.failed, outcome.unchecked, outcome.status) == (0, 1, 2)
+
+
+def test_verifying_takes_no_web_page_as_the_sheet_of_a_brand_whose_store_pages_are_not_read(
+    path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A page with specifications, which would give the record a text to pass on without the brand's gate.
+    page = (Path(__file__).parent / "fixtures" / "elegoo-abs.html").read_bytes()
+    db = open_catalog(path)
+    put_record(db, record("1", "PLA", 1.2, fingerprint(page)))
+    commit(db, "read")
+    db.close()
+    monkeypatch.setattr(verifying, "cached", lambda _: True)
+    monkeypatch.setattr(verifying, "fetch_sheet", lambda *_: page)
+    outcome = verifying.verify({"filaments": []}, path)  # type: ignore[typeddict-item]
+    assert outcome.status == 2

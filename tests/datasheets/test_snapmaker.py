@@ -116,13 +116,17 @@ def test_another_makers_sheet_is_not_snapmakers() -> None:
     assert read_snapmaker(unsigned) is None
 
 
-def test_a_sheet_with_no_printing_conditions_keeps_only_properties_of_the_plastic_itself() -> None:
+def test_a_sheet_with_no_printing_conditions_keeps_only_results_whose_row_names_a_direction() -> None:
     sheet = fixture("snapmaker-abs.txt").replace("Specimen Printing Conditions", "Specimen Conditions")
     reading = read_snapmaker(sheet)
     assert reading is not None
     assert reading["specimen"] is None
-    assert values(reading) == {"glass_transition": 101, "water_absorption": 0.35}
-    assert "Tensile Strength (X-Y) ISO 527, GB/T 1040 33.4 ± 0.6 MPa" in reading["excluded"]
+    assert directed(reading)["tensile_strength:XY"] == 33.4
+    assert reading["excluded"] == [
+        "Vicat Softening Temperature ISO 306, GB/T 1633 104°C",
+        "Heat Deflection Temperature ISO 75, 1.8 MPa 98°C",
+        "Heat Deflection Temperature ISO 75, 0.45 MPa 100°C",
+    ]
     assert check(record_of(reading, "Snapmaker"), sheet) == []
 
 
@@ -131,5 +135,5 @@ def test_a_note_that_never_closes_gives_no_specimen_rather_than_the_rest_of_the_
     reading = read_snapmaker(sheet)
     assert reading is not None
     assert reading["specimen"] is None
-    assert "Tensile Strength (X-Y) ISO 527, GB/T 1040 33.4 ± 0.6 MPa" in reading["excluded"]
+    assert "Heat Deflection Temperature ISO 75, 1.8 MPa 98°C" in reading["excluded"]
     assert check(record_of(reading, "Snapmaker"), sheet) == []

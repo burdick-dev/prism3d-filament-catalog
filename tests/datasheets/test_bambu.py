@@ -99,18 +99,18 @@ def test_says_its_test_pieces_were_printed_in_the_sheets_own_words() -> None:
     assert reading()["excluded"] == []
 
 
-def test_leaves_out_results_that_need_printed_test_pieces_when_the_sheet_does_not_say_they_were() -> None:
+def test_leaves_out_results_that_need_printed_test_pieces_when_neither_the_sheet_nor_the_row_says_so() -> None:
     unsaid = read_bambu(re.sub(r"• Specimen Test[\s\S]*?(?=• Disclaimer)", "", SHEET, count=1))
     assert unsaid is not None
     assert unsaid["specimen"] is None
-    assert [m["property"] for m in unsaid["measurements"]] == [
-        "melt_flow_rate",
-        "melting_temperature",
-        "water_absorption",
-    ]
     assert unsaid["density"] == 1.05
-    assert "Tensile Strength (X-Y) ISO 527, GB/T 1040 33 ± 3 MPa" in unsaid["excluded"]
-    assert "Heat Deflection Temperature ISO 75 1.8 MPa 84 °C" in unsaid["excluded"]
+    # A row naming the direction its piece was printed in is from a printed piece.
+    assert ("tensile_strength", "XY") in {(m["property"], m["direction"]) for m in unsaid["measurements"]}
+    assert unsaid["excluded"] == [
+        "Vicar Softening Temperature ISO 306, GB/T 1633 94 °C",
+        "Heat Deflection Temperature ISO 75 1.8 MPa 84 °C",
+        "Heat Deflection Temperature ISO 75 0.45 MPa 87 °C",
+    ]
 
 
 def test_is_not_read_when_it_is_another_template() -> None:

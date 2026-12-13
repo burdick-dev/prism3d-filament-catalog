@@ -101,13 +101,16 @@ class TestANylonSheetWithDryAndWetTables:
 
 
 class TestASheetThatDoesNotSayHowItsPiecesWereMade:
-    def test_keeps_only_properties_of_the_plastic_itself(self) -> None:
+    def test_keeps_only_properties_of_the_plastic_itself_and_results_naming_a_direction(self) -> None:
         assert (ABS["title"], ABS["version"], ABS["specimen"]) == ("Polylite™ABS", "V5.5", None)
         assert ABS["density"] == 1.04
-        assert values(ABS) == {"glass_transition": 101, "water_absorption": 0.35}
-        assert "Young’s modulus (X-Y) ISO 527, GB/T 1040 2246.6 ± 58.2 MPa" in ABS["excluded"]
-        assert "Heat deflection temperature ISO 75 1.8MPa 98 °C" in ABS["excluded"]
-        assert len(ABS["excluded"]) == 12
+        # A row naming the direction its piece was printed in is from a printed piece.
+        assert by_direction(ABS)[("tensile_modulus", "XY")] == 2246.6
+        assert ABS["excluded"] == [
+            "Vicat softening temperature ISO 306, GB/T 1633 104 °C",
+            "Heat deflection temperature ISO 75 1.8MPa 98 °C",
+            "Heat deflection temperature ISO 75 0.45MPa 100 °C",
+        ]
 
     def test_passes_the_checks_against_its_own_text(self) -> None:
         assert check(record_of(ABS, "Polymaker"), fixture("polymaker-polylite-abs.txt")) == []
@@ -143,7 +146,7 @@ class TestOtherSheets:
         reading = read_polymaker(sheet)
         assert reading is not None
         assert reading["specimen"] is None
-        assert "Young’s modulus (X-Y) ISO 527, GB/T 1040 3426.9 ± 64.8 MPa" in reading["excluded"]
+        assert "Heat deflection temperature ISO 75 1.8MPa 58 °C" in reading["excluded"]
 
     def test_another_makers_sheet_is_not_polymakers(self) -> None:
         assert read_polymaker(fixture("bambu-v3.txt")) is None
@@ -241,19 +244,22 @@ class TestTheOnePageSheets:
         assert "Young’s modulus (X-Y) | ISO 527, GB/T 1040 | 2379 157 MPa | + | _" in ASA["unparsed"]
         assert len(ASA["unparsed"]) == 10
 
-    def test_without_the_print_settings_of_its_pieces_keeps_only_the_plastics_own_properties(self) -> None:
+    def test_without_the_print_settings_of_its_pieces_keeps_the_plastics_own_properties_and_directed_results(
+        self,
+    ) -> None:
         unsaid = [item for item in items("polymaker-pla-pro") if item["text"] != "Printing temperature"]
         reading = read_polymaker_layout(fixture("polymaker-pla-pro.txt"), unsaid)
         assert reading is not None
         assert reading["specimen"] is None
-        assert set(values(reading)) == {
-            "melt_flow_rate",
-            "glass_transition",
-            "melting_temperature",
-            "crystallization_temperature",
-            "water_absorption",
-        }
-        assert "Young’s modulus (X-Y) | ISO 527, GB/T 1040 | 2531.08 ± 25.16 MPa" in reading["excluded"]
+        # A row naming the direction its piece was printed in is from a printed piece.
+        assert by_direction(reading)[("tensile_modulus", "XY")] == 2531.08
+        assert {direction for _, direction in by_direction(reading)} == {None, "XY", "Z"}
+        # Those naming none, which depend on their test piece, are left out.
+        assert reading["excluded"] == [
+            "Vicat softening temp. | ISO 306, GB/T 1633 | 63.5°C",
+            "Heat deflection temp. | ISO 75 1.8MPa | 55.6°C",
+            "Heat deflection temp. | ISO 75 0.45MPa | 58.1°C",
+        ]
 
     def test_pass_the_checks_against_their_own_text(self) -> None:
         for name, reading in (

@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import NotRequired, TypedDict
-from urllib.parse import unquote, urlparse
+from urllib.parse import unquote, urlparse, urlsplit, urlunsplit
 
 from catalog.collation import collation_key
 from catalog.datasheets.checks import OfdbResult
@@ -15,6 +15,7 @@ from catalog.datasheets.checks import OfdbResult
 class SnapshotBrand(TypedDict):
     id: str
     name: str
+    website: NotRequired[str | None]
 
 
 class SnapshotFilament(TypedDict):
@@ -26,11 +27,36 @@ class SnapshotFilament(TypedDict):
     mechanical: NotRequired[list[OfdbResult] | None]
 
 
+class SnapshotVariant(TypedDict):
+    id: str
+    filament_id: NotRequired[str | None]
+
+
+class SnapshotSize(TypedDict):
+    id: str
+    variant_id: NotRequired[str | None]
+
+
+class SnapshotStore(TypedDict):
+    id: str
+    name: str
+
+
+class SnapshotLink(TypedDict):
+    store_id: NotRequired[str | None]
+    size_id: str
+    url: str
+
+
 class Snapshot(TypedDict):
     """The parts of an Open Filament Database snapshot (``all.json``) the scraper reads."""
 
     brands: list[SnapshotBrand]
     filaments: list[SnapshotFilament]
+    variants: NotRequired[list[SnapshotVariant]]
+    sizes: NotRequired[list[SnapshotSize]]
+    stores: NotRequired[list[SnapshotStore]]
+    purchase_links: NotRequired[list[SnapshotLink]]
 
 
 @dataclass(frozen=True)
@@ -55,6 +81,11 @@ class Found(TypedDict):
 #: Where the sheets we found are kept, one file per brand.
 FOUND = Path("targets")
 
+#: Brands whose own store's product pages are read, for a filament with no sheet: the store pages
+#: list the same specifications a sheet would (catalog.datasheets.page). Each needs a reader that
+#: knows its pages.
+STORE_PAGES = frozenset({"ELEGOO"})
+
 
 def slug(brand: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", brand.lower())
@@ -71,19 +102,84 @@ def targets(snapshot: Snapshot, brand: str, found: list[Found] | None = None) ->
     """Every filament of ``brand`` with a sheet, by name.
 
     The sheet is the one the Open Filament Database links, or, where it links none, one in
-    ``found``. The database's link wins once it has one.
+    ``found``. The database's link wins once it has one. A filament with neither, of a brand in
+    ``STORE_PAGES``, is read from its page in the brand's own store, which ranks below a sheet.
     """
     brand_ids = {known["id"] for known in snapshot.get("brands") or [] if known.get("name") == brand}
     ours = {entry["filament"]: entry["url"] for entry in found or []}
+    pages = store_pages(snapshot, brand) if brand in STORE_PAGES else {}
     chosen: list[Target] = []
     for filament in snapshot.get("filaments") or []:
         name = filament.get("name")
         if filament.get("brand_id") not in brand_ids or not name:
             continue
-        url = filament.get("data_sheet_url") or ours.get(filament["id"])
+        url = filament.get("data_sheet_url") or ours.get(filament["id"]) or pages.get(filament["id"])
         if url:
             chosen.append(Target(filament["id"], brand, name, filament.get("material"), url))
     return sorted(chosen, key=lambda target: collation_key(target.name))
+
+
+def store_pages(snapshot: Snapshot, brand: str) -> dict[str, str]:
+    """Each of ``brand``'s filaments' page in the brand's own store, by the filament's id: the store
+    whose name is the brand's, from the snapshot's purchase links, without a query or fragment.
+
+    Only a page on the brand's own website, its address or one under it (``eu.elegoo.com`` for
+    ``elegoo.com``), over HTTPS, is taken: a link elsewhere is not the maker's. A record the snapshot
+    leaves unlinked, or an address that cannot be taken apart, is passed over.
+
+    A filament's colors may link several pages, such as a bundle of colors or a large spool shared
+    with other filaments. Its own page is the one the fewest of the brand's filaments link, then the
+    one most of its colors link, then the first by address.
+    """
+    known = [known for known in snapshot.get("brands") or [] if known.get("name") == brand]
+    sites = {site for known in known if (site := _site(known.get("website"))) is not None}
+    stores = {store["id"] for store in snapshot.get("stores") or [] if _squash(store["name"]) == _squash(brand)}
+    brand_ids = {known["id"] for known in known}
+    ours = {filament["id"] for filament in snapshot.get("filaments") or [] if filament.get("brand_id") in brand_ids}
+    variants = {variant["id"]: variant.get("filament_id") for variant in snapshot.get("variants") or []}
+    sizes = {size["id"]: size.get("variant_id") for size in snapshot.get("sizes") or []}
+    #: The colors linking each page, by filament.
+    links: dict[str, dict[str, set[str]]] = {}
+    for link in snapshot.get("purchase_links") or []:
+        variant = sizes.get(link.get("size_id") or "")
+        filament = None if variant is None else variants.get(variant)
+        if link.get("store_id") not in stores or variant is None or filament is None or filament not in ours:
+            continue
+        url = _page(link.get("url") or "", sites)
+        if url is not None:
+            links.setdefault(filament, {}).setdefault(url, set()).add(variant)
+    sharing: dict[str, int] = {}
+    for colors in links.values():
+        for url in colors:
+            sharing[url] = sharing.get(url, 0) + 1
+    return {
+        filament: min(colors, key=lambda url: (sharing[url], -len(colors[url]), url))
+        for filament, colors in links.items()
+    }
+
+
+def _site(website: object) -> str | None:
+    """A brand's website as the host its store must be on: "https://www.elegoo.com/" is "elegoo.com".
+    The snapshot's field is not checked against a type, so anything but an address is none."""
+    if not isinstance(website, str):
+        return None
+    try:
+        host = urlsplit(website).hostname
+    except ValueError:
+        return None
+    return None if not host else host.removeprefix("www.")
+
+
+def _page(address: str, sites: set[str]) -> str | None:
+    """A store link without its query or fragment, when it is an HTTPS page on one of ``sites``."""
+    try:
+        parts = urlsplit(address)
+        host = parts.hostname
+    except ValueError:
+        return None
+    if parts.scheme != "https" or not host or not any(host == site or host.endswith(f".{site}") for site in sites):
+        return None
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
 
 
 #: Materials a sheet's title may name. A title naming another one is a different filament.

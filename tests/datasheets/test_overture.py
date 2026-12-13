@@ -1,7 +1,8 @@
 import re
 
-from catalog.datasheets.checks import check
-from catalog.datasheets.readers.overture import read_overture
+from catalog.datasheets.checks import check, verdict
+from catalog.datasheets.readers import DOUBTS
+from catalog.datasheets.readers.overture import doubts, read_overture
 from catalog.datasheets.record import Reading
 from tests.helpers import fixture, record_of, values
 
@@ -165,14 +166,17 @@ def test_a_sheet_carrying_a_second_undrawn_statement_of_its_pieces_is_not_read()
     assert read_overture(text) is None
 
 
-def test_a_results_value_needs_the_sheets_statement_that_its_pieces_were_printed() -> None:
+def test_a_result_needs_the_sheets_statement_that_its_pieces_were_printed_or_its_direction() -> None:
     text = re.sub(r"All testing specimens were printed.*\nnozzle temperature = .*\n", "", fixture("overture-abs.txt"))
     assert text != fixture("overture-abs.txt")
     reading = read_overture(text)
     assert reading is not None
     assert reading["specimen"] is None
-    assert values(reading) == {"melt_flow_rate": 13.8}
-    assert "Tensile strength (X-Y) ISO 527, GB/T 1040 25.1 ± 0.5 (MPa)" in reading["excluded"]
+    # Without the statement to doubt, a row naming the direction its piece was printed in is kept.
+    assert ("XY", 25.1) in {
+        (r["direction"], r["value"]) for r in reading["measurements"] if r["property"] == "tensile_strength"
+    }
+    assert reading["excluded"] == ["Vicat Softening temperature* ISO 306 GB/T 1633 103.4 (˚C)"]
 
 
 def test_another_makers_sheet_is_not_overtures() -> None:
@@ -190,3 +194,41 @@ def test_a_row_whose_value_the_pdf_split_into_two_numbers_is_listed() -> None:
     assert reading is not None
     assert not {"impact_strength", "impact_strength_notched"} & set(values(reading))
     assert row in reading["unparsed"]
+
+
+class TestTheReadersDoubt:
+    def test_is_taken_from_the_sheets_text_alone(self) -> None:
+        assert doubts(fixture("overture-abs.txt"))
+        assert not doubts(in_range(fixture("overture-abs.txt")))
+        # A statement with no temperature to doubt, or no statement at all.
+        assert not doubts(
+            fixture("overture-abs.txt").replace("nozzle temperature = 205 °C", "nozzle temperature = hot")
+        )
+        assert not doubts(re.sub(r"All testing specimens were printed.*\n", "", fixture("overture-abs.txt")))
+
+    def test_holds_back_a_directed_result_in_the_checks_however_the_record_was_made(self) -> None:
+        # A record that kept ABS's directed results, as one made without the reader's doubt would.
+        text = fixture("overture-abs.txt")
+        reading = read_overture(re.sub(r"All testing specimens were printed.*\nnozzle temperature = .*\n", "", text))
+        record = record_of(reading, "Overture")
+        tensile = next(r for r in record["measurements"] if r["property"] == "tensile_strength")
+        assert tensile["direction"] == "XY"
+        assert check(record, text) == []
+        reasons = {
+            problem.quote: problem.reason for problem in verdict(record, text, None, DOUBTS["Overture"]).problems
+        }
+        assert reasons[tensile["source_quote"]] == (
+            "it depends on its test piece, and its reader doubts how the sheet says they were printed"
+        )
+        assert check(record, in_range(text), None, DOUBTS["Overture"]) == []
+
+    def test_holds_back_a_result_whose_record_quotes_the_doubted_statement_as_its_specimen(self) -> None:
+        text = fixture("overture-abs.txt")
+        printed = read_overture(in_range(text))
+        assert printed is not None
+        record = record_of(printed, "Overture")
+        assert record["specimen"] is not None
+        record["specimen"]["source_quote"] = record["specimen"]["source_quote"].replace("250 °C", "205 °C")
+        failed = {problem.quote for problem in check(record, text, None, DOUBTS["Overture"])}
+        assert next(r for r in record["measurements"] if r["property"] == "tensile_strength")["source_quote"] in failed
+        assert check(record, text) == []
