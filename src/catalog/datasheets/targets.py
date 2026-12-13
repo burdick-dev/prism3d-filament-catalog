@@ -158,6 +158,12 @@ def store_pages(snapshot: Snapshot, brand: str) -> dict[str, tuple[str, ...]]:
         url = _page(link.get("url") or "", sites)
         if url is not None:
             links.setdefault(filament, {}).setdefault(url, set()).add(variant)
+    return _rank_pages(links)
+
+
+def _rank_pages(links: dict[str, dict[str, set[str]]]) -> dict[str, tuple[str, ...]]:
+    """Each filament's pages, its own first, from the colors linking each page, by filament: see
+    :func:`store_pages` for the order, and for which pages are fallbacks."""
     sharing: dict[str, int] = {}
     for colors in links.values():
         for url in colors:
@@ -251,15 +257,19 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     named = _words(name, brand)
     # A material with a plus sign, as in "PETG+", is still that material.
     other_material = any(_another_material(word.rstrip("+"), own) for word in _made_of(titled, named))
-    return all(
+    # Every filament is a filament: a title need not say so.
+    return all(_in_title(word, titled, own, other_material) for word in named if word != "filament")
+
+
+def _in_title(word: str, titled: list[str], own: str | None, other_material: bool) -> bool:
+    """Whether one word of a name is in the title: each way a title may say it is a line here.
+    ``own`` is the filament's material, and ``other_material`` whether the title names another."""
+    return (
         word in titled
         or (_joined(word, titled) and not _inside_another_material(word, titled, own))
         or (_squash(word) == own and not other_material)
         or _same_as.get(word) in titled
         or (word == "nylon" and any(each in _polyamides and not _another_material(each, own) for each in titled))
-        for word in named
-        # Every filament is a filament: a title need not say so.
-        if word != "filament"
     )
 
 
