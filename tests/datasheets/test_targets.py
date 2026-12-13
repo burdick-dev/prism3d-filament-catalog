@@ -1,9 +1,16 @@
 from catalog.datasheets.targets import (
     Found,
     Snapshot,
+    SnapshotFilament,
     Target,
     _in_title,
+    _link_owner,
+    _names_polyamide,
+    _on_site,
     _rank_pages,
+    _target,
+    _within,
+    _words,
     file_title,
     for_filament,
     same_product,
@@ -316,3 +323,63 @@ def test_a_name_s_word_is_in_a_title_as_a_word_run_together_by_its_own_material_
     assert _in_title("nylon", ["pa6"], "pa6", False)
     assert not _in_title("nylon", ["pa12"], "pa6", False)
     assert not _in_title("tough", ["basic"], None, False)
+
+
+def test_a_filament_is_a_target_by_its_sheet_else_its_first_page_with_the_rest_as_fallbacks() -> None:
+    pages = {"1": ("https://x.com/a", "https://x.com/b"), "2": ("https://x.com/c",)}
+    ours = {"3": "https://x.com/ours.pdf"}
+
+    def target(id: str, name: str = "PLA", sheet: str | None = None) -> Target | None:
+        filament: SnapshotFilament = {"id": id, "brand_id": "b", "name": name, "material": "PLA"}
+        if sheet:
+            filament["data_sheet_url"] = sheet
+        return _target(filament, "X", ours, pages)
+
+    assert target("1", sheet="https://x.com/s.pdf") == Target("1", "X", "PLA", "PLA", "https://x.com/s.pdf")
+    assert target("1") == Target("1", "X", "PLA", "PLA", "https://x.com/a", ("https://x.com/b",))
+    assert target("3") == Target("3", "X", "PLA", "PLA", "https://x.com/ours.pdf")
+    assert target("4") is None
+    assert target("2", name="") is None
+
+
+def test_a_purchase_link_belongs_to_a_color_and_a_filament_of_the_brand_in_one_of_its_stores() -> None:
+    variants: dict[str, str | None] = {"v": "f", "w": None, "x": "other"}
+    sizes: dict[str, str | None] = {"s": "v", "t": "w", "u": "x", "n": None}
+
+    def owner(size_id: str, store_id: str | None = "st") -> tuple[str, str] | None:
+        return _link_owner({"store_id": store_id, "size_id": size_id, "url": ""}, {"st"}, {"f"}, variants, sizes)
+
+    assert owner("s") == ("v", "f")
+    assert owner("s", "amazon") is None
+    assert owner("s", None) is None
+    assert owner("t") is None
+    assert owner("u") is None
+    assert owner("n") is None
+    assert owner("missing") is None
+
+
+def test_a_host_is_on_a_site_when_it_is_the_site_or_under_it() -> None:
+    assert _on_site("elegoo.com", {"elegoo.com"})
+    assert _on_site("eu.elegoo.com", {"elegoo.com"})
+    assert not _on_site("notelegoo.com", {"elegoo.com"})
+    assert not _on_site("elegoo.com", set())
+
+
+def test_a_span_holds_a_match_that_starts_and_ends_inside_it() -> None:
+    assert _within(1, 3, [(0, 2), (0, 4)])
+    assert not _within(1, 5, [(0, 2), (0, 4)])
+    assert not _within(0, 1, [])
+
+
+def test_a_title_names_a_polyamide_unless_it_is_another_material_than_the_filaments_own() -> None:
+    assert _names_polyamide(["easy", "pa"], "pa6")
+    assert _names_polyamide(["pa6"], "pa6")
+    assert not _names_polyamide(["pa12"], "pa6")
+    assert not _names_polyamide(["basic"], "pa6")
+
+
+def test_words_drop_the_brands_own_and_repeats_and_add_the_filler_a_title_spells_out() -> None:
+    assert _words("Elegoo PLA PLA Refill Basic", "Elegoo") == ["pla", "basic"]
+    assert _words("PP Carbon Fiber", "X") == ["pp", "carbon", "fiber", "cf"]
+    assert _words("PP CF Carbon Fiber", "X") == ["pp", "cf", "carbon", "fiber"]
+    assert _words("Glass-Fiber PA", "X") == ["glass", "fiber", "pa", "gf"]
