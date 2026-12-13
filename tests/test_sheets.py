@@ -14,7 +14,7 @@ from catalog.datasheets import refresh
 from catalog.datasheets.pdf import sha256
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import DatasheetRecord
-from catalog.datasheets.refresh import LastCheck, due
+from catalog.datasheets.refresh import LastCheck, Schedule, due
 from catalog.datasheets.targets import Target
 from catalog.scrape import last_checks
 from catalog.storage.dolt import commit, open_catalog, put_record, records, rows
@@ -37,21 +37,21 @@ class TestWhichSheetsAreDue:
             (fresh.filament, fresh.url): LastCheck("2026-11-13", "a"),
             (old.filament, old.url): LastCheck("2026-11-12", "b"),
         }
-        assert due([fresh, old, never], last, TODAY, stale_days=30) == [never, old]
+        assert due([fresh, old, never], last, TODAY, Schedule(30)) == [never, old]
 
     def test_the_budget_takes_the_longest_unchecked_first(self) -> None:
         every = [target(f"f{at}") for at in range(6)]
         last = {(t.filament, t.url): LastCheck(f"2026-0{at + 1}-01", "a") for at, t in enumerate(every)}
         del last[(every[4].filament, every[4].url)]
-        assert due(every, last, TODAY, stale_days=30, budget=3) == [every[4], every[0], every[1]]
-        assert due(every, last, TODAY, stale_days=30, budget=0) == []
+        assert due(every, last, TODAY, Schedule(30, 3)) == [every[4], every[0], every[1]]
+        assert due(every, last, TODAY, Schedule(30, 0)) == []
 
     def test_sheets_checked_the_same_day_are_taken_in_another_order_the_next_day(self) -> None:
         every = [target(f"f{at}") for at in range(40)]
         last = {(t.filament, t.url): LastCheck("2026-01-01", "a") for t in every}
-        today = due(every, last, "2026-12-12", budget=5)
-        assert today == due(every, last, "2026-12-12", budget=5)
-        assert today != due(every, last, "2026-12-13", budget=5)
+        today = due(every, last, "2026-12-12", Schedule(budget=5))
+        assert today == due(every, last, "2026-12-12", Schedule(budget=5))
+        assert today != due(every, last, "2026-12-13", Schedule(budget=5))
 
     def test_a_sheet_whose_last_check_failed_is_due_the_next_day_after_the_rest(self) -> None:
         failed, fresh, old, never = target("failed"), target("fresh"), target("old"), target("never")
@@ -60,15 +60,15 @@ class TestWhichSheetsAreDue:
             (fresh.filament, fresh.url): LastCheck("2026-12-11", "b"),
             (old.filament, old.url): LastCheck("2026-11-12", "c"),
         }
-        assert due([failed, fresh, old, never], last, TODAY, stale_days=30) == [never, old, failed]
+        assert due([failed, fresh, old, never], last, TODAY, Schedule(30)) == [never, old, failed]
         # One that fails every day takes only what the budget leaves.
-        assert due([failed, fresh, old, never], last, TODAY, stale_days=30, budget=2) == [never, old]
+        assert due([failed, fresh, old, never], last, TODAY, Schedule(30, 2)) == [never, old]
 
     def test_a_sheet_that_failed_today_waits_for_tomorrow(self) -> None:
         failed = target("failed")
         last = {(failed.filament, failed.url): LastCheck(TODAY, "a", failed=True)}
-        assert due([failed], last, TODAY, stale_days=30) == []
-        assert due([failed], last, "2026-12-13", stale_days=30) == [failed]
+        assert due([failed], last, TODAY, Schedule(30)) == []
+        assert due([failed], last, "2026-12-13", Schedule(30)) == [failed]
 
     def test_a_failed_sheet_that_is_stale_anyway_keeps_its_place(self) -> None:
         failed, old = target("failed"), target("old")
@@ -76,7 +76,7 @@ class TestWhichSheetsAreDue:
             (failed.filament, failed.url): LastCheck("2026-10-01", "a", failed=True),
             (old.filament, old.url): LastCheck("2026-11-01", "b"),
         }
-        assert due([old, failed], last, TODAY, stale_days=30) == [failed, old]
+        assert due([old, failed], last, TODAY, Schedule(30)) == [failed, old]
 
 
 @pytest.fixture

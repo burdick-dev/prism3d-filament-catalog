@@ -82,12 +82,16 @@ def every_target(snapshot: Snapshot) -> list[Target]:
     return [target for brand in READERS for target in targets(snapshot, brand, found_for(brand))]
 
 
+@dataclass(frozen=True)
+class Schedule:
+    """How often sheets are checked again, and how many a run takes."""
+
+    stale_days: int = STALE_DAYS
+    budget: int = BUDGET
+
+
 def due(
-    every: list[Target],
-    last: Mapping[Key, LastCheck],
-    today: str,
-    stale_days: int = STALE_DAYS,
-    budget: int = BUDGET,
+    every: list[Target], last: Mapping[Key, LastCheck], today: str, schedule: Schedule = Schedule()
 ) -> list[Target]:
     """The sheets to check on ``today``: those never checked, last checked ``stale_days`` ago or more,
     or whose last check failed, at most ``budget`` of them.
@@ -99,7 +103,7 @@ def due(
     changes with ``today``, so a run that commits nothing, and so keeps no dates, does not pick the
     same ones the next day.
     """
-    cutoff = (datetime.date.fromisoformat(today) - datetime.timedelta(days=stale_days)).isoformat()
+    cutoff = (datetime.date.fromisoformat(today) - datetime.timedelta(days=schedule.stale_days)).isoformat()
 
     def retried(target: Target) -> bool:
         """Whether a sheet is due only because its last check failed."""
@@ -111,14 +115,14 @@ def due(
         shuffle = hashlib.sha256(f"{today}\n{target.filament}\n{target.url}".encode()).hexdigest()
         return (retried(target), "" if before is None else before.checked_at, shuffle)
 
-    stale = [
-        target
-        for target in every
-        if key(target) not in last
-        or last[key(target)].checked_at <= cutoff
-        or (last[key(target)].failed and last[key(target)].checked_at < today)
-    ]
-    return sorted(stale, key=order)[: max(budget, 0)]
+    stale = [target for target in every if _is_due(last.get(key(target)), cutoff, today)]
+    return sorted(stale, key=order)[: max(schedule.budget, 0)]
+
+
+def _is_due(before: LastCheck | None, cutoff: str, today: str) -> bool:
+    """Whether a sheet is due: never checked, last checked on ``cutoff`` or before, or last checked
+    before ``today`` and failed."""
+    return before is None or before.checked_at <= cutoff or (before.failed and before.checked_at < today)
 
 
 def check_sheets(
@@ -175,10 +179,7 @@ def _check(
         page = replace(target, url=url, fallbacks=())
         # A page the filament falls back to is named in the note.
         where = f" <{url}>" if at else ""
-        try:
-            data = (fetch_fallback if at else fetch)(url)
-        except Exception as error:  # a transfer that breaks is one sheet's failure, not the run's
-            data = f"the transfer broke: {_why(error)}"
+        data = _transfer(fetch_fallback if at else fetch, url)
         if isinstance(data, str):
             return Checked(target, today, known, None, f"not fetched{where} ({data}); its record is kept", data + where)
         digest = fingerprint(data)
@@ -191,13 +192,39 @@ def _check(
             at += 1
             time.sleep(PAUSE_SECONDS)
             continue
-        if isinstance(result, str):
-            # Held back: the record and the sha256 it had are kept.
-            return Checked(target, today, known, None, f"{result}{where}", held_back=f"{result}{where}")
-        if had is not None and _undated(result) == _undated(had):
-            return Checked(target, today, digest, None, UNCHANGED)
-        notes = "".join(f"\n    check: {row}" for row in result["unparsed"])
-        return Checked(target, today, digest, result, f"{len(result['measurements'])} results{where}{notes}")
+        return _conclude(Checked(target, today, known, None, ""), had, _Read(result, digest, where))
+
+
+def _transfer(fetch: Callable[[str], bytes | str], url: str) -> bytes | str:
+    """A sheet's bytes, or why not. A transfer that breaks is one sheet's failure, not the run's."""
+    try:
+        return fetch(url)
+    except Exception as error:
+        return f"the transfer broke: {_why(error)}"
+
+
+@dataclass(frozen=True)
+class _Read:
+    """What reading a sheet gave: the record, or why it was held back whole; the fingerprint of the
+    bytes read; and the fallback page it was read from, in a note, or nothing."""
+
+    result: DatasheetRecord | str
+    digest: str
+    where: str
+
+
+def _conclude(base: Checked, had: DatasheetRecord | None, read: _Read) -> Checked:
+    """What a sheet's reading comes to: held back whole, the record it already has, or a new one.
+    ``base`` is the check as it stands before reading, whose sha256 is the one the last check kept,
+    and ``had`` the record the filament has."""
+    result, where = read.result, read.where
+    if isinstance(result, str):
+        # Held back: the record and the sha256 it had are kept.
+        return replace(base, note=f"{result}{where}", held_back=f"{result}{where}")
+    if had is not None and _undated(result) == _undated(had):
+        return replace(base, sha256=read.digest, note=UNCHANGED)
+    notes = "".join(f"\n    check: {row}" for row in result["unparsed"])
+    return replace(base, sha256=read.digest, record=result, note=f"{len(result['measurements'])} results{where}{notes}")
 
 
 def _undated(record: DatasheetRecord) -> DatasheetRecord:
