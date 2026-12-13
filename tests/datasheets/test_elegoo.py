@@ -333,6 +333,19 @@ class TestAStorePageWithoutSpecifications:
         assert asked == [self.US, asa]
         assert checked.note == f'the sheet is for "ASA"; held back <{asa}>'
 
+    def test_whose_reader_trips_on_it_is_a_failure_naming_the_page(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        def trips(text: str, items: object) -> Reading | None:
+            if "Preparation Before Printing" in text:
+                raise ValueError("a table it did not expect")
+            return None
+
+        monkeypatch.setitem(READERS, "ELEGOO", trips)
+        checked, asked = self.check({self.US: self.BARE, self.EU: page("elegoo-abs.html")}, monkeypatch)
+        assert asked == [self.US, self.EU]
+        assert (checked.record, checked.sha256) == (None, None)
+        assert checked.failure == f"not read <{self.EU}>: a table it did not expect"
+        assert checked.note == f"not read <{self.EU}>: a table it did not expect; its record is kept"
+
     def test_that_cannot_be_fetched_is_a_failure_naming_the_page(self, monkeypatch: pytest.MonkeyPatch) -> None:
         checked, asked = self.check({self.US: self.BARE}, monkeypatch)
         assert asked == [self.US, self.EU]

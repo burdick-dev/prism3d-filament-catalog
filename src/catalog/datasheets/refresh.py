@@ -137,9 +137,9 @@ def _check(
 ) -> Checked:
     known = None if before is None else before.sha256
     pages = (target.url, *target.fallbacks)
-    for at, url in enumerate(pages):
-        if at:
-            time.sleep(PAUSE_SECONDS)
+    at = 0
+    while True:
+        url = pages[at]
         page = replace(target, url=url, fallbacks=())
         # A page the filament falls back to is named in the note.
         where = f" <{url}>" if at else ""
@@ -156,6 +156,8 @@ def _check(
             why = f"not read{where}: {_why(error)}"
             return Checked(target, today, known, None, f"{why}; its record is kept", why)
         if result == NO_SPECIFICATIONS and at + 1 < len(pages):
+            at += 1
+            time.sleep(PAUSE_SECONDS)
             continue
         if isinstance(result, str):
             # Held back: the record and the sha256 it had are kept.
@@ -164,7 +166,6 @@ def _check(
             return Checked(target, today, digest, None, UNCHANGED)
         notes = "".join(f"\n    check: {row}" for row in result["unparsed"])
         return Checked(target, today, digest, result, f"{len(result['measurements'])} results{where}{notes}")
-    raise AssertionError("a target names at least one page")
 
 
 def _undated(record: DatasheetRecord) -> DatasheetRecord:
