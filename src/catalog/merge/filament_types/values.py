@@ -165,7 +165,7 @@ def _from_table(type: Type, property: Property, entry: dict[str, Any], worked: _
     usual_high: float | None
     if usual is not None:
         usual_low, usual_high = float(usual[0]), float(usual[1])
-    elif worked is not None:
+    elif worked is not None and not entry.get("none"):
         usual_low, usual_high = worked.usual_low, worked.usual_high
     else:
         usual_low = usual_high = None

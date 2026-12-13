@@ -124,7 +124,8 @@ printing trait that changes how it prints most: PLA, PLA-CF, Silk PLA, LW-PLA, P
 
 `from_type` names the type the value was taken for, so it reads "default for PLA". A table entry
 without a usual range takes the catalog's. The table can say a setting is not needed, such as a
-heated chamber for PLA: a row with no `low` or `high`.
+heated chamber for PLA, or that a plastic has none, such as ABS's melting point: a row with no
+`low`, `high` or usual range.
 
 ### Tables
 
