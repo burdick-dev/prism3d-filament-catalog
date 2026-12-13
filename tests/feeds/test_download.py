@@ -23,12 +23,39 @@ def tarball(files: dict[str, bytes]) -> bytes:
     return out.getvalue()
 
 
-def test_the_openprinttag_tarball_is_read_folder_by_folder() -> None:
-    data = tarball({"data/brands/acme.yaml": b"slug: acme\n", "data/materials/acme/pla.yaml": b"slug: acme-pla\n"})
-    assert download.openprinttag_from_tarball(data) == {
+def test_ofdb_download_returns_the_snapshot_inside_the_gzip() -> None:
+    snapshot = {"filaments": [{"id": "acme-pla", "density": 1.24}]}
+    data = gzip.compress(json.dumps(snapshot).encode())
+
+    def page(request: httpx.Request) -> httpx.Response:
+        assert request.method == "GET"
+        assert request.url == httpx.URL(download.OFDB_URL)
+        return httpx.Response(200, content=data)
+
+    assert download.ofdb(client(httpx.MockTransport(page))) == snapshot
+
+
+def test_the_openprinttag_download_reads_only_the_feed_folders_in_name_order() -> None:
+    data = tarball(
+        {
+            "data/brands/acme.yaml": b"slug: acme\n",
+            "data/materials/acme/pla.yaml": b"slug: acme-pla\n",
+            "data/materials/acme/abs.yaml": b"slug: acme-abs\n",
+            "data/material-packages/acme/pla.yaml": b"material: {slug: acme-pla}\n",
+            "data/materials/acme/notes.txt": b"not a material\n",
+            "examples/materials/pla.yaml": b"slug: example-pla\n",
+        }
+    )
+
+    def page(request: httpx.Request) -> httpx.Response:
+        assert request.method == "GET"
+        assert request.url == httpx.URL(download.OPENPRINTTAG_URL)
+        return httpx.Response(200, content=data)
+
+    assert download.openprinttag(client(httpx.MockTransport(page))) == {
         "brands": [{"slug": "acme"}],
-        "materials": [{"slug": "acme-pla"}],
-        "packages": [],
+        "materials": [{"slug": "acme-abs"}, {"slug": "acme-pla"}],
+        "packages": [{"material": {"slug": "acme-pla"}}],
     }
 
 
