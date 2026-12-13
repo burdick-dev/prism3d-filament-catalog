@@ -1,0 +1,54 @@
+July. 2024 Version 5.1
+USA: www.overture3d.com Canada: www.overture3d.ca
+OVERTURE ABS TECHNICAL DATA SHEET
+OVERTURE ABS is made with a specialty ABS resin, which has significantly lower volatile content compared to traditional ABS
+resins. It delivers excellent printing quality with minimal odor during printing.
+Tested with 3D printed specimen of 100% infill
+All testing specimens were printed under the following conditions:
+nozzle temperature = 205 °C, printing speed = 60 mm/s, build plate temperature = 40 °C, infill = 100%
+All specimens were conditioned at room temperature for 24h prior to testing
+Based on 0.4 mm nozzle.
+Printing conditions may vary with different nozzle diameters
+Physical Properties
+Property Testing method Typical value
+Density ISO 1183, GB/T 1033 1.15 (g/cm3 at 21.4˚C)
+Vicat Softening temperature* ISO 306 GB/T 1633 103.4 (˚C)
+Melt index 220 °C, 2.16 kg 13.8 (g/10 min)
+Melting temperature DSC, 10°C/min N/A
+Mechanical Properties
+Property Testing method Typical value
+Young’s modulus (X-Y) ISO 527, GB/T 1040 1685 ± 81 (MPa)
+Tensile strength (X-Y) ISO 527, GB/T 1040 25.1 ± 0.5 (MPa)
+Tensile strength (Z) ISO 527, GB/T 1040 21.3 ± 0.6 (MPa)
+Elongation at break (X-Y) ISO 527, GB/T 1040 8.2 ± 0.4 (%)
+Bending modulus (X-Y) ISO 178, GB/T 9341 1965 ± 72 (MPa)
+Bending strength (X-Y) ISO 178, GB/T 9341 52.1 ± 2.5 (MPa)
+Notched Charpy impact strength (X-Y) ISO 179, GB/T 1043 2.6 ± 0.4 (kJ/㎡)
+Recommended Printing Conditions
+Nozzle temperature 245 - 265 (˚C)
+Build surface material OVERTURE Build Surface, Textured PEI
+Build surface treatment None
+Build plate temperature 80 - 100 (˚C)
+Cooling fan Turned off
+Printing speed 30-70 (mm/s)
+Raft separation distance 0.1-0.2 (mm)
+Retraction distance 1-3 (mm)
+Retraction speed 20-40 (mm/s)
+Threshold overhang angle 50 (˚)
+USA: www.overture3d.com CANADA: www.overture3d.ca Version 5.1 August 2024
+July. 2024 Version 5.1
+USA: www.overture3d.com Canada: www.overture3d.ca
+USA: www.overture3d.com CANADA: www.overture3d.ca Version 5.1 August 2024
+The typical values presented in this data sheet are intended for reference and
+comparison purposes only. They should not be used for design specifications or
+quality control purposes. Actual values may vary significantly with printing
+conditions. End- use performance of printed parts depends not only on materials,
+but also on part design, environmental conditions, printing conditions, etc.
+Product specifications are subject to change without notice.
+Each user is responsible for determining the safety, lawfulness, technical
+suitability, and disposal/recycling practices of OVERTURE materials for the
+intended application. OVERTURE makes no warranty of any kind, unless
+announced separately, to the fitness for any use or application. OVERTURE shall
+not be made liable for any damage, injury or loss induced from the use of
+OVERTURE materials in any application.
+Disclaimer
