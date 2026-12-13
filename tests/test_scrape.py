@@ -1,0 +1,69 @@
+from pathlib import Path
+
+import pytest
+
+from catalog import scrape as scraper
+from catalog.datasheets import refresh
+from catalog.datasheets.refresh import UNCHANGED, Checked
+from catalog.datasheets.targets import Target
+from catalog.storage.dolt import commit, open_catalog, put_record, records, rows
+from tests.test_catalog import path, record  # noqa: F401
+
+TARGET = Target("1", "Bambu Lab", "PLA", "PLA", "https://example.com/a.pdf")
+
+
+def checked(note: str, *, read: bool = False, failure: str | None = None, held_back: str | None = None) -> Checked:
+    new = record("1", "PLA", 1.24) if read else None
+    return Checked(TARGET, "2026-12-14", "ab", new, note, failure, held_back)
+
+
+def test_the_summary_counts_each_kind_of_check_and_lists_the_refused_and_the_failed() -> None:
+    every = [
+        checked(UNCHANGED),
+        checked("read", read=True),
+        checked("read", read=True),
+        checked("held", held_back="an image"),
+        checked("failed", failure="HTTP 404"),
+    ]
+    assert scraper.summary(every, ["Bambu Lab PLA: refused: another brand's"]) == [
+        "sheets: 5 checked, 1 unchanged, 1 read again, 1 held back, 1 refused, 1 failed",
+        "Bambu Lab PLA: refused: another brand's",
+        "failed: Bambu Lab PLA <https://example.com/a.pdf>: HTTP 404",
+    ]
+
+
+def test_a_record_for_a_filament_another_brand_holds_is_refused_and_the_rest_is_written(path: str) -> None:  # noqa: F811
+    db = open_catalog(path)
+    put_record(db, {**record("1", "PLA", 1.2), "brand": "Fiberlogy"})
+    commit(db, "read")
+    db.execute("begin")
+    refused, held = scraper.write_checked(db, [checked("read", read=True)])
+    db.execute("commit")
+    assert [(r["brand"], r["density"]) for r in records(db)] == [("Fiberlogy", 1.2)]
+    assert len(refused) == 1
+    assert refused[0].startswith("Bambu Lab PLA: refused:")
+    assert held is False
+    assert len(rows(db, "select * from sheet_checks")) == 1
+    db.close()
+
+
+def test_a_second_scrape_that_changes_only_the_day_commits_nothing_but_still_reports(
+    path: str,  # noqa: F811
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
+    monkeypatch.setattr(scraper, "targets", lambda *_: [TARGET])
+    monkeypatch.setattr(refresh, "fetch_sheet", lambda _: b"sheet")
+    monkeypatch.setattr(refresh, "read_fetched", lambda *_: record("1", "PLA", 1.24))
+    monkeypatch.setattr(scraper, "_today", lambda: "2026-12-14")
+    assert scraper.scrape_brand({"filaments": []}, "Bambu Lab", path) is not None  # type: ignore[typeddict-item]
+    capsys.readouterr()
+    monkeypatch.setattr(scraper, "_today", lambda: "2026-12-20")
+    assert scraper.scrape_brand({"filaments": []}, "Bambu Lab", path) is None  # type: ignore[typeddict-item]
+    assert "sheets: 1 checked, 1 unchanged" in capsys.readouterr().out
+    db = open_catalog(path)
+    assert rows(db, "select count(*) n from dolt_status") == [{"n": 0}]
+    db.close()
