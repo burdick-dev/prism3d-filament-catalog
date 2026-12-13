@@ -5,10 +5,11 @@ table of "Mechanical properties of 3D printed testing specimens", whose footnote
 were printed. The first table does not say how its pieces were made: only its properties of the
 plastic itself, such as density, are kept, and the results that depend on a test piece are excluded.
 
-The printed table has a column per print direction, "Horizontal" and "Vertical xz". Neither row
-names its direction, and the checks take a direction only from the row it is quoted from, so the
-horizontal results are kept with no direction, and the vertical ones are excluded: Prusa's vertical
-pieces stand on their edge and are still loaded along their layers, so they are not the database's Z.
+The printed table has a column per print direction, "Horizontal" and "Vertical xz". Its rows do
+not name their direction, so each result is quoted with the table's header, which does, and its
+row, as "<header> | <row>". The horizontal results are X-Y, as other makers' sheets label pieces
+printed flat. The vertical ones are excluded: Prusa's vertical pieces stand on their edge and are
+still loaded along their layers, so they are not the database's Z.
 """
 
 import re
@@ -159,8 +160,8 @@ def _general(read: Reading, row: str, lines: list[str], seen: set[str]) -> None:
 
 
 def _printed(read: Reading, row: str, header: str, seen: set[str]) -> None:
-    """A row of the printed table naming a result: its horizontal result is kept, with no
-    direction, and its vertical one excluded."""
+    """A row of the printed table naming a result: its horizontal result is kept as X-Y, quoted
+    with the header that says so, and its vertical one excluded."""
     two = "Vertical xz" in header
     cells = (_two_columns if two else _one_column).match(row)
     if cells is None:
@@ -182,4 +183,4 @@ def _printed(read: Reading, row: str, header: str, seen: set[str]) -> None:
         read["unparsed"].append(row)
         return
     for result in taken:
-        keep(read, {**result, "source_quote": row}, seen)
+        keep(read, {**result, "direction": "XY", "source_quote": f"{header} | {row}"}, seen)

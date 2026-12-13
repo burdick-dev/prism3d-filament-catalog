@@ -51,6 +51,15 @@ class TestTheChecks:
             "tensile_strength should be in MPa, not °C",
         ]
 
+    def test_take_a_horizontal_column_as_saying_x_y(self) -> None:
+        record = abs_()
+        header = "Property Horizontal Vertical xz Method"
+        row = "Tensile Strength 33 ± 3 MPa ISO 527"
+        tensile_xy(record).update({"source_quote": f"{header} | {row}"})
+        assert reasons(record, f"{SHEET}\n{header}\n{row}") == []
+        tensile_xy(record).update({"source_quote": row})
+        assert reasons(record, f"{SHEET}\n{row}") == ["the quote does not say X-Y"]
+
     def test_read_a_value_written_in_gpa_as_the_mpa_the_record_holds(self) -> None:
         record = abs_()
         quote = "Young's Modulus (X-Y) ISO 527 2.01 GPa"

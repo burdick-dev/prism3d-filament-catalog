@@ -28,7 +28,7 @@ class TestAPrusamentSheetWithAPrintedTable:
         assert PETG["chamber"] is None
         assert PETG["density"] == 1.27
 
-    def test_keeps_the_horizontal_column_with_no_direction_and_quotes_how_its_pieces_were_printed(self) -> None:
+    def test_keeps_the_horizontal_column_as_x_y_and_quotes_how_its_pieces_were_printed(self) -> None:
         assert values(PETG) == {
             "tensile_strength_yield": 47,
             "tensile_modulus": 1500,
@@ -37,10 +37,13 @@ class TestAPrusamentSheetWithAPrintedTable:
             "flexural_modulus": 1700,
             "impact_strength_notched": 6,
         }
-        assert {result["direction"] for result in PETG["measurements"]} == {None}
+        assert {result["direction"] for result in PETG["measurements"]} == {"XY"}
         modulus = next(result for result in PETG["measurements"] if result["property"] == "tensile_modulus")
         assert (modulus["plus_minus"], modulus["unit"], modulus["standard"]) == (100, "MPa", "ISO 527-1")
-        assert modulus["source_quote"] == "Tensile Modulus [GPa] 1.5 ± 0.1 1.6 ± 0.1 ISO 527-1"
+        assert modulus["source_quote"] == (
+            "Property\\Print Direction Horizontal Vertical xz Method | "
+            "Tensile Modulus [GPa] 1.5 ± 0.1 1.6 ± 0.1 ISO 527-1"
+        )
         specimen = PETG["specimen"]
         assert specimen is not None
         assert specimen["source_quote"].startswith(
