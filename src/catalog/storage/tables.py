@@ -125,14 +125,19 @@ def put_errata(db: Connection, records: list[DatasheetRecord]) -> None:
         (str(row["filament_id"]), str(row["sha256"])) for row in rows(db, "select filament_id, sha256 from sheet_reads")
     }
     records = [record for record in records if (record["filament"], record["sheet"]["sha256"]) in held]
+    # A filament's last record is the one that counts: each replaces the errata the one before left.
+    latest = {record["filament"]: record for record in records}
     marks = ", ".join("?" for _ in _ERRATA_COLUMNS)
-    for record in records:
-        db.execute("delete from errata where filament_id = ?", (record["filament"],))
-        if record["filament"] in listed:
-            db.executemany(
-                f"insert into errata ({', '.join(_ERRATA_COLUMNS)}) values ({marks})",
-                _errata_rows(record["filament"], errata_of(record)),
-            )
+    db.executemany("delete from errata where filament_id = ?", [(filament,) for filament in latest])
+    db.executemany(
+        f"insert into errata ({', '.join(_ERRATA_COLUMNS)}) values ({marks})",
+        [
+            row
+            for filament, record in latest.items()
+            if filament in listed
+            for row in _errata_rows(filament, errata_of(record))
+        ],
+    )
 
 
 @dataclass
@@ -292,11 +297,41 @@ def _put(
     table = BY_NAME[name]
     key_at = [columns.index(column) for column in table.key]
     kept = table.kept
+    have = _held(db, name, columns, key_at, kept)
+    added, changed, seen = _sort_out(name, columns, key_at, kept, have, wanted)
+    marks = ", ".join("?" for _ in columns)
+    where = " and ".join(f"{column} = ?" for column in table.key)
+    sets, updates = _updates(columns, table.key, key_at, changed)
+    if kept:
+        names = ", ".join([*columns, "missing_since"])
+        db.executemany(f"insert into {name} ({names}) values ({marks}, null)", added)
+        db.executemany(f"update {name} set {sets}, missing_since = null where {where}", updates)
+        gone = [key for key, old in have.items() if key not in seen and old[-1] is None]
+        db.executemany(f"update {name} set missing_since = ? where {where}", [(today, *key) for key in gone])
+        return len(added), len(changed), len(gone), 0
+    db.executemany(f"insert into {name} ({', '.join(columns)}) values ({marks})", added)
+    db.executemany(f"update {name} set {sets} where {where}", updates)
+    removed = _removed(table.key, have, seen, within)
+    db.executemany(f"delete from {name} where {where}", removed)
+    return len(added), len(changed), 0, len(removed)
+
+
+def _held(db: Connection, name: str, columns: Sequence[str], key_at: list[int], kept: bool) -> dict[Row, Row]:
+    """The rows ``name`` holds, by key, each as its ``columns`` and, in a table that keeps its rows, its
+    ``missing_since``."""
     select = ", ".join([*columns, "missing_since"] if kept else columns)
     have: dict[Row, Row] = {}
     for row in db.execute(f"select {select} from {name}").fetchall():
         values = tuple(row[column] for column in columns)
         have[tuple(values[at] for at in key_at)] = (*values, row["missing_since"]) if kept else values
+    return have
+
+
+def _sort_out(
+    name: str, columns: Sequence[str], key_at: list[int], kept: bool, have: dict[Row, Row], wanted: list[Row]
+) -> tuple[list[Row], list[Row], set[Row]]:
+    """The rows of ``wanted`` that ``have`` lacks, those that differ from it (or were marked missing),
+    and the keys of all of them. A key ``wanted`` holds twice is an error."""
     added: list[Row] = []
     changed: list[Row] = []
     seen: set[Row] = set()
@@ -310,45 +345,36 @@ def _put(
             added.append(row)
         elif (old[: len(columns)] != row) or (kept and old[-1] is not None):
             changed.append(row)
-    marks = ", ".join("?" for _ in columns)
-    where = " and ".join(f"{column} = ?" for column in table.key)
-    rest = [at for at, column in enumerate(columns) if column not in table.key]
-    sets = ", ".join(f"{column} = ?" for column in columns if column not in table.key)
-    updates = [(*(row[at] for at in rest), *(row[at] for at in key_at)) for row in changed]
-    if kept:
-        names = ", ".join([*columns, "missing_since"])
-        db.executemany(f"insert into {name} ({names}) values ({marks}, null)", added)
-        db.executemany(f"update {name} set {sets}, missing_since = null where {where}", updates)
-        gone = [key for key, old in have.items() if key not in seen and old[-1] is None]
-        db.executemany(f"update {name} set missing_since = ? where {where}", [(today, *key) for key in gone])
-        return len(added), len(changed), len(gone), 0
-    db.executemany(f"insert into {name} ({', '.join(columns)}) values ({marks})", added)
-    db.executemany(f"update {name} set {sets} where {where}", updates)
-    removed = [key for key in have if key not in seen]
-    if within is not None:
-        column, parents = within
-        at = table.key.index(column)
-        removed = [key for key in removed if key[at] in parents]
-    db.executemany(f"delete from {name} where {where}", removed)
-    return len(added), len(changed), 0, len(removed)
+    return added, changed, seen
+
+
+def _updates(
+    columns: Sequence[str], key: Sequence[str], key_at: list[int], changed: list[Row]
+) -> tuple[str, list[Row]]:
+    """The ``set`` clause that changes a row's columns but its key, and each changed row's values for it
+    followed by its key."""
+    rest = [at for at, column in enumerate(columns) if column not in key]
+    sets = ", ".join(f"{column} = ?" for column in columns if column not in key)
+    return sets, [(*(row[at] for at in rest), *(row[at] for at in key_at)) for row in changed]
+
+
+def _removed(
+    key: Sequence[str], have: dict[Row, Row], seen: set[Row], within: tuple[str, set[str]] | None
+) -> list[Row]:
+    """The keys held but not wanted; with ``within``, only those whose column is one of its values."""
+    removed = [row_key for row_key in have if row_key not in seen]
+    if within is None:
+        return removed
+    column, parents = within
+    at = key.index(column)
+    return [row_key for row_key in removed if row_key[at] in parents]
 
 
 def history(db: Connection) -> History:
     """The colors the catalog has, listed or not, and the other sources' ids for them, as the next
     merge tells its colors from them."""
     colors = {
-        str(row["id"]): Kept(
-            str(row["id"]),
-            str(row["filament_id"]),
-            matching.brand_key(row["brand"] or ""),
-            matching.words([row["filament"] or "", row["material"] or "", row["name"] or ""], row["brand"] or ""),
-            row["hex"],
-            str(row["origin"]),
-            row["missing_since"] is not None,
-            row["name"] or "",
-            row["material"] or "",
-            row["filament_origin"] or "",
-        )
+        str(row["id"]): _kept_color(row)
         for row in rows(
             db,
             """select c.id, c.filament_id, c.name, c.hex, c.origin, c.missing_since, f.name filament, f.material,
@@ -358,6 +384,24 @@ def history(db: Connection) -> History:
     }
     aliases = {str(row["alias"]): str(row["color_id"]) for row in rows(db, "select alias, color_id from color_aliases")}
     return History(colors, aliases)
+
+
+def _kept_color(row: Any) -> Kept:
+    """A color of the catalog as the next merge knows it; a left join leaves its filament's and brand's
+    columns empty, which read as blank."""
+    brand = row["brand"] or ""
+    return Kept(
+        str(row["id"]),
+        str(row["filament_id"]),
+        matching.brand_key(brand),
+        matching.words([row["filament"] or "", row["material"] or "", row["name"] or ""], brand),
+        row["hex"],
+        str(row["origin"]),
+        row["missing_since"] is not None,
+        row["name"] or "",
+        row["material"] or "",
+        row["filament_origin"] or "",
+    )
 
 
 def listed(db: Connection, source: str) -> set[str]:
