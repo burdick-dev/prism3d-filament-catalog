@@ -259,9 +259,8 @@ def _joined(word: str, titled: list[str]) -> bool:
     So "GF" is not in "printing filament", where it would start inside "printing" and end inside
     "filament".
     """
+    # Never empty: a name's words are runs of letters, digits and "+".
     wanted = _plus(_squash(word))
-    if not wanted:
-        return False
     squashed = [_plus(_squash(each)) for each in titled]
     flat = "".join(squashed)
     pieces = [piece for each in squashed for piece in re.split(r"(\+)", each) if piece]
