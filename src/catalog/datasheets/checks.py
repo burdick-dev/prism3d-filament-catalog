@@ -161,7 +161,8 @@ def _result_problems(result: Measurement) -> list[str]:
     quote = result["source_quote"]
     value, pm, unit = result["value"], result["plus_minus"], result["unit"]
     problems = _stated(result)
-    if result["direction"] == "XY" and not re.search(r"X\s*-?\s*Y", quote):
+    # A table whose column says "Horizontal" holds pieces printed flat: X-Y.
+    if result["direction"] == "XY" and not re.search(r"X\s*-?\s*Y|\bHorizontal\b", quote):
         problems.append("the quote does not say X-Y")
     if result["direction"] == "Z" and not re.search(r"(?<![A-Za-z])Z(?![A-Za-z])", quote):
         problems.append("the quote does not say Z")

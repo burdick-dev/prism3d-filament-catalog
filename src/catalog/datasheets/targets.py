@@ -122,8 +122,8 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     Every word of the name must be in the title, as a word or, where the PDF split it
     ("PE T G+CF"), with spaces and punctuation left out. The filament's own ``material`` may be
     missing from the title, as in Fiberlogy's "FiberSilk" for "PLA FiberSilk", unless the title
-    names another material. "Plus" is "+". "Refill" is packaging, not a product. The Open Filament Database
-    sometimes links a sibling's sheet, such as PLA Basic's for PLA Basic Gradient; those are held
+    names another material. "Plus" is "+". "Refill" is packaging, not a product. The Open Filament
+    Database sometimes links a sibling's sheet, such as PLA Basic's for PLA Basic Gradient; those are held
     back. A filler the title spells out, "Carbon Fiber", is the name's "CF".
     """
     titled = _words(title, brand)
@@ -133,9 +133,10 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     other_material = any(word.rstrip("+") in _materials and word.rstrip("+") != own for word in titled)
     return all(
         word in titled
-        or (_squash(word) in flat and not _inside_another_material(word, titled))
-        or _squash(word) in flat
-        or _plus(_squash(word)) in _plus(flat)
+        or (
+            (_squash(word) in flat or _plus(_squash(word)) in _plus(flat))
+            and not _inside_another_material(word, titled)
+        )
         or (_squash(word) == own and not other_material)
         for word in _words(name, brand)
     )
@@ -144,6 +145,8 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
 def _inside_another_material(word: str, titled: list[str]) -> bool:
     """Whether a material is found in the title only inside another material's name, as "pp" in "ppa"."""
     return word in _materials and any(word in other and other != word and other in _materials for other in titled)
+
+
 def _plus(text: str) -> str:
     """ "PLA Plus" as "PLA +": makers write it either way."""
     return text.replace("plus", "+")

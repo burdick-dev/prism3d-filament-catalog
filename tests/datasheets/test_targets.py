@@ -57,6 +57,7 @@ class TestASheetsProduct:
     def test_does_not_find_a_material_inside_another_materials_name(self) -> None:
         assert not same_product("PP-CF", "PPA Carbon Fiber", "Prusament", "PP")
         assert not same_product("PP-CF", "Prusament PPA Carbon Fiber", "Prusament")
+
     def test_reads_plus_as_a_plus_sign(self) -> None:
         assert same_product("PLA Plus", "OVERTURE PLA +", "Overture", "PLA")
         assert not same_product("PLA Plus", "OVERTURE PLA", "Overture", "PLA")
