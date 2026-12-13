@@ -8,7 +8,9 @@ is the filament's record apart from the day it was read leaves the record as it 
 was checked changes. A store page is pinned by its specifications' sha256, since the rest of the page
 changes daily (catalog.datasheets.pdf.fingerprint). A store page that lists no specifications gives
 way to the filament's next page of its own, in rank order (catalog.datasheets.targets.store_pages):
-the first that lists them is read, and its record keeps that page's address, while the check is kept
+the first that lists them is read. A page given way to is fetched without following a redirect, so
+it is the page the store links for that filament alone and on the brand's own site, not wherever it
+leads. The record keeps the address of the page read, while the check is kept
 under the filament's first page, the one its target names. A sheet that cannot be fetched or read is
 reported and skipped, and the record it had is kept. One that was held back keeps the sha256 it had.
 """
@@ -107,19 +109,28 @@ def check_sheets(
     *,
     held: Mapping[str, DatasheetRecord] | None = None,
     fetch: Callable[[str], bytes | str] | None = None,
+    fetch_fallback: Callable[[str], bytes | str] | None = None,
 ) -> list[Checked]:
     """Fetches each of ``chosen`` again, one at a time with a pause between, and reads it. ``ofdb`` is
     the Open Filament Database's filaments by id, for the checks; ``held`` is the record each filament
-    has, by id, so a reading that is the same is not written again. Each is reported as it is checked."""
+    has, by id, so a reading that is the same is not written again. Each is reported as it is checked.
+    ``fetch`` fetches a sheet, and ``fetch_fallback`` a store page given way to: by default without
+    following a redirect, or with ``fetch`` when only that is given."""
     found: list[Checked] = []
     for at, target in enumerate(chosen):
         if at:
             time.sleep(PAUSE_SECONDS)
         had = (held or {}).get(target.filament)
-        checked = _check(target, last.get(key(target)), had, ofdb.get(target.filament), today, fetch or fetch_sheet)
+        fetchers = (fetch or fetch_sheet, fetch_fallback or fetch or _without_redirects)
+        checked = _check(target, last.get(key(target)), had, ofdb.get(target.filament), today, *fetchers)
         print(f"{target.brand} {target.name}: {checked.note}", flush=True)
         found.append(checked)
     return found
+
+
+def _without_redirects(url: str) -> bytes | str:
+    """A page given way to, fetched without following a redirect."""
+    return fetch_sheet(url, redirects=False)
 
 
 def _why(error: Exception) -> str:
@@ -134,6 +145,7 @@ def _check(
     ofdb: OfdbFilament | None,
     today: str,
     fetch: Callable[[str], bytes | str],
+    fetch_fallback: Callable[[str], bytes | str],
 ) -> Checked:
     known = None if before is None else before.sha256
     pages = (target.url, *target.fallbacks)
@@ -144,7 +156,7 @@ def _check(
         # A page the filament falls back to is named in the note.
         where = f" <{url}>" if at else ""
         try:
-            data = fetch(url)
+            data = (fetch_fallback if at else fetch)(url)
         except Exception as error:  # a transfer that breaks is one sheet's failure, not the run's
             data = f"the transfer broke: {_why(error)}"
         if isinstance(data, str):

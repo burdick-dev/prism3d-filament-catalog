@@ -57,6 +57,21 @@ def test_a_redirect_to_the_sheet_is_followed(monkeypatch: pytest.MonkeyPatch, tm
     assert pdf.fetch_sheet("https://example.com/old.pdf") == b"%PDF-1.7"
 
 
+def test_a_redirect_is_not_followed_when_asked_not_to(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.path)
+        return httpx.Response(301, headers={"location": "https://example.com/elsewhere"})
+
+    serve(monkeypatch, tmp_path, handler)
+    assert pdf.fetch_sheet("https://example.com/page", redirects=False) == (
+        "HTTP 301, a redirect to <https://example.com/elsewhere> not followed"
+    )
+    assert asked == ["/page"]
+    assert list(tmp_path.iterdir()) == []
+
+
 @pytest.mark.parametrize(("message", "expected"), [("cannot connect", "cannot connect"), ("", "ConnectError")])
 def test_a_connection_failure_before_the_response_is_unavailable(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, message: str, expected: str

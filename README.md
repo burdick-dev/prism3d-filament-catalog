@@ -248,7 +248,7 @@ bundle or a large spool several filaments share is used only when a filament has
 own, then the one most of its colors link. When that page lists no specifications, as ELEGOO's
 elegoo.com page for PLA-CF does not, the filament's other pages that none of the brand's other
 filaments link are tried in the same order, and the first that lists them is read; its record keeps
-that page's address, so `catalog-verify` checks it against the page it was read from. A bundle or a
+that page's address, so `catalog-verify` checks it against the page it was read from. Such a page is fetched without following a redirect, so it is the page the store links, not wherever it leads. A bundle or a
 page another filament links is never tried this way: a sibling's page, such as PLA Basic's, may pass
 for PLA's by its title. `src/catalog/datasheets/page.py` turns the
 page into the text the reader and the checks read: the product's name, from its `og:title`, then
