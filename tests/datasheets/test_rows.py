@@ -3,7 +3,7 @@
 import pytest
 
 from catalog.datasheets.record import Direction, Measurement
-from catalog.datasheets.rows import read_row
+from catalog.datasheets.rows import _conditions, _standards, _without_method, _without_units, read_row
 
 
 def one(row: str, columns: list[Direction] | None = None) -> Measurement:
@@ -193,3 +193,20 @@ def test_rows_left_for_a_person(row: str) -> None:
 )
 def test_rows_that_are_not_kept(row: str) -> None:
     assert read_row(row) == "skip"
+
+
+class TestTakingARowApart:
+    def test_standards_and_conditions_are_blanked_out_and_listed_as_the_method(self) -> None:
+        rest, method = _without_method("Melt Index 210 °C, 2.16 kg ISO 1133 34.2", [_standards, *_conditions])
+        assert [piece.text for piece in method] == ["ISO 1133", "210 °C, 2.16 kg"]
+        assert rest.split() == ["Melt", "Index", "34.2"]
+        assert len(rest) == len("Melt Index 210 °C, 2.16 kg ISO 1133 34.2")
+
+    def test_each_unit_is_blanked_out_and_listed_once_in_the_order_found(self) -> None:
+        rest, units = _without_units("33 MPa 20 MPa 4 %")
+        assert units == ["MPa", "%"]
+        assert rest.split() == ["33", "20", "4"]
+
+    def test_a_row_with_no_unit_or_two_units_is_left_out(self) -> None:
+        assert read_row("Density ISO 1183 1.24") is None
+        assert read_row("Tensile Strength ISO 527 33 MPa 4 %") is None
