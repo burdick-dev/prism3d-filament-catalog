@@ -70,6 +70,9 @@ def test_a_redirect_is_not_followed_when_asked_not_to(monkeypatch: pytest.Monkey
     )
     assert asked == ["/page"]
     assert list(tmp_path.iterdir()) == []
+    # A redirect that says nowhere is unavailable as its status alone.
+    serve(monkeypatch, tmp_path, lambda _: httpx.Response(302))
+    assert pdf.fetch_sheet("https://example.com/page", redirects=False) == "HTTP 302"
 
 
 @pytest.mark.parametrize(("message", "expected"), [("cannot connect", "cannot connect"), ("", "ConnectError")])
