@@ -3,11 +3,12 @@
     catalog-scrape <ofdb all.json> [brand]
 
 The sheets come from the links in the Open Filament Database snapshot given, and, for filaments it
-links none for, from targets/<brand>.json. Every one is fetched and read again, changed or not, one at
-a time with a pause between them: run it for a new reader's first run, or after a reader changes.
-The daily collect run (catalog-collect) fetches only the stale sheets of every brand, and reads only
-those that changed. Every value passes the checks in catalog.datasheets.checks before it is written;
-one that fails is held back under ``unparsed``, with why.
+links none for, from targets/<brand>.json. Every one is fetched and read again now, one at a time with
+a pause between them: run it for a new reader's first run, or to apply a reader's change at once. The
+daily collect run (catalog-collect) does the same for the stale sheets of every brand. A reading that
+is the filament's record apart from its date leaves the record as it is. Every value passes the checks
+in catalog.datasheets.checks before it is written; one that fails is held back under ``unparsed``,
+with why.
 """
 
 from catalog.storage.dolt import (  # isort: skip  (loads DoltLite first)
@@ -17,6 +18,7 @@ from catalog.storage.dolt import (  # isort: skip  (loads DoltLite first)
     only_dates_changed,
     open_catalog,
     put_sheet_checks,
+    records,
     replace_record,
     require_clean,
     sheet_checks,
@@ -86,7 +88,8 @@ def scrape_brand(snapshot: Snapshot, brand: str, path: str | None = None) -> str
         require_clean(db)
         today = _today()
         chosen = targets(snapshot, brand, found_for(brand))
-        checked = check_sheets(chosen, last_checks(db), by_id(snapshot), today, reread=True)
+        held = {record["filament"]: record for record in records(db)}
+        checked = check_sheets(chosen, last_checks(db), by_id(snapshot), today, held=held)
         db.execute("begin")
         try:
             migrate(db)
