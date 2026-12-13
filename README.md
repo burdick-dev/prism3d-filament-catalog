@@ -159,6 +159,10 @@ above must still find one. An alias may become a color's own id, or follow its c
 has now. It warns, without failing, of sizes, store links, measurements, aliases or sources removed,
 and of entries a source stopped listing.
 
+Run by hand (`gh workflow run collect.yml -f stale-days=0 -f sheet-budget=400`), `collect.yml` takes
+`stale-days` and `sheet-budget`, so one run can check every sheet after a reader or a matching rule
+changed, through the same pull request and checks as the daily run.
+
 ### Publishing
 
 A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog` as an OCI
