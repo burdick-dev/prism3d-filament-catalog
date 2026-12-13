@@ -117,21 +117,43 @@ def fetches(monkeypatch: pytest.MonkeyPatch, served: dict[str, Any]) -> list[str
     return asked
 
 
-def no_reading(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(refresh, "read_fetched", lambda *_: pytest.fail("an unchanged sheet was read again"))
+def reads_as(monkeypatch: pytest.MonkeyPatch, density: float) -> list[bytes]:
+    """Has the reader read PLA Basic's sheet with ``density``, dated the day it reads it."""
+    read: list[bytes] = []
+
+    def read_fetched(_target: Target, _read: object, _ofdb: object, today: str, data: bytes) -> DatasheetRecord:
+        read.append(data)
+        return pla_basic(sha256(data), density, today)
+
+    monkeypatch.setattr(refresh, "read_fetched", read_fetched)
+    return read
 
 
-def test_an_unchanged_sheet_is_not_read_again_and_the_run_commits_nothing(
+def test_an_unchanged_sheet_that_reads_the_same_keeps_its_record_and_the_run_commits_nothing(
     path: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     with_record(path, pla_basic(sha256(SHEET), 1.24))
     before = Path(path).read_bytes()
     asked = fetches(monkeypatch, {PLA_BASIC[1]: SHEET})
-    no_reading(monkeypatch)
+    read = reads_as(monkeypatch, 1.24)
     assert collect(snapshots(), TODAY, path, sheets()) is None
     assert asked == [PLA_BASIC[1]]
+    assert read == [SHEET]
     # Only when it was checked changed: the file is as it was, so the workflow opens no pull request.
     assert Path(path).read_bytes() == before
+
+
+def test_an_unchanged_sheet_its_reader_now_reads_differently_replaces_its_record(
+    path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with_record(path, pla_basic(sha256(SHEET), 1.24))
+    fetches(monkeypatch, {PLA_BASIC[1]: SHEET})
+    reads_as(monkeypatch, 1.25)
+    assert collect(snapshots(), TODAY, path, sheets()) is not None
+    db = open_catalog(path)
+    assert [(r["density"], r["sheet"]["retrieved"]) for r in records(db)] == [(1.25, TODAY)]
+    assert rows(db, "select density from filaments where id = ?", PLA_BASIC[0])[0]["density"] == 1.25
+    db.close()
 
 
 def test_a_changed_sheet_is_read_again_and_its_record_and_check_are_committed(
