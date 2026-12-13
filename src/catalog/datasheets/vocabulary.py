@@ -25,6 +25,8 @@ def _term(pattern: str, property: str | None, kind: Kind = "other") -> Term:
 vocabulary: list[Term] = [
     # Rows that look like results but are not ones the catalog keeps.
     _term(r"deflection at|hardness|rockwell|shore|\bodou?r\b|composition|\bcolou?r\b|resistivity|conductivity", None),
+    # An elastomer's stress at a set elongation, as in "Stress at 100% elongation": neither result.
+    _term(r"stress\s*at\s*\d+\s*%", None),
     _term(r"melt\s*(mass[- ]?flow|flow|volume)?\s*(rate|index)|\bMF[RI]\b", "melt_flow_rate"),
     _term(r"glass\s*transition|\bTg\b", "glass_transition", "thermal"),
     _term(r"crystalli[sz]ation", "crystallization_temperature", "thermal"),
