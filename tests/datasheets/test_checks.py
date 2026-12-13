@@ -1,11 +1,13 @@
 import copy
+from typing import Literal
 
 import pytest
 
-from catalog.datasheets.checks import OfdbFilament, check, hold_back, verdict
+from catalog.datasheets.checks import DOUBTED, OfdbFilament, _specimen_problems, check, hold_back, verdict
 from catalog.datasheets.pdf import sha256, text_of
 from catalog.datasheets.readers.bambu import read_bambu
 from catalog.datasheets.record import DatasheetRecord, Measurement
+from catalog.datasheets.specimens import MOULDED
 from tests.helpers import fixture, pdf, record_of
 
 SHEET = fixture("bambu-v3.txt")
@@ -269,3 +271,34 @@ def test_a_sheets_sha256_is_of_its_bytes_even_after_its_text_is_read() -> None:
     before = sha256(data)
     assert "Hello" in text_of(data)
     assert sha256(data) == before
+
+
+class TestCheckFiveForOneResult:
+    def result(self, property: str, direction: Literal["XY", "Z"] | None) -> Measurement:
+        return {**first(abs_(), "tensile_strength"), "property": property, "direction": direction}
+
+    def kinds(self, result: Measurement, *, specimen_printed: bool, doubted: bool, moulded: bool) -> list[str]:
+        return [p.kind for p in _specimen_problems(result, specimen_printed, doubted, moulded)]
+
+    def test_a_property_that_does_not_depend_on_its_test_piece_has_nothing_to_say(self) -> None:
+        result = self.result("melting_temperature", None)
+        assert self.kinds(result, specimen_printed=False, doubted=True, moulded=True) == []
+
+    def test_a_sheet_that_says_its_pieces_were_printed_passes_a_result_naming_no_direction(self) -> None:
+        result = self.result("tensile_strength", None)
+        assert self.kinds(result, specimen_printed=True, doubted=False, moulded=False) == []
+
+    def test_a_direction_stands_for_printed_pieces_unless_the_sheet_doubts_them(self) -> None:
+        result = self.result("tensile_strength", "XY")
+        assert self.kinds(result, specimen_printed=False, doubted=False, moulded=False) == []
+        (doubted,) = _specimen_problems(result, False, True, False)
+        assert (doubted.kind, doubted.reason) == ("doubted", DOUBTED)
+
+    def test_a_sheet_that_says_its_pieces_were_moulded_excludes_a_result_naming_a_direction(self) -> None:
+        (problem,) = _specimen_problems(self.result("tensile_strength", "Z"), False, True, True)
+        assert (problem.kind, problem.reason) == ("excluded_by_rule", MOULDED)
+
+    def test_a_result_naming_no_direction_on_a_sheet_that_does_not_say_is_excluded(self) -> None:
+        (problem,) = _specimen_problems(self.result("tensile_strength", None), False, False, False)
+        assert problem.kind == "excluded_by_rule"
+        assert "does not say the pieces were printed" in problem.reason
