@@ -44,12 +44,14 @@ _units: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"[kK][jJ]\s*/\s*(?:[mM]\s*[2²]|㎡)"), "kJ/m2"),
     (re.compile(r"J\s*/\s*m\b"), "J/m"),
     (re.compile(r"GPa"), "GPa"),
-    (re.compile(r"MPa"), "MPa"),
+    # eSUN writes "Mpa" as often as "MPa".
+    (re.compile(r"M[Pp]a"), "MPa"),
     (re.compile(r"°C"), "°C"),
     (re.compile(r"%"), "%"),
 ]
 _result = re.compile(rf"(?P<bound>[<>≤≥~]\s*)?(?P<value>{_number})(?:\s*(?:±|\+/-)\s*(?P<pm>\d+(?:\.\d+)?))?")
-_directions = re.compile(r"\((?:X-?Y|X-?Z|Z-?X|Z)\)|\b(?:X-Y|X-Z|Z-X)\b")
+#: "(X-Y)", "X-Z", or "(XY axis)" as eSUN writes it.
+_directions = re.compile(r"\((?:X-?Y|X-?Z|Z-?X|Z)(?:\s*axis)?\)|\b(?:X-Y|X-Z|Z-X)\b")
 
 
 @dataclass(frozen=True)
@@ -194,10 +196,10 @@ def _pieces(row: str, pattern: re.Pattern[str]) -> list[Piece]:
 
 
 def _direction_of(row: str) -> Direction | None:
-    if re.search(r"\(X-?Y\)|\bX-Y\b", row):
+    if re.search(r"\(X-?Y(?:\s*axis)?\)|\bX-Y\b", row):
         return "XY"
     # Makers write the upright specimen as Z, X-Z or Z-X: loaded across its layers.
-    if re.search(r"\((?:Z|X-?Z|Z-?X)\)|\b(?:X-Z|Z-X)\b", row):
+    if re.search(r"\((?:Z|X-?Z|Z-?X)(?:\s*axis)?\)|\b(?:X-Z|Z-X)\b", row):
         return "Z"
     return None
 
