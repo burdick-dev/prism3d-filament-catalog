@@ -63,7 +63,7 @@ def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True) -
         except httpx.HTTPError as error:
             return str(error) or type(error).__name__
         try:
-            if response.is_redirect and not redirects:
+            if response.is_redirect and not redirects and "location" in response.headers:
                 return f"HTTP {response.status_code}, a redirect to <{response.headers['location']}> not followed"
             if not response.is_success:
                 return f"HTTP {response.status_code}"
