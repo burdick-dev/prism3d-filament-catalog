@@ -63,12 +63,7 @@ def build(
     filaments = _one_per_id(filaments)
     moved: dict[str, str] = {}
     dropped = claim_ids(filaments, history, moved)
-    brands = ofdb.brands(snapshot)
-    known = {brand.id for brand in brands}
-    for filament in filaments:
-        if filament.brand.id not in known:
-            known.add(filament.brand.id)
-            brands.append(filament.brand)
+    brands = _with_their_brands(ofdb.brands(snapshot), filaments)
     aliases = aliases_of(filaments, history, moved)
     aliases |= retired_aliases(filaments, history, aliases)
     return Merged(brands, filaments, aliases, used, strays, dropped, moved)
@@ -92,3 +87,13 @@ def _one_per_id(filaments: list[Filament]) -> list[Filament]:
             first.colors.extend(other.colors)
         kept.append(first)
     return kept
+
+
+def _with_their_brands(brands: list[Brand], filaments: list[Filament]) -> list[Brand]:
+    """``brands``, then each brand only another source's filaments have, in the order they are found."""
+    known = {brand.id for brand in brands}
+    for filament in filaments:
+        if filament.brand.id not in known:
+            known.add(filament.brand.id)
+            brands.append(filament.brand)
+    return brands
