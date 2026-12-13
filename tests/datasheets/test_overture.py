@@ -121,6 +121,17 @@ def test_reads_a_dry_table_as_dry_and_lists_a_wet_ones_rows() -> None:
     )
 
 
+def test_pieces_printed_a_few_degrees_past_the_range_keep_their_results() -> None:
+    text = fixture("overture-abs.txt").replace("nozzle temperature = 205 °C", "nozzle temperature = 270 °C")
+    reading = read_overture(text)
+    assert reading is not None
+    assert reading["specimen"] is not None
+    assert "tensile_strength" in values(reading)
+    too_hot = read_overture(text.replace("= 270 °C", "= 271 °C"))
+    assert too_hot is not None
+    assert too_hot["specimen"] is None
+
+
 def test_a_row_split_from_its_value_is_not_joined() -> None:
     text = in_range(fixture("overture-abs.txt")).replace(
         "Tensile strength (Z) ISO 527, GB/T 1040 21.3 ± 0.6 (MPa)",
