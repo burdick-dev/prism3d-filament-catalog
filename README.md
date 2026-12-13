@@ -140,7 +140,7 @@ again.
 **Which sheets a run fetches.** Every sheet a filament links is checked again once `sheet_checks`
 says it was last checked 30 days ago or more (`--stale-days`); a sheet never checked is due at once,
 and a record read before `sheet_checks` existed counts as checked the day it was read. A run fetches
-at most 40 of them (`--sheet-budget`), the longest unchecked first, one at a time with a pause of
+at most 40 of them (`--sheet-budget`), the longest unchecked first (a store page that lists no specifications fetches its filament's next page of its own too, one more fetch each; see Store pages), one at a time with a pause of
 two seconds between them, so the whole set is spread over the days. Every sheet fetched is read again by its maker's reader, and every value runs through the checks, as `catalog-scrape` does, so a reader or check that changed reaches each sheet the next time it is checked. When the reading is the filament's record apart from the day it was read, the record is left as it is and only `checked_at` changes; otherwise the reading replaces the record. A store page's prices and reviews change daily, so it is pinned by the sha256 of its specifications' text (below). A sheet that cannot be fetched, a 404 or a transfer that breaks, or that its reader trips on, is skipped and listed at the end of the run with why, and the record it had is kept: a sheet that went missing is never deleted. A sheet that was held back keeps its record and the sha256 it had. Fetched sheets are kept under `.cache/sheets`
 by their sha256, not in `catalog.db`.
 
@@ -245,7 +245,12 @@ whose name is the brand's, taken from the Open Filament Database's store links w
 Only an HTTPS page on the brand's own website, or a host under it (`eu.elegoo.com` for
 `elegoo.com`), is taken. A filament's page is the one the fewest of the brand's filaments link, so a
 bundle or a large spool several filaments share is used only when a filament has no page of its
-own, then the one most of its colors link. `src/catalog/datasheets/page.py` turns the
+own, then the one most of its colors link. When that page lists no specifications, as ELEGOO's
+elegoo.com page for PLA-CF does not, the filament's other pages that none of the brand's other
+filaments link are tried in the same order, and the first that lists them is read; its record keeps
+that page's address, so `catalog-verify` checks it against the page it was read from. Such a page is fetched without following a redirect, so it is the page the store links, not wherever it leads. A bundle or a
+page another filament links is never tried this way: a sibling's page, such as PLA Basic's, may pass
+for PLA's by its title. `src/catalog/datasheets/page.py` turns the
 page into the text the reader and the checks read: the product's name, from its `og:title`, then
 each category and each "title: value" a line, such as "Tensile Strength (X-Y): 38 ± 3 MPa". The
 text is made from the page's bytes alone, so `catalog-verify` makes it again from the cached page,
