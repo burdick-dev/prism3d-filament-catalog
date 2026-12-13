@@ -261,3 +261,84 @@ def test_requests_to_one_site_are_paced_and_to_another_are_not(
 def test_an_address_without_a_readable_host_is_its_own_site() -> None:
     assert pdf._site_of("https://[broken/a.pdf") == "https://[broken/a.pdf"
     assert pdf._site_of("file:///a.pdf") == "file:///a.pdf"
+
+
+class Chunks(httpx.SyncByteStream):
+    """A body sent in pieces, with no length said beforehand."""
+
+    def __init__(self, *chunks: bytes) -> None:
+        self.chunks = chunks
+
+    def __iter__(self) -> Iterator[bytes]:
+        yield from self.chunks
+
+
+class TestALargeSheet:
+    def test_is_refused_before_it_is_read_when_its_length_says_so(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        read: list[bytes] = []
+
+        class Watched(Chunks):
+            def __iter__(self) -> Iterator[bytes]:
+                for chunk in self.chunks:
+                    read.append(chunk)
+                    yield chunk
+
+        monkeypatch.setattr(pdf, "MOST_DOWNLOADED", 8)
+        serve(
+            monkeypatch,
+            tmp_path,
+            lambda _: httpx.Response(200, headers={"content-length": "9"}, stream=Watched(b"%PDF-1.7!")),
+        )
+        assert pdf.fetch_sheet("https://example.test/a.pdf") == "larger than 0 MiB; not fetched"
+        assert read == []
+
+    def test_is_refused_at_the_chunk_past_the_budget_when_its_length_is_not_said(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        monkeypatch.setattr(pdf, "MOST_DOWNLOADED", 8)
+        serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, stream=Chunks(b"%PDF", b"-1.7", b"!")))
+        assert pdf.fetch_sheet("https://example.test/a.pdf") == "larger than 0 MiB; not fetched"
+        serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, stream=Chunks(b"%PDF", b"-1.7")))
+        assert pdf.fetch_sheet("https://example.test/a.pdf") == b"%PDF-1.7"
+
+    def test_whose_length_cannot_be_read_is_measured_as_it_comes(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        serve(
+            monkeypatch,
+            tmp_path,
+            lambda _: httpx.Response(200, headers={"content-length": "many"}, stream=Chunks(b"%PDF-1.7")),
+        )
+        assert pdf.fetch_sheet("https://example.test/a.pdf") == b"%PDF-1.7"
+
+
+def test_a_status_that_is_not_a_redirect_is_not_followed_whatever_its_location(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.path)
+        return httpx.Response(304, headers={"location": "/other.pdf"})
+
+    serve(monkeypatch, tmp_path, handler)
+    assert pdf.fetch_sheet("https://example.test/a.pdf") == "HTTP 304"
+    assert asked == ["/a.pdf"]
+
+
+def test_a_redirect_not_followed_names_where_it_leads_in_full(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    serve(monkeypatch, tmp_path, lambda _: httpx.Response(302, headers={"location": "/moved"}))
+    assert pdf.fetch_sheet("https://example.test/page", redirects=False) == (
+        "HTTP 302, a redirect to <https://example.test/moved> not followed"
+    )
+
+
+def test_on_a_shared_domain_a_redirect_stays_on_its_host() -> None:
+    bucket = "https://maker.s3.us-west-2.amazonaws.com/sheet.pdf"
+    assert pdf.same_site(bucket, "https://maker.s3.us-west-2.amazonaws.com/v2/sheet.pdf") is None
+    assert pdf.same_site(bucket, "https://other.s3.us-west-2.amazonaws.com/sheet.pdf") == (
+        "another host on a shared domain"
+    )
+    assert pdf.same_site("https://cdn.shopify.com/a.pdf", "https://shop.myshopify.com/a.pdf") == "another site"

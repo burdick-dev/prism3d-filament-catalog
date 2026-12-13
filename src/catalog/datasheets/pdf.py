@@ -61,11 +61,20 @@ def site(host: str) -> str:
     return ".".join(labels[-3:] if long else labels[-2:])
 
 
+#: Domains whose hosts many owners share, such as each S3 bucket's or each Shopify store's: a host
+#: there is a site of its own, so a redirect may only stay on it.
+SHARED = frozenset(
+    {"amazonaws.com", "cloudfront.net", "googleapis.com", "shopify.com", "myshopify.com"}
+    | {"github.io", "githubusercontent.com", "azureedge.net", "windows.net", "r2.dev"}
+)
+
+
 def same_site(start: str, to: str) -> str | None:
     """Why a redirect from ``start`` to ``to`` is not followed, or ``None`` when it may be: it must be
     HTTPS, and to the same site as ``start``: a CDN under the maker's own domain is, another domain
-    is not. No sheet read today redirects across domains (the four that redirect go from elegoo.com
-    to www.elegoo.com)."""
+    is not. On a domain whose hosts many owners share (``SHARED``), only the same host is. No sheet
+    read today redirects across domains (the four that redirect go from elegoo.com to
+    www.elegoo.com)."""
     try:
         parts = urlsplit(to)
         host, first = parts.hostname, urlsplit(start).hostname
@@ -77,6 +86,8 @@ def same_site(start: str, to: str) -> str | None:
         return "no host"
     if site(host) != site(first):
         return "another site"
+    if site(first) in SHARED and host.lower() != first.lower():
+        return "another host on a shared domain"
     return None
 
 
@@ -143,12 +154,10 @@ def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True) -
                     sleep(_wait(response.headers.get("retry-after"), RETRIES[tries]))
                     tries += 1
                     continue
-                if response.is_redirect and "location" in response.headers:
+                if response.has_redirect_location:
                     to = _join(at, response.headers["location"])
                     if not redirects:
-                        return (
-                            f"HTTP {response.status_code}, a redirect to <{response.headers['location']}> not followed"
-                        )
+                        return f"HTTP {response.status_code}, a redirect to <{to}> not followed"
                     refused = same_site(url, to)
                     if refused is not None:
                         return f"HTTP {response.status_code}, a redirect to <{to}>, {refused}; not followed"
@@ -221,12 +230,18 @@ def _join(at: str, location: str) -> str:
 
 
 def _body(response: httpx.Response) -> bytes | None:
-    """A response's body, or ``None`` once it is larger than ``MOST_DOWNLOADED``."""
+    """A response's body, or ``None`` when it is larger than ``MOST_DOWNLOADED``: refused before it is
+    read when it says so, and otherwise before a chunk past the budget is kept."""
+    try:
+        if int(response.headers.get("content-length", "0")) > MOST_DOWNLOADED:
+            return None
+    except ValueError:
+        pass
     body = bytearray()
     for chunk in response.iter_bytes():
-        body += chunk
-        if len(body) > MOST_DOWNLOADED:
+        if len(body) + len(chunk) > MOST_DOWNLOADED:
             return None
+        body += chunk
     return bytes(body)
 
 

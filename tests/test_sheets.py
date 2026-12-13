@@ -64,6 +64,12 @@ class TestWhichSheetsAreDue:
         # One that fails every day takes only what the budget leaves.
         assert due([failed, fresh, old, never], last, TODAY, stale_days=30, budget=2) == [never, old]
 
+    def test_a_sheet_that_failed_today_waits_for_tomorrow(self) -> None:
+        failed = target("failed")
+        last = {(failed.filament, failed.url): LastCheck(TODAY, "a", failed=True)}
+        assert due([failed], last, TODAY, stale_days=30) == []
+        assert due([failed], last, "2026-12-13", stale_days=30) == [failed]
+
     def test_a_failed_sheet_that_is_stale_anyway_keeps_its_place(self) -> None:
         failed, old = target("failed"), target("old")
         last = {
