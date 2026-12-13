@@ -183,35 +183,34 @@ def _tables(page: list[Item]) -> list[list[list[str]]]:
     return tables
 
 
-def _rows_under(page: list[Item], header: Item, starts: list[float]) -> list[list[str]]:
-    """The rows below one header, down to the next section's title.
+def _column_of(starts: list[float], item: Item) -> int:
+    """The last column whose start the item's text is at or beyond, allowing the slack, or -1."""
+    return max((at for at, start in enumerate(starts) if item["x"] >= start - _column_slack), default=-1)
 
-    A row is a label in the first column. Another cell belongs to the row at its height, or, when it
-    sits between two rows, to both: a cell spanning them, as one test method serving an X-Y row and
-    the Z row under it.
-    """
 
-    def column_of(item: Item) -> int:
-        return max((at for at, start in enumerate(starts) if item["x"] >= start - _column_slack), default=-1)
-
+def _body_under(page: list[Item], header: Item, starts: list[float]) -> list[Item]:
+    """The table's text below its header, down to the next section's title or a repeat of the header."""
     below = [
         item
         for item in page
-        if item["y"] < header["y"] - 1 and column_of(item) >= 0 and item["x"] < starts[-1] + _value_width
+        if item["y"] < header["y"] - 1 and _column_of(starts, item) >= 0 and item["x"] < starts[-1] + _value_width
     ]
     end = next(
         (
             item
             for item in below
-            if column_of(item) == 0 and (item["h"] >= header["h"] * 1.3 or item["text"] == header["text"])
+            if _column_of(starts, item) == 0 and (item["h"] >= header["h"] * 1.3 or item["text"] == header["text"])
         ),
         None,
     )
-    body = [item for item in below if end is None or item["y"] > end["y"] + 1]
-    labels = [item for item in body if column_of(item) == 0 and abs(item["x"] - starts[0]) <= _column_slack]
+    return [item for item in below if end is None or item["y"] > end["y"] + 1]
+
+
+def _cells_by_row(body: list[Item], labels: list[Item]) -> list[list[Item]]:
+    """Each label's row: the label, then the cells at its height, or between it and a neighbour."""
     cells: list[list[Item]] = [[label] for label in labels]
     for item in body:
-        if any(item is label for label in labels) or not labels:
+        if any(item is label for label in labels):
             continue
         distances = [abs(label["y"] - item["y"]) for label in labels]
         nearest = min(distances)
@@ -220,18 +219,34 @@ def _rows_under(page: list[Item], header: Item, starts: list[float]) -> list[lis
         for row, distance in zip(cells, distances, strict=True):
             if distance <= nearest + _span_slack:
                 row.append(item)
-    rows: list[list[str]] = []
-    for row in cells:
-        label, rest = row[0], row[1:]
-        quoted = [normalize(label["text"])]
-        for column in range(1, len(starts)):
-            for line in _lines([item for item in rest if column_of(item) == column], _cell_line_slack):
-                for item in line:
-                    # A raised digit is a unit's power: it completes the unit it follows, as "kJ/m" "2".
-                    # After a cell ending otherwise it sits inside that cell, as in "g/cm³ at 23°C", and
-                    # is left out.
-                    raised = re.fullmatch(r"[23]", item["text"]) and item["y"] - label["y"] >= 2
-                    if not raised or quoted[-1].endswith("m"):
-                        quoted.append(normalize(item["text"]))
-        rows.append(quoted)
-    return rows
+    return cells
+
+
+def _quoted_row(row: list[Item], starts: list[float]) -> list[str]:
+    """A row's cells as text: its label, then each other column's lines in turn."""
+    label, rest = row[0], row[1:]
+    quoted = [normalize(label["text"])]
+    for column in range(1, len(starts)):
+        in_column = [item for item in rest if _column_of(starts, item) == column]
+        for item in (item for line in _lines(in_column, _cell_line_slack) for item in line):
+            # A raised digit is a unit's power: it completes the unit it follows, as "kJ/m" "2".
+            # After a cell ending otherwise it sits inside that cell, as in "g/cm³ at 23°C", and
+            # is left out.
+            raised = re.fullmatch(r"[23]", item["text"]) and item["y"] - label["y"] >= 2
+            if not raised or quoted[-1].endswith("m"):
+                quoted.append(normalize(item["text"]))
+    return quoted
+
+
+def _rows_under(page: list[Item], header: Item, starts: list[float]) -> list[list[str]]:
+    """The rows below one header, down to the next section's title.
+
+    A row is a label in the first column. Another cell belongs to the row at its height, or, when it
+    sits between two rows, to both: a cell spanning them, as one test method serving an X-Y row and
+    the Z row under it.
+    """
+    body = _body_under(page, header, starts)
+    labels = [item for item in body if _column_of(starts, item) == 0 and abs(item["x"] - starts[0]) <= _column_slack]
+    if not labels:
+        return []
+    return [_quoted_row(row, starts) for row in _cells_by_row(body, labels)]
