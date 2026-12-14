@@ -90,11 +90,13 @@ its values still in the catalog, so `reason` ends by saying so, and from what sh
 | `not_read` | was fetched, but its reader failed on it | a reader that raised on an odd layout |
 
 A check that fails keeps why the sheet was held back before, so one sheet may give both. A sheet that
-fails again keeps the words of its first failure until a check clears it, since a failure's words
-vary from run to run (which of a busy site's sheets was asked first); a sheet beginning or ceasing to
-fail is committed on its own. A collect forgets the checks of sheets no filament links any more, as
-one whose link moved to our own entry (`targets/`), so no erratum names a sheet that is not the
-filament's; a current sheet the run did not reach keeps its check. They come
+fails again the same way, not fetched or not read, keeps the words of its first failure until a check
+clears it, since a failure's words vary from run to run (which of a busy site's sheets was asked
+first); a sheet beginning or ceasing to fail, or failing the other way, is committed on its own. A
+collect, `--no-sheets` too, forgets the checks of sheets no filament links any more, as one whose link
+moved to our own entry (`targets/`), so no erratum names a sheet that is not the filament's; a current
+sheet the run did not reach keeps its check. A filament the merge no longer has loses the whole
+sheets' errata no check gives now, and keeps its values' errata, as it keeps its record. They come
 from `catalog.storage.sheet_errata`, which ERRATA.md lists apart, under *Sheets held back whole* and
 *Sheets not fetched or read*, the filaments the catalog lacks included; the table has rows only for
 the filaments it has. A scrape replaces the errata of every filament whose sheets it checked. They

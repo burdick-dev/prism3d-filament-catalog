@@ -116,3 +116,24 @@ def test_the_source_a_whole_sheets_erratum_names_is_credited(path: str) -> None:
     assert rows(db, "select count(*) n from sources where id = 'maker'") == [{"n": 1}]
     db.execute("rollback")
     db.close()
+
+
+def test_a_filament_the_merge_dropped_loses_its_whole_sheets_errata_and_keeps_its_values(path: str) -> None:
+    with_record(path, pla_basic("a" * 64, 1.24))
+    db = open_catalog(path)
+    db.execute("begin")
+    columns = "filament_id, position, source, url, property, reason, kind"
+    db.executemany(
+        f"insert into errata ({columns}) values (?, ?, 'maker', ?, ?, ?, ?)",
+        [
+            ("gone", 0, "https://example.test/gone.pdf", "density", "doubted", "doubted"),
+            ("gone", 1, "https://example.test/gone.pdf", None, "not fetched: HTTP 404", "not_fetched"),
+        ],
+    )
+    db.execute("commit")
+    db.execute("select dolt_commit('-Am', 'Errata of a filament the snapshot no longer lists')")
+    db.close()
+    # The snapshot does not list it, and no sheet check gives its failure now.
+    assert collect(snapshots(), "2026-12-13", path) is not None
+    with read_committed(path) as committed:
+        assert rows(committed.db, "select kind from errata where filament_id = 'gone'") == [{"kind": "doubted"}]

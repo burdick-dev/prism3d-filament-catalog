@@ -250,14 +250,22 @@ def sheet_checks(db: Connection) -> SheetChecks:
     return found
 
 
+def failure_kind(failure: str | None) -> str | None:
+    """How a sheet's last check failed: ``not_read`` when its reader failed on it, ``not_fetched`` when
+    it could not be fetched, ``None`` when it did not fail."""
+    if failure is None:
+        return None
+    return "not_read" if failure.startswith("not read") else "not_fetched"
+
+
 def put_sheet_checks(db: Connection, checks: list[tuple[str, str, str, str | None, str | None, str | None]]) -> bool:
     """Records sheets as checked: (filament id, url, checked on, sha256, why it failed, why it was held
     back whole). A check that failed keeps why the sheet was held back before: it says nothing new of
-    the sheet. A sheet that fails again keeps why it first failed until a check clears it: the words
-    of a failure vary from run to run, as which of a busy site's sheets was asked first, and would
-    otherwise change its erratum daily. The caller holds the transaction. Answers whether a sheet
-    began or stopped failing, or why one was held back whole changed: those are errata, so that is
-    more than a date."""
+    the sheet. A sheet that fails again the same way, not fetched or not read (``failure_kind``),
+    keeps why it first failed until a check clears it: the words of a failure vary from run to run,
+    as which of a busy site's sheets was asked first, and would otherwise change its erratum daily.
+    The caller holds the transaction. Answers whether a sheet began or stopped failing, failed another
+    way, or why one was held back whole changed: those are errata, so that is more than a date."""
     before = {
         (str(row["filament_id"]), str(row["url"])): (row["held_back"], row["failure"])
         for row in rows(db, "select filament_id, url, held_back, failure from sheet_checks")
@@ -265,14 +273,16 @@ def put_sheet_checks(db: Connection, checks: list[tuple[str, str, str, str | Non
 
     def news(filament: str, url: str, failure: str | None, held_back: str | None) -> bool:
         held_before, failed_before = before.get((filament, url), (None, None))
-        return (failure is None) != (failed_before is None) or (failure is None and held_back != held_before)
+        return failure_kind(failure) != failure_kind(failed_before) or (failure is None and held_back != held_before)
 
     changed = any(news(filament, url, failure, held_back) for filament, url, _, _, failure, held_back in checks)
     db.executemany(
         "insert into sheet_checks (filament_id, url, checked_at, sha256, failure, held_back) "
         "values (?, ?, ?, ?, ?, ?) on conflict (filament_id, url) do update set "
         "checked_at = excluded.checked_at, sha256 = excluded.sha256, "
-        "failure = case when excluded.failure is not null then coalesce(sheet_checks.failure, excluded.failure) end, "
+        "failure = case when excluded.failure is not null and sheet_checks.failure is not null "
+        "and (substr(sheet_checks.failure, 1, 8) = 'not read') = (substr(excluded.failure, 1, 8) = 'not read') "
+        "then sheet_checks.failure else excluded.failure end, "
         "held_back = case when excluded.failure is null then excluded.held_back else sheet_checks.held_back end",
         checks,
     )
