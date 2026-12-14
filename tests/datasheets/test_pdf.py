@@ -223,6 +223,15 @@ class TestASiteThatSaysNotNow:
         # Another site is asked.
         assert pdf.fetch_sheet("https://other.test/c") == b"%PDF-1.7"
 
+    def test_still_busy_names_what_the_last_answer_asked_for_and_who_gave_it(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, unhurried_fetches: list[float]
+    ) -> None:
+        last = httpx.Response(429, headers={"retry-after": "30", "cf-ray": "a69d-ORD", "server": "cloudflare"})
+        self.answers(monkeypatch, tmp_path, [httpx.Response(429)] * 2 + [last])
+        assert pdf.fetch_sheet("https://eu.shop.test/a") == (
+            "HTTP 429 after 3 tries (retry-after 30, cf-ray a69d-ORD); its site is not asked again this run"
+        )
+
 
 @pytest.mark.parametrize(
     ("header", "wait"),
