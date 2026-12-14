@@ -56,11 +56,16 @@ class TestWhichSheetsAreDue:
         assert due(every, checks, "2026-12-14", Schedule(30, 0)) == []
 
     def test_at_most_the_store_budget_of_one_stores_pages_and_the_rest_after_them(self) -> None:
-        pages = [Target(f"e{n}", "ELEGOO", "PLA", "PLA", f"https://eu.elegoo.com/p{n}") for n in range(4)]
-        every = [*pages, target("a")]
+        pages = [
+            Target(f"e{n}", "ELEGOO", "PLA", "PLA", f"https://eu.elegoo.com/p{n}", store_page=True) for n in range(4)
+        ]
+        # A sheet of a store's brand is not one of its pages: only the sheet budget bounds it.
+        sheet = Target("pdf", "ELEGOO", "PLA", "PLA", "https://elegoo.com/pla.pdf")
+        every = [*pages, sheet, target("a")]
         chosen = due(every, {}, "2026-12-14", Schedule(30, 10, 2))
-        assert len([t for t in chosen if t.brand == "ELEGOO"]) == 2
-        assert "a" in [t.filament for t in chosen]
+        assert len([t for t in chosen if t.store_page]) == 2
+        assert {"a", "pdf"} <= {t.filament for t in chosen}
+        assert "pdf" in [t.filament for t in due(every, {}, "2026-12-14", Schedule(30, 10, 0))]
         assert len(due(every, {}, "2026-12-14", Schedule(30, 2, 2))) == 2
 
 

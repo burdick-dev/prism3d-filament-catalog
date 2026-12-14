@@ -132,7 +132,7 @@ def fetches(monkeypatch: pytest.MonkeyPatch, served: dict[str, Any]) -> list[str
     """Serves each url's bytes, or its failure: a string the maker answered with, or an error raised."""
     asked: list[str] = []
 
-    def fetch(url: str) -> bytes | str:
+    def fetch(url: str, **_: object) -> bytes | str:
         asked.append(url)
         answer = served[url]
         if isinstance(answer, Exception):

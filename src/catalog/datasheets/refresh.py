@@ -29,7 +29,7 @@ from catalog.datasheets.pdf import fetch_sheet, fingerprint, site_of
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import DatasheetRecord
 from catalog.datasheets.sheet import NO_SPECIFICATIONS, read_fetched
-from catalog.datasheets.targets import STORE_PAGES, Snapshot, Target, found_for, targets
+from catalog.datasheets.targets import Snapshot, Target, found_for, targets
 
 #: Seconds between two fetches, so a maker's site is not hurried.
 PAUSE_SECONDS = 2.0
@@ -130,7 +130,7 @@ def due(
     for target in sorted(stale, key=order):
         if len(chosen) >= schedule.budget:
             break
-        if target.brand in STORE_PAGES:
+        if target.store_page:
             if taken.get(target.brand, 0) >= schedule.store_budget:
                 continue
             taken[target.brand] = taken.get(target.brand, 0) + 1
@@ -160,7 +160,7 @@ def check_sheets(
     has, by id, so a reading that is the same is not written again. Each is reported as it is checked.
     ``fetch`` fetches a sheet, and ``fetch_fallback`` a store page given way to: by default without
     following a redirect, or with ``fetch`` when only that is given."""
-    fetchers = (fetch or fetch_sheet, fetch_fallback or fetch or _without_redirects)
+    fetchers = (fetch or _slowly, fetch_fallback or fetch or _without_redirects)
 
     def one(target: Target) -> Checked:
         had = (held or {}).get(target.filament)
@@ -184,9 +184,14 @@ def check_sheets(
     return [found[at] for at in range(len(chosen))]
 
 
+def _slowly(url: str) -> bytes | str:
+    """A sheet, its site asked as far apart as catalog.datasheets.pdf.SLOW_SITES says."""
+    return fetch_sheet(url, slow=True)
+
+
 def _without_redirects(url: str) -> bytes | str:
-    """A page given way to, fetched without following a redirect."""
-    return fetch_sheet(url, redirects=False)
+    """A page given way to, fetched without following a redirect, its site asked slowly too."""
+    return fetch_sheet(url, redirects=False, slow=True)
 
 
 def _why(error: Exception) -> str:

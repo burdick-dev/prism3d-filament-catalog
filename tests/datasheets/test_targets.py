@@ -337,7 +337,7 @@ def test_a_filament_is_a_target_by_its_sheet_else_its_first_page_with_the_rest_a
         return _target(filament, "X", ours, pages)
 
     assert target("1", sheet="https://x.com/s.pdf") == Target("1", "X", "PLA", "PLA", "https://x.com/s.pdf")
-    assert target("1") == Target("1", "X", "PLA", "PLA", "https://x.com/a", ("https://x.com/b",))
+    assert target("1") == Target("1", "X", "PLA", "PLA", "https://x.com/a", ("https://x.com/b",), store_page=True)
     assert target("3") == Target("3", "X", "PLA", "PLA", "https://x.com/ours.pdf")
     assert target("4") is None
     assert target("2", name="") is None

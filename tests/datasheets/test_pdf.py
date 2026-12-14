@@ -294,11 +294,17 @@ def test_a_slow_site_is_asked_as_far_apart_as_it_says(
     monkeypatch.setattr(pdf, "sleep", unhurried_fetches.append)
     monkeypatch.setitem(pdf.SLOW_SITES, "shop.test", 75.0)
     serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, content=b"%PDF-1.7"))
-    pdf.fetch_sheet("https://eu.shop.test/a")
+    pdf.fetch_sheet("https://eu.shop.test/a", slow=True)
     now[0] += 10.0
-    pdf.fetch_sheet("https://shop.test/b")
-    pdf.fetch_sheet("https://other.test/c")
+    pdf.fetch_sheet("https://shop.test/b", slow=True)
+    pdf.fetch_sheet("https://other.test/c", slow=True)
     assert unhurried_fetches == [65.0]
+    # Not asked slowly, as catalog-verify asks, it takes the usual pause.
+    now[0] += 200.0
+    pdf.fetch_sheet("https://shop.test/d")
+    now[0] += 1.0
+    pdf.fetch_sheet("https://shop.test/e")
+    assert unhurried_fetches == [65.0, pdf.SITE_PAUSE - 1.0]
 
 
 def test_requests_made_at_once_to_one_site_each_take_a_turn_of_their_own(
