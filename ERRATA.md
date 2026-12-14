@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a result from molded test pieces, a result that depends on its test piece where neither the sheet nor its row says the piece was printed, or a row that is not one exact result.
 
-655 values held back from 102 filaments' sheets: 8 failed a check, 14 doubted by its reader, 633 excluded by a rule. 41 sheets held back whole.
+659 values held back from 104 filaments' sheets: 8 failed a check, 14 doubted by its reader, 637 excluded by a rule. 41 sheets held back whole.
 
 ## Values held back
 
@@ -138,6 +138,26 @@ From <https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_TPU_for_AMS_T
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | elongation\_at\_break | X-Y | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Breaking Elongation Rate (X-Y) ISO 527, GB/T 1040 \> 650% |
+
+### ELEGOO
+
+#### PETG PRO
+
+From <https://eu.elegoo.com/products/petg-pro-filament-1-75mm-colored-1kg> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| vicat\_softening | — | 71 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 71 °C |
+| heat\_deflection\_045 | — | 73 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 73 °C |
+
+#### PETG-GF
+
+From <https://eu.elegoo.com/products/petg-gf-filament-1-75mm-colored-1kg> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| vicat\_softening | — | 83 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 83 °C |
+| heat\_deflection\_045 | — | 74 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 74 °C |
 
 ### eSUN
 
