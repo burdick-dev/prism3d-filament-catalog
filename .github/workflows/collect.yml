@@ -182,4 +182,16 @@ jobs:
           git push -q origin "$branch"
           gh pr create --head "$branch" --title "Collect sources on $(date -u +%Y-%m-%d)" \
             --body "Collected by run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. The guard job's summary lists what changed."
-          gh pr merge "$branch" --auto --merge
+          # The App is exempt from main's rules, so GitHub may count the pull request mergeable
+          # while its checks are still pending, and then refuses auto-merge ("unstable status").
+          # Ask again as the checks settle; once they pass, gh merges it directly. If every try
+          # fails, the next run's handoff above asks again, still as the App.
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if gh pr merge "$branch" --auto --merge; then
+              exit 0
+            fi
+            echo "auto-merge refused (try $attempt); asking again in 60 seconds"
+            sleep 60
+          done
+          echo "::warning::auto-merge was refused ten times; the next collect run turns it on"
+          exit 1
