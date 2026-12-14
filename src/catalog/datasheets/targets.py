@@ -72,15 +72,22 @@ class Target:
     fallbacks: tuple[str, ...] = ()
     #: Whether ``url`` is a page in the brand's store (``STORE_PAGES``) rather than a sheet.
     store_page: bool = False
+    #: For a sheet we found, the name the maker's page gives it, when the sheet's own title and file
+    #: name do not name the filament (``Found``).
+    named: str | None = None
 
 
 class Found(TypedDict):
-    """A sheet we found for a filament the Open Filament Database links none for, and the maker's
-    page it is linked from, so the link can be sent upstream. Kept in targets/<brand>.json."""
+    """A sheet we found for a filament, and the maker's page it is linked from, so the link can be
+    sent upstream. Kept in targets/<brand>.json. It wins over the Open Filament Database's link, for
+    a filament the database links no sheet for or a page that is not one."""
 
     filament: str
     url: str
     found_on: str
+    #: The name ``found_on`` gives the sheet, such as "PolySupport™ for PLA", when the sheet's own
+    #: title and file name do not name the filament: the maker saying which filament it is for.
+    named: NotRequired[str]
 
 
 #: Where the sheets we found are kept, one file per brand.
@@ -106,13 +113,13 @@ def found_for(brand: str) -> list[Found]:
 def targets(snapshot: Snapshot, brand: str, found: list[Found] | None = None) -> list[Target]:
     """Every filament of ``brand`` with a sheet, by name.
 
-    The sheet is the one the Open Filament Database links, or, where it links none, one in
-    ``found``. The database's link wins once it has one. A filament with neither, of a brand in
-    ``STORE_PAGES``, is read from its page in the brand's own store, which ranks below a sheet; its
-    other pages of its own are its fallbacks.
+    The sheet is the one in ``found``, which wins, or else the one the Open Filament Database
+    links (``settled`` names ours the database has since caught up with). A filament with neither,
+    of a brand in ``STORE_PAGES``, is read from its page in the brand's own store, which ranks below
+    a sheet; its other pages of its own are its fallbacks.
     """
     brand_ids = {known["id"] for known in snapshot.get("brands") or [] if known.get("name") == brand}
-    ours = {entry["filament"]: entry["url"] for entry in found or []}
+    ours = {entry["filament"]: entry for entry in found or []}
     pages = store_pages(snapshot, brand) if brand in STORE_PAGES else {}
     chosen = (
         _target(filament, brand, ours, pages)
@@ -123,19 +130,28 @@ def targets(snapshot: Snapshot, brand: str, found: list[Found] | None = None) ->
 
 
 def _target(
-    filament: SnapshotFilament, brand: str, ours: dict[str, str], pages: dict[str, tuple[str, ...]]
+    filament: SnapshotFilament, brand: str, ours: dict[str, Found], pages: dict[str, tuple[str, ...]]
 ) -> Target | None:
-    """One filament's target: its sheet, else its first store page with the rest as fallbacks; none
-    when it has no name or neither."""
+    """One filament's target: the sheet we found, else the database's, else its first store page
+    with the rest as fallbacks; none when it has no name or none of them."""
     name = filament.get("name")
     if not name:
         return None
-    sheet = filament.get("data_sheet_url") or ours.get(filament["id"])
     material = filament.get("material")
+    mine = ours.get(filament["id"])
+    if mine:
+        return Target(filament["id"], brand, name, material, mine["url"], named=mine.get("named"))
+    sheet = filament.get("data_sheet_url")
     if sheet:
         return Target(filament["id"], brand, name, material, sheet)
     ranked = pages.get(filament["id"])
     return Target(filament["id"], brand, name, material, ranked[0], ranked[1:], store_page=True) if ranked else None
+
+
+def settled(snapshot: Snapshot, found: list[Found]) -> list[Found]:
+    """The sheets in ``found`` the Open Filament Database now links too, so ours can be dropped."""
+    linked = {filament["id"]: filament.get("data_sheet_url") for filament in snapshot.get("filaments") or []}
+    return [entry for entry in found if linked.get(entry["filament"]) == entry["url"]]
 
 
 def store_pages(snapshot: Snapshot, brand: str) -> dict[str, tuple[str, ...]]:
@@ -384,7 +400,7 @@ def for_filament(target: Target, title: str) -> bool:
     Its title names it, or the maker's own file name does. A maker sometimes serves one sheet for
     several products under each one's name, as Bambu serves PLA Basic's sheet as
     "Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf"; the file's name is the maker saying so.
+    For a sheet we found, the name the maker's page gives it does too (``Found``).
     """
-    return same_product(target.name, title, target.brand, target.material) or same_product(
-        target.name, file_title(target.url), target.brand, target.material
-    )
+    names = [title, file_title(target.url), *([target.named] if target.named else [])]
+    return any(same_product(target.name, each, target.brand, target.material) for each in names)

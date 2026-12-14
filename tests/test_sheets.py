@@ -255,6 +255,23 @@ def test_a_sheet_that_cannot_be_fetched_is_skipped_reported_and_its_record_kept(
     db.close()
 
 
+def test_a_run_warns_of_a_sheet_we_found_that_the_database_now_links_too(
+    path: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    filament, url = PLA_BASIC
+    Path("targets").mkdir()
+    Path("targets/bambu-lab.json").write_text(
+        json.dumps([{"filament": filament, "url": url, "found_on": "https://example.test/pla"}]), encoding="utf-8"
+    )
+    with_record(path, pla_basic(sha256(SHEET), 1.24))
+    capsys.readouterr()
+    collect(snapshots(), TODAY, path, sheets(budget=0))
+    assert (
+        f"::warning::targets/bambu-lab.json: the Open Filament Database now links {url} for {filament} too;"
+        " drop our entry" in capsys.readouterr().out
+    )
+
+
 def test_the_budget_limits_how_many_sheets_one_run_fetches(path: str, monkeypatch: pytest.MonkeyPatch) -> None:
     with_record(path, pla_basic(sha256(SHEET), 1.24))
     asked = fetches(monkeypatch, {PLA_BASIC[1]: SHEET})

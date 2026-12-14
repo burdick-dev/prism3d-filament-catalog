@@ -15,6 +15,7 @@ from catalog.datasheets.targets import (
     file_title,
     for_filament,
     same_product,
+    settled,
     store_pages,
     targets,
 )
@@ -31,17 +32,33 @@ def test_targets_are_the_brands_filaments_that_link_a_sheet_by_name() -> None:
         ],
     }
     assert [target.name for target in targets(snapshot, "Bambu Lab")] == ["ABS", "PLA Basic"]
-    # A sheet we found fills in where the database links none, and never replaces its link.
+    # A sheet we found fills in where the database links none, and wins over its link.
     found: list[Found] = [
         {"filament": "3", "url": "https://example.com/silk.pdf", "found_on": "https://example.com/silk"},
         {"filament": "1", "url": "https://example.com/ours.pdf", "found_on": "https://example.com/abs"},
         {"filament": "9", "url": "https://example.com/gone.pdf", "found_on": "https://example.com/gone"},
     ]
     assert [(target.name, target.url) for target in targets(snapshot, "Bambu Lab", found)] == [
-        ("ABS", "https://example.com/abs.pdf"),
+        ("ABS", "https://example.com/ours.pdf"),
         ("PLA Basic", "https://example.com/pla.pdf"),
         ("PLA Silk", "https://example.com/silk.pdf"),
     ]
+
+
+def test_a_sheet_we_found_is_settled_once_the_database_links_it_too() -> None:
+    snapshot: Snapshot = {
+        "brands": [{"id": "p", "name": "Polymaker"}],
+        "filaments": [
+            {"id": "1", "name": "PolySupport for PLA", "brand_id": "p", "data_sheet_url": "https://example.com/wiki"},
+            {"id": "2", "name": "PLA", "brand_id": "p", "data_sheet_url": "https://example.com/pla.pdf"},
+        ],
+    }
+    found: list[Found] = [
+        {"filament": "1", "url": "https://example.com/support.pdf", "found_on": "https://example.com/wiki"},
+        {"filament": "2", "url": "https://example.com/pla.pdf", "found_on": "https://example.com/pla"},
+        {"filament": "9", "url": "https://example.com/gone.pdf", "found_on": "https://example.com/gone"},
+    ]
+    assert settled(snapshot, found) == [found[1]]
 
 
 def store_snapshot(brand: str) -> Snapshot:
@@ -298,6 +315,15 @@ class TestASheetForAFilament:
     def test_is_held_back_when_neither_its_title_nor_its_file_names_the_filament(self) -> None:
         assert not for_filament(self.target("PLA Silk Multi-Color", self.DUAL), "PLA Silk")
 
+    def test_is_the_makers_when_the_page_we_found_it_on_names_it_for_the_filament(self) -> None:
+        url = "https://cdn.shopify.com/s/files/PolySupport_TDS_EN_V5.4.pdf?v=1"
+        found = Target("f", "Polymaker", "PolySupport for PLA", "PVA", url, named="PolySupport™ for PLA")
+        assert for_filament(found, "PolySupport™")
+        assert not for_filament(Target("f", "Polymaker", "PolySupport for PLA", "PVA", url), "PolySupport™")
+        assert not for_filament(
+            Target("f", "Polymaker", "PolySupport for PA12", "PVA", url, named="PolySupport™ for PLA"), "PolySupport™"
+        )
+
 
 def test_a_filaments_own_page_is_the_one_the_fewest_filaments_link_and_a_shared_page_is_no_fallback() -> None:
     links = {
@@ -326,9 +352,12 @@ def test_a_name_s_word_is_in_a_title_as_a_word_run_together_by_its_own_material_
     assert not _in_title("tough", ["basic"], None, False)
 
 
-def test_a_filament_is_a_target_by_its_sheet_else_its_first_page_with_the_rest_as_fallbacks() -> None:
+def test_a_filament_is_a_target_by_our_sheet_else_its_sheet_else_its_first_page_with_the_rest_as_fallbacks() -> None:
     pages = {"1": ("https://x.com/a", "https://x.com/b"), "2": ("https://x.com/c",)}
-    ours = {"3": "https://x.com/ours.pdf"}
+    ours: dict[str, Found] = {
+        "3": {"filament": "3", "url": "https://x.com/ours.pdf", "found_on": "https://x.com/3"},
+        "5": {"filament": "5", "url": "https://x.com/five.pdf", "found_on": "https://x.com/5", "named": "PLA Five"},
+    }
 
     def target(id: str, name: str = "PLA", sheet: str | None = None) -> Target | None:
         filament: SnapshotFilament = {"id": id, "brand_id": "b", "name": name, "material": "PLA"}
@@ -339,6 +368,8 @@ def test_a_filament_is_a_target_by_its_sheet_else_its_first_page_with_the_rest_a
     assert target("1", sheet="https://x.com/s.pdf") == Target("1", "X", "PLA", "PLA", "https://x.com/s.pdf")
     assert target("1") == Target("1", "X", "PLA", "PLA", "https://x.com/a", ("https://x.com/b",), store_page=True)
     assert target("3") == Target("3", "X", "PLA", "PLA", "https://x.com/ours.pdf")
+    assert target("3", sheet="https://x.com/s.pdf") == Target("3", "X", "PLA", "PLA", "https://x.com/ours.pdf")
+    assert target("5") == Target("5", "X", "PLA", "PLA", "https://x.com/five.pdf", named="PLA Five")
     assert target("4") is None
     assert target("2", name="") is None
 
