@@ -17,6 +17,7 @@ so a store that turns us away costs a run a few minutes, not one wait per page.
 import email.utils
 import hashlib
 import io
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -198,12 +199,20 @@ def _busy_answer(response: httpx.Response, ask: _Ask) -> str | _Ask:
 #: The headers a busy answer is described by, so a run's log shows what the site asked for and which
 #: of its front ends answered: its wait, a Cloudflare challenge or block, and the request's ids.
 BUSY_HEADERS = ("retry-after", "cf-mitigated", "cf-ray", "x-request-id")
+# What a busy header's value may be to be kept: a number, an HTTP date, a word or an id, short and on
+# one line. It goes to the public log and to sheet_checks.failure, so anything else is named only.
+PLAIN_VALUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ,:.-]{0,63}")
 
 
 def _busy_detail(response: httpx.Response) -> str:
     """The last busy answer's telling headers, as " (retry-after 30, cf-ray 1a2b)"; nothing without any."""
-    given = [f"{name} {response.headers[name]}" for name in BUSY_HEADERS if name in response.headers]
+    given = [_header(name, response.headers[name]) for name in BUSY_HEADERS if name in response.headers]
     return f" ({', '.join(given)})" if given else ""
+
+
+def _header(name: str, value: str) -> str:
+    """A busy header as "name value", or "name (unreadable)" when its value is not plain."""
+    return f"{name} {value}" if PLAIN_VALUE.fullmatch(value) else f"{name} (unreadable)"
 
 
 def _redirect_answer(response: httpx.Response, ask: _Ask, redirects: bool) -> str | _Ask:
