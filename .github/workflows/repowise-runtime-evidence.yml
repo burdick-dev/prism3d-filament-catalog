@@ -1,0 +1,53 @@
+name: Repowise runtime evidence
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  evidence:
+    # Repowise accepts evidence from the default branch only, even for manual runs.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # DoltLite needs a Python that links libsqlite3 dynamically, not one uv downloads.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked --no-dev
+      # Run the real release export against the checked-in catalog.db without pushing artifacts.
+      # The SQLite export runs in a child process, so profile subprocesses too.
+      - name: Profile catalog-publish
+        run: |
+          uvx py-spy@0.4.4 record --subprocesses --rate 100 --full-filenames --format speedscope \
+            -o "$RUNNER_TEMP/prof.speedscope.json" -- \
+            .venv/bin/python -m catalog.publish "$RUNNER_TEMP/catalog" 0
+      - name: Upload runtime evidence to Repowise
+        if: always()
+        continue-on-error: true
+        env:
+          EVIDENCE: "${{ runner.temp }}/prof.speedscope.json"
+          WORKLOAD: "catalog-publish"
+          CLASS: "entry_point"
+          VALUE_KIND: "cpu"
+        run: |
+          shopt -s globstar nullglob
+          files=()
+          for pattern in $EVIDENCE; do for f in $pattern; do [ -f "$f" ] && files+=(-F "evidence=@$f"); done; done
+          if [ ${#files[@]} -eq 0 ]; then echo "::warning::Repowise: no evidence file found at: $EVIDENCE"; exit 0; fi
+          if [ -n "$VALUE_KIND" ]; then files+=(-F "value_kind=$VALUE_KIND"); fi
+          token=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=repowise" | jq -r '.value // empty')
+          curl -sS --fail-with-body --max-time 120 -H "Authorization: Bearer $token" "${files[@]}" \
+            -F "repository=$GITHUB_REPOSITORY" -F "commit=$GITHUB_SHA" \
+            -F "workload=$WORKLOAD" -F "class=$CLASS" -F "environment=linux-ci" \
+            -F "checkout_root=$GITHUB_WORKSPACE" \
+            https://api.repowise.dev/ci/evidence \
+            || echo "::warning::Repowise: evidence upload failed; see the message above."
