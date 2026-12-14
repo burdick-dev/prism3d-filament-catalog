@@ -159,24 +159,72 @@ def _rows_of(lines: list[str]) -> list[str]:
     paused = False
     label: list[str] = []
     for line in lines:
-        if _header.search(line):
-            in_table, paused = True, False
-        elif _table_end.search(line):
-            in_table = False
-        elif not in_table or line == "" or _section.search(line):
-            continue
-        elif _number.search(line):
-            paused, label = True, []
-        elif paused:
-            if _method.search(line):
-                paused = False
-                rows.append(" ".join([*label, line]))
-            elif re.search(r"\d", line):
-                label = []
-            elif label or term_of(line) is not None:
-                label.append(line)
-        elif rows and (not _method.search(rows[-1]) or not re.search(r"[A-Za-z]", line)):
-            rows[-1] += f" {line}"
-        else:
-            rows.append(line)
+        kind = _kind(line, in_table)
+        in_table = _in_table_after.get(kind, in_table)
+        paused, label = _after(kind, line, (paused, label), rows)
     return rows
+
+
+#: Whether a line of each kind that opens or closes a table leaves the reader in one.
+_in_table_after = {"header": True, "end": False}
+
+
+def _kind(line: str, in_table: bool) -> str:
+    """What the line is: a table's "header" or "end", a line to "skip", a line with a "number" and no
+    method, or other "text"."""
+    if _header.search(line):
+        return "header"
+    if _table_end.search(line):
+        return "end"
+    return _kind_inside(line) if in_table else "skip"
+
+
+def _kind_inside(line: str) -> str:
+    if line == "" or _section.search(line):
+        return "skip"
+    return "number" if _number.search(line) else "text"
+
+
+def _after(kind: str, line: str, state: tuple[bool, list[str]], rows: list[str]) -> tuple[bool, list[str]]:
+    """Whether the rows are still passed over after the line, and the label wrapped so far."""
+    paused, label = state
+    if kind == "header":
+        return False, label
+    if kind == "number":
+        return True, []
+    if kind == "text":
+        return _text_line(line, state, rows)
+    return paused, label
+
+
+def _text_line(line: str, state: tuple[bool, list[str]], rows: list[str]) -> tuple[bool, list[str]]:
+    paused, label = state
+    if paused:
+        return _after_values(line, label, rows)
+    if _continues_row(line, rows):
+        rows[-1] += f" {line}"
+    else:
+        rows.append(line)
+    return paused, label
+
+
+def _continues_row(line: str, rows: list[str]) -> bool:
+    return bool(rows) and (not _method.search(rows[-1]) or not re.search(r"[A-Za-z]", line))
+
+
+def _after_values(line: str, label: list[str], rows: list[str]) -> tuple[bool, list[str]]:
+    """Whether the rows are still passed over after ``line``, and the label wrapped so far. A line
+    naming a test method ends the label and is the row's."""
+    if _method.search(line):
+        rows.append(" ".join([*label, line]))
+        return False, label
+    return True, _wrapped_label(line, label)
+
+
+def _wrapped_label(line: str, label: list[str]) -> list[str]:
+    """A line with a number and no method shows the label was none; a line naming a result starts one."""
+    if re.search(r"\d", line):
+        return []
+    if label or term_of(line) is not None:
+        return [*label, line]
+    return label

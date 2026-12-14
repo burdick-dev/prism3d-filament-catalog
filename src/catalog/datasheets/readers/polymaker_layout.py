@@ -24,7 +24,7 @@ import re
 
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers.polymaker import setting_range
-from catalog.datasheets.record import Reading, Specimen, num, reading
+from catalog.datasheets.record import Measurement, Reading, Specimen, num, reading
 from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.specimens import keep_printed
@@ -56,50 +56,88 @@ _settings = {
 
 def read_polymaker_layout(text: str, items: list[Item]) -> Reading | None:
     """The sheet as read from the PDF, or ``None`` when it is not this template."""
-    if not items or any(item["page"] != 1 for item in items) or "Polymaker" not in text:
+    if not _is_layout(text, items):
         return None
     page = sorted(items, key=lambda item: (-item["y"], item["x"]))
-    top = [_letters(item["text"]) for item in page[:3]]
-    version = page[2]["text"] if len(page) > 2 else ""
-    title = _title_of(page)
-    if top[:2] != ["TECHNICAL", "DATASHEET"] or not re.fullmatch(r"V\d+(\.\d+)+", version) or title is None:
-        return None
+    named = _header_of(page)
     tables = _tables(page)
-    if not tables:
+    if named is None or not tables:
         return None
+    title, version = named
     read = reading(title, version, _specimen_of(page))
     _read_settings(read, page)
     seen: set[str] = set()
+    _read_tables(read, tables, seen)
+    _read_absorption(read, page, seen)
+    keep_printed(read)
+    return read
+
+
+def _read_tables(read: Reading, tables: list[list[list[str]]], seen: set[str]) -> None:
     for row in (row for table in tables for row in table):
-        quote = " | ".join(row)
-        taken = read_row(" ".join(row))
-        if taken == "skip":
-            continue
-        if any(cell in ("+", "_") for cell in row):
-            # A ± drawn as "+" over "_", apart from the numbers it stands between.
-            pass_over(
-                read,
-                quote,
-                "its ± is drawn as two marks apart from its numbers, so they cannot be told apart",
-                values=False,
-            )
-            continue
-        if re.search(r"\(annealed\)", quote):
-            # The catalog keeps a result as printed; one from annealed pieces has no place in it.
-            leave_out(read, quote, "from annealed pieces: the catalog keeps results as printed")
-            continue
-        if taken is None:
-            pass_over(read, quote, NOT_EXACT)
-            continue
-        for result in taken:
-            keep(read, {**result, "source_quote": quote}, seen)
+        _take_row(read, row, seen)
+
+
+def _is_layout(text: str, items: list[Item]) -> bool:
+    """Whether the sheet is one page, from Polymaker."""
+    return bool(items) and all(item["page"] == 1 for item in items) and "Polymaker" in text
+
+
+def _header_of(page: list[Item]) -> tuple[str, str] | None:
+    """The product's name and the sheet's version, when the top of the page is this template's."""
+    top = [_letters(item["text"]) for item in page[:3]]
+    version = _version_of(page)
+    title = _title_of(page)
+    if top[:2] != ["TECHNICAL", "DATASHEET"] or not re.fullmatch(r"V\d+(\.\d+)+", version) or title is None:
+        return None
+    return title, version
+
+
+def _version_of(page: list[Item]) -> str:
+    return page[2]["text"] if len(page) > 2 else ""
+
+
+def _take_row(read: Reading, row: list[str], seen: set[str]) -> None:
+    """Keeps a row's results, or leaves them out or lists them."""
+    quote = " | ".join(row)
+    taken = read_row(" ".join(row))
+    if taken == "skip" or _set_aside(read, row, quote):
+        return
+    if taken is None:
+        pass_over(read, quote, NOT_EXACT)
+    else:
+        _keep_all(read, taken, quote, seen)
+
+
+def _keep_all(read: Reading, taken: list[Measurement], quote: str, seen: set[str]) -> None:
+    for result in taken:
+        keep(read, {**result, "source_quote": quote}, seen)
+
+
+def _set_aside(read: Reading, row: list[str], quote: str) -> bool:
+    """Passes over or leaves out a row that cannot be kept as it is read, and says whether it did."""
+    if any(cell in ("+", "_") for cell in row):
+        # A ± drawn as "+" over "_", apart from the numbers it stands between.
+        pass_over(
+            read,
+            quote,
+            "its ± is drawn as two marks apart from its numbers, so they cannot be told apart",
+            values=False,
+        )
+        return True
+    if re.search(r"\(annealed\)", quote):
+        # The catalog keeps a result as printed; one from annealed pieces has no place in it.
+        leave_out(read, quote, "from annealed pieces: the catalog keeps results as printed")
+        return True
+    return False
+
+
+def _read_absorption(read: Reading, page: list[Item], seen: set[str]) -> None:
     absorption = next(
         (item for item in page if re.match(r"^\*?Equilibrium water absorption\b", item["text"], re.IGNORECASE)), None
     )
     if absorption is not None:
         take_row(read, normalize(absorption["text"]), seen)
-    keep_printed(read)
-    return read
 
 
 def _letters(text: str) -> str:
