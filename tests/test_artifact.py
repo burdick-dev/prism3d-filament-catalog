@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from catalog.export import artifact
+from catalog.export import artifact, jsonld
+from catalog.jsontext import dumps
 from catalog.storage.dolt import commit, open_catalog, put_record, read_committed
 from tests.test_catalog import VARIANTS, collect_ofdb, ofdb, record
 
@@ -52,6 +53,11 @@ def test_the_index_has_a_line_per_color_and_the_brand_file_one_per_filament(path
 
 def test_the_same_commit_and_version_give_the_same_bytes(path: str, tmp_path: Path) -> None:
     assert written(path, tmp_path / "a") == written(path, tmp_path / "b")
+
+
+def test_jsonld_writes_whole_floats_as_integers_but_keeps_text_unchanged() -> None:
+    line = {"name": "1000.0 °C", "sizes": [{"weight": 1000.0, "diameter": 1.75}, "1.0", -0.0, True]}
+    assert dumps(jsonld.whole(line)) == '{"name":"1000.0 °C","sizes":[{"weight":1000,"diameter":1.75},"1.0",0,true]}'
 
 
 def test_the_version_changes_the_lines_but_not_the_sqlite_copy(path: str, tmp_path: Path) -> None:

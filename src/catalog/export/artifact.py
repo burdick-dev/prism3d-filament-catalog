@@ -105,11 +105,13 @@ def plain_copy(db: Connection, path: str) -> None:
         columns = [column for column, _ in published]
         quoted = ", ".join(f'"{column}"' for column in columns)
         cursor = db.execute(f'select {quoted} from "{name}"')
+        # The SELECT already puts values in published order; the writer only needs positional rows.
+        cursor.row_factory = None
         tables.append(
             {
                 "name": name,
                 "columns": columns,
-                "rows": [[row[column] for column in columns] for row in cursor.fetchall()],
+                "rows": cursor.fetchall(),
             }
         )
     plain.write(path, tables, SCHEMA)

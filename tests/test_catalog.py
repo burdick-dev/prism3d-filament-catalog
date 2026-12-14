@@ -196,6 +196,19 @@ def test_the_published_sqlite_copy_has_exactly_the_published_schema(path: str) -
     assert written == sorted(SCHEMA)
 
 
+def test_the_sqlite_copy_exports_columns_in_published_order_not_storage_order(path: str, tmp_path: Path) -> None:
+    copy = str(tmp_path / "copy.sqlite")
+    with closing(open_catalog(path)) as db:
+        db.execute("drop table brands")
+        db.execute("create table brands(name text not null, origin text, missing_since text, id text primary key)")
+        db.execute("insert into brands values ('Acme', 'ofdb', null, 'acme')")
+
+        plain_copy(db, copy)
+
+        assert rows(db, "select id from brands") == [{"id": "acme"}]
+    assert plain.read(copy, "select * from brands") == [["acme", "Acme", "ofdb", None]]
+
+
 def test_the_published_columns_are_each_tables_in_order_with_their_declared_types() -> None:
     with closing(sqlite3.connect(":memory:")) as schema:
         schema.executescript("\n".join(SCHEMA))
