@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a result from molded test pieces, a result that depends on its test piece where neither the sheet nor its row says the piece was printed, or a row that is not one exact result.
 
-671 values held back from 110 filaments' sheets: 8 failed a check, 14 doubted by its reader, 649 excluded by a rule. 42 sheets held back whole.
+671 values held back from 110 filaments' sheets: 8 failed a check, 14 doubted by its reader, 649 excluded by a rule. 42 sheets held back whole, and 16 not fetched or read.
 
 ## Values held back
 
@@ -1543,7 +1543,7 @@ From <https://media.sunlu.com/prod/20260330/e8b9c06a-4b93-46cb-9532-d9deb185a7c8
 | Panchroma Glow PLA | <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/TDS_PANCHROMA_V2.pdf> | not a template this reader knows; held back |
 | Panchroma PLA | <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/TDS_PANCHROMA_V2.pdf> | not a template this reader knows; held back |
 | Panchroma Silk PLA | <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/TDS_PANCHROMA_V2.pdf> | not a template this reader knows; held back |
-| PolySupport for PLA | <https://wiki.polymaker.com/polymaker-products/polymaker-filaments/specialty-filament/polysupport-tm-for-pla> | a web page, not a sheet, and Polymaker's store pages are not read; held back |
+| PolySupport for PLA | <https://wiki.polymaker.com/polymaker-products/polymaker-filaments/specialty-filament/polysupport-tm-for-pla> | a web page, not a sheet, and Polymaker's store pages are not read; held back; the values read from https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolySupport\_TDS\_EN\_V5.4.pdf?v=1731962374 on 2026-12-14 are kept |
 | Satin Panchroma PLA | <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/TDS_PANCHROMA_V2.pdf> | not a template this reader knows; held back |
 
 ### SUNLU
@@ -1551,3 +1551,26 @@ From <https://media.sunlu.com/prod/20260330/e8b9c06a-4b93-46cb-9532-d9deb185a7c8
 | Filament | Sheet | Why |
 |---|---|---|
 | Transparent Clear PLA | <https://media.sunlu.com/prod/20260327/dd80f61e-08b6-4ca9-a2a5-ca7e93c8d5ee.pdf?filename=TDS> | the sheet is for "PLA"; held back |
+
+## Sheets not fetched or read
+
+### ELEGOO
+
+| Filament | Sheet | Kind | Why |
+|---|---|---|---|
+| ABS | <https://eu.elegoo.com/products/abs-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/abs-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
+| ASA | <https://eu.elegoo.com/products/asa-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/asa-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
+| Galaxy PLA | <https://eu.elegoo.com/products/galaxy-pla-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/galaxy-pla-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
+| PC | <https://eu.elegoo.com/products/pc-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/pc-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
+| PETG Translucent | <https://elegoo.com/products/petg-translucent> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://elegoo.com/products/petg-translucent on 2026-12-13 are kept |
+| PETG-CF | <https://eu.elegoo.com/products/petg-cf-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/petg-cf-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
+| PLA | <https://eu.elegoo.com/products/pla-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/pla-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
+| PLA Basic | <https://eu.elegoo.com/products/pla-basic-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/pla-basic-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
+| PLA MATTE | <https://eu.elegoo.com/products/pla-matte-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/pla-matte-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
+| PLA Plus | <https://eu.elegoo.com/products/elegoo-pla-plus-3d-printer-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/elegoo-pla-plus-3d-printer-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
+| PLA PRO | <https://eu.elegoo.com/products/pla-pro-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/pla-pro-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
+| PLA Sparkle | <https://eu.elegoo.com/products/pla-sparkle-filament-1-75mm-colored-1-kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/pla-sparkle-filament-1-75mm-colored-1-kg on 2026-12-13 are kept |
+| PLA-CF | <https://elegoo.com/products/pla-cf-filament-1-75mm-black-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again |
+| RAPID PETG | <https://eu.elegoo.com/products/rapid-petg-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/rapid-petg-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
+| Rapid TPU 95A | <https://eu.elegoo.com/products/rapid-tpu-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/rapid-tpu-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
+| Silk PLA | <https://eu.elegoo.com/products/elegoo-silk-pla-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/elegoo-silk-pla-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
