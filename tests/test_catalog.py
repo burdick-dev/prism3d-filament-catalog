@@ -1,3 +1,5 @@
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -192,6 +194,22 @@ def test_the_published_sqlite_copy_has_exactly_the_published_schema(path: str) -
     assert "sheet_checks" not in names
     written = sorted(f"{row[0]};" for row in plain.read(copy, "select sql from sqlite_master where sql is not null"))
     assert written == sorted(SCHEMA)
+
+
+def test_the_published_columns_are_each_tables_in_order_with_their_declared_types() -> None:
+    with closing(sqlite3.connect(":memory:")) as schema:
+        for statement in SCHEMA:
+            schema.execute(statement)
+        tables = [row[0] for row in schema.execute("select name from sqlite_master where type = 'table' order by name")]
+        expected = {
+            table: [
+                (row[0], row[1])
+                for row in schema.execute("select name, lower(type) from pragma_table_info(?)", (table,))
+            ]
+            for table in tables
+        }
+    assert expected == PUBLISHED
+    assert list(PUBLISHED) == tables
 
 
 def test_a_copy_whose_schema_changed_is_not_published(path: str) -> None:

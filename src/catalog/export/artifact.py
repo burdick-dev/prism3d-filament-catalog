@@ -45,9 +45,14 @@ def _columns() -> dict[str, list[tuple[str, str]]]:
     with closing(sqlite3.connect(":memory:")) as schema:
         for statement in SCHEMA:
             schema.execute(statement)
-        names = [row[0] for row in schema.execute("select name from sqlite_master where type = 'table' order by name")]
-        query = "select name, lower(type) from pragma_table_info(?)"
-        return {name: [(row[0], row[1]) for row in schema.execute(query, (name,))] for name in names}
+        found = schema.execute(
+            "select m.name, p.name, lower(p.type) from sqlite_master m, pragma_table_info(m.name) p"
+            " where m.type = 'table' order by m.name, p.cid"
+        )
+        columns: dict[str, list[tuple[str, str]]] = {}
+        for table, name, declared in found:
+            columns.setdefault(table, []).append((name, declared))
+        return columns
 
 
 #: The tables catalog.sqlite carries, and their columns. catalog.db's other tables, such as
