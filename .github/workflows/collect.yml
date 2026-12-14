@@ -103,12 +103,13 @@ jobs:
       # only. It is pinned by sha256 at snapshot.debian.org, which keeps every file Debian published;
       # to update it, take the version, SHA256 and file hash from Debian's trixie-security Packages
       # index and snapshot.debian.org's /mr/binary/libssl3t64/<version>/binfiles.
+      # The package is cached as downloaded and checked against its sha256 on every run, cached or
+      # not, before it is unpacked: what collect loads is always the pinned file.
       - if: steps.open.outputs.count == '0'
-        id: openssl-cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: .cache/openssl
-          key: openssl-0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031
+          path: .cache/libssl3.deb
+          key: libssl3-0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031
       - if: steps.open.outputs.count == '0'
         id: openssl
         name: Load OpenSSL 3.5 for collect
@@ -116,14 +117,13 @@ jobs:
           # libssl3t64 3.5.10-1~deb13u1, amd64.
           DEB: https://snapshot.debian.org/file/fa5bd984000b45d427c04253b3c028aed24fb1dd
           SHA256: 0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031
-          CACHED: ${{ steps.openssl-cache.outputs.cache-hit }}
         run: |
-          if [[ "$CACHED" != true ]]; then
-            curl -fsSL --retry 3 -o "$RUNNER_TEMP/libssl3.deb" "$DEB"
-            echo "$SHA256  $RUNNER_TEMP/libssl3.deb" | sha256sum -c --quiet
-            rm -rf .cache/openssl && dpkg-deb -x "$RUNNER_TEMP/libssl3.deb" .cache/openssl
+          if ! echo "$SHA256  .cache/libssl3.deb" | sha256sum -c --quiet 2>/dev/null; then
+            mkdir -p .cache && curl -fsSL --retry 3 -o .cache/libssl3.deb "$DEB"
+            echo "$SHA256  .cache/libssl3.deb" | sha256sum -c --quiet
           fi
-          lib="$PWD/.cache/openssl/usr/lib/x86_64-linux-gnu"
+          rm -rf "$RUNNER_TEMP/openssl" && dpkg-deb -x .cache/libssl3.deb "$RUNNER_TEMP/openssl"
+          lib="$RUNNER_TEMP/openssl/usr/lib/x86_64-linux-gnu"
           echo "lib=$lib" >> "$GITHUB_OUTPUT"
           LD_LIBRARY_PATH="$lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" uv run python -c 'import ssl; print("tls:", ssl.OPENSSL_VERSION)'
       # Fetches the Open Filament Database and OpenPrintTag and the makers' data sheets that are
