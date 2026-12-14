@@ -75,18 +75,34 @@ def column_for(target: Target, columns: Columns) -> Reading | None:
     the column's name, as "Dual Panchroma Matte PLA" holds "Matte", or names a product the maker puts
     in it, as "Panchroma Glow PLA" is in "Others"; the plain column is the filament's when its name
     says nothing beyond the line and its material, as "Panchroma PLA". A name with a word no column
-    has, as "Gradient Panchroma PLA", has no column.
+    has, as "Gradient Panchroma PLA", has no column. Nor does a filament whose recorded material is
+    not the line's, as a "Panchroma PLA" the database files as PETG: the sheet is not for it.
     """
-    words = set(re.findall(r"[a-z0-9]+", target.name.lower()))
-    if columns.product.lower() not in words:
+    words = _words(target.name)
+    if columns.product.lower() not in words or not _of_material(target, columns):
         return None
+    named = _named(words, columns)
+    if named:
+        return columns.readings[named.pop()] if len(named) == 1 else None
+    plain = {columns.product.lower(), columns.plain, *_words(columns.material)}
+    return columns.readings[columns.plain] if words <= plain else None
+
+
+def _words(name: str) -> set[str]:
+    """The words of a name, in lower case."""
+    return set(re.findall(r"[a-z0-9]+", name.lower()))
+
+
+def _of_material(target: Target, columns: Columns) -> bool:
+    """Whether ``target``'s filament is of the line's material, or of none the database records."""
+    return target.material is None or _words(target.material) == _words(columns.material)
+
+
+def _named(words: set[str], columns: Columns) -> set[str]:
+    """The columns other than the plain one that a name of ``words`` names: by a column's own name,
+    or by a product the maker puts in it."""
     named = {name for name in columns.readings if name != columns.plain and name in words}
-    named |= {column for member, column in columns.members.items() if set(member.split()) <= words}
-    if len(named) == 1:
-        return columns.readings[named.pop()]
-    materials = f"{columns.material} {target.material or ''}".lower()
-    plain = {columns.product.lower(), columns.plain, *re.findall(r"[a-z0-9]+", materials)}
-    return columns.readings[columns.plain] if not named and words <= plain else None
+    return named | {column for member, column in columns.members.items() if _words(member) <= words}
 
 
 def page_names(target: Target, title: str) -> bool:

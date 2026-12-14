@@ -157,6 +157,11 @@ class TestAFilamentsColumn:
     def test_is_none_for_another_product_line(self) -> None:
         assert column_for(target("PolyTerra Matte PLA"), SHEET) is None
 
+    def test_is_none_for_a_filament_the_database_records_as_another_material(self) -> None:
+        for name in ("Panchroma PLA", "Panchroma Matte PLA"):
+            petg = Target("f", "Polymaker", name, "PETG", "https://example.test/TDS_PANCHROMA_V2.pdf")
+            assert column_for(petg, SHEET) is None
+
 
 def test_a_sheet_read_into_columns_gives_a_filament_its_column_or_holds_it_back() -> None:
     def reader(_text: str, _items: list[Item]) -> Columns:
