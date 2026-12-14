@@ -5,7 +5,7 @@ store page (catalog.datasheets.page)."""
 import re
 
 from catalog.datasheets.checks import OfdbFilament, check, hold_back
-from catalog.datasheets.layout import items_of
+from catalog.datasheets.layout import Item, items_of
 from catalog.datasheets.page import is_page, page_text
 from catalog.datasheets.pdf import fetch_sheet, fingerprint, text_of
 from catalog.datasheets.readers import DOUBTS, Reader
@@ -28,35 +28,44 @@ def read_fetched(
     target: Target, read: Reader, ofdb: OfdbFilament | None, today: str, data: bytes
 ) -> DatasheetRecord | str:
     """A sheet already fetched, read on ``today``, or why it was not taken."""
-    digest = fingerprint(data)
     store_page = is_page(data)
+    found = _text_and_items(target, data, store_page)
+    if isinstance(found, str):
+        return found
+    text, items = found
+    reading = _for_target(target, read(text, items), store_page)
+    if isinstance(reading, str):
+        return reading
+    record = as_record(reading, target.filament, target.brand, target.name, target.url, fingerprint(data), today)
+    return hold_back(record, check(record, text, ofdb, DOUBTS.get(target.brand)))
+
+
+def _text_and_items(target: Target, data: bytes, store_page: bool) -> tuple[str, list[Item]] | str:
+    """A sheet's text and its pieces of text with where they sit, or a store page's specifications;
+    else why it was held back."""
     if store_page:
         if target.brand not in STORE_PAGES:
             return f"a web page, not a sheet, and {target.brand}'s store pages are not read; held back"
         page = page_text(data)
-        if page is None:
-            return NO_SPECIFICATIONS
-        text, items = page, []
-    else:
-        text = text_of(data)
-        if not re.search(r"[^\W\d_]{2}", text):
-            # Drawn as pictures of its words, the sheet has no text a quote could be checked against.
-            return "no text layer (its text is an image); held back"
-        items = items_of(data)
-    read_as = read(text, items)
+        return NO_SPECIFICATIONS if page is None else (page, [])
+    text = text_of(data)
+    if not re.search(r"[^\W\d_]{2}", text):
+        # Drawn as pictures of its words, the sheet has no text a quote could be checked against.
+        return "no text layer (its text is an image); held back"
+    return text, items_of(data)
+
+
+def _for_target(target: Target, read_as: Reading | Columns | None, store_page: bool) -> Reading | str:
+    """The reading of ``target``'s filament: the sheet's, when its title is the filament's, or its
+    column of a sheet for a product line; else why the sheet was held back."""
     if read_as is None:
         return "not a template this reader knows; held back"
     if isinstance(read_as, Columns):
         column = column_for(target, read_as)
-        if column is None:
-            return f'the sheet has no column for "{target.name}"; held back'
-        reading = column
-    else:
-        reading = read_as
-        if not (page_names(target, reading["title"]) if store_page else for_filament(target, reading["title"])):
-            return f'the sheet is for "{reading["title"]}"; held back'
-    record = as_record(reading, target.filament, target.brand, target.name, target.url, digest, today)
-    return hold_back(record, check(record, text, ofdb, DOUBTS.get(target.brand)))
+        return f'the sheet has no column for "{target.name}"; held back' if column is None else column
+    if not (page_names(target, read_as["title"]) if store_page else for_filament(target, read_as["title"])):
+        return f'the sheet is for "{read_as["title"]}"; held back'
+    return read_as
 
 
 def column_for(target: Target, columns: Columns) -> Reading | None:
@@ -74,7 +83,8 @@ def column_for(target: Target, columns: Columns) -> Reading | None:
     named = [name for name in columns.readings if name != columns.plain and name in words]
     if len(named) == 1:
         return columns.readings[named[0]]
-    plain = {columns.product.lower(), columns.plain, *(re.findall(r"[a-z0-9]+", (target.material or "").lower()))}
+    materials = f"{columns.material} {target.material or ''}".lower()
+    plain = {columns.product.lower(), columns.plain, *re.findall(r"[a-z0-9]+", materials)}
     return columns.readings[columns.plain] if not named and words <= plain else None
 
 
