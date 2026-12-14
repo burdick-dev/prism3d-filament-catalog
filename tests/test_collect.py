@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from catalog.collect import Refused, Snapshots, _parser, _save, collect, main
+from catalog.collect import Refused, Snapshots, _forget, _parser, _save, _sheets_of, collect, main
 from catalog.datasheets.record import DatasheetRecord
 from catalog.export import artifact
 from catalog.export.artifact import check_aliases, plain_copy
@@ -18,7 +18,7 @@ from catalog.merge.ids import id
 from catalog.publish import publish
 from catalog.storage import plain
 from catalog.storage.compare import guard
-from catalog.storage.dolt import commit, connect, open_catalog, put_record, rows
+from catalog.storage.dolt import commit, connect, open_catalog, put_record, put_sheet_checks, rows
 from catalog.storage.schema import migrate
 from tests.merge.test_merge import JADE, PRUSA_ORANGE, RED, REUSED, SKY_TAG, acme_tags, fixture, with_elegoo_sky
 
@@ -692,3 +692,15 @@ def test_the_command_line_defaults_to_sheets_checked_today() -> None:
     args = _parser().parse_args([])
     assert (args.ofdb, args.openprinttag, args.save, args.no_sheets) == (None, None, None, False)
     assert _parser().parse_args(["--no-sheets", "2026-12-14"]).today == "2026-12-14"
+
+
+def test_a_run_that_checks_no_sheets_checks_none_and_forgets_none(path: str) -> None:
+    db = open_catalog(path)
+    db.execute("begin")
+    put_sheet_checks(db, [("f", "https://example.test/f.pdf", "2026-12-14", None, "HTTP 404", None)])
+    assert _sheets_of(db, None, "2026-12-14") == ([], None)
+    assert not _forget(db, None)
+    assert _forget(db, {("g", "https://example.test/g.pdf")})
+    assert rows(db, "select count(*) n from sheet_checks") == [{"n": 0}]
+    db.execute("rollback")
+    db.close()
