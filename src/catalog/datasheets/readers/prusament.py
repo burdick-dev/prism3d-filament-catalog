@@ -42,19 +42,26 @@ def read_prusament(text: str) -> Reading | None:
     trade = next((line for line in lines if line.startswith("Trade Name Prusament ")), None)
     if trade is None or "Technical datasheet" not in lines or "Typical Value Method" not in lines:
         return None
-    joined = "\n".join(lines)
-    version = re.search(r"^Version: (\S+)", joined, re.MULTILINE)
-    updated = re.search(r"Last update: (\S+)", joined)
-    stated = " ".join(
-        part
-        for part in (None if version is None else version[1], None if updated is None else f"({updated[1]})")
-        if part is not None
-    )
-    read = reading(trade.removeprefix("Trade Name "), stated or None, _specimen_of(lines))
+    read = reading(trade.removeprefix("Trade Name "), _version_of(lines), _specimen_of(lines))
     _settings(read, lines)
     seen: set[str] = set()
     for row in _rows_after(lines, lines.index("Typical Value Method")):
         _general(read, row, lines, seen)
+    _read_printed(read, lines, seen)
+    return read
+
+
+def _version_of(lines: list[str]) -> str | None:
+    """The sheet's "Version: 1.2" and "Last update: 2025-01-01", as "1.2 (2025-01-01)"."""
+    joined = "\n".join(lines)
+    version = re.search(r"^Version: (\S+)", joined, re.MULTILINE)
+    updated = re.search(r"Last update: (\S+)", joined)
+    parts = (None if version is None else version[1], None if updated is None else f"({updated[1]})")
+    return " ".join(part for part in parts if part is not None) or None
+
+
+def _read_printed(read: Reading, lines: list[str], seen: set[str]) -> None:
+    """The rows of the printed table, kept when its footnote says how its pieces were printed."""
     header = next((at for at, line in enumerate(lines) if _printed_header.match(line)), -1)
     for row in [] if header < 0 else _rows_after(lines, header):
         named = term_of(row)
@@ -65,7 +72,6 @@ def read_prusament(text: str) -> Reading | None:
             _unprinted(read, row, lines[header])
         else:
             _printed(read, row, lines[header], seen)
-    return read
 
 
 def _unprinted(read: Reading, row: str, header: str) -> None:
