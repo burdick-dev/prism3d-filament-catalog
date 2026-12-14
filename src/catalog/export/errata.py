@@ -7,10 +7,12 @@ is generated, never edited: catalog-collect and catalog-scrape write it with eac
 a change whose ERRATA.md is not the one its catalog.db makes.
 """
 
+import json
 import re
 from typing import Any
 
 from catalog.storage.dolt import Connection, rows
+from catalog.storage.sheet_errata import sheet_errata
 
 #: How each kind of erratum reads.
 KINDS = {
@@ -60,27 +62,66 @@ def _errata(db: Connection) -> list[dict[str, Any]]:
         db,
         """select b.name brand, f.name filament, f.id filament_id, e.*
            from errata e join filaments f on f.id = e.filament_id join brands b on b.id = f.brand_id
+           where e.kind in (select value from json_each(?))
            order by lower(b.name), b.name, lower(f.name), f.name, f.id, e.position""",
+        json.dumps(list(KINDS)),
     )
 
 
 def _sheets(db: Connection) -> list[dict[str, Any]]:
-    if not _has(db, "sheet_checks", "held_back"):
+    """Every whole sheet's erratum (catalog.storage.sheet_errata), with its filament's brand and name:
+    no brand for a filament the catalog lacks, which is named by its id."""
+    found = sheet_errata(db)
+    if not found:
         return []
-    return rows(
-        db,
-        """select coalesce(b.name, '') brand, coalesce(f.name, s.filament_id) filament, s.filament_id, s.url,
-             s.held_back
-           from sheet_checks s left join filaments f on f.id = s.filament_id left join brands b on b.id = f.brand_id
-           where s.held_back is not null
-           order by lower(coalesce(b.name, '')), lower(coalesce(f.name, s.filament_id)), s.filament_id, s.url""",
+    names = {
+        str(row["id"]): (str(row["brand"]), str(row["name"]))
+        for row in rows(db, "select f.id, f.name, b.name brand from filaments f join brands b on b.id = f.brand_id")
+    }
+    listed = []
+    for each in found:
+        brand, filament = names.get(each.filament_id, ("", each.filament_id))
+        listed.append(
+            {
+                "brand": brand,
+                "filament": filament,
+                "filament_id": each.filament_id,
+                "url": each.erratum.url,
+                "reason": each.erratum.reason,
+                "kind": each.erratum.kind,
+            }
+        )
+    # A sort that keeps a sheet's two errata, held back and then failed, in that order.
+    return sorted(
+        listed, key=lambda row: (row["brand"].lower(), row["filament"].lower(), row["filament_id"], row["url"])
     )
+
+
+def _sheet_section(title: str, sheets: list[dict[str, Any]], kind: bool) -> list[str]:
+    """A section of whole sheets, by brand; with each one's kind when the section has more than one."""
+    lines = ["", f"## {title}"]
+    brand = None
+    for row in sheets:
+        if row["brand"] != brand:
+            brand = row["brand"]
+            lines += ["", f"### {_escape(str(brand)) or 'Filaments the catalog lacks'}", ""]
+            lines += (
+                ["| Filament | Sheet | Kind | Why |", "|---|---|---|---|"]
+                if kind
+                else ["| Filament | Sheet | Why |", "|---|---|---|"]
+            )
+        cells = [_escape(str(row["filament"])), _link(str(row["url"]))]
+        cells += [f"`{row['kind']}`"] if kind else []
+        lines.append(f"| {' | '.join([*cells, _escape(row['reason'])])} |")
+    return lines + (["", "None."] if not sheets else [])
 
 
 def render(db: Connection) -> str:
     """ERRATA.md as ``db``, one committed snapshot, makes it."""
     errata = _errata(db)
     sheets = _sheets(db)
+    held = [row for row in sheets if row["kind"] == "sheet_held_back"]
+    failed = [row for row in sheets if row["kind"] != "sheet_held_back"]
     counts = {kind: sum(row["kind"] == kind for row in errata) for kind in KINDS}
     filaments = len({row["filament_id"] for row in errata})
     lines = [
@@ -104,7 +145,7 @@ def render(db: Connection) -> str:
         "",
         f"{len(errata)} values held back from {filaments} filaments' sheets: "
         + ", ".join(f"{counts[kind]} {KINDS[kind]}" for kind in KINDS)
-        + f". {len(sheets)} sheets held back whole.",
+        + f". {len(held)} sheets held back whole, and {len(failed)} not fetched or read.",
         "",
         "## Values held back",
     ]
@@ -135,14 +176,6 @@ def render(db: Connection) -> str:
         lines.append(f"| {' | '.join(cells)} |")
     if not errata:
         lines += ["", "None."]
-    lines += ["", "## Sheets held back whole"]
-    brand = None
-    for row in sheets:
-        if row["brand"] != brand:
-            brand = row["brand"]
-            lines += ["", f"### {_escape(str(brand)) or 'Filaments the catalog lacks'}", ""]
-            lines += ["| Filament | Sheet | Why |", "|---|---|---|"]
-        lines.append(f"| {_escape(str(row['filament']))} | {_link(str(row['url']))} | {_escape(row['held_back'])} |")
-    if not sheets:
-        lines += ["", "None."]
+    lines += _sheet_section("Sheets held back whole", held, kind=False)
+    lines += _sheet_section("Sheets not fetched or read", failed, kind=True)
     return "\n".join(lines) + "\n"

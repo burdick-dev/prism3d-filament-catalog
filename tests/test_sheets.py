@@ -93,7 +93,7 @@ def snapshots() -> Snapshots:
     return Snapshots.of(fixture("ofdb"), fixture("openprinttag"))
 
 
-def sheets(**budget: int) -> Sheets:
+def sheets(**budget: Any) -> Sheets:
     return Sheets(fixture("ofdb"), **budget)
 
 
@@ -296,7 +296,10 @@ def test_a_collect_without_sheets_fetches_none_and_merges_as_before(
     args = [f"--{name}={tmp_path / f'{name}.json'}" for name in ("ofdb", "openprinttag")]
     monkeypatch.setattr("sys.argv", ["catalog-collect", *args, "--no-sheets", TODAY])
     main()
-    assert given == [None]
+    # It fetches none, but knows which sheets are linked, to forget the checks of those that are not.
+    assert [None if each is None else (each.fetch, each.snapshot == fixture("ofdb")) for each in given] == [
+        (False, True)
+    ]
     without = str(tmp_path / "without.db")
     collect(snapshots(), TODAY, without)
     db, other = open_catalog(path), open_catalog(without)

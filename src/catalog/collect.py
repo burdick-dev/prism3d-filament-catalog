@@ -24,6 +24,7 @@ from catalog.storage.dolt import (  # isort: skip  (loads DoltLite first)
     hold_run,
     only_dates_changed,
     open_catalog,
+    prune_sheet_checks,
     records,
     require_clean,
 )
@@ -77,6 +78,9 @@ class Sheets:
     stale_days: int = refresh.STALE_DAYS
     budget: int = refresh.BUDGET
     store_budget: int = refresh.STORE_BUDGET
+    #: Whether the run fetches them; one that does not (``--no-sheets``) still knows which are linked,
+    #: so the checks of sheets no filament links any more are forgotten.
+    fetch: bool = True
 
 
 def collect(snapshots: Snapshots, today: str, path: str = PATH, sheets: Sheets | None = None) -> str | None:
@@ -114,6 +118,24 @@ def _check_sheets(db: Connection, sheets: Sheets, today: str) -> list[refresh.Ch
     return refresh.check_sheets(chosen, last, by_id(sheets.snapshot), today, held=held)
 
 
+def _sheets_of(
+    db: Connection, sheets: Sheets | None, today: str
+) -> tuple[list[refresh.Checked], set[refresh.Key] | None]:
+    """The sheets checked this run, and every sheet the snapshot's filaments link; none of either for a
+    run that checks no sheets."""
+    if sheets is None:
+        return [], None
+    current = {refresh.key(t) for t in refresh.every_target(sheets.snapshot)}
+    return (_check_sheets(db, sheets, today) if sheets.fetch else []), current
+
+
+def _forget(db: Connection, current: set[refresh.Key] | None) -> bool:
+    """Forgets the checks of sheets no filament links any more, given every sheet linked now
+    (catalog.storage.dolt.prune_sheet_checks); nothing for a run that checks no sheets. Answers whether
+    any was forgotten: their errata go with them, so that is more than a date."""
+    return current is not None and prune_sheet_checks(db, current)
+
+
 def _record_checks(db: Connection, snapshots: Snapshots, today: str) -> None:
     """Notes today as the day each source this run fetched was checked."""
     fetched = [OFDB]
@@ -136,13 +158,21 @@ class _Merge:
     dates_only: bool
 
 
-def _merge(db: Connection, snapshots: Snapshots, checked: list[refresh.Checked], today: str) -> _Merge:
+def _merge(
+    db: Connection,
+    snapshots: Snapshots,
+    checked: list[refresh.Checked],
+    today: str,
+    current: set[refresh.Key] | None = None,
+) -> _Merge:
     """Merges everything into the open transaction. A run that changed only when things were checked
     is rolled back: it is not committed, so a day on which nothing else changed opens no pull request.
     The next run that changes something records its own day; the sheets checked today are due again,
-    and are taken in another order."""
+    and are taken in another order. With ``current``, every sheet the snapshot's filaments link, the
+    checks of sheets no filament links any more are forgotten."""
     migrate(db)
     refused, held = write_checked(db, checked)
+    held |= _forget(db, current)
     merged = build(snapshots.ofdb, snapshots.openprinttag, records(db), tables.history(db))
     _refuse_losses(db, merged)
     written = tables.write(db, merged, today)
@@ -174,10 +204,10 @@ def _collect(snapshots: Snapshots, today: str, path: str, sheets: Sheets | None)
     db = open_catalog(path)
     try:
         require_clean(db)
-        checked = [] if sheets is None else _check_sheets(db, sheets, today)
+        checked, current = _sheets_of(db, sheets, today)
         db.execute("begin")
         try:
-            done = _merge(db, snapshots, checked, today)
+            done = _merge(db, snapshots, checked, today, current)
         except BaseException:
             db.execute("rollback")
             raise
@@ -247,7 +277,7 @@ def main() -> None:
     if args.save:
         _save(raw, Path(args.save))
     snapshots = Snapshots.of(raw["ofdb"], raw["openprinttag"])
-    sheets = None if args.no_sheets else Sheets(raw["ofdb"], args.stale_days, args.sheet_budget, args.store_budget)
+    sheets = Sheets(raw["ofdb"], args.stale_days, args.sheet_budget, args.store_budget, fetch=not args.no_sheets)
     hash = collect(snapshots, args.today, sheets=sheets)
     print(f"committed {hash}" if hash else "nothing changed")
 

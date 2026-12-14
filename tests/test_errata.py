@@ -13,7 +13,7 @@ from catalog.datasheets.pdf import sha256
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import DatasheetRecord, HeldBack
 from catalog.export.artifact import plain_copy
-from catalog.export.errata import _link, render
+from catalog.export.errata import _escape, _link, render
 from catalog.jsontext import dumps
 from catalog.storage import plain, tables
 from catalog.storage.dolt import commit, connect, open_catalog, put_sheet_checks, read_committed, rows
@@ -50,6 +50,12 @@ BOUND: HeldBack = {
     "reason": "not one exact result",
     "kind": "excluded_by_rule",
 }
+
+
+#: ERRATA.md's end when no sheet was held back whole or failed.
+NO_SHEETS = "## Sheets held back whole\n\nNone.\n\n## Sheets not fetched or read\n\nNone.\n"
+#: What a held-back or failed sheet of PLA Basic says of the record it keeps.
+KEPT = f"; the values read from {PLA_BASIC[1]} on 2026-11-01 are kept"
 
 
 @pytest.fixture
@@ -101,7 +107,7 @@ def test_each_held_back_value_is_an_errata_row_and_erratamd_lists_it(path: str) 
         "| elongation\\_at\\_break | — | — | `excluded_by_rule` | not one exact result"
         " | Elongation at break \\> 650 % |" in text
     )
-    assert text.endswith("## Sheets held back whole\n\nNone.\n")
+    assert text.endswith(NO_SHEETS)
 
 
 def test_a_record_read_again_replaces_its_errata_and_one_from_before_they_were_kept_has_none(path: str) -> None:
@@ -116,7 +122,7 @@ def test_a_record_read_again_replaces_its_errata_and_one_from_before_they_were_k
         assert "0 values held back from 0 filaments' sheets" in render(committed.db)
 
 
-def test_a_sheet_held_back_whole_is_listed_with_why_and_gives_no_rows(
+def test_a_sheet_held_back_whole_is_an_erratum_saying_the_values_read_before_are_kept(
     path: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     with_record(path, pla_basic(sha256(SHEET), 1.24))
@@ -126,21 +132,54 @@ def test_a_sheet_held_back_whole_is_listed_with_why_and_gives_no_rows(
     # Only why it was held back changed, besides the dates: that is committed, for ERRATA.md lists it.
     assert collect(snapshots(), TODAY, path, sheets(stale_days=0)) is not None
     text = (Path(path).parent / "ERRATA.md").read_text(encoding="utf-8")
-    assert f"| PLA Basic | <{PLA_BASIC[1]}> | {why} |" in text
-    assert "1 sheets held back whole" in text
+    assert f"| PLA Basic | <{PLA_BASIC[1]}> | {_escape(why + KEPT)} |" in text
+    assert "0 values held back from 0 filaments' sheets" in text
+    assert "1 sheets held back whole, and 0 not fetched or read" in text
     with read_committed(path) as committed:
-        assert rows(committed.db, "select count(*) n from errata") == [{"n": 0}]
+        assert rows(committed.db, "select property, value, url, reason, kind from errata") == [
+            {"property": None, "value": None, "url": PLA_BASIC[1], "reason": why + KEPT, "kind": "sheet_held_back"}
+        ]
+        # The record and its values are kept.
+        assert rows(committed.db, "select count(*) n from sheet_reads") == [{"n": 1}]
     # The same reason the next time is only a date again.
     assert collect(snapshots(), "2026-12-13", path, sheets(stale_days=0)) is None
 
 
-def test_a_check_that_fails_keeps_why_its_sheet_was_held_back(path: str) -> None:
+def test_a_sheet_that_cannot_be_fetched_is_an_erratum_committed_on_its_own(
+    path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with_record(path, pla_basic(sha256(SHEET), 1.24))
+    fetches(monkeypatch, {PLA_BASIC[1]: "HTTP 404"})
+    # Nothing else changed: the broken link alone is committed, for the errata table ships it.
+    assert collect(snapshots(), TODAY, path, sheets(stale_days=0)) is not None
+    text = (Path(path).parent / "ERRATA.md").read_text(encoding="utf-8")
+    assert "0 sheets held back whole, and 1 not fetched or read" in text
+    assert f"| PLA Basic | <{PLA_BASIC[1]}> | `not_fetched` | {_escape('not fetched: HTTP 404' + KEPT)} |" in text
+    with read_committed(path) as committed:
+        assert rows(committed.db, "select reason, kind from errata") == [
+            {"reason": "not fetched: HTTP 404" + KEPT, "kind": "not_fetched"}
+        ]
+
+
+def test_a_check_that_fails_keeps_why_its_sheet_was_held_back_and_a_new_failure_is_news(path: str) -> None:
     db = open_catalog(path)
     db.execute("begin")
     assert put_sheet_checks(db, [("f", "u", "2026-12-01", None, None, "held back")])
-    assert not put_sheet_checks(db, [("f", "u", "2026-12-02", None, "a 404", None)])
+    assert put_sheet_checks(db, [("f", "u", "2026-12-02", None, "a 404", None)])
     assert rows(db, "select held_back, failure from sheet_checks") == [{"held_back": "held back", "failure": "a 404"}]
-    assert put_sheet_checks(db, [("f", "u", "2026-12-03", None, None, None)])
+    # Failing again is only a date, and keeps why it first failed; one cleared, or the sheet no longer
+    # held back, is news.
+    assert not put_sheet_checks(db, [("f", "u", "2026-12-03", None, "busy; not asked again", None)])
+    assert rows(db, "select failure from sheet_checks") == [{"failure": "a 404"}]
+    assert put_sheet_checks(db, [("f", "u", "2026-12-04", None, None, None)])
+    assert not put_sheet_checks(db, [("f", "u", "2026-12-05", None, None, None)])
+    # Failing another way, not fetched then not read, is news, and takes the new words.
+    assert put_sheet_checks(db, [("f", "u", "2026-12-06", None, "a 503", None)])
+    assert put_sheet_checks(db, [("f", "u", "2026-12-07", None, "not read: ValueError", None)])
+    assert not put_sheet_checks(db, [("f", "u", "2026-12-08", None, "not read: KeyError", None)])
+    assert rows(db, "select failure from sheet_checks") == [{"failure": "not read: ValueError"}]
+    assert put_sheet_checks(db, [("f", "u", "2026-12-09", None, "a 503", None)])
+    assert rows(db, "select failure from sheet_checks") == [{"failure": "a 503"}]
     db.execute("rollback")
     db.close()
 
@@ -157,7 +196,7 @@ def test_a_catalog_from_before_errata_gets_the_table_and_the_column(tmp_path: Pa
         # Read as it is, ERRATA.md has nothing to list.
         text = render(committed.db)
     assert "0 values held back" in text
-    assert text.endswith("## Sheets held back whole\n\nNone.\n")
+    assert text.endswith(NO_SHEETS)
     migrate(db)
     assert "held_back" in {row["name"] for row in rows(db, "select name from pragma_table_info('sheet_checks')")}
     assert rows(db, "select count(*) n from errata") == [{"n": 0}]
@@ -174,6 +213,19 @@ def test_the_published_copy_carries_the_errata(path: str) -> None:
         ["tensile_strength", "doubted"],
         ["nozzle", "failed_check"],
     ]
+
+
+def test_the_values_section_lists_no_whole_sheet(path: str) -> None:
+    with_record(path, held(DOUBTED))
+    db = open_catalog(path)
+    db.execute("begin")
+    put_sheet_checks(db, [(PLA_BASIC[0], PLA_BASIC[1], TODAY, None, "HTTP 404", None)])
+    tables.put_errata(db, [PLA_BASIC[0]])
+    text = render(db)
+    db.execute("rollback")
+    db.close()
+    assert "1 values held back from 1 filaments' sheets: 0 failed a check, 1 doubted by its reader" in text
+    assert text.count("not fetched: HTTP 404") == 1
 
 
 def run(monkeypatch: pytest.MonkeyPatch, *args: str) -> None:
@@ -213,16 +265,22 @@ def test_a_sheet_of_a_filament_the_catalog_lacks_is_listed_apart(path: str) -> N
     assert "### Filaments the catalog lacks\n\n| Filament | Sheet | Why |\n|---|---|---|\n| gone |" in text
 
 
-def test_a_scrape_replaces_the_errata_of_the_records_it_read_again(path: str) -> None:
+def test_a_scrape_replaces_the_errata_of_the_filaments_it_checked(path: str) -> None:
     with_record(path, held(DOUBTED))
     db = open_catalog(path)
     db.execute("begin")
-    now = held(SETTING)
-    other = {**held(BOUND), "filament": "elsewhere"}
-    refused = {**held(BOUND), "sheet": {**held(BOUND)["sheet"], "sha256": "b" * 64}}
-    db.execute("update sheet_reads set record = ?", (dumps(now),))
-    tables.put_errata(db, [now, other, refused])  # type: ignore[list-item]
-    assert rows(db, "select filament_id, property from errata") == [{"filament_id": PLA_BASIC[0], "property": "nozzle"}]
+    db.execute("update sheet_reads set record = ?", (dumps(held(SETTING)),))
+    put_sheet_checks(db, [(PLA_BASIC[0], PLA_BASIC[1], TODAY, None, "HTTP 404", None)])
+    # A filament the catalog lacks has none.
+    tables.put_errata(db, [PLA_BASIC[0], "elsewhere"])
+    assert rows(db, "select filament_id, position, property, kind from errata") == [
+        {"filament_id": PLA_BASIC[0], "position": 0, "property": "nozzle", "kind": "failed_check"},
+        {"filament_id": PLA_BASIC[0], "position": 1, "property": None, "kind": "not_fetched"},
+    ]
+    # Without a record, a filament checked has its whole sheets' errata alone.
+    db.execute("delete from sheet_reads")
+    tables.put_errata(db, [PLA_BASIC[0]])
+    assert rows(db, "select reason from errata") == [{"reason": "not fetched: HTTP 404"}]
     db.execute("rollback")
     db.close()
 

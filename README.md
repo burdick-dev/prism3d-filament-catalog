@@ -79,10 +79,30 @@ is checked again (a run by hand with `stale-days` 0 reaches every sheet at once)
 are the records' `held_back` for the filaments the merge has, replaced when a record is (by `catalog-scrape` too, for the records it reads, so ERRATA.md never waits for the next collect); a value the
 merge itself passes over, such as a sheet's value that another source's beats, is not an erratum.
 
-A sheet held back whole, from which no value was read (it has no text layer, it is a brochure for
-several products or a template no reader knows, its title is another product's, or it is a store
-page with no specifications), gives no rows; ERRATA.md lists it apart, under *Sheets held back
-whole*, with why, as `sheet_checks.held_back` records it.
+A whole sheet gives one row of its own, after its filament's values, with no property, value or
+quote: its `url`, why in `reason`, and one of three kinds. The record the filament had before is kept,
+its values still in the catalog, so `reason` ends by saying so, and from what sheet and day.
+
+| `kind` | The sheet | Such as |
+|---|---|---|
+| `sheet_held_back` | was held back whole, no value read from it, as `sheet_checks.held_back` records it | no text layer, a brochure for several products or a template no reader knows, its title another product's, a store page with no specifications |
+| `not_fetched` | could not be fetched when last checked (`sheet_checks.failure`) | a 404, a transfer that broke, a store that was busy |
+| `not_read` | was fetched, but its reader failed on it | a reader that raised on an odd layout |
+
+A check that fails keeps why the sheet was held back before, so one sheet may give both. A sheet that
+fails again the same way, not fetched or not read, keeps the words of its first failure until a check
+clears it, since a failure's words vary from run to run (which of a busy site's sheets was asked
+first); a sheet beginning or ceasing to fail, or failing the other way, is committed on its own. A
+collect, `--no-sheets` too, forgets the checks of sheets no filament links any more, as one whose link
+moved to our own entry (`targets/`), so no erratum names a sheet that is not the filament's; a current
+sheet the run did not reach keeps its check. A filament the merge no longer has loses the whole
+sheets' errata no check gives now, and keeps its values' errata, as it keeps its record. They come
+from `catalog.storage.sheet_errata`, which ERRATA.md lists apart, under *Sheets held back whole* and
+*Sheets not fetched or read*, the filaments the catalog lacks included; the table has rows only for
+the filaments it has. A scrape replaces the errata of every filament whose sheets it checked. They
+are what a workflow reads to open an issue for a broken link or a sheet no reader can read. Prism3D
+refuses an `errata.kind` it does not know, so the Prism3D that first pins a catalog with these kinds
+must know them.
 
 ERRATA.md is generated, never edited by hand: `catalog-collect` and `catalog-scrape` write it from
 the catalog they leave, so each collect pull request carries it with `catalog.db`, and CI's `guard`
@@ -146,7 +166,7 @@ were last listed; its values stay out of the types' defaults.
 | `sizes` | way a color is sold | keyed by `color_id`, `diameter`, `refill`, `weight`; `empty_spool_weight`, `barcode`, `sku`, `spool_outer_diameter`, `spool_width`, `spool_hole_diameter`, `sources`, `missing_since` |
 | `store_links` | store selling a size | the size's key, `store`, `url`, `product_id` (the store's own id, when a source gives it), `source` |
 | `measurements` | test result of a filament | `filament_id`, `position`, `property`, `direction`, `value`, `plus_minus`, `unit`, `standard`, `source` |
-| `errata` | value a sheet states that the catalog held back | `filament_id`, `position`, `source` and `url` (the sheet or store page it came from), `property`, `direction`, `value`, `plus_minus` and `unit` (when the row could be read), `quote` (the sheet's row, word for word), `reason` and `kind` (below) |
+| `errata` | value a sheet states that the catalog held back, or a whole sheet held back or not fetched or read | `filament_id`, `position`, `source` and `url` (the sheet or store page it came from), `property`, `direction`, `value`, `plus_minus` and `unit` (when the row could be read), `quote` (the sheet's row, word for word), `reason` and `kind` (below) |
 | `types` | filament type | `id` (such as `pla-cf`), `name` (`PLA-CF`), `base` (`PLA`), `trait` (`CF`, or none for the base's own) |
 | `type_values` | type's setting or property | `type_id`, `property`, `low` and `high` (the default: a range's ends, or one value twice), `usual_low`/`usual_high`, `from_type`, `source` (`table` or `catalog`), `url` (the table's), `count` (the catalog's) |
 | `sheet_reads` | data sheet record | `filament_id`, the sheet's `sha256` and `url`, and the `record` as JSON |
