@@ -194,3 +194,23 @@ class TestASheetGivingEachResultsOrientation:
 
     def test_passes_the_checks_against_its_own_text(self) -> None:
         assert check(record_of(self.ESD, "3DXTech"), fixture("3dxtech-esd-pla.txt")) == []
+
+
+def test_an_oriented_row_that_is_no_exact_result_is_listed_and_an_empty_one_passed_by() -> None:
+    text = fixture("3dxtech-esd-pla.txt").replace("Flat\nMPa 41", "Flat\nMPa 41-43").replace("GPa 2.5", "GPa N/A")
+    reading = read_threedxtech(text)
+    assert reading is not None
+    assert "Tensile Strength ASTM D638 Flat MPa 41-43" in reading["unparsed"]
+    assert not {r["property"] for r in reading["measurements"] if r["direction"] == "Z"} & {"tensile_modulus"}
+
+
+def test_a_printer_header_without_its_row_says_nothing_of_how_pieces_were_printed() -> None:
+    text = fixture("3dxtech-esd-pla.txt").replace("Bambu P1S 240 55 246 0.20 Solid", "See the note below")
+    assert read_threedxtech(text) is None
+
+
+def test_a_sheet_naming_its_product_above_tech_data_sheet_is_named_so() -> None:
+    text = fixture("3dxtech-esd-pla.txt").replace("Technical Data Sheet: ESD-PLA", "ESD-PLA\nTech Data Sheet")
+    reading = read_threedxtech(text)
+    assert reading is not None
+    assert reading["title"] == "ESD-PLA"
