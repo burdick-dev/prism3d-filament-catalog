@@ -1,6 +1,6 @@
 import re
 
-from catalog.datasheets.text import rows_of
+from catalog.datasheets.text import opening_title, rows_of
 
 
 def test_wrapped_rows_keep_their_fragments_in_order_and_leave_out_the_preamble() -> None:
@@ -9,3 +9,13 @@ def test_wrapped_rows_keep_their_fragments_in_order_and_leave_out_the_preamble()
 
     assert rows_of(lines, labels) == ["Density ISO 1183 1.24 g/cm³", "Melting Temperature DSC 200 °C"]
     assert rows_of(["preamble", ""], labels) == []
+
+
+def test_a_sheets_opening_sentence_names_its_product() -> None:
+    assert opening_title(["July. 2024 Version 5.1", "Rock PLA is a unique PLA composite that combines"]) == "Rock PLA"
+    assert opening_title(["™", "PolyMide™ PA12-CF is a carbon fiber reinforced PA12 (Nylon 12) filament."]) == (
+        "PolyMide™ PA12-CF"
+    )
+    # A line that only goes on to say what something is, or names no product first, is none.
+    assert opening_title(["the filament is a blend", "Printing conditions may vary"]) is None
+    assert opening_title(["It is a PLA, and so on and so forth for many words is a thing"]) is None
