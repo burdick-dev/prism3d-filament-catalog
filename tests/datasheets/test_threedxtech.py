@@ -1,3 +1,5 @@
+import pytest
+
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.threedxtech import _rows_of, read_threedxtech
 from catalog.datasheets.record import Reading
@@ -19,7 +21,7 @@ def test_wrapped_rows_keep_their_fragments_without_crossing_table_boundaries() -
             "Thermal Properties Standard Unit Metric",
             "Glass Transition Temperature",
             "(Tg) DSC",
-            "°C /",
+            "°C 105",
             "Deflection Temperature at 0.45",
             "MPa (66psi) ISO 75",
             "°C 76",
@@ -35,11 +37,27 @@ def test_wrapped_rows_keep_their_fragments_without_crossing_table_boundaries() -
             "also not a continuation",
         ]
     ) == [
-        "Glass Transition Temperature (Tg) DSC °C /",
+        "Glass Transition Temperature (Tg) DSC °C 105",
         "Deflection Temperature at 0.45 MPa (66psi) ISO 75 °C 76 (see notes)",
         "Melting Temperature DSC °C 220",
         "Melting Temperature DSC °C 221",
         "Density ISO 1183 g/cm³ 1.11",
+    ]
+
+
+@pytest.mark.parametrize("marker", ["N/A", "/", "-"])
+def test_a_wrapped_no_result_marker_completes_a_row_without_a_digit(marker: str) -> None:
+    assert _rows_of(
+        [
+            "Thermal Properties Standard Unit Metric",
+            "Glass Transition Temperature",
+            "(Tg) DSC",
+            f"°C {marker}",
+            "Deflection Temperature at 0.45 MPa ISO 75 °C 76",
+        ]
+    ) == [
+        f"Glass Transition Temperature (Tg) DSC °C {marker}",
+        "Deflection Temperature at 0.45 MPa ISO 75 °C 76",
     ]
 
 
