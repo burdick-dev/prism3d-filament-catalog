@@ -4,6 +4,8 @@ Prism3D reads these from the published ``datasheets.json``; schema/record.schema
 same shape. Records are plain dicts, so they go to JSON with their keys in this order.
 """
 
+from collections.abc import Mapping
+from types import MappingProxyType
 from typing import Literal, NamedTuple, NotRequired, TypedDict
 
 Direction = Literal["XY", "Z"]
@@ -155,6 +157,9 @@ class Columns(NamedTuple):
     material: str
     #: Each column's reading, by the column's name in lower case: "matte".
     readings: dict[str, Reading]
+    #: Products the maker puts in a column whose name theirs does not hold, by the words naming them:
+    #: Polymaker's "Others" holds "Glow" and "Neon".
+    members: Mapping[str, str] = MappingProxyType({})
 
 
 def reading(title: str, version: str | None, specimen: Specimen | None = None) -> Reading:
