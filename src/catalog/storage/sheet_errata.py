@@ -7,6 +7,7 @@ table after the filament's held-back values, and ERRATA.md lists them apart; the
 reads to open an issue for a broken link or a sheet no reader can read.
 """
 
+import re
 from dataclasses import dataclass
 
 from catalog.jsontext import loads
@@ -22,6 +23,10 @@ KINDS = {
 
 #: Whole sheets' errata come from the filament's own sheet, as the catalog's other errata do.
 SOURCE = "maker"
+#: The longest a failure's words are published.
+MOST_SAID = 300
+#: An address in a failure's words, as where a redirect led, and the query or fragment it may carry.
+_address = re.compile(r"([a-z][a-z0-9+.-]*://[^\s<>?#]*)[?#][^\s<>]*", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -39,10 +44,12 @@ def sheet_errata(db: Connection) -> list[SheetErratum]:
     if not _has(db, "sheet_checks", "held_back"):
         return []
     kept = _kept(db)
+    # A check kept for a sheet no filament links now is history, not a notice (catalog.collect._forget).
+    linked = " and unlinked is null" if _has(db, "sheet_checks", "unlinked") else ""
     checks = rows(
         db,
         "select filament_id, url, failure, held_back from sheet_checks "
-        "where failure is not null or held_back is not null order by filament_id, url",
+        f"where (failure is not null or held_back is not null){linked} order by filament_id, url",
     )
     return [each for check in checks for each in _of_check(check, kept.get(str(check["filament_id"]), ""))]
 
@@ -58,8 +65,18 @@ def _of_check(check: dict[str, object], tail: str) -> list[SheetErratum]:
     return found
 
 
+def public(failure: str) -> str:
+    """A failure's words as they may be published: an endpoint chooses some of them, as where a refused
+    redirect led or an error's message, so every address, whatever its scheme, loses its query and
+    fragment, which may carry private parameters, and the words are cut at ``MOST_SAID``. sheet_checks
+    keeps them whole."""
+    said = _address.sub(r"\1", failure)
+    return said if len(said) <= MOST_SAID else said[: MOST_SAID - 1] + "…"
+
+
 def _failed(url: str, failure: str, tail: str) -> Erratum:
     """A sheet that could not be read, its reader having failed on it, or else could not be fetched."""
+    failure = public(failure)
     if failure_kind(failure) == "not_read":
         return _erratum(url, f"{failure}{tail}", "not_read")
     return _erratum(url, f"not fetched: {failure}{tail}", "not_fetched")

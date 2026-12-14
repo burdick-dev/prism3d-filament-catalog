@@ -220,7 +220,7 @@ def test_the_values_section_lists_no_whole_sheet(path: str) -> None:
     db = open_catalog(path)
     db.execute("begin")
     put_sheet_checks(db, [(PLA_BASIC[0], PLA_BASIC[1], TODAY, None, "HTTP 404", None)])
-    tables.put_errata(db, [PLA_BASIC[0]])
+    tables.put_errata(db, [PLA_BASIC[0]], "Bambu Lab")
     text = render(db)
     db.execute("rollback")
     db.close()
@@ -257,7 +257,8 @@ def test_a_sheet_of_a_filament_the_catalog_lacks_is_listed_apart(path: str) -> N
     with_record(path, pla_basic("a" * 64, 1.24))
     db = open_catalog(path)
     db.execute(
-        "insert into sheet_checks values ('gone', 'https://example.test/gone.pdf', ?, null, null, 'held')", (TODAY,)
+        "insert into sheet_checks values ('gone', 'https://example.test/gone.pdf', ?, null, null, 'held', null)",
+        (TODAY,),
     )
     commit(db, "A sheet of a filament the catalog lacks")
     db.close()
@@ -272,15 +273,22 @@ def test_a_scrape_replaces_the_errata_of_the_filaments_it_checked(path: str) -> 
     db.execute("update sheet_reads set record = ?", (dumps(held(SETTING)),))
     put_sheet_checks(db, [(PLA_BASIC[0], PLA_BASIC[1], TODAY, None, "HTTP 404", None)])
     # A filament the catalog lacks has none.
-    tables.put_errata(db, [PLA_BASIC[0], "elsewhere"])
+    tables.put_errata(db, [PLA_BASIC[0], "elsewhere"], "Bambu Lab")
     assert rows(db, "select filament_id, position, property, kind from errata") == [
         {"filament_id": PLA_BASIC[0], "position": 0, "property": "nozzle", "kind": "failed_check"},
         {"filament_id": PLA_BASIC[0], "position": 1, "property": None, "kind": "not_fetched"},
     ]
     # Without a record, a filament checked has its whole sheets' errata alone.
     db.execute("delete from sheet_reads")
-    tables.put_errata(db, [PLA_BASIC[0]])
+    tables.put_errata(db, [PLA_BASIC[0]], "Bambu Lab")
     assert rows(db, "select reason from errata") == [{"reason": "not fetched: HTTP 404"}]
+    # A filament the catalog lists under another brand is not the scraped brand's to publish.
+    db.execute("delete from errata")
+    tables.put_errata(db, [PLA_BASIC[0]], "Another Maker")
+    assert rows(db, "select count(*) n from errata") == [{"n": 0}]
+    # A reader's name for the brand, as the merge matches it, is the catalog's: "eSUN 3D" is "eSUN".
+    tables.put_errata(db, [PLA_BASIC[0]], "Bambu Lab 3D")
+    assert rows(db, "select count(*) n from errata") == [{"n": 1}]
     db.execute("rollback")
     db.close()
 

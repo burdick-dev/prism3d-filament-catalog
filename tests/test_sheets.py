@@ -207,6 +207,7 @@ def test_a_changed_sheet_is_read_again_and_its_record_and_check_are_committed(
             "sha256": sha256(SHEET),
             "failure": None,
             "held_back": None,
+            "unlinked": None,
         }
     ]
     assert rows(db, "select count(*) n from dolt_status") == [{"n": 0}]
