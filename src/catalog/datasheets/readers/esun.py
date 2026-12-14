@@ -71,13 +71,22 @@ def read_esun(text: str, items: list[Item]) -> Reading | None:
     title = _title_of(items)
     if title is None or not any(_heading.search(cells[0]) for cells in rebuilt):
         return None
-    # The first page's top line, "Nov.2021 Version 4.0", which some sheets draw in pieces: "JUN", ".2024",
-    # "Version 1", ".0". A later page may give another date.
-    top = re.sub(r" (?=\.)", "", " ".join(rebuilt[0])) if rebuilt else ""
-    version = top if re.fullmatch(r"[A-Za-z]+\.? ?\d{4} ?Version ?\d+(\.\d+)?", top) else None
     specimen = _specimen_of(lines)
-    read = reading(title, version, specimen)
+    read = reading(title, _version_of(rebuilt), specimen)
     _settings(read, rebuilt)
+    _read_rows(read, rebuilt, specimen, text)
+    keep_printed(read, moulded=says_moulded(text))
+    return read
+
+
+def _version_of(rebuilt: list[list[str]]) -> str | None:
+    """The first page's top line, "Nov.2021 Version 4.0", which some sheets draw in pieces: "JUN",
+    ".2024", "Version 1", ".0". A later page may give another date."""
+    top = re.sub(r" (?=\.)", "", " ".join(rebuilt[0])) if rebuilt else ""
+    return top if re.fullmatch(r"[A-Za-z]+\.? ?\d{4} ?Version ?\d+(\.\d+)?", top) else None
+
+
+def _read_rows(read: Reading, rebuilt: list[list[str]], specimen: Specimen | None, text: str) -> None:
     seen: set[str] = set()
     table: str | None = None
     for cells in rebuilt:
@@ -90,23 +99,27 @@ def read_esun(text: str, items: list[Item]) -> Reading | None:
         # A row the maker left empty is its label alone.
         if table is None or len(cells) < 2 or term_of(cells[0]) is None:
             continue
-        quote = " | ".join(cells)
-        taken = read_row(" ".join(cells))
-        if taken == "skip":
-            continue
-        named = term_of(cells[0])
-        property = "" if named is None or named.term.property is None else named.term.property
-        # A result that depends on its test piece is kept only from a table the sheet says was printed.
-        if needs_printed_specimen(property) and (specimen is None or table not in _printed_tables):
-            leave_out(read, quote, MOULDED if says_moulded(text) else _NOT_PRINTED)
-            continue
-        if taken is None:
-            pass_over(read, quote, NOT_EXACT)
-            continue
+        _take_row(read, cells, (table, specimen, text), seen)
+
+
+def _take_row(read: Reading, cells: list[str], where: tuple[str, Specimen | None, str], seen: set[str]) -> None:
+    """Keeps a row's results, or leaves them out or lists them. ``where`` is the table it is in, the
+    sheet's specimen and the sheet's text."""
+    table, specimen, text = where
+    quote = " | ".join(cells)
+    taken = read_row(" ".join(cells))
+    if taken == "skip":
+        return
+    named = term_of(cells[0])
+    property = "" if named is None or named.term.property is None else named.term.property
+    # A result that depends on its test piece is kept only from a table the sheet says was printed.
+    if needs_printed_specimen(property) and (specimen is None or table not in _printed_tables):
+        leave_out(read, quote, MOULDED if says_moulded(text) else _NOT_PRINTED)
+    elif taken is None:
+        pass_over(read, quote, NOT_EXACT)
+    else:
         for result in taken:
             keep(read, {**result, "source_quote": quote}, seen)
-    keep_printed(read, moulded=says_moulded(text))
-    return read
 
 
 def _title_of(items: list[Item]) -> str | None:
@@ -151,8 +164,32 @@ def _specimen_of(lines: list[str]) -> Specimen | None:
     return {"process": "printed", "source_quote": "; ".join(note)}
 
 
+#: The reading each setting fills, by the labels the sheets give it.
+_setting_labels = (
+    ("nozzle", ("nozzle temperature", "extruder temperature")),
+    ("bed", ("build platform temperature", "bed temperature")),
+    ("fan", ("fan speed", "fan size")),
+    ("print_speed", ("printing speed",)),
+)
+
+
 def _settings(read: Reading, lines: list[list[str]]) -> None:
     """The recommended settings. A value split over several pieces of text is not read."""
+    found = _found_settings(lines)
+    for key, labels in _setting_labels:
+        written = _labelled(found, labels)
+        read[key] = None if written is None else range_of(written)  # type: ignore[literal-required]
+    sizes = found.get("nozzle size")
+    if sizes is not None and re.fullmatch(r"\d+(\.\d+)?(\s*,\s*\d+(\.\d+)?)*\s*mm", sizes):
+        read["min_nozzle"] = num(min(float(size) for size in re.findall(r"\d+(?:\.\d+)?", sizes)))
+    drying = next((found[label] for label in ("drying preparation", "drying conditions") if label in found), None)
+    temperature = None if drying is None else re.match(r"(\d+(?:\.\d+)?)\s*°C", drying)
+    if temperature is not None:
+        read["drying"] = {"temperature": num(float(temperature[1])), "hours": None}
+
+
+def _found_settings(lines: list[list[str]]) -> dict[str, str]:
+    """Each two-cell line of the settings table, by its lowercased label."""
     found: dict[str, str] = {}
     inside = False
     for cells in lines:
@@ -166,23 +203,10 @@ def _settings(read: Reading, lines: list[list[str]]) -> None:
             break
         if len(cells) == 2:
             found.setdefault(cells[0].lower(), cells[1])
+    return found
 
-    def value(*labels: str) -> str | None:
-        written = next((found[label] for label in labels if label in found), None)
-        return written if written is not None and _setting_value.fullmatch(written) else None
 
-    for key, labels in (
-        ("nozzle", ("nozzle temperature", "extruder temperature")),
-        ("bed", ("build platform temperature", "bed temperature")),
-        ("fan", ("fan speed", "fan size")),
-        ("print_speed", ("printing speed",)),
-    ):
-        written = value(*labels)
-        read[key] = None if written is None else range_of(written)  # type: ignore[literal-required]
-    sizes = found.get("nozzle size")
-    if sizes is not None and re.fullmatch(r"\d+(\.\d+)?(\s*,\s*\d+(\.\d+)?)*\s*mm", sizes):
-        read["min_nozzle"] = num(min(float(size) for size in re.findall(r"\d+(?:\.\d+)?", sizes)))
-    drying = next((found[label] for label in ("drying preparation", "drying conditions") if label in found), None)
-    temperature = None if drying is None else re.match(r"(\d+(?:\.\d+)?)\s*°C", drying)
-    if temperature is not None:
-        read["drying"] = {"temperature": num(float(temperature[1])), "hours": None}
+def _labelled(found: dict[str, str], labels: tuple[str, ...]) -> str | None:
+    """The first of ``labels`` the table has, when its value is alone in its cell."""
+    written = next((found[label] for label in labels if label in found), None)
+    return written if written is not None and _setting_value.fullmatch(written) else None

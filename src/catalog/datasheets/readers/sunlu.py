@@ -163,20 +163,35 @@ def _rows_of(lines: list[str]) -> list[str]:
             in_table, paused = True, False
         elif _table_end.search(line):
             in_table = False
-        elif not in_table or line == "" or _section.search(line):
+        elif _passed_over(line, in_table):
             continue
         elif _number.search(line):
             paused, label = True, []
         elif paused:
-            if _method.search(line):
-                paused = False
-                rows.append(" ".join([*label, line]))
-            elif re.search(r"\d", line):
-                label = []
-            elif label or term_of(line) is not None:
-                label.append(line)
-        elif rows and (not _method.search(rows[-1]) or not re.search(r"[A-Za-z]", line)):
+            paused, label = _after_values(line, label, rows)
+        elif _continues_row(line, rows):
             rows[-1] += f" {line}"
         else:
             rows.append(line)
     return rows
+
+
+def _passed_over(line: str, in_table: bool) -> bool:
+    return not in_table or line == "" or bool(_section.search(line))
+
+
+def _continues_row(line: str, rows: list[str]) -> bool:
+    return bool(rows) and (not _method.search(rows[-1]) or not re.search(r"[A-Za-z]", line))
+
+
+def _after_values(line: str, label: list[str], rows: list[str]) -> tuple[bool, list[str]]:
+    """Whether the rows are still passed over after ``line``, and the label wrapped so far. A line
+    naming a test method ends the label and is the row's."""
+    if _method.search(line):
+        rows.append(" ".join([*label, line]))
+        return False, label
+    if re.search(r"\d", line):
+        return True, []
+    if label or term_of(line) is not None:
+        return True, [*label, line]
+    return True, label
