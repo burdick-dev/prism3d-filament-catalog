@@ -187,9 +187,23 @@ def _busy_answer(response: httpx.Response, ask: _Ask) -> str | _Ask:
     site is not asked again in this run."""
     if ask.tries == len(RETRIES):
         _busy.add(_site_of(ask.at))
-        return f"HTTP {response.status_code} after {ask.tries + 1} tries; its site is not asked again this run"
+        return (
+            f"HTTP {response.status_code} after {ask.tries + 1} tries{_busy_detail(response)}; "
+            "its site is not asked again this run"
+        )
     sleep(_wait(response.headers.get("retry-after"), RETRIES[ask.tries]))
     return replace(ask, tries=ask.tries + 1)
+
+
+#: The headers a busy answer is described by, so a run's log shows what the site asked for and which
+#: of its front ends answered: its wait, a Cloudflare challenge or block, and the request's ids.
+BUSY_HEADERS = ("retry-after", "cf-mitigated", "cf-ray", "x-request-id")
+
+
+def _busy_detail(response: httpx.Response) -> str:
+    """The last busy answer's telling headers, as " (retry-after 30, cf-ray 1a2b)"; nothing without any."""
+    given = [f"{name} {response.headers[name]}" for name in BUSY_HEADERS if name in response.headers]
+    return f" ({', '.join(given)})" if given else ""
 
 
 def _redirect_answer(response: httpx.Response, ask: _Ask, redirects: bool) -> str | _Ask:
