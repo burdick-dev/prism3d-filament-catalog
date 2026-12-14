@@ -79,6 +79,13 @@ jobs:
           path: .cache/sheets
           key: sheets-${{ hashFiles('catalog.db') }}
           restore-keys: sheets-
+      # Which network the makers' sites see this run come from, as its AS number and owner only:
+      # the log is public, so not the address. A site that refuses the runners and not a person
+      # (ELEGOO's 429s) can then be told apart from one that limits everyone. Never fails the run.
+      - if: steps.open.outputs.count == '0'
+        name: Name the runner's network
+        run: |
+          echo "network: $(curl -fsS --max-time 10 https://ipinfo.io/org || echo unknown)"
       # Fetches the Open Filament Database and OpenPrintTag and the makers' data sheets that are
       # due, reads those sheets again, and merges them all. It writes ERRATA.md from the catalog
       # it leaves, so the pull request carries both.
