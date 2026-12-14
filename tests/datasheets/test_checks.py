@@ -347,6 +347,12 @@ class TestTheStepsOfTheChecks:
         assert _direction_problems("XY", "45 MPa") == ["the quote does not say X-Y"]
         assert _direction_problems("Z", "Z 45 MPa") == []
         assert _direction_problems("Z", "Zeta 45 MPa") == ["the quote does not say Z"]
+        # 3DXTech's pieces: Flat and Edge are loaded along their layers, Vertical ones upright.
+        assert _direction_problems("XY", "Tensile Strength ASTM D638 Flat MPa 41") == []
+        assert _direction_problems("XY", "Flexural Modulus ASTM D790 GPa 2.8 | Edge") == []
+        assert _direction_problems("Z", "Tensile Strength ASTM D638 Vertical MPa 23") == []
+        # Prusament's "Vertical xz" pieces stand on edge: not Z.
+        assert _direction_problems("Z", "Vertical xz 45 MPa") == ["the quote does not say Z"]
 
     def test_a_property_is_known_in_its_unit_and_within_its_bounds(self) -> None:
         assert _bound_problems("tensile_strength", 45, "MPa") == []
