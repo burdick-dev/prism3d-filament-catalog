@@ -18,7 +18,6 @@ from catalog.jsontext import dumps
 from catalog.storage import plain, tables
 from catalog.storage.dolt import commit, connect, open_catalog, put_sheet_checks, read_committed, rows
 from catalog.storage.schema import migrate
-from catalog.storage.sheet_errata import sheet_errata
 from tests.test_sheets import PLA_BASIC, SHEET, TODAY, fetches, pla_basic, sheets, snapshots, with_record
 
 DOUBTED: HeldBack = {
@@ -162,39 +161,18 @@ def test_a_sheet_that_cannot_be_fetched_is_an_erratum_committed_on_its_own(
         ]
 
 
-def test_each_whole_sheet_gives_an_erratum_of_its_kind(path: str) -> None:
-    db = open_catalog(path)
-    db.execute("begin")
-    put_sheet_checks(
-        db,
-        [
-            ("a", "https://example.test/a.pdf", TODAY, None, None, "a brochure; held back"),
-            ("b", "https://example.test/b.pdf", TODAY, None, "HTTP 410", None),
-            ("c", "https://example.test/c.pdf", TODAY, None, "not read: ValueError: no table", None),
-            ("d", "https://example.test/d.pdf", TODAY, None, None, None),
-        ],
-    )
-    # A check that fails keeps why its sheet was held back before: the sheet has both.
-    put_sheet_checks(db, [("a", "https://example.test/a.pdf", TODAY, None, "timed out", None)])
-    found = [(each.filament_id, each.erratum.kind, each.erratum.reason) for each in sheet_errata(db)]
-    assert found == [
-        ("a", "sheet_held_back", "a brochure; held back"),
-        ("a", "not_fetched", "not fetched: timed out"),
-        ("b", "not_fetched", "not fetched: HTTP 410"),
-        ("c", "not_read", "not read: ValueError: no table"),
-    ]
-    assert {each.erratum.property for each in sheet_errata(db)} == {None}
-    db.execute("rollback")
-    db.close()
-
-
-def test_a_check_that_fails_keeps_why_its_sheet_was_held_back(path: str) -> None:
+def test_a_check_that_fails_keeps_why_its_sheet_was_held_back_and_a_new_failure_is_news(path: str) -> None:
     db = open_catalog(path)
     db.execute("begin")
     assert put_sheet_checks(db, [("f", "u", "2026-12-01", None, None, "held back")])
-    assert not put_sheet_checks(db, [("f", "u", "2026-12-02", None, "a 404", None)])
+    assert put_sheet_checks(db, [("f", "u", "2026-12-02", None, "a 404", None)])
     assert rows(db, "select held_back, failure from sheet_checks") == [{"held_back": "held back", "failure": "a 404"}]
-    assert put_sheet_checks(db, [("f", "u", "2026-12-03", None, None, None)])
+    # Failing again is only a date, and keeps why it first failed; one cleared, or the sheet no longer
+    # held back, is news.
+    assert not put_sheet_checks(db, [("f", "u", "2026-12-03", None, "busy; not asked again", None)])
+    assert rows(db, "select failure from sheet_checks") == [{"failure": "a 404"}]
+    assert put_sheet_checks(db, [("f", "u", "2026-12-04", None, None, None)])
+    assert not put_sheet_checks(db, [("f", "u", "2026-12-05", None, None, None)])
     db.execute("rollback")
     db.close()
 

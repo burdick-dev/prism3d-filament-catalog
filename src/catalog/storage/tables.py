@@ -137,6 +137,16 @@ def put_errata(db: Connection, filaments: list[str]) -> None:
         f"insert into errata ({', '.join(_ERRATA_COLUMNS)}) values ({marks})",
         [row for filament in chosen for row in _errata_rows(filament, _errata(held.get(filament), sheets, filament))],
     )
+    _credit(db, {str(row["source"]) for row in rows(db, "select distinct source from errata")})
+
+
+def _credit(db: Connection, named: set[str]) -> None:
+    """Credits each source of ``named`` the catalog does not credit yet, such as the maker's, named by
+    the errata of a sheet that failed before any was read; the next merge credits it too (``_named``)."""
+    db.executemany(
+        "insert into sources (id, name, license, url, credit) values (?, ?, ?, ?, ?) on conflict (id) do nothing",
+        [(s.id, s.name, s.license, s.url, s.credit) for key, s in CREDITED.items() if key in named],
+    )
 
 
 def _errata(record: DatasheetRecord | None, sheets: dict[str, list[Erratum]], filament: str) -> list[Erratum]:
@@ -314,7 +324,7 @@ def _named(db: Connection) -> set[str]:
            union select value from colors, json_each(colors.sources)
            union select value from sizes, json_each(sizes.sources)
            union select source from color_aliases union select source from store_links
-           union select source from measurements""",
+           union select source from measurements union select source from errata""",
     )
     return {str(row["source"]) for row in named if row["source"] is not None}
 
