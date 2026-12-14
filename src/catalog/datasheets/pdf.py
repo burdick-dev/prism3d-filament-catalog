@@ -40,9 +40,9 @@ CACHE = Path(".cache/sheets")
 MOST_REDIRECTS = 10
 #: Seconds between two requests to one site (:func:`site`).
 SITE_PAUSE = 5.0
-#: Seconds between two requests to a site that turns away more than ``SITE_PAUSE`` allows. ELEGOO's
-#: store (on Shopify) answers 429 to a third page within about two minutes from one address, and
-#: keeps doing so through a minute's wait; a page every 75 seconds is let through.
+#: Seconds between two requests to a site to be asked more gently than ``SITE_PAUSE`` allows, by
+#: collect's checks: ELEGOO's store, on Shopify, whose bot protection is quick to answer 429. (The 429s
+#: collect met came from its OpenSSL 3.0's TLS handshake, not its pace: see collect.yml.)
 SLOW_SITES: dict[str, float] = {"elegoo.com": 75.0}
 #: The answers that mean "not now": too many requests, or unavailable for the moment.
 BUSY = frozenset({429, 503})
