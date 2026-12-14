@@ -1,5 +1,5 @@
 from catalog.datasheets.checks import check
-from catalog.datasheets.readers.fiberlogy import read_fiberlogy
+from catalog.datasheets.readers.fiberlogy import _rows_of, read_fiberlogy
 from catalog.datasheets.record import Reading
 from tests.helpers import fixture, record_of, values
 
@@ -12,6 +12,32 @@ def read(name: str) -> Reading:
 
 ABS = read("fiberlogy-abs.txt")
 PP = read("fiberlogy-pp.txt")
+
+
+def test_rows_keep_wrapped_fragments_and_skip_table_furniture() -> None:
+    assert _rows_of(
+        [
+            "TRADE NAME: Fiberlogy PP",
+            "Physical Properties Test",
+            "Method Unit Typical Value",
+            "an unnamed first row",
+            "first continuation",
+            "",
+            "Vicat Softening Temperature ISO 306",
+            "A 120",
+            "°C 110",
+            "The information set forth below",
+            "not part of a table",
+            "Mechanical Properties",
+            "Test Method",
+            "Density ISO 1183",
+            "g/cm³ 1.05",
+        ]
+    ) == [
+        "an unnamed first row first continuation",
+        "Vicat Softening Temperature ISO 306 A 120 °C 110",
+        "Density ISO 1183 g/cm³ 1.05",
+    ]
 
 
 class TestAFiberlogySheetWithA3DPrintedPage:
