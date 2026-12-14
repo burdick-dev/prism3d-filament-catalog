@@ -150,3 +150,47 @@ class TestA3DXTechSheetWithNoPrintedSpecimenConditions:
         assert "Deflection Temperature at 0.45 MPa (66psi) ISO 75 °C 143" in pa6["excluded"]
         assert pa6["unparsed"] == []
         assert check(record_of(pa6, "3DXTech"), fixture("3dxtech-wearx-pa6.txt")) == []
+
+
+class TestASheetGivingEachResultsOrientation:
+    ESD = read("3dxtech-esd-pla.txt")
+
+    def results(self) -> dict[tuple[str, str | None], float]:
+        return {(r["property"], r["direction"]): r["value"] for r in self.ESD["measurements"]}
+
+    def test_names_its_product_and_revision(self) -> None:
+        assert (self.ESD["title"], self.ESD["version"], self.ESD["density"]) == ("ESD-PLA", "Rev 1.0", 1.26)
+
+    def test_says_how_its_pieces_were_printed_in_its_printer_table(self) -> None:
+        assert self.ESD["specimen"] == {
+            "process": "printed",
+            "source_quote": "Printer Nozzle Temp (°C) Bed Temp (°C) Print Speed (mm/s) Layer Height (mm) Infill; "
+            "Bambu P1S 240 55 246 0.20 Solid",
+        }
+
+    def test_reads_vertical_as_z_and_flat_and_edge_as_x_y(self) -> None:
+        assert self.results() == {
+            ("tensile_strength", "Z"): 23,
+            ("tensile_modulus", "Z"): 2500,
+            ("tensile_strength", "XY"): 41,
+            ("tensile_modulus", "XY"): 3100,
+            ("flexural_strength", "XY"): 51.4,
+            ("flexural_modulus", "XY"): 2800,
+            ("izod_impact_strength", "XY"): 8.21,
+            ("glass_transition", None): 60,
+            ("heat_deflection_045", None): 55,
+        }
+        # Edge's tensile results repeat Flat's direction.
+        assert self.ESD["unparsed"] == [
+            "(repeated) Tensile Strength ASTM D638 Edge MPa 38.7",
+            "(repeated) Tensile Modulus ASTM D638 GPa 2.9 | Edge",
+        ]
+
+    def test_quotes_the_orientation_a_modulus_row_shares_with_its_strength_row(self) -> None:
+        quotes = {r["property"]: r["source_quote"] for r in self.ESD["measurements"] if r["direction"] == "Z"}
+        assert quotes["tensile_modulus"] == "Tensile Modulus ASTM D638 GPa 2.5 | Vertical"
+        # Glass transition, by another method under Izod's "Flat", takes no orientation.
+        assert ("glass_transition", "XY") not in self.results()
+
+    def test_passes_the_checks_against_its_own_text(self) -> None:
+        assert check(record_of(self.ESD, "3DXTech"), fixture("3dxtech-esd-pla.txt")) == []
