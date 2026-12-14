@@ -116,6 +116,8 @@ jobs:
         id: openssl
         name: Load OpenSSL 3.5 for collect
         continue-on-error: true
+        # A stalled download must not spend the job's deadline: curl stops at two minutes, the step at five.
+        timeout-minutes: 5
         env:
           # libssl3t64 3.5.10-1~deb13u1, amd64.
           DEB: https://snapshot.debian.org/file/fa5bd984000b45d427c04253b3c028aed24fb1dd
@@ -123,9 +125,13 @@ jobs:
         run: |
           deb=.cache/libssl3.deb
           if ! echo "$SHA256  $deb" | sha256sum -c --quiet 2>/dev/null; then
+            # Fetched beside the cache and moved in only once verified, so the cache never keeps a bad file.
+            rm -f "$deb"
+            fetched="$RUNNER_TEMP/libssl3.deb"
+            curl -fsSL --connect-timeout 20 --max-time 120 --retry 2 -o "$fetched" "$DEB"
+            echo "$SHA256  $fetched" | sha256sum -c --quiet
             mkdir -p .cache
-            curl -fsSL --retry 3 -o "$deb" "$DEB"
-            echo "$SHA256  $deb" | sha256sum -c --quiet
+            mv "$fetched" "$deb"
           fi
           rm -rf "$RUNNER_TEMP/openssl"
           dpkg-deb -x "$deb" "$RUNNER_TEMP/openssl"
