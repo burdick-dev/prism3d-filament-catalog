@@ -267,8 +267,13 @@ def test_requests_to_one_site_are_paced_and_to_another_are_not(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, unhurried_fetches: list[float]
 ) -> None:
     now = [100.0]
+
+    def sleep(seconds: float) -> None:
+        unhurried_fetches.append(seconds)
+        now[0] += seconds
+
     monkeypatch.setattr(pdf, "clock", lambda: now[0])
-    monkeypatch.setattr(pdf, "sleep", unhurried_fetches.append)
+    monkeypatch.setattr(pdf, "sleep", sleep)
     serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, content=b"%PDF-1.7"))
     pdf.fetch_sheet("https://eu.shop.test/a")
     now[0] += 1.0
@@ -281,9 +286,41 @@ def test_requests_to_one_site_are_paced_and_to_another_are_not(
     assert unhurried_fetches == [pdf.SITE_PAUSE - 1.0]
 
 
+def test_a_slow_site_is_asked_as_far_apart_as_it_says(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, unhurried_fetches: list[float]
+) -> None:
+    now = [100.0]
+    monkeypatch.setattr(pdf, "clock", lambda: now[0])
+    monkeypatch.setattr(pdf, "sleep", unhurried_fetches.append)
+    monkeypatch.setitem(pdf.SLOW_SITES, "shop.test", 75.0)
+    serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, content=b"%PDF-1.7"))
+    pdf.fetch_sheet("https://eu.shop.test/a", slow=True)
+    now[0] += 10.0
+    pdf.fetch_sheet("https://shop.test/b", slow=True)
+    pdf.fetch_sheet("https://other.test/c", slow=True)
+    assert unhurried_fetches == [65.0]
+    # Not asked slowly, as catalog-verify asks, it takes the usual pause.
+    now[0] += 200.0
+    pdf.fetch_sheet("https://shop.test/d")
+    now[0] += 1.0
+    pdf.fetch_sheet("https://shop.test/e")
+    assert unhurried_fetches == [65.0, pdf.SITE_PAUSE - 1.0]
+
+
+def test_requests_made_at_once_to_one_site_each_take_a_turn_of_their_own(
+    monkeypatch: pytest.MonkeyPatch, unhurried_fetches: list[float]
+) -> None:
+    # Two sites checked at once can lead to the same one: the clock has not moved between their asks.
+    monkeypatch.setattr(pdf, "clock", lambda: 100.0)
+    monkeypatch.setattr(pdf, "sleep", unhurried_fetches.append)
+    for path in "abc":
+        pdf._pace(f"https://shop.test/{path}")
+    assert unhurried_fetches == [pdf.SITE_PAUSE, 2 * pdf.SITE_PAUSE]
+
+
 def test_an_address_without_a_readable_host_is_its_own_site() -> None:
-    assert pdf._site_of("https://[broken/a.pdf") == "https://[broken/a.pdf"
-    assert pdf._site_of("file:///a.pdf") == "file:///a.pdf"
+    assert pdf.site_of("https://[broken/a.pdf") == "https://[broken/a.pdf"
+    assert pdf.site_of("file:///a.pdf") == "file:///a.pdf"
 
 
 class Chunks(httpx.SyncByteStream):

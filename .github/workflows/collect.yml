@@ -12,7 +12,7 @@ on:
   schedule:
     - cron: "17 6 * * *"
   # Run by hand, a run can check every sheet at once, e.g. after a reader or a matching rule
-  # changed: stale-days 0 makes every sheet due, and the budget bounds how many are fetched.
+  # changed: stale-days 0 makes every sheet due, and the budgets bound how many are fetched.
   workflow_dispatch:
     inputs:
       stale-days:
@@ -23,6 +23,10 @@ on:
         description: The most sheets to fetch in this run
         type: number
         default: 40
+      store-budget:
+        description: The most pages of one brand's store (ELEGOO's) to fetch in this run, 75 s apart
+        type: number
+        default: 8
 concurrency: collect
 permissions:
   contents: read
@@ -101,10 +105,11 @@ jobs:
           # Empty on the daily schedule, which takes the defaults. Not `inputs.x || 30`: 0 is falsy.
           STALE_DAYS: ${{ inputs.stale-days }}
           SHEET_BUDGET: ${{ inputs.sheet-budget }}
+          STORE_BUDGET: ${{ inputs.store-budget }}
         run: |
-          STALE_DAYS=${STALE_DAYS:-30} SHEET_BUDGET=${SHEET_BUDGET:-40}
-          [[ "$STALE_DAYS" =~ ^[0-9]+$ && "$SHEET_BUDGET" =~ ^[0-9]+$ ]] || { echo "stale-days and sheet-budget must be whole numbers"; exit 1; }
-          uv run catalog-collect --stale-days "$STALE_DAYS" --sheet-budget "$SHEET_BUDGET"
+          STALE_DAYS=${STALE_DAYS:-30} SHEET_BUDGET=${SHEET_BUDGET:-40} STORE_BUDGET=${STORE_BUDGET:-8}
+          [[ "$STALE_DAYS" =~ ^[0-9]+$ && "$SHEET_BUDGET" =~ ^[0-9]+$ && "$STORE_BUDGET" =~ ^[0-9]+$ ]] || { echo "stale-days, sheet-budget and store-budget must be whole numbers"; exit 1; }
+          uv run catalog-collect --stale-days "$STALE_DAYS" --sheet-budget "$SHEET_BUDGET" --store-budget "$STORE_BUDGET"
       - if: steps.open.outputs.count == '0'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:

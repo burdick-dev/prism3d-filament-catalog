@@ -102,7 +102,7 @@ def test_a_second_scrape_that_changes_only_the_day_commits_nothing_but_still_rep
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
     monkeypatch.setattr(scraper, "targets", lambda *_: [TARGET])
-    monkeypatch.setattr(refresh, "fetch_sheet", lambda _: b"sheet")
+    monkeypatch.setattr(refresh, "fetch_sheet", lambda *_, **__: b"sheet")
     monkeypatch.setattr(refresh, "read_fetched", lambda *_: record("1", "PLA", 1.24))
     monkeypatch.setattr(scraper, "_today", lambda: "2026-12-14")
     assert scraper.scrape_brand({"filaments": []}, "Bambu Lab", path) is not None  # type: ignore[typeddict-item]

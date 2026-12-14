@@ -83,7 +83,7 @@ def test_a_site_still_busy_is_not_asked_and_an_error_is_the_answer_where_the_sit
     def refuse(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("no route", request=request)
 
-    monkeypatch.setattr(pdf, "_pace", lambda _: None)
+    monkeypatch.setattr(pdf, "_pace", lambda *_: None)
     with client(httpx.MockTransport(refuse)) as http:
         assert _exchange(http, _Ask(URL, URL), True) == "no route"
         pdf._busy.add("example.com")
@@ -91,7 +91,7 @@ def test_a_site_still_busy_is_not_asked_and_an_error_is_the_answer_where_the_sit
 
 
 def test_an_exchange_answers_with_what_the_response_comes_to_and_closes_it(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(pdf, "_pace", lambda _: None)
+    monkeypatch.setattr(pdf, "_pace", lambda *_: None)
     with client(httpx.MockTransport(lambda _: httpx.Response(200, content=b"%PDF"))) as http:
         assert _exchange(http, _Ask(URL, URL), True) == b"%PDF"
     with client(httpx.MockTransport(lambda _: redirect("https://eu.example.com/b.pdf"))) as http:
