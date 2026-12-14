@@ -39,8 +39,8 @@ _table_end = re.compile(r"^(\(\d\)|\d+$|\*|Mechanical properties|Radiation shiel
 def read_prusament(text: str) -> Reading | None:
     """The sheet's text as read from the PDF, or ``None`` when it is not Prusament's template."""
     lines = [line.strip() for line in normalize(text).split("\n")]
-    trade = next((line for line in lines if line.startswith("Trade Name Prusament ")), None)
-    if trade is None or "Technical datasheet" not in lines or "Typical Value Method" not in lines:
+    trade = _trade_of(lines)
+    if trade is None:
         return None
     read = reading(trade.removeprefix("Trade Name "), _version_of(lines), _specimen_of(lines))
     _settings(read, lines)
@@ -51,27 +51,54 @@ def read_prusament(text: str) -> Reading | None:
     return read
 
 
+def _trade_of(lines: list[str]) -> str | None:
+    """The sheet's "Trade Name Prusament …" line, when it has the template's two table markers."""
+    trade = next((line for line in lines if line.startswith("Trade Name Prusament ")), None)
+    return trade if _has_tables(lines) else None
+
+
+def _has_tables(lines: list[str]) -> bool:
+    return "Technical datasheet" in lines and "Typical Value Method" in lines
+
+
 def _version_of(lines: list[str]) -> str | None:
     """The sheet's "Version: 1.2" and "Last update: 2025-01-01", as "1.2 (2025-01-01)"."""
     joined = "\n".join(lines)
     version = re.search(r"^Version: (\S+)", joined, re.MULTILINE)
     updated = re.search(r"Last update: (\S+)", joined)
-    parts = (None if version is None else version[1], None if updated is None else f"({updated[1]})")
-    return " ".join(part for part in parts if part is not None) or None
+    parts = []
+    if version is not None:
+        parts.append(version[1])
+    if updated is not None:
+        parts.append(f"({updated[1]})")
+    return " ".join(parts) or None
 
 
 def _read_printed(read: Reading, lines: list[str], seen: set[str]) -> None:
     """The rows of the printed table, kept when its footnote says how its pieces were printed."""
-    header = next((at for at, line in enumerate(lines) if _printed_header.match(line)), -1)
-    for row in [] if header < 0 else _rows_after(lines, header):
-        named = term_of(row)
-        if named is None or named.term.property is None:
-            continue
-        if read["specimen"] is None:
-            # A table whose footnote does not say how its pieces were printed.
-            _unprinted(read, row, lines[header])
-        else:
-            _printed(read, row, lines[header], seen)
+    header = _header_at(lines)
+    if header < 0:
+        return
+    for row in _rows_after(lines, header):
+        if _names_property(row):
+            _take_printed(read, row, lines[header], seen)
+
+
+def _header_at(lines: list[str]) -> int:
+    return next((at for at, line in enumerate(lines) if _printed_header.match(line)), -1)
+
+
+def _names_property(row: str) -> bool:
+    named = term_of(row)
+    return named is not None and named.term.property is not None
+
+
+def _take_printed(read: Reading, row: str, header: str, seen: set[str]) -> None:
+    if read["specimen"] is None:
+        # A table whose footnote does not say how its pieces were printed.
+        _unprinted(read, row, header)
+    else:
+        _printed(read, row, header, seen)
 
 
 def _unprinted(read: Reading, row: str, header: str) -> None:
