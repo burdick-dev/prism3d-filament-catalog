@@ -71,4 +71,5 @@ relative_files = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # DoltLite loads first, before pytest captures output: on macOS loading it starts the process again.
-addopts = "-q -p catalog.storage.dolt"
+# Load only the engine here so pytest-cov can still measure imports of the catalog's own code.
+addopts = "-q -p doltlite"
