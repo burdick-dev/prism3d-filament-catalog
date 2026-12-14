@@ -37,6 +37,8 @@ from catalog.datasheets.vocabulary import term_of
 _title = re.compile(r"^(OVERTURE\b.*?)\s*TECHNICAL DATA SHEET$")
 #: A results table's heading, such as "Physical Properties" or "Mechanical Properties (Dry State)".
 _heading = re.compile(r"^(Physical|Mechanical) Properties(?:\s*\((?P<qualifier>[^)]*)\))?$")
+#: The site the sheet's footer names: how the reader knows the template, not a URL it trusts.
+_site = re.compile(r"www\.overture3d\.com")
 _settings_heading = "Recommended Printing Conditions"
 #: Lines that end a table or the settings.
 _end = re.compile(r"^(USA:|Recommended Printing Conditions|Based on|Disclaimer|Tested with|All testing specimens)")
@@ -48,46 +50,63 @@ def read_overture(text: str) -> Reading | None:
     """The sheet's text as read from the PDF, or ``None`` when it is not Overture's template."""
     lines = [line.strip() for line in normalize(text).split("\n")]
     title = next((found[1] for line in lines if (found := _title.match(line))), None)
-    if (
-        title is None
-        or not any("www.overture3d.com" in line for line in lines)
-        or not any(_heading.match(line) for line in lines)
-        or not _drawn(lines)
-    ):
+    if title is None or not _is_overture(lines):
         return None
-    # The footer's "Version 5.1 August 2024"; the line above the title says "July. 2024 Version 5.1"
-    # but is not drawn.
+    read = reading(title, _footer_of(lines), _specimen_of(lines))
+    _settings(read, lines)
+    doubt = _doubt(read)
+    _read_rows(read, lines)
+    keep_printed(read, doubt=doubt)
+    return read
+
+
+def _is_overture(lines: list[str]) -> bool:
+    """Whether the lines hold Overture's site, a results table and only drawn statements."""
+    return any(_site.search(line) for line in lines) and any(_heading.match(line) for line in lines) and _drawn(lines)
+
+
+def _footer_of(lines: list[str]) -> str | None:
+    """The footer's "Version 5.1 August 2024"; the line above the title says "July. 2024 Version 5.1"
+    but is not drawn."""
     footer = next(
         (found for line in lines if line.startswith("USA:") and (found := re.search(r"\bVersion\s+(\d.*)$", line))),
         None,
     )
-    read = reading(title, None if footer is None else footer[1].strip(), _specimen_of(lines))
-    _settings(read, lines)
-    doubt = _doubt(read)
+    return None if footer is None else footer[1].strip()
+
+
+def _read_rows(read: Reading, lines: list[str]) -> None:
+    """Keeps the rows of the dry tables and lists the rest."""
     seen: set[str] = set()
     for row, qualifier in _rows_of(lines):
         if qualifier is None or re.fullmatch(r"dry\s+state", qualifier, re.IGNORECASE):
-            taken = read_row(row, conditioning=None if qualifier is None else "dry")
-            if taken == "skip":
-                continue
-            # Each row has one value cell: a second number is a value the PDF split, as in
-            # "4.85 ± 0. 35", never a second result.
-            if taken is None or len(taken) != 1:
-                pass_over(read, row, NOT_EXACT, values=False)
-            else:
-                keep(read, taken[0], seen)
+            _take_dry(read, row, qualifier, seen)
         else:
-            why = (
-                f"from the sheet's ({qualifier}) table: the dry results are read"
-                if re.search(r"\bwet\b", qualifier, re.IGNORECASE)
-                else f"from the sheet's ({qualifier}) table, which may be another product's"
-            )
-            # One value cell a row: more than one result is a value the PDF split, so none is taken.
-            one = read_row(row)
-            values = isinstance(one, list) and len(one) == 1
-            pass_over(read, row, why, listed=f"(from the sheet's ({qualifier}) table) {row}", values=values)
-    keep_printed(read, doubt=doubt)
-    return read
+            _pass_over_other(read, row, qualifier)
+
+
+def _take_dry(read: Reading, row: str, qualifier: str | None, seen: set[str]) -> None:
+    taken = read_row(row, conditioning=None if qualifier is None else "dry")
+    if taken == "skip":
+        return
+    # Each row has one value cell: a second number is a value the PDF split, as in
+    # "4.85 ± 0. 35", never a second result.
+    if taken is None or len(taken) != 1:
+        pass_over(read, row, NOT_EXACT, values=False)
+    else:
+        keep(read, taken[0], seen)
+
+
+def _pass_over_other(read: Reading, row: str, qualifier: str) -> None:
+    why = (
+        f"from the sheet's ({qualifier}) table: the dry results are read"
+        if re.search(r"\bwet\b", qualifier, re.IGNORECASE)
+        else f"from the sheet's ({qualifier}) table, which may be another product's"
+    )
+    # One value cell a row: more than one result is a value the PDF split, so none is taken.
+    one = read_row(row)
+    values = isinstance(one, list) and len(one) == 1
+    pass_over(read, row, why, listed=f"(from the sheet's ({qualifier}) table) {row}", values=values)
 
 
 #: How far, in °C, the pieces may be printed past the recommended nozzle range: Easy Nylon's are
@@ -115,18 +134,28 @@ def _doubt(read: Reading) -> str | None:
     low, high = nozzle.get("min"), nozzle.get("max")
     if printed is None or (low is None and high is None):
         return None
-    at = float(printed[1])
-    # Rounded, so a temperature exactly the margin away, such as 251.1 beside 256.1, is within it.
-    if (low is not None and round(low - at, 6) > _MARGIN) or (high is not None and round(at - high, 6) > _MARGIN):
-        read["specimen"] = None
-        why = f"its pieces were printed at {printed[1]} °C, outside the nozzle range it recommends"
-        read["unparsed"].append(f"(held back: {why}) " + specimen["source_quote"])
-        recommends = "–".join(f"{num(end)}" for end in (low, high) if end is not None)
-        return (
-            f"it depends on its test piece, and its reader doubts the sheet's word that they were printed: "
-            f"at {printed[1]} °C, outside the {recommends} °C it recommends"
-        )
-    return None
+    if not _outside(float(printed[1]), low, high):
+        return None
+    return _hold_back(read, specimen, printed[1], low, high)
+
+
+def _outside(at: float, low: float | None, high: float | None) -> bool:
+    """Whether ``at`` is more than ``_MARGIN`` outside the range. Rounded, so a temperature exactly
+    the margin away, such as 251.1 beside 256.1, is within it."""
+    below = low is not None and round(low - at, 6) > _MARGIN
+    above = high is not None and round(at - high, 6) > _MARGIN
+    return below or above
+
+
+def _hold_back(read: Reading, specimen: Specimen, printed: str, low: float | None, high: float | None) -> str:
+    read["specimen"] = None
+    why = f"its pieces were printed at {printed} °C, outside the nozzle range it recommends"
+    read["unparsed"].append(f"(held back: {why}) " + specimen["source_quote"])
+    recommends = "–".join(f"{num(end)}" for end in (low, high) if end is not None)
+    return (
+        f"it depends on its test piece, and its reader doubts the sheet's word that they were printed: "
+        f"at {printed} °C, outside the {recommends} °C it recommends"
+    )
 
 
 def _drawn(lines: list[str]) -> bool:
@@ -168,24 +197,40 @@ def _rows_of(lines: list[str]) -> list[tuple[str, str | None]]:
     return rows
 
 
+#: What the "Recommended Printing Conditions" table's lines are, by the reading they fill.
+_labels = (
+    ("nozzle", r"^Nozzle temperature\b"),
+    ("bed", r"^Build plate temperature\b"),
+    ("fan", r"^Cooling fan\b"),
+    ("print_speed", r"Printing speed\b"),
+)
+
+
 def _settings(read: Reading, lines: list[str]) -> None:
     """The "Recommended Printing Conditions" table's temperatures, fan, speed and drying."""
     if _settings_heading not in lines:
         return
     at = lines.index(_settings_heading) + 1
-    end = next(
+    end = _settings_end(lines, at)
+    for line in (re.sub(r"[˚º]", "°", line) for line in lines[at:end]):
+        _read_labelled(read, line)
+        _read_drying(read, line)
+
+
+def _settings_end(lines: list[str], at: int) -> int:
+    return next(
         (index for index in range(at, len(lines)) if _end.search(lines[index]) or _heading.match(lines[index])),
         len(lines),
     )
-    for line in (re.sub(r"[˚º]", "°", line) for line in lines[at:end]):
-        for key, label in (
-            ("nozzle", r"^Nozzle temperature\b"),
-            ("bed", r"^Build plate temperature\b"),
-            ("fan", r"^Cooling fan\b"),
-            ("print_speed", r"Printing speed\b"),
-        ):
-            if re.search(label, line, re.IGNORECASE) and read[key] is None:  # type: ignore[literal-required]
-                read[key] = range_of(re.sub(label, " ", line, flags=re.IGNORECASE))  # type: ignore[literal-required]
-        drying = re.search(r"(\d+(?:\.\d+)?)\s*\(?\s*°\s*C\s*\)?\s*/\s*(\d+(?:\.\d+)?)\s*h\b", line, re.IGNORECASE)
-        if re.search(r"Drying temp", line, re.IGNORECASE) and drying and read["drying"] is None:
-            read["drying"] = {"temperature": num(float(drying[1])), "hours": num(float(drying[2]))}
+
+
+def _read_labelled(read: Reading, line: str) -> None:
+    for key, label in _labels:
+        if re.search(label, line, re.IGNORECASE) and read[key] is None:  # type: ignore[literal-required]
+            read[key] = range_of(re.sub(label, " ", line, flags=re.IGNORECASE))  # type: ignore[literal-required]
+
+
+def _read_drying(read: Reading, line: str) -> None:
+    drying = re.search(r"(\d+(?:\.\d+)?)\s*\(?\s*°\s*C\s*\)?\s*/\s*(\d+(?:\.\d+)?)\s*h\b", line, re.IGNORECASE)
+    if re.search(r"Drying temp", line, re.IGNORECASE) and drying and read["drying"] is None:
+        read["drying"] = {"temperature": num(float(drying[1])), "hours": num(float(drying[2]))}
