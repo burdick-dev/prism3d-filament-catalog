@@ -1,5 +1,5 @@
 from catalog.datasheets.checks import check
-from catalog.datasheets.readers.threedxtech import read_threedxtech
+from catalog.datasheets.readers.threedxtech import _rows_of, read_threedxtech
 from catalog.datasheets.record import Reading
 from tests.helpers import fixture, record_of, values
 
@@ -11,6 +11,36 @@ def read(name: str) -> Reading:
 
 
 CF = read("3dxtech-abs-cf.txt")
+
+
+def test_wrapped_rows_keep_their_fragments_without_crossing_table_boundaries() -> None:
+    assert _rows_of(
+        [
+            "Thermal Properties Standard Unit Metric",
+            "Glass Transition Temperature",
+            "(Tg) DSC",
+            "°C /",
+            "Deflection Temperature at 0.45",
+            "MPa (66psi) ISO 75",
+            "°C 76",
+            "(see notes)",
+            "Melting Temperature DSC °C 220",
+            "",
+            "not a continuation",
+            "Melting Temperature DSC °C 221",
+            "Physical Properties Standard Unit Metric",
+            "not a continuation",
+            "Density ISO 1183 g/cm³ 1.11",
+            "Disclaimer",
+            "also not a continuation",
+        ]
+    ) == [
+        "Glass Transition Temperature (Tg) DSC °C /",
+        "Deflection Temperature at 0.45 MPa (66psi) ISO 75 °C 76 (see notes)",
+        "Melting Temperature DSC °C 220",
+        "Melting Temperature DSC °C 221",
+        "Density ISO 1183 g/cm³ 1.11",
+    ]
 
 
 class TestA3DXTechDataSheet:
