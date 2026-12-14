@@ -290,21 +290,20 @@ def put_sheet_checks(db: Connection, checks: list[tuple[str, str, str, str | Non
 
 
 #: Tables that hold only when something was checked. A run that changes nothing else commits nothing.
-def prune_sheet_checks(db: Connection, current: set[tuple[str, str]]) -> bool:
-    """Forgets the checks of sheets no filament links now, as one whose link moved to another sheet,
-    given every (filament id, url) the snapshot's filaments link: their errata would name a sheet that
-    is not the filament's. A check of a current sheet a run did not reach is kept. An empty ``current``,
-    which no real snapshot gives, forgets nothing. The caller holds the transaction. Answers whether
-    any was forgotten."""
-    if not current:
-        return False
-    gone = [
+def unlinked_checks(db: Connection, current: set[tuple[str, str]]) -> list[tuple[str, str]]:
+    """The checks of sheets no filament links now, given every (filament id, url) the snapshot's
+    filaments link, as one whose link moved to another sheet: their errata would name a sheet that is
+    not the filament's. A check of a current sheet a run did not reach is not one."""
+    return [
         (str(row["filament_id"]), str(row["url"]))
         for row in rows(db, "select filament_id, url from sheet_checks")
         if (str(row["filament_id"]), str(row["url"])) not in current
     ]
+
+
+def forget_checks(db: Connection, gone: list[tuple[str, str]]) -> None:
+    """Forgets the checks of ``gone``. The caller holds the transaction."""
     db.executemany("delete from sheet_checks where filament_id = ? and url = ?", gone)
-    return bool(gone)
 
 
 CHECKED_DATES = frozenset({"checks", "sheet_checks"})

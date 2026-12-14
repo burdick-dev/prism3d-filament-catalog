@@ -23,10 +23,12 @@ from catalog.storage.dolt import (  # isort: skip  (loads DoltLite first)
     commit,
     hold_run,
     only_dates_changed,
+    forget_checks,
     open_catalog,
-    prune_sheet_checks,
     records,
     require_clean,
+    rows,
+    unlinked_checks,
 )
 
 import argparse
@@ -129,11 +131,24 @@ def _sheets_of(
     return (_check_sheets(db, sheets, today) if sheets.fetch else []), current
 
 
+#: A snapshot that unlinks more than this share of the checked sheets, and more than ``MOST_UNLINKED``
+#: of them, is more likely broken than right: their checks, and the failures they hold, are kept.
+UNLINKED_SHARE = 0.25
+MOST_UNLINKED = 10
+
+
 def _forget(db: Connection, current: set[refresh.Key] | None) -> bool:
     """Forgets the checks of sheets no filament links any more, given every sheet linked now
-    (catalog.storage.dolt.prune_sheet_checks); nothing for a run that checks no sheets. Answers whether
-    any was forgotten: their errata go with them, so that is more than a date."""
-    return current is not None and prune_sheet_checks(db, current)
+    (catalog.storage.dolt.unlinked_checks); nothing for a run that checks no sheets, nor for a snapshot
+    that would unlink too many. Answers whether any was forgotten: their errata go with them, so that
+    is more than a date."""
+    gone = [] if not current else unlinked_checks(db, current)
+    known = int(rows(db, "select count(*) n from sheet_checks")[0]["n"])
+    if len(gone) > MOST_UNLINKED and len(gone) > UNLINKED_SHARE * known:
+        print(f"::warning::the snapshot links none of {len(gone)} of {known} checked sheets; their checks are kept")
+        return False
+    forget_checks(db, gone)
+    return bool(gone)
 
 
 def _record_checks(db: Connection, snapshots: Snapshots, today: str) -> None:
