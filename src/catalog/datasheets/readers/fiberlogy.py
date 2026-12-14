@@ -128,7 +128,7 @@ def _rows_of(lines: list[str]) -> list[str]:
     A line naming a result starts a row, and any other line continues it, as the PDF wraps a cell
     such as "ISO 306 / A 120 °C 110".
     """
-    rows: list[str] = []
+    rows: list[list[str]] = []
     in_table = False
     for line in lines:
         if _table_start.search(line):
@@ -137,7 +137,7 @@ def _rows_of(lines: list[str]) -> list[str]:
             in_table = False
         elif in_table and line != "" and not _furniture.search(line):
             if term_of(line) is not None or not rows:
-                rows.append(line)
+                rows.append([line])
             else:
-                rows[-1] += f" {line}"
-    return rows
+                rows[-1].append(line)
+    return [" ".join(row) for row in rows]
