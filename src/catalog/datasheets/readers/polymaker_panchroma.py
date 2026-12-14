@@ -45,6 +45,9 @@ _settings = {
     "Bed temperature (°C)": "bed",
     "Printing speed": "print_speed",
 }
+#: The rows whose one value every column shares. Any other row gives a value per column, and one
+#: missing a value is not read: its values could not be told apart.
+_shared = {"Printing temperature (°C)", "Bed temperature (°C)", "Recommended drying setting"}
 #: Each column's name as a title: the sheet spells its letters out in capitals.
 _titles = {"cope": "CoPE"}
 
@@ -53,17 +56,18 @@ def read_panchroma(text: str, items: list[Item]) -> Columns | None:
     """The sheet as read from the PDF, a reading per column, or ``None`` when it is not this sheet."""
     if not _is_panchroma(text, items):
         return None
-    page = sorted(items, key=lambda item: (-item["y"], item["x"]))
-    found = _header_of(page)
+    found = _header_of(sorted(items, key=lambda item: (-item["y"], item["x"])))
     if found is None:
         return None
     header, version = found
+    # The table, its headings and how its pieces were made are all on the header's page.
+    page = sorted((item for item in items if item["page"] == header["page"]), key=lambda item: (-item["y"], item["x"]))
     columns = _columns(page, header)
-    rows = _rows(page, header)
+    rows = [(label, values, _cells(label, values, columns)) for label, values in _rows(page, header)]
     if PLAIN not in columns or not rows:
         return None
     specimen = _specimen_of(page)
-    readings = {name: _read_column(name, x, columns, rows, version, specimen) for name, x in columns.items()}
+    readings = {name: _read_column(name, rows, version, specimen) for name in columns}
     return Columns(PRODUCT, PLAIN, MATERIAL, readings, OTHERS)
 
 
@@ -120,32 +124,35 @@ def _beside(body: list[Item], label: Item) -> list[Item]:
     ]
 
 
-def _value_for(column: float, columns: dict[str, float], values: list[Item]) -> Item | None:
-    """The row's value in the column starting at ``column``: its only value, which every column
-    shares, or the one nearest the column's heading when the row gives one per column."""
-    if len(values) == 1:
-        return values[0]
+def _cells(label: list[str], values: list[Item], columns: dict[str, float]) -> dict[str, Item] | None:
+    """Each column's value in a row, or ``None`` when they cannot be told apart.
+
+    A shared row's one value is every column's. Otherwise the row must give one value per column:
+    they go to the columns from left to right, and each must be the value nearest its column's heading.
+    """
+    if len(values) == 1 and label[0] in _shared:
+        return dict.fromkeys(columns, values[0])
     if len(values) != len(columns):
         return None
-    return min(values, key=lambda item: abs(item["x"] - column))
+    ordered = sorted(values, key=lambda item: item["x"])
+    cells = dict(zip(sorted(columns, key=lambda name: columns[name]), ordered, strict=True))
+    nearest = all(min(values, key=lambda item: abs(item["x"] - columns[name])) is cells[name] for name in cells)
+    return cells if nearest else None
 
 
 def _read_column(
     name: str,
-    column: float,
-    columns: dict[str, float],
-    rows: list[tuple[list[str], list[Item]]],
+    rows: list[tuple[list[str], list[Item], dict[str, Item] | None]],
     version: str,
     specimen: Specimen | None,
 ) -> Reading:
     read = reading(f"{PRODUCT} {_titles.get(name, name.capitalize())}", version, specimen)
     seen: set[str] = set()
-    for label, values in rows:
-        value = _value_for(column, columns, values)
-        if value is None:
+    for label, values, cells in rows:
+        if cells is None:
             pass_over(read, " | ".join([*label, *(item["text"] for item in values)]), NOT_EXACT)
             continue
-        _take(read, label, normalize(value["text"]), seen)
+        _take(read, label, normalize(cells[name]["text"]), seen)
     keep_printed(read)
     return read
 
