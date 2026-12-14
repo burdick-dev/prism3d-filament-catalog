@@ -62,11 +62,7 @@ def read_overture(text: str) -> Reading | None:
 
 def _is_overture(lines: list[str]) -> bool:
     """Whether the lines hold Overture's site, a results table and only drawn statements."""
-    return (
-        any(_site.search(line) for line in lines)
-        and any(_heading.match(line) for line in lines)
-        and _drawn(lines)
-    )
+    return any(_site.search(line) for line in lines) and any(_heading.match(line) for line in lines) and _drawn(lines)
 
 
 def _footer_of(lines: list[str]) -> str | None:
