@@ -37,6 +37,8 @@ from catalog.datasheets.vocabulary import term_of
 _title = re.compile(r"^(OVERTURE\b.*?)\s*TECHNICAL DATA SHEET$")
 #: A results table's heading, such as "Physical Properties" or "Mechanical Properties (Dry State)".
 _heading = re.compile(r"^(Physical|Mechanical) Properties(?:\s*\((?P<qualifier>[^)]*)\))?$")
+#: The site the sheet's footer names: how the reader knows the template, not a URL it trusts.
+_site = re.compile(r"www\.overture3d\.com")
 _settings_heading = "Recommended Printing Conditions"
 #: Lines that end a table or the settings.
 _end = re.compile(r"^(USA:|Recommended Printing Conditions|Based on|Disclaimer|Tested with|All testing specimens)")
@@ -61,7 +63,7 @@ def read_overture(text: str) -> Reading | None:
 def _is_overture(lines: list[str]) -> bool:
     """Whether the lines hold Overture's site, a results table and only drawn statements."""
     return (
-        any("www.overture3d.com" in line for line in lines)
+        any(_site.search(line) for line in lines)
         and any(_heading.match(line) for line in lines)
         and _drawn(lines)
     )
