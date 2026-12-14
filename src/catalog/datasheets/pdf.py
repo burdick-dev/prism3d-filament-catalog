@@ -19,6 +19,7 @@ import email.utils
 import hashlib
 import io
 import re
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -55,6 +56,9 @@ sleep: Callable[[float], None] = time.sleep
 #: When each site was last asked, and the sites still busy after every retry, in this run.
 _asked: dict[str, float] = {}
 _busy: set[str] = set()
+#: Held while a request's turn at its site is taken, so sites checked at once (catalog.datasheets.refresh)
+#: never share a turn, even when one filament's pages lead to a site another is checking.
+_turns = threading.Lock()
 #: Second-level labels under which a country's domains are registered, as "co.uk" or "com.cn": a site
 #: there is three labels long.
 _SECOND_LEVELS = frozenset({"ac", "co", "com", "edu", "gov", "net", "org"})
@@ -248,13 +252,16 @@ def _busy_site(url: str) -> str | None:
 
 
 def _pace(url: str) -> None:
-    """Waits until its pause (``SITE_PAUSE``, or the site's in ``SLOW_SITES``) has passed since ``url``'s
-    site was last asked, and notes it asked now."""
+    """Takes ``url``'s site's next turn, its pause (``SITE_PAUSE``, or the site's in ``SLOW_SITES``) after
+    the last one taken, and waits for it."""
     where = site_of(url)
-    last = _asked.get(where)
-    if last is not None and (wait := last + SLOW_SITES.get(where, SITE_PAUSE) - clock()) > 0:
-        sleep(wait)
-    _asked[where] = clock()
+    with _turns:
+        now = clock()
+        last = _asked.get(where)
+        turn = now if last is None else max(now, last + SLOW_SITES.get(where, SITE_PAUSE))
+        _asked[where] = turn
+    if turn > now:
+        sleep(turn - now)
 
 
 def _wait(retry_after: str | None, otherwise: float) -> float:

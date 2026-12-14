@@ -200,7 +200,7 @@ uv run catalog-collect                      # fetch every source and the stale s
 uv run catalog-collect --ofdb all.json      # read a source from a file instead of fetching it
 uv run catalog-collect --save snapshots/    # keep each snapshot fetched
 uv run catalog-collect --no-sheets          # fetch no sheet; merge the records sheet_reads has
-uv run catalog-collect --stale-days 30 --sheet-budget 40   # the defaults: which sheets are due, and how many a run fetches
+uv run catalog-collect --stale-days 30 --sheet-budget 40 --store-budget 8   # the defaults: which sheets are due, and how many a run fetches
 ```
 
 A collect run fetches the Open Filament Database and OpenPrintTag, checks the makers' sheets that are due against that Open Filament Database snapshot (below), merges them with
@@ -220,7 +220,7 @@ again.
 **Which sheets a run fetches.** Every sheet a filament links is checked again once `sheet_checks`
 says it was last checked 30 days ago or more (`--stale-days`); a sheet never checked is due at once,
 and a record read before `sheet_checks` existed counts as checked the day it was read. A run fetches
-at most 40 of them (`--sheet-budget`), the longest unchecked first (a store page that lists no specifications fetches its filament's next page of its own too, one more fetch each; see Store pages), and at most 8 of one brand's store pages, so the whole set is spread over the days. Each site's sheets are fetched one at a time with a pause of
+at most 40 of them (`--sheet-budget`), the longest unchecked first (a store page that lists no specifications fetches its filament's next page of its own too, one more fetch each; see Store pages), and at most 8 of one brand's store pages (`--store-budget`), so the whole set is spread over the days. Each site's sheets are fetched one at a time with a pause of
 two seconds between them, and the sites at once, so a store asked slowly does not hold up the rest. Every sheet fetched is read again by its maker's reader, and every value runs through the checks, as `catalog-scrape` does, so a reader or check that changed reaches each sheet the next time it is checked. When the reading is the filament's record apart from the day it was read, the record is left as it is and only `checked_at` changes; otherwise the reading replaces the record. A store page's prices and reviews change daily, so it is pinned by the sha256 of its specifications' text (below). A sheet that cannot be fetched, a 404 or a transfer that breaks, or that its reader trips on, is skipped and listed at the end of the run with why, and the record it had is kept: a sheet that went missing is never deleted. Such a failure is often passing, a site that was down or asked us to slow down, so the sheet is due again on the next run rather than in 30 days; it comes after every sheet that is due anyway, so one that fails every day takes only what the budget leaves. A sheet that was held back keeps its record and the sha256 it had. Fetched sheets are kept under `.cache/sheets`
 by their sha256, not in `catalog.db`.
 
@@ -239,9 +239,11 @@ above must still find one. An alias may become a color's own id, or follow its c
 has now. It warns, without failing, of sizes, store links, measurements, aliases or sources removed,
 and of entries a source stopped listing.
 
-Run by hand (`gh workflow run collect.yml -f stale-days=0 -f sheet-budget=400`), `collect.yml` takes
-`stale-days` and `sheet-budget`, so one run can check every sheet after a reader or a matching rule
-changed, through the same pull request and checks as the daily run.
+Run by hand (`gh workflow run collect.yml -f stale-days=0 -f sheet-budget=400 -f store-budget=400`),
+`collect.yml` takes `stale-days`, `sheet-budget` and `store-budget`, so one run can check every sheet
+after a reader or a matching rule changed, through the same pull request and checks as the daily run.
+Without `store-budget`, the store limit of 8 still applies. ELEGOO's store is asked 75 seconds apart,
+so its pages add about a minute and a quarter each, and at that pace a run may meet its 429s again.
 
 ### Publishing
 

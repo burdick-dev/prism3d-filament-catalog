@@ -72,18 +72,22 @@ def test_each_sites_sheets_are_checked_in_turn_the_sites_at_once_and_come_back_i
     fast = target("f", "https://fast.test/f.pdf")
     started = threading.Event()
     asked: list[str] = []
+    waited: list[bool] = []
 
     def fetch(url: str) -> bytes | str:
         asked.append(url)
         if url.startswith("https://slow."):
-            # The fast site is asked while the slow one is still busy with its first sheet.
-            assert started.wait(5)
+            # The fast site is asked while the slow one is still busy with its first sheet: in turn,
+            # the wait would run out.
+            waited.append(started.wait(5))
             time.sleep(0.01)
         else:
             started.set()
         return "gone"
 
     found = check_sheets([slow[0], fast, slow[1]], {}, {}, "2026-12-14", fetch=fetch)
+    assert waited == [True, True]
+    assert [c.failure for c in found] == ["gone"] * 3
     assert [c.target.filament for c in found] == ["s1", "f", "s2"]
     assert asked.index("https://fast.test/f.pdf") < asked.index("https://slow.test/2.pdf")
     assert asked.index("https://slow.test/1.pdf") < asked.index("https://slow.test/2.pdf")

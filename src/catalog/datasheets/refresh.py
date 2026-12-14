@@ -3,7 +3,7 @@
 Each sheet a filament links is checked again once its last check is ``STALE_DAYS`` old, at most
 ``BUDGET`` in a run, and at most ``STORE_BUDGET`` of one store's pages, the longest unchecked first,
 so a run stays short and the whole set is spread over the days. Each site's sheets are fetched in
-turn, and the sites at once, so a store asked slowly (catalog.datasheets.pdf.SLOW_SITES) does not
+turn, and up to ``SITES_AT_ONCE`` sites at once, so a store asked slowly (catalog.datasheets.pdf.SLOW_SITES) does not
 hold up the rest. Every sheet checked is read again by its maker's reader, and every value runs through
 the checks, so a reader or check that changed reaches each sheet the next time it is checked. A reading that
 is the filament's record apart from the day it was read leaves the record as it is: only the day it
@@ -37,6 +37,8 @@ PAUSE_SECONDS = 2.0
 STALE_DAYS = 30
 #: The most sheets one run fetches.
 BUDGET = 40
+#: The most sites whose sheets are fetched at once, so a run holds only a few sheets in memory at a time.
+SITES_AT_ONCE = 4
 #: The most pages of one brand's store (``STORE_PAGES``) one run fetches: at the pace its site is
 #: asked (catalog.datasheets.pdf.SLOW_SITES), eight take about ten minutes.
 STORE_BUDGET = 8
@@ -152,8 +154,8 @@ def check_sheets(
     fetch: Callable[[str], bytes | str] | None = None,
     fetch_fallback: Callable[[str], bytes | str] | None = None,
 ) -> list[Checked]:
-    """Fetches each of ``chosen`` again and reads it: one site's in turn with a pause between, and the
-    sites at once. They come back in the order of ``chosen``. ``ofdb`` is
+    """Fetches each of ``chosen`` again and reads it: one site's in turn with a pause between, and up to
+    ``SITES_AT_ONCE`` sites at once. They come back in the order of ``chosen``. ``ofdb`` is
     the Open Filament Database's filaments by id, for the checks; ``held`` is the record each filament
     has, by id, so a reading that is the same is not written again. Each is reported as it is checked.
     ``fetch`` fetches a sheet, and ``fetch_fallback`` a store page given way to: by default without
@@ -177,7 +179,7 @@ def check_sheets(
     sites: dict[str, list[int]] = {}
     for at, target in enumerate(chosen):
         sites.setdefault(site_of(target.url), []).append(at)
-    with ThreadPoolExecutor(max_workers=max(len(sites), 1)) as pool:
+    with ThreadPoolExecutor(max_workers=max(min(len(sites), SITES_AT_ONCE), 1)) as pool:
         found = dict(pair for site in pool.map(in_turn, sites.values()) for pair in site)
     return [found[at] for at in range(len(chosen))]
 

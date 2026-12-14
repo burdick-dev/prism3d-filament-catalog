@@ -3,7 +3,7 @@ OpenPrintTag) and the makers' data sheets that are stale, merges them (ADR 0016)
 result into its tables as one Dolt commit.
 
     catalog-collect [--ofdb all.json] [--openprinttag openprinttag.json]
-                    [--save DIR] [--no-sheets] [--stale-days N] [--sheet-budget N] [today]
+                    [--save DIR] [--no-sheets] [--stale-days N] [--sheet-budget N] [--store-budget N] [today]
 
 A source given as a file is read from it instead of fetched, whatever the file holds; ``--save``
 keeps each snapshot. Each is checked against its source's shape (catalog.feeds) before it is merged.
@@ -70,11 +70,13 @@ class Snapshots:
 @dataclass(frozen=True)
 class Sheets:
     """Which makers' sheets a run checks: those ``snapshot``, the Open Filament Database as fetched,
-    links, last checked ``stale_days`` ago or more, at most ``budget`` of them."""
+    links, last checked ``stale_days`` ago or more, at most ``budget`` of them and ``store_budget`` of
+    one brand's store pages."""
 
     snapshot: SheetSnapshot
     stale_days: int = refresh.STALE_DAYS
     budget: int = refresh.BUDGET
+    store_budget: int = refresh.STORE_BUDGET
 
 
 def collect(snapshots: Snapshots, today: str, path: str = PATH, sheets: Sheets | None = None) -> str | None:
@@ -104,7 +106,7 @@ def _check_sheets(db: Connection, sheets: Sheets, today: str) -> list[refresh.Ch
     """Fetches the stale sheets, before any transaction: the fetches take minutes."""
     last = last_checks(db)
     every = refresh.every_target(sheets.snapshot)
-    chosen = refresh.due(every, last, today, refresh.Schedule(sheets.stale_days, sheets.budget))
+    chosen = refresh.due(every, last, today, refresh.Schedule(sheets.stale_days, sheets.budget, sheets.store_budget))
     print(f"sheets: {len(chosen)} of {len(every)} due", flush=True)
     held = {record["filament"]: record for record in records(db)}
     return refresh.check_sheets(chosen, last, by_id(sheets.snapshot), today, held=held)
@@ -218,6 +220,12 @@ def _parser() -> argparse.ArgumentParser:
         default=refresh.BUDGET,
         help=f"the most sheets to fetch in one run, the longest unchecked first (default {refresh.BUDGET})",
     )
+    parser.add_argument(
+        "--store-budget",
+        type=int,
+        default=refresh.STORE_BUDGET,
+        help=f"the most pages of one brand's store to fetch in one run (default {refresh.STORE_BUDGET})",
+    )
     return parser
 
 
@@ -237,7 +245,7 @@ def main() -> None:
     if args.save:
         _save(raw, Path(args.save))
     snapshots = Snapshots.of(raw["ofdb"], raw["openprinttag"])
-    sheets = None if args.no_sheets else Sheets(raw["ofdb"], args.stale_days, args.sheet_budget)
+    sheets = None if args.no_sheets else Sheets(raw["ofdb"], args.stale_days, args.sheet_budget, args.store_budget)
     hash = collect(snapshots, args.today, sheets=sheets)
     print(f"committed {hash}" if hash else "nothing changed")
 
