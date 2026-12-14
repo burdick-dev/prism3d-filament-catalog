@@ -11,7 +11,7 @@ Some sheets are images with no text layer; those are not this reader's.
 
 import re
 
-from catalog.datasheets.record import Range, Reading, Specimen, reading
+from catalog.datasheets.record import Measurement, Range, Reading, Specimen, reading
 from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.text import normalize, range_of
@@ -42,9 +42,15 @@ def read_fiberlogy(text: str) -> Reading | None:
     seen: set[str] = set()
     for row in _rows_of(general):
         _take_general(read, row, seen)
-    for row in [] if specimen is None else _rows_of(printed):
-        take_row(read, row, seen)
+    _read_printed(read, specimen, printed, seen)
     return read
+
+
+def _read_printed(read: Reading, specimen: Specimen | None, printed: list[str], seen: set[str]) -> None:
+    """The "3D printed" page's rows, kept only when the sheet says how its pieces were printed."""
+    if specimen is not None:
+        for row in _rows_of(printed):
+            take_row(read, row, seen)
 
 
 def _trade_of(lines: list[str]) -> str | None:
@@ -71,9 +77,7 @@ def _take_general(read: Reading, row: str, seen: set[str]) -> None:
     taken = read_row(row)
     if taken == "skip":
         return
-    named = term_of(row)
-    # A result that depends on its test piece is not kept from this page, read or not.
-    if needs_printed_specimen("" if named is None or named.term.property is None else named.term.property):
+    if _depends_on_piece(row):
         leave_out(
             read,
             row,
@@ -82,8 +86,18 @@ def _take_general(read: Reading, row: str, seen: set[str]) -> None:
     elif taken is None:
         pass_over(read, row, NOT_EXACT)
     else:
-        for result in taken:
-            keep(read, result, seen)
+        _keep_all(read, taken, seen)
+
+
+def _depends_on_piece(row: str) -> bool:
+    """Whether the row's result depends on its test piece, so it is not kept from this page, read or not."""
+    named = term_of(row)
+    return needs_printed_specimen("" if named is None or named.term.property is None else named.term.property)
+
+
+def _keep_all(read: Reading, taken: list[Measurement], seen: set[str]) -> None:
+    for result in taken:
+        keep(read, result, seen)
 
 
 def _setting(lines: list[str], label: str) -> Range | None:
