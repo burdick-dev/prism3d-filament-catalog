@@ -47,6 +47,9 @@ UNITS = {
 
 def whole(value: Any) -> Any:
     """``value`` with each whole number as JavaScript writes it to JSON: 1000.0 as 1000."""
+    # Most leaves in the exported rows are already text.
+    if type(value) is str:
+        return value
     if isinstance(value, float) and value.is_integer():
         return int(value)
     if isinstance(value, dict):
