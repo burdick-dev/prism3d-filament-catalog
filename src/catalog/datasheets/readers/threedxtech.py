@@ -22,7 +22,7 @@ import re
 
 from catalog.datasheets.record import Direction, Reading, Specimen, reading
 from catalog.datasheets.results import NOT_EXACT, keep, pass_over, take_row
-from catalog.datasheets.rows import read_row
+from catalog.datasheets.rows import label_of, read_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize
 from catalog.datasheets.vocabulary import term_of
@@ -34,7 +34,10 @@ from catalog.datasheets.vocabulary import term_of
 _header = re.compile(r"(?:\bStandard (?:Orientation )?|^)Unit (Typical Value|Metric)$")
 #: The orientation a newer sheet gives a result in a column of its own, and its direction.
 _orientations: dict[str, Direction] = {"Vertical": "Z", "Flat": "XY", "Edge": "XY"}
-_orientation = re.compile(r"\b(Vertical|Flat|Edge)\b")
+#: A qualified orientation, as "Vertical xz", is named but says no direction this reader knows.
+_orientation = re.compile(r"\b(Vertical|Flat|Edge)\b(?P<qualified>\s+[xyz]{2}\b)?")
+#: 3DXTech's mark, on its product lines' names (3DXSTAT™, 3DXMAX™) and its own.
+_mark = re.compile(r"\b3DX(?:STAT|MAX|TECH)\b|www\.3dxtech\.com", re.IGNORECASE)
 #: The newer sheets' table of how their pieces were printed.
 _printer = re.compile(r"^Printer Nozzle Temp \(°C\) Bed Temp \(°C\)")
 #: A row whose result is given as none, as in "... °C N/A": it is complete without a number.
@@ -75,25 +78,28 @@ def _title_of(lines: list[str]) -> str | None:
 
 
 def _is_mine(lines: list[str], specimen: Specimen | None) -> bool:
-    """Whether the sheet is 3DXTech's: its list of how pieces were printed, or else the maker's
-    address, says so, and it has a results table."""
-    mine = specimen is not None or any("www.3dxtech.com" in line for line in lines)
+    """Whether the sheet is 3DXTech's: its "Printed Specimen Conditions" list, or else the maker's
+    mark, says so, and it has a results table. A table of how pieces were printed is no sign alone:
+    other makers print one under the same header."""
+    listed = specimen is not None and specimen["source_quote"].startswith("Printed Specimen Conditions")
+    mine = listed or any(_mark.search(line) for line in lines)
     return mine and any(_header.search(line) for line in lines)
 
 
 def _read_rows(read: Reading, lines: list[str]) -> None:
     seen: set[str] = set()
-    for row, orientation in _oriented(_rows_of(lines)):
-        if orientation is None:
-            take_row(read, row, seen)
-        else:
-            _take_oriented(read, row, orientation, seen)
+    for table in _tables_of(lines):
+        for row, orientation in _oriented(table):
+            if orientation is None:
+                take_row(read, row, seen)
+            else:
+                _take_oriented(read, row, orientation, seen)
 
 
 def _oriented(rows: list[str]) -> list[tuple[str, str | None]]:
-    """Each row with the orientation its pieces had: the one it names, or, for a row naming none under
-    one that names one by the same test method, as a modulus row under its strength row, the one that
-    row's cell serves both."""
+    """Each row of a table with the orientation its pieces had: the one it names, or, for a row naming
+    none under one that names one by the same test method, as a modulus row under its strength row,
+    the one that row's cell serves both. A qualified orientation, as "Vertical xz", gives none."""
     oriented: list[tuple[str, str | None]] = []
     #: The test method and orientation of the row above, when it names both.
     above: tuple[str, str] | None = None
@@ -101,8 +107,9 @@ def _oriented(rows: list[str]) -> list[tuple[str, str | None]]:
         named = _orientation.search(row)
         method = _method.search(row)
         if named is not None:
-            oriented.append((row, named[1]))
-            above = None if method is None else (method[0], named[1])
+            orientation = None if named["qualified"] else named[1]
+            oriented.append((row, orientation))
+            above = None if method is None or orientation is None else (method[0], orientation)
         else:
             oriented.append(_served(row, method, above))
             above = None
@@ -110,8 +117,9 @@ def _oriented(rows: list[str]) -> list[tuple[str, str | None]]:
 
 
 def _served(row: str, method: re.Match[str] | None, above: tuple[str, str] | None) -> tuple[str, str | None]:
-    """A row naming no orientation, with the one the row above serves it, when both are by one method."""
-    if above is not None and method is not None and method[0] == above[0]:
+    """A row naming no orientation, with the one the row above serves it, when both are by one method
+    and the row states no direction of its own, as "(X-Y)"."""
+    if above is not None and method is not None and method[0] == above[0] and label_of(row)[1] is None:
         return f"{row} | {above[1]}", above[1]
     return row, None
 
@@ -154,13 +162,13 @@ def _specimen_list(lines: list[str]) -> Specimen | None:
     return {"process": "printed", "source_quote": "; ".join(listed)}
 
 
-def _rows_of(lines: list[str]) -> list[str]:
-    """The rows of every table.
+def _tables_of(lines: list[str]) -> list[list[str]]:
+    """The rows of each table.
 
     A line naming a result starts a row, and a line that names none continues it, as "Deflection
     Temperature at 0.45" wraps to "MPa (66psi) ISO 75 °C 76". A row never runs past its table.
     """
-    rows: list[list[str]] = []
+    tables: list[list[list[str]]] = []
     in_table = False
     current: list[str] | None = None
     has_digit = False
@@ -168,6 +176,7 @@ def _rows_of(lines: list[str]) -> list[str]:
         if _header.search(line):
             in_table = True
             current = None
+            tables.append([])
         elif _table_end.search(line) or line == "":
             in_table = in_table if line == "" else False
             current = None
@@ -175,9 +184,9 @@ def _rows_of(lines: list[str]) -> list[str]:
             # A label wrapped before its values absorbs the next line, even if it names a result.
             if (current is None or has_digit or _no_result.search(current[-1])) and term_of(line) is not None:
                 current = []
-                rows.append(current)
+                tables[-1].append(current)
                 has_digit = False
             if current is not None:
                 current.append(line)
                 has_digit = has_digit or bool(re.search(r"\d", line))
-    return [" ".join(row) for row in rows]
+    return [[" ".join(row) for row in table] for table in tables]
