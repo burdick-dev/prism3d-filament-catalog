@@ -143,10 +143,16 @@ class TestAFilamentsColumn:
         unknown = Target("f", "Polymaker", "Panchroma PLA", None, "https://example.test/TDS_PANCHROMA_V2.pdf")
         assert column_for(unknown, SHEET) is SHEET.readings["basic"]
 
+    def test_is_others_for_a_product_the_maker_puts_there(self) -> None:
+        assert column_for(target("Panchroma Glow PLA"), SHEET) is SHEET.readings["others"]
+        assert column_for(target("Neon Panchroma PLA"), SHEET) is SHEET.readings["others"]
+        assert column_for(target("Panchroma UV Shift PLA"), SHEET) is SHEET.readings["others"]
+        assert column_for(target("Panchroma UV PLA"), SHEET) is None
+
     def test_is_none_for_a_name_with_a_word_no_column_has_or_two_columns(self) -> None:
-        assert column_for(target("Panchroma Glow PLA"), SHEET) is None
-        assert column_for(target("Neon Panchroma PLA"), SHEET) is None
+        assert column_for(target("Gradient Panchroma PLA"), SHEET) is None
         assert column_for(target("Panchroma Silk Matte PLA"), SHEET) is None
+        assert column_for(target("Panchroma Glow Matte PLA"), SHEET) is None
 
     def test_is_none_for_another_product_line(self) -> None:
         assert column_for(target("PolyTerra Matte PLA"), SHEET) is None
@@ -160,6 +166,6 @@ def test_a_sheet_read_into_columns_gives_a_filament_its_column_or_holds_it_back(
     matte = read_fetched(target("Muted Panchroma Matte PLA"), reader, None, "2026-12-14", data)
     assert not isinstance(matte, str)
     assert (matte["name"], matte["sheet"]["title"]) == ("Muted Panchroma Matte PLA", "Panchroma Matte")
-    assert read_fetched(target("Panchroma Glow PLA"), reader, None, "2026-12-14", data) == (
-        'the sheet has no column for "Panchroma Glow PLA"; held back'
+    assert read_fetched(target("Gradient Panchroma PLA"), reader, None, "2026-12-14", data) == (
+        'the sheet has no column for "Gradient Panchroma PLA"; held back'
     )

@@ -72,17 +72,18 @@ def column_for(target: Target, columns: Columns) -> Reading | None:
     """The column of a sheet for a product line that is ``target``'s filament, by the words of its name.
 
     The name must give the product line, "Panchroma". A column is the filament's when its name holds
-    the column's name, as "Dual Panchroma Matte PLA" holds "Matte"; the plain column is the filament's
-    when its name says nothing beyond the line and its material, as "Panchroma PLA". A name with a
-    word no column has, as "Panchroma Glow PLA", has no column, since the sheet does not say which
-    column such a product is in.
+    the column's name, as "Dual Panchroma Matte PLA" holds "Matte", or names a product the maker puts
+    in it, as "Panchroma Glow PLA" is in "Others"; the plain column is the filament's when its name
+    says nothing beyond the line and its material, as "Panchroma PLA". A name with a word no column
+    has, as "Gradient Panchroma PLA", has no column.
     """
     words = set(re.findall(r"[a-z0-9]+", target.name.lower()))
     if columns.product.lower() not in words:
         return None
-    named = [name for name in columns.readings if name != columns.plain and name in words]
+    named = {name for name in columns.readings if name != columns.plain and name in words}
+    named |= {column for member, column in columns.members.items() if set(member.split()) <= words}
     if len(named) == 1:
-        return columns.readings[named[0]]
+        return columns.readings[named.pop()]
     materials = f"{columns.material} {target.material or ''}".lower()
     plain = {columns.product.lower(), columns.plain, *re.findall(r"[a-z0-9]+", materials)}
     return columns.readings[columns.plain] if not named and words <= plain else None
