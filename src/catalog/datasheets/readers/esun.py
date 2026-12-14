@@ -23,9 +23,11 @@ Most of eSUN's melt flow rows give no unit ("15 (220℃/10kg)"), so they are not
 """
 
 import re
+from collections.abc import Iterator
+from itertools import takewhile
 
 from catalog.datasheets.layout import Item
-from catalog.datasheets.record import Reading, Specimen, num, reading
+from catalog.datasheets.record import Measurement, Reading, Specimen, num, reading
 from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.specimens import MOULDED, keep_printed, says_moulded
@@ -64,12 +66,11 @@ _line_slack = 4
 def read_esun(text: str, items: list[Item]) -> Reading | None:
     """The sheet as read from the PDF, or ``None`` when it is not one of eSUN's templates."""
     lines = [line.strip() for line in normalize(text).split("\n")]
-    # The maker's address may be written "www.esun3d. net".
-    if not any("Technical Data Sheet" in line for line in lines) or not re.search(r"esun3d\.\s?(com|net)", text):
+    if not _is_esun(text, lines):
         return None
     rebuilt = _lines_of(items)
     title = _title_of(items)
-    if title is None or not any(_heading.search(cells[0]) for cells in rebuilt):
+    if title is None or not _has_heading(rebuilt):
         return None
     specimen = _specimen_of(lines)
     read = reading(title, _version_of(rebuilt), specimen)
@@ -77,6 +78,16 @@ def read_esun(text: str, items: list[Item]) -> Reading | None:
     _read_rows(read, rebuilt, specimen, text)
     keep_printed(read, moulded=says_moulded(text))
     return read
+
+
+def _is_esun(text: str, lines: list[str]) -> bool:
+    """Whether the sheet says it is a technical data sheet and names the maker's site, which may be
+    written "www.esun3d. net"."""
+    return any("Technical Data Sheet" in line for line in lines) and bool(re.search(r"esun3d\.\s?(com|net)", text))
+
+
+def _has_heading(rebuilt: list[list[str]]) -> bool:
+    return any(_heading.search(cells[0]) for cells in rebuilt)
 
 
 def _version_of(rebuilt: list[list[str]]) -> str | None:
@@ -88,38 +99,68 @@ def _version_of(rebuilt: list[list[str]]) -> str | None:
 
 def _read_rows(read: Reading, rebuilt: list[list[str]], specimen: Specimen | None, text: str) -> None:
     seen: set[str] = set()
-    table: str | None = None
-    for cells in rebuilt:
-        if _heading.search(cells[0]):
-            table = cells[0].lower()
-            continue
-        if _table_end.search(cells[0]):
-            table = None
-            continue
-        # A row the maker left empty is its label alone.
-        if table is None or len(cells) < 2 or term_of(cells[0]) is None:
-            continue
+    for table, cells in _table_rows(rebuilt):
         _take_row(read, cells, (table, specimen, text), seen)
+
+
+def _table_rows(rebuilt: list[list[str]]) -> Iterator[tuple[str, list[str]]]:
+    """Each result row of the tables, with its table's lowercased heading."""
+    table = ""
+    for cells in rebuilt:
+        if _is_boundary(cells):
+            table = _table_named(cells)
+        elif _is_row(table, cells):
+            yield table, cells
+
+
+def _table_named(cells: list[str]) -> str:
+    """The lowercased heading, if the line is one; else no table, for a line that ends one."""
+    return cells[0].lower() if _heading.search(cells[0]) else ""
+
+
+def _is_boundary(cells: list[str]) -> bool:
+    return bool(_heading.search(cells[0]) or _table_end.search(cells[0]))
+
+
+def _is_row(table: str, cells: list[str]) -> bool:
+    """Whether the line is a row of a table; a row the maker left empty is its label alone."""
+    return table != "" and len(cells) >= 2 and term_of(cells[0]) is not None
 
 
 def _take_row(read: Reading, cells: list[str], where: tuple[str, Specimen | None, str], seen: set[str]) -> None:
     """Keeps a row's results, or leaves them out or lists them. ``where`` is the table it is in, the
     sheet's specimen and the sheet's text."""
-    table, specimen, text = where
     quote = " | ".join(cells)
     taken = read_row(" ".join(cells))
     if taken == "skip":
         return
-    named = term_of(cells[0])
-    property = "" if named is None or named.term.property is None else named.term.property
-    # A result that depends on its test piece is kept only from a table the sheet says was printed.
-    if needs_printed_specimen(property) and (specimen is None or table not in _printed_tables):
-        leave_out(read, quote, MOULDED if says_moulded(text) else _NOT_PRINTED)
+    if _lacks_specimen(cells, where):
+        leave_out(read, quote, _why_left_out(where[2]))
     elif taken is None:
         pass_over(read, quote, NOT_EXACT)
     else:
-        for result in taken:
-            keep(read, {**result, "source_quote": quote}, seen)
+        _keep_all(read, taken, quote, seen)
+
+
+def _lacks_specimen(cells: list[str], where: tuple[str, Specimen | None, str]) -> bool:
+    """Whether a result that depends on its test piece is in a table the sheet does not say was
+    printed."""
+    table, specimen, _ = where
+    return needs_printed_specimen(_property_of(cells)) and (specimen is None or table not in _printed_tables)
+
+
+def _property_of(cells: list[str]) -> str:
+    named = term_of(cells[0])
+    return "" if named is None or named.term.property is None else named.term.property
+
+
+def _why_left_out(text: str) -> str:
+    return MOULDED if says_moulded(text) else _NOT_PRINTED
+
+
+def _keep_all(read: Reading, taken: list[Measurement], quote: str, seen: set[str]) -> None:
+    for result in taken:
+        keep(read, {**result, "source_quote": quote}, seen)
 
 
 def _title_of(items: list[Item]) -> str | None:
@@ -179,9 +220,17 @@ def _settings(read: Reading, lines: list[list[str]]) -> None:
     for key, labels in _setting_labels:
         written = _labelled(found, labels)
         read[key] = None if written is None else range_of(written)  # type: ignore[literal-required]
+    _read_min_nozzle(read, found)
+    _read_drying(read, found)
+
+
+def _read_min_nozzle(read: Reading, found: dict[str, str]) -> None:
     sizes = found.get("nozzle size")
     if sizes is not None and re.fullmatch(r"\d+(\.\d+)?(\s*,\s*\d+(\.\d+)?)*\s*mm", sizes):
         read["min_nozzle"] = num(min(float(size) for size in re.findall(r"\d+(?:\.\d+)?", sizes)))
+
+
+def _read_drying(read: Reading, found: dict[str, str]) -> None:
     drying = next((found[label] for label in ("drying preparation", "drying conditions") if label in found), None)
     temperature = None if drying is None else re.match(r"(\d+(?:\.\d+)?)\s*°C", drying)
     if temperature is not None:
@@ -191,19 +240,24 @@ def _settings(read: Reading, lines: list[list[str]]) -> None:
 def _found_settings(lines: list[list[str]]) -> dict[str, str]:
     """Each two-cell line of the settings table, by its lowercased label."""
     found: dict[str, str] = {}
-    inside = False
-    for cells in lines:
-        # The heading may be drawn in pieces: "Recommended", "printing parameters".
-        if _settings_start.match(" ".join(cells)):
-            inside = True
-            continue
-        if not inside:
-            continue
-        if _settings_end.search(cells[0]):
-            break
+    for cells in _settings_cells(lines):
         if len(cells) == 2:
             found.setdefault(cells[0].lower(), cells[1])
     return found
+
+
+def _settings_cells(lines: list[list[str]]) -> list[list[str]]:
+    """The lines after the settings' heading, up to the line that ends them. The heading may be drawn
+    in pieces: "Recommended", "printing parameters"."""
+    start = next((at for at, cells in enumerate(lines) if _is_settings_start(cells)), None)
+    if start is None:
+        return []
+    rest = (cells for cells in lines[start + 1 :] if not _is_settings_start(cells))
+    return list(takewhile(lambda cells: not _settings_end.search(cells[0]), rest))
+
+
+def _is_settings_start(cells: list[str]) -> bool:
+    return bool(_settings_start.match(" ".join(cells)))
 
 
 def _labelled(found: dict[str, str], labels: tuple[str, ...]) -> str | None:
