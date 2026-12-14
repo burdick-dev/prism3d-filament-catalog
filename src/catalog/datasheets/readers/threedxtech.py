@@ -71,22 +71,24 @@ def _rows_of(lines: list[str]) -> list[str]:
     A line naming a result starts a row, and a line that names none continues it, as "Deflection
     Temperature at 0.45" wraps to "MPa (66psi) ISO 75 °C 76". A row never runs past its table.
     """
-    rows: list[str] = []
+    rows: list[list[str]] = []
     in_table = False
-    open = False
+    current: list[str] | None = None
+    has_digit = False
     for line in lines:
         if _header.search(line):
             in_table = True
-            open = False
+            current = None
         elif _table_end.search(line) or line == "":
             in_table = in_table if line == "" else False
-            open = False
-        elif in_table and open and not re.search(r"\d", rows[-1]) and not _no_result.search(rows[-1]):
-            # A label wrapped before its values: "Glass Transition Temperature", then "(Tg) DSC °C 143".
-            rows[-1] += f" {line}"
-        elif in_table and term_of(line) is not None:
-            rows.append(line)
-            open = True
-        elif in_table and open:
-            rows[-1] += f" {line}"
-    return rows
+            current = None
+        elif in_table:
+            # A label wrapped before its values absorbs the next line, even if it names a result.
+            if (current is None or has_digit or _no_result.search(current[-1])) and term_of(line) is not None:
+                current = []
+                rows.append(current)
+                has_digit = False
+            if current is not None:
+                current.append(line)
+                has_digit = has_digit or bool(re.search(r"\d", line))
+    return [" ".join(row) for row in rows]
