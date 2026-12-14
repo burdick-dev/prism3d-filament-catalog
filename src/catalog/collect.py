@@ -78,6 +78,9 @@ class Sheets:
     stale_days: int = refresh.STALE_DAYS
     budget: int = refresh.BUDGET
     store_budget: int = refresh.STORE_BUDGET
+    #: Whether the run fetches them; one that does not (``--no-sheets``) still knows which are linked,
+    #: so the checks of sheets no filament links any more are forgotten.
+    fetch: bool = True
 
 
 def collect(snapshots: Snapshots, today: str, path: str = PATH, sheets: Sheets | None = None) -> str | None:
@@ -122,7 +125,8 @@ def _sheets_of(
     run that checks no sheets."""
     if sheets is None:
         return [], None
-    return _check_sheets(db, sheets, today), {refresh.key(t) for t in refresh.every_target(sheets.snapshot)}
+    current = {refresh.key(t) for t in refresh.every_target(sheets.snapshot)}
+    return (_check_sheets(db, sheets, today) if sheets.fetch else []), current
 
 
 def _forget(db: Connection, current: set[refresh.Key] | None) -> bool:
@@ -273,7 +277,7 @@ def main() -> None:
     if args.save:
         _save(raw, Path(args.save))
     snapshots = Snapshots.of(raw["ofdb"], raw["openprinttag"])
-    sheets = None if args.no_sheets else Sheets(raw["ofdb"], args.stale_days, args.sheet_budget, args.store_budget)
+    sheets = Sheets(raw["ofdb"], args.stale_days, args.sheet_budget, args.store_budget, fetch=not args.no_sheets)
     hash = collect(snapshots, args.today, sheets=sheets)
     print(f"committed {hash}" if hash else "nothing changed")
 

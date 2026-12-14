@@ -24,7 +24,8 @@ from catalog.merge.model import Color, Erratum, Filament, Size
 from catalog.sources import CREDITED, OFDB
 from catalog.storage.dolt import Connection, rows
 from catalog.storage.schema import BY_NAME
-from catalog.storage.sheet_errata import by_filament, sheet_errata
+from catalog.storage.sheet_errata import KINDS as SHEET_KINDS
+from catalog.storage.sheet_errata import SheetErratum, by_filament, sheet_errata
 
 Row = tuple[Any, ...]
 
@@ -140,6 +141,24 @@ def put_errata(db: Connection, filaments: list[str]) -> None:
     _credit(db, {str(row["source"]) for row in rows(db, "select distinct source from errata")})
 
 
+def _drop_stale_sheet_errata(db: Connection, merged: set[str], found: list[SheetErratum]) -> None:
+    """Removes the whole sheets' errata of filaments the merge no longer has that no sheet check gives
+    now, as a check forgotten when the snapshot dropped the filament. Their values' errata stay, as
+    their records do."""
+    now = {(each.filament_id, each.erratum.url, each.erratum.kind, each.erratum.reason) for each in found}
+    stale = [
+        (row["filament_id"], row["position"])
+        for row in rows(
+            db,
+            "select filament_id, position, url, kind, reason from errata "
+            "where kind in (select value from json_each(?))",
+            dumps(list(SHEET_KINDS)),
+        )
+        if row["filament_id"] not in merged and (row["filament_id"], row["url"], row["kind"], row["reason"]) not in now
+    ]
+    db.executemany("delete from errata where filament_id = ? and position = ?", stale)
+
+
 def _credit(db: Connection, named: set[str]) -> None:
     """Credits each source of ``named`` the catalog does not credit yet, such as the maker's, named by
     the errata of a sheet that failed before any was read; the next merge credits it too (``_named``)."""
@@ -192,7 +211,8 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         today,
         within=("filament_id", {f.id for f in merged.filaments}),
     )
-    sheets = by_filament(sheet_errata(db))
+    found = sheet_errata(db)
+    sheets = by_filament(found)
     counts["errata"] = _put(
         db,
         "errata",
@@ -201,6 +221,7 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         today,
         within=("filament_id", {f.id for f in merged.filaments}),
     )
+    _drop_stale_sheet_errata(db, {f.id for f in merged.filaments}, found)
     type_kept(db)
     counts["types"] = _put(
         db, "types", ["id", "name", "base", "trait"], [(t.id, t.name, t.base, t.trait) for t in merged.types], today

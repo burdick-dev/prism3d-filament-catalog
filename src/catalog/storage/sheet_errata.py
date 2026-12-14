@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from catalog.jsontext import loads
 from catalog.merge.model import Erratum
-from catalog.storage.dolt import Connection, rows
+from catalog.storage.dolt import Connection, failure_kind, rows
 
 #: Each kind of a whole sheet's erratum, and how it reads.
 KINDS = {
@@ -60,7 +60,7 @@ def _of_check(check: dict[str, object], tail: str) -> list[SheetErratum]:
 
 def _failed(url: str, failure: str, tail: str) -> Erratum:
     """A sheet that could not be read, its reader having failed on it, or else could not be fetched."""
-    if failure.startswith("not read"):
+    if failure_kind(failure) == "not_read":
         return _erratum(url, f"{failure}{tail}", "not_read")
     return _erratum(url, f"not fetched: {failure}{tail}", "not_fetched")
 

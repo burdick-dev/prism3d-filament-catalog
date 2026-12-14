@@ -173,6 +173,13 @@ def test_a_check_that_fails_keeps_why_its_sheet_was_held_back_and_a_new_failure_
     assert rows(db, "select failure from sheet_checks") == [{"failure": "a 404"}]
     assert put_sheet_checks(db, [("f", "u", "2026-12-04", None, None, None)])
     assert not put_sheet_checks(db, [("f", "u", "2026-12-05", None, None, None)])
+    # Failing another way, not fetched then not read, is news, and takes the new words.
+    assert put_sheet_checks(db, [("f", "u", "2026-12-06", None, "a 503", None)])
+    assert put_sheet_checks(db, [("f", "u", "2026-12-07", None, "not read: ValueError", None)])
+    assert not put_sheet_checks(db, [("f", "u", "2026-12-08", None, "not read: KeyError", None)])
+    assert rows(db, "select failure from sheet_checks") == [{"failure": "not read: ValueError"}]
+    assert put_sheet_checks(db, [("f", "u", "2026-12-09", None, "a 503", None)])
+    assert rows(db, "select failure from sheet_checks") == [{"failure": "a 503"}]
     db.execute("rollback")
     db.close()
 
