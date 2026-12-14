@@ -20,7 +20,7 @@ from catalog.storage.dolt import (  # isort: skip  (loads DoltLite first)
     open_catalog,
     put_sheet_checks,
     records,
-    replace_record,
+    replace_records,
     require_clean,
     sheet_checks,
 )
@@ -58,13 +58,11 @@ def write_checked(db: Connection, checked: list[Checked]) -> tuple[list[str], bo
     """Writes each sheet's new record and when it was checked. The caller holds the transaction.
     Returns the records refused, one for a filament another brand's record holds, and whether why a
     sheet was held back whole changed, which is more than a date (catalog.storage.dolt.put_sheet_checks)."""
+    fresh = [(each.target, each.record) for each in checked if each.record is not None]
     refused: list[str] = []
-    for each in checked:
-        if each.record is not None:
-            try:
-                replace_record(db, each.record)
-            except ValueError as error:
-                refused.append(f"{each.target.brand} {each.target.name}: refused: {error}")
+    for index, error in replace_records(db, [record for _, record in fresh]):
+        target, _ = fresh[index]
+        refused.append(f"{target.brand} {target.name}: refused: {error}")
     held = put_sheet_checks(
         db, [(c.target.filament, c.target.url, c.checked_at, c.sha256, c.failure, c.held_back) for c in checked]
     )
