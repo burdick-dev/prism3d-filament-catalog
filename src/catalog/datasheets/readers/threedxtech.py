@@ -6,12 +6,13 @@ THERMAX™ PES's or WearX™ PA6's, does not say how its pieces were made: only 
 plastic itself, such as density and glass transition, are kept, and the results that depend on a test
 piece are excluded.
 
-The list gives the pieces' orientation ("XY Flat"), but a result's own row does not, so results keep
-no direction: the checks take a direction only from the row it is quoted from.
+The list gives the pieces' orientation ("XY Flat"), but a result's own row does not, so those
+sheets' results keep no direction: the checks take a direction only from the row it is quoted from.
 
 Newer sheets, such as ESD-PLA's Rev 1.0, give each mechanical result its orientation in a column of
 its own: "Vertical", "Flat" or "Edge", one cell serving a strength row and the modulus row under it.
-Flat and Edge pieces are loaded along their layers, X-Y; Vertical ones stand upright, Z. A row the
+Flat and Edge pieces are loaded along their layers, X-Y; Vertical ones stand upright, Z: these
+results keep that direction. A row the
 cell serves without holding it quotes it as a cell of its own, apart by " | ". They say how their
 pieces were printed in a table, "Printer Nozzle Temp (°C) … Infill" and its row, such as "Bambu P1S
 240 55 246 0.20 Solid".
@@ -51,28 +52,42 @@ _method = re.compile(r"\b(?:ASTM|ISO)\s*[A-Z]?\d+")
 def read_threedxtech(text: str) -> Reading | None:
     """The sheet's text as read from the PDF, or ``None`` when it is not this template."""
     lines = [line.strip() for line in normalize(text).split("\n")]
-    # "Technical Data Sheet: CarbonX™ …", or the product on the line above "Tech Data Sheet".
+    title = _title_of(lines)
+    specimen = _specimen_of(lines)
+    if title is None or not _is_mine(lines, specimen):
+        return None
+    revision = next((line for line in lines if line.startswith("TDS Rev ")), None)
+    read = reading(title, None if revision is None else re.sub(r"^TDS ", "", revision), specimen)
+    _read_rows(read, lines)
+    keep_printed(read)
+    return read
+
+
+def _title_of(lines: list[str]) -> str | None:
+    """The product: "Technical Data Sheet: CarbonX™ …", or the line above "Tech Data Sheet"."""
     title = next(
         (re.sub(r"^Technical Data Sheet:\s*", "", line) for line in lines if line.startswith("Technical Data Sheet:")),
         None,
     )
     if title is None and "Tech Data Sheet" in lines and lines.index("Tech Data Sheet") > 0:
-        title = lines[lines.index("Tech Data Sheet") - 1]
-    specimen = _specimen_of(lines)
-    # The list, or else the maker's address, says the sheet is 3DXTech's.
+        return lines[lines.index("Tech Data Sheet") - 1]
+    return title
+
+
+def _is_mine(lines: list[str], specimen: Specimen | None) -> bool:
+    """Whether the sheet is 3DXTech's: its list of how pieces were printed, or else the maker's
+    address, says so, and it has a results table."""
     mine = specimen is not None or any("www.3dxtech.com" in line for line in lines)
-    if title is None or not mine or not any(_header.search(line) for line in lines):
-        return None
-    revision = next((line for line in lines if line.startswith("TDS Rev ")), None)
-    read = reading(title, None if revision is None else re.sub(r"^TDS ", "", revision), specimen)
+    return mine and any(_header.search(line) for line in lines)
+
+
+def _read_rows(read: Reading, lines: list[str]) -> None:
     seen: set[str] = set()
     for row, orientation in _oriented(_rows_of(lines)):
         if orientation is None:
             take_row(read, row, seen)
         else:
             _take_oriented(read, row, orientation, seen)
-    keep_printed(read)
-    return read
 
 
 def _oriented(rows: list[str]) -> list[tuple[str, str | None]]:
@@ -80,19 +95,25 @@ def _oriented(rows: list[str]) -> list[tuple[str, str | None]]:
     one that names one by the same test method, as a modulus row under its strength row, the one that
     row's cell serves both."""
     oriented: list[tuple[str, str | None]] = []
-    above: tuple[str, str | None] | None = None
+    #: The test method and orientation of the row above, when it names both.
+    above: tuple[str, str] | None = None
     for row in rows:
         named = _orientation.search(row)
         method = _method.search(row)
         if named is not None:
             oriented.append((row, named[1]))
-        elif above is not None and above[1] is not None and method is not None and method[0] == above[0]:
-            oriented.append((f"{row} | {above[1]}", above[1]))
-            named = None
+            above = None if method is None else (method[0], named[1])
         else:
-            oriented.append((row, None))
-        above = None if method is None or named is None else (method[0], named[1])
+            oriented.append(_served(row, method, above))
+            above = None
     return oriented
+
+
+def _served(row: str, method: re.Match[str] | None, above: tuple[str, str] | None) -> tuple[str, str | None]:
+    """A row naming no orientation, with the one the row above serves it, when both are by one method."""
+    if above is not None and method is not None and method[0] == above[0]:
+        return f"{row} | {above[1]}", above[1]
+    return row, None
 
 
 def _take_oriented(read: Reading, row: str, orientation: str, seen: set[str]) -> None:
@@ -110,9 +131,19 @@ def _take_oriented(read: Reading, row: str, orientation: str, seen: set[str]) ->
 def _specimen_of(lines: list[str]) -> Specimen | None:
     """The "Printed Specimen Conditions" list, to its orientation; or the newer sheets' table of how
     their pieces were printed, its header and its row."""
+    return _printer_table(lines) or _specimen_list(lines)
+
+
+def _printer_table(lines: list[str]) -> Specimen | None:
+    """The newer sheets' table of how their pieces were printed: its header, and its row of numbers."""
     printer = next((at for at, line in enumerate(lines) if _printer.match(line)), None)
-    if printer is not None and printer + 1 < len(lines) and re.search(r"\d", lines[printer + 1]):
-        return {"process": "printed", "source_quote": "; ".join(lines[printer : printer + 2])}
+    if printer is None or printer + 1 >= len(lines) or not re.search(r"\d", lines[printer + 1]):
+        return None
+    return {"process": "printed", "source_quote": "; ".join(lines[printer : printer + 2])}
+
+
+def _specimen_list(lines: list[str]) -> Specimen | None:
+    """The "Printed Specimen Conditions" list, to its orientation."""
     if "Printed Specimen Conditions" not in lines:
         return None
     at = lines.index("Printed Specimen Conditions")
