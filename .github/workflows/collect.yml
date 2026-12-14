@@ -97,6 +97,51 @@ jobs:
           else
             echo "network: unknown"
           fi
+      # ELEGOO's store (on Shopify) answers 429 to the TLS handshake of this Python's OpenSSL,
+      # Ubuntu 24.04's 3.0, and 200 to 3.5's from the same runner node and address. So collect loads
+      # Debian trixie's OpenSSL 3.5, the same 3.x interface, ahead of the system's, for its own step
+      # only. It is pinned by sha256 at snapshot.debian.org, which keeps every file Debian published;
+      # to update it, take the version, SHA256 and file hash from Debian's trixie-security Packages
+      # index and snapshot.debian.org's /mr/binary/libssl3t64/<version>/binfiles.
+      # The package is cached as downloaded and checked against its sha256 on every run, cached or
+      # not, before it is unpacked: what collect loads is always the pinned file. The step never stops
+      # collection: when the package cannot be had or Python does not then report OpenSSL 3.5, it
+      # warns and names no library, and collect runs with the system's, so only ELEGOO's pages fail.
+      - if: steps.open.outputs.count == '0'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .cache/libssl3.deb
+          key: libssl3-0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031
+      - if: steps.open.outputs.count == '0'
+        id: openssl
+        name: Load OpenSSL 3.5 for collect
+        continue-on-error: true
+        # A stalled download must not spend the job's deadline: curl stops at two minutes, the step at five.
+        timeout-minutes: 5
+        env:
+          # libssl3t64 3.5.10-1~deb13u1, amd64.
+          DEB: https://snapshot.debian.org/file/fa5bd984000b45d427c04253b3c028aed24fb1dd
+          SHA256: 0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031
+        run: |
+          deb=.cache/libssl3.deb
+          if ! echo "$SHA256  $deb" | sha256sum -c --quiet 2>/dev/null; then
+            # Fetched beside the cache and moved in only once verified, so the cache never keeps a bad file.
+            rm -f "$deb"
+            fetched="$RUNNER_TEMP/libssl3.deb"
+            curl -fsSL --connect-timeout 20 --max-time 120 --retry 2 -o "$fetched" "$DEB"
+            echo "$SHA256  $fetched" | sha256sum -c --quiet
+            mkdir -p .cache
+            mv "$fetched" "$deb"
+          fi
+          rm -rf "$RUNNER_TEMP/openssl"
+          dpkg-deb -x "$deb" "$RUNNER_TEMP/openssl"
+          lib="$RUNNER_TEMP/openssl/usr/lib/x86_64-linux-gnu"
+          tls=$(LD_LIBRARY_PATH="$lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" uv run python -c 'import ssl; print(ssl.OPENSSL_VERSION)')
+          echo "tls: $tls"
+          [[ $tls == "OpenSSL 3.5."* ]]
+          echo "lib=$lib" >> "$GITHUB_OUTPUT"
+      - if: steps.open.outputs.count == '0' && steps.openssl.outcome == 'failure'
+        run: echo "::warning::OpenSSL 3.5 was not loaded; collect runs with the system's, which ELEGOO's store turns away"
       # Fetches the Open Filament Database and OpenPrintTag and the makers' data sheets that are
       # due, reads those sheets again, and merges them all. It writes ERRATA.md from the catalog
       # it leaves, so the pull request carries both.
@@ -106,7 +151,9 @@ jobs:
           STALE_DAYS: ${{ inputs.stale-days }}
           SHEET_BUDGET: ${{ inputs.sheet-budget }}
           STORE_BUDGET: ${{ inputs.store-budget }}
+          OPENSSL_LIB: ${{ steps.openssl.outputs.lib }}
         run: |
+          if [[ -n "$OPENSSL_LIB" ]]; then export LD_LIBRARY_PATH="$OPENSSL_LIB${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
           STALE_DAYS=${STALE_DAYS:-30} SHEET_BUDGET=${SHEET_BUDGET:-40} STORE_BUDGET=${STORE_BUDGET:-8}
           [[ "$STALE_DAYS" =~ ^[0-9]+$ && "$SHEET_BUDGET" =~ ^[0-9]+$ && "$STORE_BUDGET" =~ ^[0-9]+$ ]] || { echo "stale-days, sheet-budget and store-budget must be whole numbers"; exit 1; }
           uv run catalog-collect --stale-days "$STALE_DAYS" --sheet-budget "$SHEET_BUDGET" --store-budget "$STORE_BUDGET"
