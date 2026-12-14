@@ -10,8 +10,15 @@ from catalog.datasheets import refresh
 from catalog.datasheets.pdf import sha256
 from catalog.datasheets.readers import READERS
 from catalog.storage import tables
-from catalog.storage.dolt import open_catalog, prune_sheet_checks, put_sheet_checks, read_committed, rows
-from catalog.storage.sheet_errata import by_filament, sheet_errata
+from catalog.storage.dolt import (
+    forget_checks,
+    open_catalog,
+    put_sheet_checks,
+    read_committed,
+    rows,
+    unlinked_checks,
+)
+from catalog.storage.sheet_errata import MOST_SAID, by_filament, public, sheet_errata
 from tests.test_sheets import PLA_BASIC, SHEET, TODAY, fetches, pla_basic, sheets, snapshots, with_record
 
 
@@ -62,7 +69,7 @@ def test_a_whole_sheets_erratum_says_what_record_its_filament_keeps(path: str) -
     db.close()
 
 
-def test_checks_of_sheets_no_filament_links_are_forgotten_and_the_rest_kept(path: str) -> None:
+def test_checks_of_sheets_no_filament_links_are_found_and_forgotten_and_the_rest_kept(path: str) -> None:
     db = open_catalog(path)
     db.execute("begin")
     put_sheet_checks(
@@ -73,15 +80,15 @@ def test_checks_of_sheets_no_filament_links_are_forgotten_and_the_rest_kept(path
             ("g", "https://example.test/g.pdf", TODAY, None, "HTTP 503", None),
         ],
     )
-    # An empty snapshot forgets nothing.
-    assert not prune_sheet_checks(db, set())
+    linked = {("f", "https://example.test/new.pdf"), ("g", "https://example.test/g.pdf")}
     # g's sheet was not reached this run, but f's and g's are the ones linked now.
-    assert prune_sheet_checks(db, {("f", "https://example.test/new.pdf"), ("g", "https://example.test/g.pdf")})
+    assert unlinked_checks(db, linked) == [("f", "https://example.test/old.pdf")]
+    forget_checks(db, unlinked_checks(db, linked))
     assert rows(db, "select filament_id, url from sheet_checks order by filament_id") == [
         {"filament_id": "f", "url": "https://example.test/new.pdf"},
         {"filament_id": "g", "url": "https://example.test/g.pdf"},
     ]
-    assert not prune_sheet_checks(db, {("f", "https://example.test/new.pdf"), ("g", "https://example.test/g.pdf")})
+    assert unlinked_checks(db, linked) == []
     db.execute("rollback")
     db.close()
 
@@ -109,10 +116,10 @@ def test_the_source_a_whole_sheets_erratum_names_is_credited(path: str) -> None:
     db.execute("delete from sheet_reads")
     db.execute("delete from sources where id = 'maker'")
     put_sheet_checks(db, [(PLA_BASIC[0], PLA_BASIC[1], TODAY, None, "HTTP 404", None)])
-    tables.put_errata(db, [PLA_BASIC[0]])
+    tables.put_errata(db, [PLA_BASIC[0]], "Bambu Lab")
     assert rows(db, "select id from sources where id = 'maker'") == [{"id": "maker"}]
     # Crediting it again changes nothing.
-    tables.put_errata(db, [PLA_BASIC[0]])
+    tables.put_errata(db, [PLA_BASIC[0]], "Bambu Lab")
     assert rows(db, "select count(*) n from sources where id = 'maker'") == [{"n": 1}]
     db.execute("rollback")
     db.close()
@@ -137,3 +144,28 @@ def test_a_filament_the_merge_dropped_loses_its_whole_sheets_errata_and_keeps_it
     assert collect(snapshots(), "2026-12-13", path) is not None
     with read_committed(path) as committed:
         assert rows(committed.db, "select kind from errata where filament_id = 'gone'") == [{"kind": "doubted"}]
+
+
+def test_a_failures_published_words_keep_no_query_and_no_more_than_their_share() -> None:
+    redirect = "HTTP 302, a redirect to <https://cdn.example.test/a.pdf?token=secret#p2>, another site; not followed"
+    assert public(redirect) == "HTTP 302, a redirect to <https://cdn.example.test/a.pdf>, another site; not followed"
+    assert public("the transfer broke: https://example.test/x?sig=1 timed out") == (
+        "the transfer broke: https://example.test/x timed out"
+    )
+    long = public("not read: " + "x" * 1000)
+    assert len(long) == MOST_SAID
+    assert long.endswith("…")
+    assert public("HTTP 404") == "HTTP 404"
+
+
+def test_a_published_failure_keeps_no_query_while_the_check_keeps_it_whole(path: str) -> None:
+    db = open_catalog(path)
+    db.execute("begin")
+    put_sheet_checks(
+        db, [("f", "https://example.test/f.pdf", TODAY, None, "a redirect to <https://x.test/?k=v>", None)]
+    )
+    [found] = sheet_errata(db)
+    assert found.erratum.reason == "not fetched: a redirect to <https://x.test/>"
+    assert rows(db, "select failure from sheet_checks") == [{"failure": "a redirect to <https://x.test/?k=v>"}]
+    db.execute("rollback")
+    db.close()

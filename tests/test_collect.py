@@ -700,7 +700,28 @@ def test_a_run_that_checks_no_sheets_checks_none_and_forgets_none(path: str) -> 
     put_sheet_checks(db, [("f", "https://example.test/f.pdf", "2026-12-14", None, "HTTP 404", None)])
     assert _sheets_of(db, None, "2026-12-14") == ([], None)
     assert not _forget(db, None)
+    assert not _forget(db, set())
     assert _forget(db, {("g", "https://example.test/g.pdf")})
     assert rows(db, "select count(*) n from sheet_checks") == [{"n": 0}]
+    db.execute("rollback")
+    db.close()
+
+
+def test_a_snapshot_that_unlinks_too_many_checked_sheets_forgets_none(
+    path: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = open_catalog(path)
+    db.execute("begin")
+    put_sheet_checks(
+        db, [(f"f{n}", f"https://example.test/{n}.pdf", "2026-12-14", None, None, None) for n in range(20)]
+    )
+    # Twelve of twenty unlinked: more than ten, and more than a quarter.
+    linked = {(f"f{n}", f"https://example.test/{n}.pdf") for n in range(8)}
+    assert not _forget(db, linked)
+    assert rows(db, "select count(*) n from sheet_checks") == [{"n": 20}]
+    assert "links none of 12 of 20 checked sheets; their checks are kept" in capsys.readouterr().out
+    # Four of twenty is a few moved links: forgotten.
+    assert _forget(db, {(f"f{n}", f"https://example.test/{n}.pdf") for n in range(16)})
+    assert rows(db, "select count(*) n from sheet_checks") == [{"n": 16}]
     db.execute("rollback")
     db.close()
