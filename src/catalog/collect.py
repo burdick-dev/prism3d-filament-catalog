@@ -22,11 +22,14 @@ from catalog.storage.dolt import (  # isort: skip  (loads DoltLite first)
     Connection,
     commit,
     hold_run,
+    mark_unlinked,
     only_dates_changed,
+    forget_checks,
     open_catalog,
-    prune_sheet_checks,
     records,
     require_clean,
+    rows,
+    unlinked_checks,
 )
 
 import argparse
@@ -129,11 +132,32 @@ def _sheets_of(
     return (_check_sheets(db, sheets, today) if sheets.fetch else []), current
 
 
-def _forget(db: Connection, current: set[refresh.Key] | None) -> bool:
+#: A snapshot that unlinks more than this share of the checked sheets, and more than ``MOST_UNLINKED``
+#: of them, is more likely broken than right: their checks, and the failures they hold, are kept.
+UNLINKED_SHARE = 0.25
+MOST_UNLINKED = 10
+
+
+def _known(db: Connection) -> int:
+    """How many sheets have checks, counted before a run writes its own."""
+    return int(rows(db, "select count(*) n from sheet_checks")[0]["n"])
+
+
+def _forget(db: Connection, current: set[refresh.Key] | None, known: int, today: str) -> bool:
     """Forgets the checks of sheets no filament links any more, given every sheet linked now
-    (catalog.storage.dolt.prune_sheet_checks); nothing for a run that checks no sheets. Answers whether
-    any was forgotten: their errata go with them, so that is more than a date."""
-    return current is not None and prune_sheet_checks(db, current)
+    (catalog.storage.dolt.unlinked_checks) and ``known``, how many sheets had checks before this run;
+    nothing for a run that checks no sheets. A snapshot that would unlink too many has their checks
+    kept but marked unlinked, so they publish no erratum (catalog.storage.dolt.mark_unlinked). Answers
+    whether any was forgotten, marked or no longer marked: errata go or come with them, so that is more
+    than a date."""
+    if not current:
+        return False
+    gone = unlinked_checks(db, current)
+    if len(gone) > MOST_UNLINKED and len(gone) > UNLINKED_SHARE * known:
+        print(f"::warning::the snapshot links none of {len(gone)} of {known} checked sheets; their checks are kept")
+        return mark_unlinked(db, gone, today)
+    forget_checks(db, gone)
+    return mark_unlinked(db, [], today) or bool(gone)
 
 
 def _record_checks(db: Connection, snapshots: Snapshots, today: str) -> None:
@@ -171,8 +195,9 @@ def _merge(
     and are taken in another order. With ``current``, every sheet the snapshot's filaments link, the
     checks of sheets no filament links any more are forgotten."""
     migrate(db)
+    known = _known(db)
     refused, held = write_checked(db, checked)
-    held |= _forget(db, current)
+    held |= _forget(db, current, known, today)
     merged = build(snapshots.ofdb, snapshots.openprinttag, records(db), tables.history(db))
     _refuse_losses(db, merged)
     written = tables.write(db, merged, today)

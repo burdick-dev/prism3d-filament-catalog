@@ -243,14 +243,16 @@ create table if not exists sheet_reads (
 create table if not exists checks (source text primary key, checked_at text not null);
 -- When each filament's sheet was last fetched, the sha256 it had and, when it could not be fetched or
 -- read, why: a run fetches only the stale ones, and reads again only those that changed. held_back is
--- why a sheet was held back whole, no value read from it, as ERRATA.md lists it.
+-- why a sheet was held back whole, no value read from it, as ERRATA.md lists it. unlinked is the day
+-- a snapshot stopped linking the sheet while too many others went with it: the check is kept, but
+-- publishes no erratum, until the sheet is linked again or the next run forgets it.
 create table if not exists sheet_checks (
   filament_id text not null, url text not null, checked_at text not null, sha256 text, failure text,
-  held_back text, primary key (filament_id, url));
+  held_back text, unlinked text, primary key (filament_id, url));
 """
 
 #: Columns added to the tables outside ``TABLES`` since they were made: (table, column, type).
-OTHER_COLUMNS = [("sheet_checks", "held_back", "text")]
+OTHER_COLUMNS = [("sheet_checks", "held_back", "text"), ("sheet_checks", "unlinked", "text")]
 
 SCHEMA = ";\n".join(table.create() for table in TABLES) + ";\n" + OTHER_TABLES + INDEXES
 

@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from catalog.collect import Refused, Snapshots, _forget, _parser, _save, _sheets_of, collect, main
+from catalog.collect import Refused, Snapshots, _forget, _known, _parser, _save, _sheets_of, collect, main
 from catalog.datasheets.record import DatasheetRecord
 from catalog.export import artifact
 from catalog.export.artifact import check_aliases, plain_copy
@@ -20,6 +20,7 @@ from catalog.storage import plain
 from catalog.storage.compare import guard
 from catalog.storage.dolt import commit, connect, open_catalog, put_record, put_sheet_checks, rows
 from catalog.storage.schema import migrate
+from catalog.storage.sheet_errata import sheet_errata
 from tests.merge.test_merge import JADE, PRUSA_ORANGE, RED, REUSED, SKY_TAG, acme_tags, fixture, with_elegoo_sky
 
 
@@ -699,8 +700,55 @@ def test_a_run_that_checks_no_sheets_checks_none_and_forgets_none(path: str) -> 
     db.execute("begin")
     put_sheet_checks(db, [("f", "https://example.test/f.pdf", "2026-12-14", None, "HTTP 404", None)])
     assert _sheets_of(db, None, "2026-12-14") == ([], None)
-    assert not _forget(db, None)
-    assert _forget(db, {("g", "https://example.test/g.pdf")})
+    assert not _forget(db, None, 1, "2026-12-14")
+    assert not _forget(db, set(), 1, "2026-12-14")
+    assert _forget(db, {("g", "https://example.test/g.pdf")}, 1, "2026-12-14")
     assert rows(db, "select count(*) n from sheet_checks") == [{"n": 0}]
+    db.execute("rollback")
+    db.close()
+
+
+def test_a_snapshot_that_unlinks_too_many_checked_sheets_forgets_none_and_publishes_none(
+    path: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = open_catalog(path)
+    db.execute("begin")
+    put_sheet_checks(
+        db, [(f"f{n}", f"https://example.test/{n}.pdf", "2026-12-14", None, "HTTP 404", None) for n in range(20)]
+    )
+    # Twelve of twenty unlinked: more than ten, and more than a quarter. Kept, but marked: no errata.
+    linked = {(f"f{n}", f"https://example.test/{n}.pdf") for n in range(8)}
+    assert _forget(db, linked, 20, "2026-12-14")
+    assert rows(db, "select count(*) n from sheet_checks") == [{"n": 20}]
+    assert "links none of 12 of 20 checked sheets; their checks are kept" in capsys.readouterr().out
+    assert sorted(each.filament_id for each in sheet_errata(db)) == sorted(f"f{n}" for n in range(8))
+    # The same snapshot again marks nothing new; the day stays the first one.
+    assert not _forget(db, linked, 20, "2026-12-15")
+    assert rows(db, "select distinct unlinked from sheet_checks where unlinked is not null") == [
+        {"unlinked": "2026-12-14"}
+    ]
+    # Four of twenty is a few moved links: forgotten, and the rest linked again.
+    assert _forget(db, {(f"f{n}", f"https://example.test/{n}.pdf") for n in range(16)}, 20, "2026-12-16")
+    assert rows(db, "select count(*) n from sheet_checks") == [{"n": 16}]
+    assert len(sheet_errata(db)) == 16
+    db.execute("rollback")
+    db.close()
+
+
+def test_the_guard_counts_the_checks_kept_before_the_run_not_those_it_wrote(
+    path: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = open_catalog(path)
+    db.execute("begin")
+    put_sheet_checks(
+        db, [(f"f{n}", f"https://example.test/{n}.pdf", "2026-12-14", None, None, None) for n in range(12)]
+    )
+    known = _known(db)
+    # The run then checks forty sheets of its own: twelve of the twelve known are still too many.
+    linked = {(f"g{n}", f"https://example.test/g{n}.pdf") for n in range(40)}
+    put_sheet_checks(db, [(*where, "2026-12-14", None, None, None) for where in sorted(linked)])
+    assert _forget(db, linked, known, "2026-12-14")
+    assert "links none of 12 of 12 checked sheets" in capsys.readouterr().out
+    assert rows(db, "select count(*) n from sheet_checks") == [{"n": 52}]
     db.execute("rollback")
     db.close()
