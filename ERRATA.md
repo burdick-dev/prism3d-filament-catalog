@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a result from molded test pieces, a result that depends on its test piece where neither the sheet nor its row says the piece was printed, or a row that is not one exact result.
 
-659 values held back from 104 filaments' sheets: 8 failed a check, 14 doubted by its reader, 637 excluded by a rule. 41 sheets held back whole.
+670 values held back from 109 filaments' sheets: 8 failed a check, 14 doubted by its reader, 648 excluded by a rule. 42 sheets held back whole.
 
 ## Values held back
 
@@ -141,6 +141,15 @@ From <https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_TPU_for_AMS_T
 
 ### ELEGOO
 
+#### PAHT-CF
+
+From <https://eu.elegoo.com/products/paht-cf-filament-1-75mm-colored-1kg> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| vicat\_softening | — | 225 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 225 °C |
+| heat\_deflection\_045 | — | 194 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 194 °C |
+
 #### PETG PRO
 
 From <https://eu.elegoo.com/products/petg-pro-filament-1-75mm-colored-1kg> (`maker`).
@@ -158,6 +167,43 @@ From <https://eu.elegoo.com/products/petg-gf-filament-1-75mm-colored-1kg> (`make
 |---|---|---|---|---|---|
 | vicat\_softening | — | 83 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 83 °C |
 | heat\_deflection\_045 | — | 74 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 74 °C |
+
+#### PLA Metallic
+
+From <https://elegoo.com/collections/pla-filament/products/pla-metal-filament-1-75-mm-colored-1-kg> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| vicat\_softening | — | 58 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 58 °C |
+| heat\_deflection\_045 | — | 55 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 55 °C |
+
+#### PLA Wood
+
+From <https://eu.elegoo.com/products/pla-wood> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| vicat\_softening | — | 60 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 60 °C |
+| heat\_deflection\_045 | — | 55 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 55 °C |
+
+#### RAPID PLA Plus
+
+From <https://eu.elegoo.com/products/elegoo-rapid-pla-plus-filament-1-75mm-colored-1kg> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| vicat\_softening | — | 62 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 62 °C |
+| heat\_deflection\_045 | — | 57 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 57 °C |
+
+#### TPU 95A
+
+From <https://eu.elegoo.com/products/tpu-filament-1-75mm-colored-1kg> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| elongation\_at\_break | X-Y | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at Break (X-Y): \> 500% |
+| elongation\_at\_break | Z | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at Break (Z): \> 160% |
+| impact\_strength | X-Y | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Impact Strength (X-Y): \> 124.8 kJ/m² |
 
 ### eSUN
 
@@ -1433,6 +1479,12 @@ From <https://media.sunlu.com/prod/20260330/e8b9c06a-4b93-46cb-9532-d9deb185a7c8
 |---|---|---|
 | PLA Lite | <https://www.bigdipper.com.ar/File/hojas-de-datos/BL-A18-D0-1.75-1000-SPL.pdf> | not a template this reader knows; held back |
 | PLA Silk Multi-Color | <https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_PLA_Silk_Dual_Color_Technical_Data_Sheet.pdf> | the sheet is for "PLA Silk"; held back |
+
+### ELEGOO
+
+| Filament | Sheet | Why |
+|---|---|---|
+| PETG | <https://eu.elegoo.com/products/orangestorm-giga-large-3kg-filament> | the page lists no specifications; held back |
 
 ### Fiberlogy
 
