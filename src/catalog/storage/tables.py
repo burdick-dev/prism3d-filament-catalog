@@ -119,13 +119,17 @@ def _errata_rows(filament: str, errata: list[Erratum]) -> list[Row]:
     ]
 
 
-def put_errata(db: Connection, filaments: list[str]) -> None:
+def put_errata(db: Connection, filaments: list[str], brand: str) -> None:
     """Replaces the errata of each of ``filaments`` whose sheets were just checked, as the next merge
     would, for a run that reads sheets without merging (catalog-scrape): ERRATA.md and the published
     table then show what their records hold back now, and which of their sheets were held back whole
-    or could not be fetched or read. A filament the catalog lacks has none. The caller holds the
-    transaction, and has written the records and checks."""
-    listed = {str(row["id"]) for row in rows(db, "select id from filaments")}
+    or could not be fetched or read. A filament the catalog lacks, or lists under another brand than
+    ``brand``, the one scraped, has none: a check of it is not this brand's to publish. The caller
+    holds the transaction, and has written the records and checks."""
+    listed = {
+        str(row["id"])
+        for row in rows(db, "select f.id from filaments f join brands b on b.id = f.brand_id where b.name = ?", brand)
+    }
     chosen = [filament for filament in dict.fromkeys(filaments) if filament in listed]
     # The record sheet_reads holds is the filament's: a record refused, as another brand's, is not.
     held: dict[str, DatasheetRecord] = {

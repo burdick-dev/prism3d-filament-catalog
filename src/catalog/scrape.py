@@ -103,8 +103,7 @@ def _write(db: Connection, checked: list[Checked]) -> tuple[list[str], bool]:
     try:
         migrate(db)
         refused, reasons = write_checked(db, checked)
-        # The errata of the filaments checked, so ERRATA.md shows them before the next collect.
-        tables.put_errata(db, [each.target.filament for each in checked])
+        _put_errata(db, checked)
         if only_dates_changed(db) and not reasons:
             db.execute("rollback")
             return refused, False
@@ -113,6 +112,13 @@ def _write(db: Connection, checked: list[Checked]) -> tuple[list[str], bool]:
         raise
     db.execute("commit")
     return refused, True
+
+
+def _put_errata(db: Connection, checked: list[Checked]) -> None:
+    """The errata of the filaments checked, each brand's apart, so ERRATA.md shows them before the next
+    collect (catalog.storage.tables.put_errata)."""
+    for brand in sorted({each.target.brand for each in checked}):
+        tables.put_errata(db, [each.target.filament for each in checked if each.target.brand == brand], brand)
 
 
 def _scrape(snapshot: Snapshot, brand: str, path: str | None) -> str | None:
