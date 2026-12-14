@@ -54,7 +54,8 @@ _units: list[tuple[re.Pattern[str], str]] = [
 ]
 _result = re.compile(rf"(?P<bound>[<>≤≥~]\s*)?(?P<value>{_number})(?:\s*(?:±|\+/-)\s*(?P<pm>\d+(?:\.\d+)?))?")
 #: "(X-Y)", "X-Z", or "(XY axis)" as eSUN writes it.
-_directions = re.compile(r"\((?:X-?Y|X-?Z|Z-?X|Z)(?:\s*axis)?\)|\b(?:X-Y|X-Z|Z-X)\b")
+#: A direction in brackets, alone or before the unit, as Panchroma's "(Z, MPa)", or written out.
+_directions = re.compile(r"\((?:X-?Y|X-?Z|Z-?X|Z)(?:\s*axis)?\)|(?<=\()Z(?=\s*,)|\b(?:X-Y|X-Z|Z-X)\b")
 
 
 @dataclass(frozen=True)
@@ -230,7 +231,7 @@ def _direction_of(row: str) -> Direction | None:
     if re.search(r"\(X-?Y(?:\s*axis)?\)|\bX-Y\b", row):
         return "XY"
     # Makers write the upright specimen as Z, X-Z or Z-X: loaded across its layers.
-    if re.search(r"\((?:Z|X-?Z|Z-?X)(?:\s*axis)?\)|\b(?:X-Z|Z-X)\b", row):
+    if re.search(r"\((?:Z|X-?Z|Z-?X)(?:\s*axis)?\)|\(Z\s*,|\b(?:X-Z|Z-X)\b", row):
         return "Z"
     return None
 

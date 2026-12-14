@@ -9,7 +9,7 @@ from catalog.datasheets.checks import OfdbFilament
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.readers.fiberlogy import read_fiberlogy
-from catalog.datasheets.record import Reading
+from catalog.datasheets.record import Columns, Reading, reading
 from catalog.datasheets.sheet import read_fetched
 from catalog.datasheets.targets import Target
 from tests.helpers import pdf
@@ -95,3 +95,67 @@ def test_a_fetched_sheet_is_pinned_and_checked_before_it_becomes_a_record(monkey
     assert result["nozzle"] == {"min": 250, "max": 260}
     assert result["measurements"] == []
     assert result["unparsed"] == [f"(held back: the Open Filament Database gives 33 g/10 min) {quote}"]
+
+
+class TestAProductLinesColumns:
+    """A sheet with a column per product of a line, as Polymaker's Panchroma: which is a filament's."""
+
+    LINE = Columns(
+        "Line",
+        "basic",
+        "PLA",
+        {name: reading(f"Line {name}", None) for name in ("basic", "matte", "silk", "others")},
+        {"glow": "others", "uv shift": "others"},
+    )
+
+    def column(self, name: str, material: str | None = "PLA") -> str | None:
+        found = sheet.column_for(Target("f", "Maker", name, material, "https://example.test/line.pdf"), self.LINE)
+        return None if found is None else found["title"]
+
+    def test_is_the_one_the_name_holds_or_a_product_the_maker_puts_there(self) -> None:
+        assert self.column("Line Matte PLA") == "Line matte"
+        assert self.column("Line Glow PLA") == "Line others"
+        assert self.column("Line UV Shift PLA") == "Line others"
+
+    def test_is_the_plain_one_for_a_name_saying_nothing_beyond_the_line_and_material(self) -> None:
+        assert self.column("Line PLA") == "Line basic"
+        assert self.column("Line PLA", None) == "Line basic"
+
+    def test_is_none_for_another_line_material_word_or_two_columns(self) -> None:
+        assert self.column("Other Matte PLA") is None
+        assert self.column("Line PLA", "PETG") is None
+        assert self.column("Line Gradient PLA") is None
+        assert self.column("Line Matte Silk PLA") is None
+        assert self.column("Line UV PLA") is None
+
+    def test_is_none_for_a_product_whose_column_the_sheet_as_read_lacks(self) -> None:
+        line = self.LINE._replace(readings={k: v for k, v in self.LINE.readings.items() if k != "others"})
+        glow = Target("f", "Maker", "Line Glow PLA", "PLA", "https://example.test/line.pdf")
+        assert sheet.column_for(glow, line) is None
+        assert (
+            sheet.column_for(Target("f", "Maker", "Line Glow Matte PLA", "PLA", "https://x.test/l.pdf"), line) is None
+        )
+
+    def test_held_back_names_why(self) -> None:
+        target = Target("f", "Maker", "Line Gradient PLA", "PLA", "https://example.test/line.pdf")
+        assert (
+            sheet._for_target(target, self.LINE, False) == 'the sheet has no column for "Line Gradient PLA"; held back'
+        )
+        assert sheet._for_target(target, None, False) == "not a template this reader knows; held back"
+        own = reading("Fiberlogy R ABS", None)
+        assert sheet._for_target(TARGET, own, False) is own
+
+
+class TestASheetsText:
+    def test_is_its_text_and_pieces_or_why_it_has_none(self) -> None:
+        text = sheet._text_and_items(TARGET, pdf("BT /F1 9 Tf 20 100 Td (TRADE NAME: Fiberlogy R ABS) Tj ET"), False)
+        assert not isinstance(text, str)
+        assert text[0] == "TRADE NAME: Fiberlogy R ABS"
+        assert sheet._text_and_items(TARGET, pdf("BT /F1 9 Tf 20 20 Td (* 1) Tj ET"), False) == (
+            "no text layer (its text is an image); held back"
+        )
+
+    def test_of_a_store_page_whose_brand_is_not_read_is_why(self) -> None:
+        assert sheet._text_and_items(TARGET, b"<html></html>", True) == (
+            "a web page, not a sheet, and Fiberlogy's store pages are not read; held back"
+        )

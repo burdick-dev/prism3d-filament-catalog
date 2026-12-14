@@ -5,11 +5,11 @@ store page (catalog.datasheets.page)."""
 import re
 
 from catalog.datasheets.checks import OfdbFilament, check, hold_back
-from catalog.datasheets.layout import items_of
+from catalog.datasheets.layout import Item, items_of
 from catalog.datasheets.page import is_page, page_text
 from catalog.datasheets.pdf import fetch_sheet, fingerprint, text_of
 from catalog.datasheets.readers import DOUBTS, Reader
-from catalog.datasheets.record import DatasheetRecord, as_record
+from catalog.datasheets.record import Columns, DatasheetRecord, Reading, as_record
 from catalog.datasheets.targets import STORE_PAGES, Target, for_filament, same_product
 
 #: Why a store page with no specifications is held back: its filament's next page is tried, if it has one.
@@ -28,28 +28,82 @@ def read_fetched(
     target: Target, read: Reader, ofdb: OfdbFilament | None, today: str, data: bytes
 ) -> DatasheetRecord | str:
     """A sheet already fetched, read on ``today``, or why it was not taken."""
-    digest = fingerprint(data)
     store_page = is_page(data)
+    found = _text_and_items(target, data, store_page)
+    if isinstance(found, str):
+        return found
+    text, items = found
+    reading = _for_target(target, read(text, items), store_page)
+    if isinstance(reading, str):
+        return reading
+    record = as_record(reading, target.filament, target.brand, target.name, target.url, fingerprint(data), today)
+    return hold_back(record, check(record, text, ofdb, DOUBTS.get(target.brand)))
+
+
+def _text_and_items(target: Target, data: bytes, store_page: bool) -> tuple[str, list[Item]] | str:
+    """A sheet's text and its pieces of text with where they sit, or a store page's specifications;
+    else why it was held back."""
     if store_page:
         if target.brand not in STORE_PAGES:
             return f"a web page, not a sheet, and {target.brand}'s store pages are not read; held back"
         page = page_text(data)
-        if page is None:
-            return NO_SPECIFICATIONS
-        text, items = page, []
-    else:
-        text = text_of(data)
-        if not re.search(r"[^\W\d_]{2}", text):
-            # Drawn as pictures of its words, the sheet has no text a quote could be checked against.
-            return "no text layer (its text is an image); held back"
-        items = items_of(data)
-    reading = read(text, items)
-    if reading is None:
+        return NO_SPECIFICATIONS if page is None else (page, [])
+    text = text_of(data)
+    if not re.search(r"[^\W\d_]{2}", text):
+        # Drawn as pictures of its words, the sheet has no text a quote could be checked against.
+        return "no text layer (its text is an image); held back"
+    return text, items_of(data)
+
+
+def _for_target(target: Target, read_as: Reading | Columns | None, store_page: bool) -> Reading | str:
+    """The reading of ``target``'s filament: the sheet's, when its title is the filament's, or its
+    column of a sheet for a product line; else why the sheet was held back."""
+    if read_as is None:
         return "not a template this reader knows; held back"
-    if not (page_names(target, reading["title"]) if store_page else for_filament(target, reading["title"])):
-        return f'the sheet is for "{reading["title"]}"; held back'
-    record = as_record(reading, target.filament, target.brand, target.name, target.url, digest, today)
-    return hold_back(record, check(record, text, ofdb, DOUBTS.get(target.brand)))
+    if isinstance(read_as, Columns):
+        column = column_for(target, read_as)
+        return f'the sheet has no column for "{target.name}"; held back' if column is None else column
+    if not (page_names(target, read_as["title"]) if store_page else for_filament(target, read_as["title"])):
+        return f'the sheet is for "{read_as["title"]}"; held back'
+    return read_as
+
+
+def column_for(target: Target, columns: Columns) -> Reading | None:
+    """The column of a sheet for a product line that is ``target``'s filament, by the words of its name.
+
+    The name must give the product line, "Panchroma". A column is the filament's when its name holds
+    the column's name, as "Dual Panchroma Matte PLA" holds "Matte", or names a product the maker puts
+    in it, as "Panchroma Glow PLA" is in "Others"; the plain column is the filament's when its name
+    says nothing beyond the line and its material, as "Panchroma PLA". A name with a word no column
+    has, as "Gradient Panchroma PLA", has no column. Nor does a filament whose recorded material is
+    not the line's, as a "Panchroma PLA" the database files as PETG: the sheet is not for it.
+    """
+    words = _words(target.name)
+    if columns.product.lower() not in words or not _of_material(target, columns):
+        return None
+    named = _named(words, columns)
+    if named:
+        # A column the maker puts a product in may be missing from the sheet as read.
+        return columns.readings.get(named.pop()) if len(named) == 1 else None
+    plain = {columns.product.lower(), columns.plain, *_words(columns.material)}
+    return columns.readings[columns.plain] if words <= plain else None
+
+
+def _words(name: str) -> set[str]:
+    """The words of a name, in lower case."""
+    return set(re.findall(r"[a-z0-9]+", name.lower()))
+
+
+def _of_material(target: Target, columns: Columns) -> bool:
+    """Whether ``target``'s filament is of the line's material, or of none the database records."""
+    return target.material is None or _words(target.material) == _words(columns.material)
+
+
+def _named(words: set[str], columns: Columns) -> set[str]:
+    """The columns other than the plain one that a name of ``words`` names: by a column's own name,
+    or by a product the maker puts in it."""
+    named = {name for name in columns.readings if name != columns.plain and name in words}
+    return named | {column for member, column in columns.members.items() if _words(member) <= words}
 
 
 def page_names(target: Target, title: str) -> bool:
