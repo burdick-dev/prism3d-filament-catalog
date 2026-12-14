@@ -115,6 +115,23 @@ def _check_sheets(db: Connection, sheets: Sheets, today: str) -> list[refresh.Ch
     return refresh.check_sheets(chosen, last, by_id(sheets.snapshot), today, held=held)
 
 
+def _sheets_of(
+    db: Connection, sheets: Sheets | None, today: str
+) -> tuple[list[refresh.Checked], set[refresh.Key] | None]:
+    """The sheets checked this run, and every sheet the snapshot's filaments link; none of either for a
+    run that checks no sheets."""
+    if sheets is None:
+        return [], None
+    return _check_sheets(db, sheets, today), {refresh.key(t) for t in refresh.every_target(sheets.snapshot)}
+
+
+def _forget(db: Connection, current: set[refresh.Key] | None) -> bool:
+    """Forgets the checks of sheets no filament links any more, given every sheet linked now
+    (catalog.storage.dolt.prune_sheet_checks); nothing for a run that checks no sheets. Answers whether
+    any was forgotten: their errata go with them, so that is more than a date."""
+    return current is not None and prune_sheet_checks(db, current)
+
+
 def _record_checks(db: Connection, snapshots: Snapshots, today: str) -> None:
     """Notes today as the day each source this run fetched was checked."""
     fetched = [OFDB]
@@ -151,12 +168,12 @@ def _merge(
     checks of sheets no filament links any more are forgotten."""
     migrate(db)
     refused, held = write_checked(db, checked)
-    pruned = current is not None and prune_sheet_checks(db, current)
+    held |= _forget(db, current)
     merged = build(snapshots.ofdb, snapshots.openprinttag, records(db), tables.history(db))
     _refuse_losses(db, merged)
     written = tables.write(db, merged, today)
     _record_checks(db, snapshots, today)
-    dates_only = only_dates_changed(db) and not held and not pruned
+    dates_only = only_dates_changed(db) and not held
     if dates_only:
         db.execute("rollback")
     return _Merge(merged, written, refused, dates_only)
@@ -183,8 +200,7 @@ def _collect(snapshots: Snapshots, today: str, path: str, sheets: Sheets | None)
     db = open_catalog(path)
     try:
         require_clean(db)
-        checked = [] if sheets is None else _check_sheets(db, sheets, today)
-        current = None if sheets is None else {refresh.key(t) for t in refresh.every_target(sheets.snapshot)}
+        checked, current = _sheets_of(db, sheets, today)
         db.execute("begin")
         try:
             done = _merge(db, snapshots, checked, today, current)
