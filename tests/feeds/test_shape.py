@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from catalog.feeds import ofdb, openprinttag
-from catalog.feeds.shape import FeedError
+from catalog.feeds.shape import FeedError, check
 from tests.helpers import FIXTURES
 
 
@@ -141,3 +141,19 @@ def test_what_decides_a_records_scope_is_checked() -> None:
     tags["materials"][0]["class"] = 1
     with pytest.raises(FeedError, match=r"materials\[0\] \(slug '[^']+'\)\.class is 1, not text$"):
         openprinttag.decode(tags)
+
+
+def test_a_value_of_no_particular_kind_is_let_through() -> None:
+    value: object = {"anything": [1, None]}
+    assert check("ofdb", value, Any) is value
+    assert check("ofdb", value, object) is value
+
+
+def test_a_value_that_is_not_null_is_refused_as_null() -> None:
+    with pytest.raises(FeedError, match=r"^Open Filament Database: here is 3, not null$"):
+        check("ofdb", 3, type(None), "here")
+
+
+def test_a_kind_a_snapshot_is_not_checked_against_is_a_mistake_in_the_code() -> None:
+    with pytest.raises(TypeError, match="is not a kind a snapshot is checked against"):
+        check("ofdb", 3, tuple[int, int])

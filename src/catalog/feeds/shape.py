@@ -99,58 +99,79 @@ def _check(source: str, value: object, kind: Any, where: str) -> None:
     if kind is Any or kind is object:
         return
     if kind is float:
-        if not isinstance(value, int | float) or isinstance(value, bool):
-            raise FeedError(source, where, f"is {_shown(value)}, not a number")
-        return
+        return _check_number(source, value, where)
     if kind is int or kind is str or kind is bool:
-        if not isinstance(value, kind) or (kind is int and isinstance(value, bool)):
-            raise FeedError(source, where, f"is {_shown(value)}, not {_describe(kind)}")
-        return
+        return _check_scalar(source, value, kind, where)
     if kind is type(None):
-        if value is not None:
-            raise FeedError(source, where, f"is {_shown(value)}, not null")
-        return
+        return _check_null(source, value, where)
     if is_typeddict(kind):
-        if not isinstance(value, dict):
-            raise FeedError(source, where, f"is {_shown(value)}, not an object")
-        hints, required = _fields(kind)
-        missing = sorted(required - value.keys())
-        if missing:
-            raise FeedError(source, where, f"has no {missing[0]}")
-        for key, hint in hints.items():
-            if key in value:
-                _check(source, value[key], hint, _item(where, key, value[key]))
-        return
+        return _check_record(source, value, kind, where)
     origin = get_origin(kind)
     if origin in (Union, types.UnionType):
-        options = get_args(kind)
-        if value is None and type(None) in options:
-            return
-        rest = [option for option in options if option is not type(None)]
-        if len(rest) == 1:
-            _check(source, value, rest[0], where)
-            return
-        for option in rest:
-            try:
-                _check(source, value, option, where)
-            except FeedError:
-                continue
-            return
-        raise FeedError(source, where, f"is {_shown(value)}, not {_describe(kind)}")
+        return _check_union(source, value, kind, where)
     if origin is list:
-        if not isinstance(value, list):
-            raise FeedError(source, where, f"is {_shown(value)}, not a list")
-        (item,) = get_args(kind)
-        for at, found in enumerate(value):
-            _check(source, found, item, _item(where, at, found))
-        return
+        return _check_list(source, value, kind, where)
     if origin is dict:
-        if not isinstance(value, dict):
-            raise FeedError(source, where, f"is {_shown(value)}, not an object")
-        _, item = get_args(kind)
-        for key, found in value.items():
-            if not isinstance(key, str):
-                raise FeedError(source, where, f"has the key {_shown(key)}, not text")
-            _check(source, found, item, _item(where, key, found))
-        return
+        return _check_map(source, value, kind, where)
     raise TypeError(f"{kind!r} is not a kind a snapshot is checked against")
+
+
+def _check_number(source: str, value: object, where: str) -> None:
+    if not isinstance(value, int | float) or isinstance(value, bool):
+        raise FeedError(source, where, f"is {_shown(value)}, not a number")
+
+
+def _check_scalar(source: str, value: object, kind: type, where: str) -> None:
+    if not isinstance(value, kind) or (kind is int and isinstance(value, bool)):
+        raise FeedError(source, where, f"is {_shown(value)}, not {_describe(kind)}")
+
+
+def _check_null(source: str, value: object, where: str) -> None:
+    if value is not None:
+        raise FeedError(source, where, f"is {_shown(value)}, not null")
+
+
+def _check_record(source: str, value: object, kind: Any, where: str) -> None:
+    if not isinstance(value, dict):
+        raise FeedError(source, where, f"is {_shown(value)}, not an object")
+    hints, required = _fields(kind)
+    missing = sorted(required - value.keys())
+    if missing:
+        raise FeedError(source, where, f"has no {missing[0]}")
+    for key, hint in hints.items():
+        if key in value:
+            _check(source, value[key], hint, _item(where, key, value[key]))
+
+
+def _check_union(source: str, value: object, kind: Any, where: str) -> None:
+    options = get_args(kind)
+    if value is None and type(None) in options:
+        return
+    rest = [option for option in options if option is not type(None)]
+    if len(rest) == 1:
+        return _check(source, value, rest[0], where)
+    for option in rest:
+        try:
+            _check(source, value, option, where)
+        except FeedError:
+            continue
+        return
+    raise FeedError(source, where, f"is {_shown(value)}, not {_describe(kind)}")
+
+
+def _check_list(source: str, value: object, kind: Any, where: str) -> None:
+    if not isinstance(value, list):
+        raise FeedError(source, where, f"is {_shown(value)}, not a list")
+    (item,) = get_args(kind)
+    for at, found in enumerate(value):
+        _check(source, found, item, _item(where, at, found))
+
+
+def _check_map(source: str, value: object, kind: Any, where: str) -> None:
+    if not isinstance(value, dict):
+        raise FeedError(source, where, f"is {_shown(value)}, not an object")
+    _, item = get_args(kind)
+    for key, found in value.items():
+        if not isinstance(key, str):
+            raise FeedError(source, where, f"has the key {_shown(key)}, not text")
+        _check(source, found, item, _item(where, key, found))
