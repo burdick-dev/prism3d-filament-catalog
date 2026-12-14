@@ -113,14 +113,24 @@ def test_a_row_left_with_one_value_is_not_given_to_every_column() -> None:
 
 
 def test_a_row_whose_values_do_not_each_sit_by_their_own_column_is_not_read() -> None:
-    sheet = items("polymaker-panchroma")
-    cope = next(item for item in sheet if item["text"] == "2515±71")
-    basic = next(item for item in sheet if item["text"] == "3071±73.2")
     # CoPE's cell drawn over Basic's: Basic's heading is nearest both, and CoPE's is nearest neither.
-    read = read_panchroma(TEXT, [{**item, "x": basic["x"] + 1} if item is cope else item for item in sheet])
+    sheet = items("polymaker-panchroma")
+    at = {item["text"]: index for index, item in enumerate(sheet)}
+    sheet[at["2515±71"]] = {**sheet[at["2515±71"]], "x": sheet[at["3071±73.2"]]["x"] + 1}
+    read = read_panchroma(TEXT, sheet)
     assert read is not None
-    for column in read.readings.values():
-        assert ("tensile_modulus", "XY") not in results(column)
+    assert ("tensile_modulus", "XY") not in results(read.readings["basic"])
+    assert ("tensile_modulus", "XY") not in results(read.readings["cope"])
+
+
+def test_a_lone_value_beside_a_lone_column_is_not_read_unless_its_row_is_shared() -> None:
+    headings = ("C OP E", "M A T T E", "S A T I N", "S I L K", "O T H E R S")
+    modulus = ("3071±73.2", "1997±64", "2246±91", "2403±74.5", "3427±65")
+    read = read_panchroma(TEXT, without(*headings, *modulus))
+    assert read is not None
+    assert list(read.readings) == ["basic"]
+    assert ("tensile_modulus", "XY") not in results(read.readings["basic"])
+    assert read.readings["basic"]["nozzle"] == {"min": 190, "max": 230}
 
 
 def test_how_pieces_were_made_is_read_only_from_the_tables_page() -> None:

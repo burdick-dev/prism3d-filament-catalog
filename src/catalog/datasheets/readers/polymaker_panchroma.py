@@ -130,8 +130,9 @@ def _cells(label: list[str], values: list[Item], columns: dict[str, float]) -> d
     A shared row's one value is every column's. Otherwise the row must give one value per column:
     they go to the columns from left to right, and each must be the value nearest its column's heading.
     """
-    if len(values) == 1 and label[0] in _shared:
-        return dict.fromkeys(columns, values[0])
+    if len(values) == 1:
+        # Even beside a lone column: a lone value off a shared row may be any column's.
+        return dict.fromkeys(columns, values[0]) if label[0] in _shared else None
     if len(values) != len(columns):
         return None
     ordered = sorted(values, key=lambda item: item["x"])
