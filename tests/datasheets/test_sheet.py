@@ -128,6 +128,14 @@ class TestAProductLinesColumns:
         assert self.column("Line Matte Silk PLA") is None
         assert self.column("Line UV PLA") is None
 
+    def test_is_none_for_a_product_whose_column_the_sheet_as_read_lacks(self) -> None:
+        line = self.LINE._replace(readings={k: v for k, v in self.LINE.readings.items() if k != "others"})
+        glow = Target("f", "Maker", "Line Glow PLA", "PLA", "https://example.test/line.pdf")
+        assert sheet.column_for(glow, line) is None
+        assert (
+            sheet.column_for(Target("f", "Maker", "Line Glow Matte PLA", "PLA", "https://x.test/l.pdf"), line) is None
+        )
+
     def test_held_back_names_why(self) -> None:
         target = Target("f", "Maker", "Line Gradient PLA", "PLA", "https://example.test/line.pdf")
         assert (

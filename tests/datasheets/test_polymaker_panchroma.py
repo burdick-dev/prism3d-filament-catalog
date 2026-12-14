@@ -101,6 +101,38 @@ def test_a_row_missing_a_columns_value_is_listed_in_every_column() -> None:
     assert ("tensile_modulus", "XY") not in results(read.readings["matte"])
 
 
+def test_a_row_left_with_one_value_is_not_given_to_every_column() -> None:
+    modulus = ("3071±73.2", "1997±64", "2246±91", "2403±74.5", "3427±65")
+    read = read_panchroma(TEXT, without(*modulus))
+    assert read is not None
+    for column in read.readings.values():
+        assert ("tensile_modulus", "XY") not in results(column)
+        assert column["unparsed"] == ["Young’s modulus (X-Y, MPa) | 2515±71"]
+    # A shared row's one value is still every column's.
+    assert read.readings["matte"]["nozzle"] == {"min": 190, "max": 230}
+
+
+def test_a_row_whose_values_do_not_each_sit_by_their_own_column_is_not_read() -> None:
+    sheet = items("polymaker-panchroma")
+    cope = next(item for item in sheet if item["text"] == "2515±71")
+    basic = next(item for item in sheet if item["text"] == "3071±73.2")
+    # CoPE's cell drawn over Basic's: Basic's heading is nearest both, and CoPE's is nearest neither.
+    read = read_panchroma(TEXT, [{**item, "x": basic["x"] + 1} if item is cope else item for item in sheet])
+    assert read is not None
+    for column in read.readings.values():
+        assert ("tensile_modulus", "XY") not in results(column)
+
+
+def test_how_pieces_were_made_is_read_only_from_the_tables_page() -> None:
+    heading = "H O W T O M A K E S P E C I M EN S"
+    moved: list[Item] = [
+        {**item, "page": 2} if item["text"] == heading else item for item in items("polymaker-panchroma")
+    ]
+    read = read_panchroma(TEXT, moved)
+    assert read is not None
+    assert read.readings["basic"]["specimen"] is None
+
+
 def test_a_value_that_is_no_exact_result_is_listed_and_one_left_empty_is_passed_by() -> None:
     read = read_panchroma(TEXT, changed("2.9±0.1", "2.9-3.1"))
     assert read is not None

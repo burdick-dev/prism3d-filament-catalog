@@ -83,7 +83,8 @@ def column_for(target: Target, columns: Columns) -> Reading | None:
         return None
     named = _named(words, columns)
     if named:
-        return columns.readings[named.pop()] if len(named) == 1 else None
+        # A column the maker puts a product in may be missing from the sheet as read.
+        return columns.readings.get(named.pop()) if len(named) == 1 else None
     plain = {columns.product.lower(), columns.plain, *_words(columns.material)}
     return columns.readings[columns.plain] if words <= plain else None
 
