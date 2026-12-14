@@ -108,6 +108,8 @@ def _check_sheets(db: Connection, sheets: Sheets, today: str) -> list[refresh.Ch
     every = refresh.every_target(sheets.snapshot)
     chosen = refresh.due(every, last, today, refresh.Schedule(sheets.stale_days, sheets.budget, sheets.store_budget))
     print(f"sheets: {len(chosen)} of {len(every)} due", flush=True)
+    for note in refresh.settled_notes(sheets.snapshot):
+        print(f"::warning::{note}", flush=True)
     held = {record["filament"]: record for record in records(db)}
     return refresh.check_sheets(chosen, last, by_id(sheets.snapshot), today, held=held)
 
