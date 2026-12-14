@@ -1,0 +1,210 @@
+V2.1
+Panchroma™ is dedicated to expanding creative
+horizons through 3D printing. Committed to
+providing the broadest spectrum of colors,
+surface finishes, and filament effects,
+Panchroma™ aim to enhance projects with
+simplicity.
+Step into the Chromaverse and transform
+filament palette into vibrant realities!
+O V ER V I E W
+C O L O R R A N GE S
+T E N SI L E S T R E N G TH I M P A C T S T R E N G T H
+VICAT SOFTENING TEMP. DENSITY
+P O L Y D R Y ER T M L E V EL
+W W W . P A NC H R O M A 3 D .C O M
+S U P P OR T
+P R O D U C T
+D AT A S HE E T
+CoPE Basic Matte Satin Silk Others
+70
+60
+50
+Z
+X - Y
+40
+30
+20
+10
+10 20 30 40 50 60
+1.0 1.1 1.2 1.3 1.4 1.5
+10
+12
+14
+8
+C
+h
+a r
+p
+y
+i
+m
+p
+a
+c t
+Young’s modulus
+66°C
+63°C
+62°C
+64°C
+63°C
+CoPE
+62°C Basic
+Recommended support material
+PolySupport™ & PolyDissolve™ S1
+Matte
+Satin
+Silk
+Other
+6
+4
+2
+1000 2000 3000 4000
+1
+1-3
+1-3
+1
+1
+CoPE
+1 Basic
+Matte
+Satin
+Silk
+Other
+C O L OR R AN G E C OP E M A T T E S A T I N S I L K O T H E R S
+Density (g/cm3 at 23°C)
+Vicat softening temperature (°C)
+Young’s modulus (X-Y, MPa)
+Tensile strength (X-Y, MPa)
+Tensile strength (Z, MPa)
+Notched Charpy impact strength
+(kJ/m²)
+Printing temperature (°C)
+Bed temperature (°C)
+Printing speed
+Recommended drying setting
+1.30
+66
+2515±71
+51.6±0.3
+36.1±1.2
+2.9±0.1
+190-230
+25-60
+<400mm/s <350mm/s
+1.37
+62
+1997±64
+23.2±0.5
+12.2±0.7
+10.0±0.8
+<300mm/s
+1.24
+62
+2246±91
+31.1±0.8
+16.7±0.4
+6.7±0.5
+<300mm/s
+1.24
+64.7
+2403±74.5
+41.1±0.8
+23.8±2.8
+13.8±1.3
+B A S I C
+1.32
+62
+3071±73.2
+40.4±0.86
+27.2±0.3
+6.76±0.44
+<250mm/s
+1.17
+63
+3427±65
+52.3±0.3
+40.5±0.5
+3.3±0.2
+<200mm/s
+55°C for 6h
+PRINTING
+SPEED
+PRINTING
+TEMP.
+190-230°C 25-60°C
+BED
+TEMP.
+CoPE
+Basic
+Up to 400mm/s
+Up to 350mm/s
+Up to 300mm/s
+Up to 300mm/s
+Up to 250mm/s
+Up to 200mm/s
+Matte
+Satin
+Silk
+Others
+R E C O M ME N D E D P R I N T IN G S E T T IN G S
+D A T A T A B L E
+H O W T O M A K E S P E C I M EN S
+D IS C L A I M ER
+TENSILE TESTING SPECIMEN
+ISO 527
+1. Testing method of Vicat softening temperature is ISO 306. Testing method of Young’s modulus and Tensile strength is
+ISO 527. Testing method of Notched Charpy impact strength is ISO 179.
+2. Printing speed is based on 0.4mm line width and 0.2mm layer height. It varies with different line width and layer height.
+The typical values presented in this data sheet are intended for reference and comparison purposes only. They should not be used for design
+specifications or quality control purposes. Actual values may vary significantly with printing conditions. End-use performance of printed parts
+depends not only on materials, but also on part design, environmental conditions, printing conditions, etc. Product specifications are subject to
+change without notice. Each user is responsible for determining the safety, lawfulness, technical suitability, and disposal/ recycling practices of
+Polymaker materials for the intended application. Polymaker makes no warranty of any kind, unless announced separately, to the fitness for any
+use or application. Polymaker shall not be made liable for any damage, injury or loss induced from the use of Polymaker materials in any application.
+IMPACT TESTING SPECIMEN
+ISO 179
+(
+M
+P
+a)
+(MPa)
+(
+K
+J
+/
+m
+²)
+(MPa)
+(g/cm3 at 23°C)
+20.00
+4*R25
+10.00
+150.00
+114.00
+80.00
+4.00
+Z axis 45.00°
+80.00
+1
+0.
+0
+0
+4.00
+Printing temperature
+Bed temperature
+Shell
+Infill
+Environmental temperature
+Cooling fan
+230°C
+50°C
+2
+Top & bottom layer 3
+Ambient
+100%
+ON
+Z axis
+Impact
+direction
+By:
