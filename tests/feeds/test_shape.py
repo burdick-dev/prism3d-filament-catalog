@@ -144,8 +144,9 @@ def test_what_decides_a_records_scope_is_checked() -> None:
 
 
 def test_a_value_of_no_particular_kind_is_let_through() -> None:
-    assert check("ofdb", {"anything": [1, None]}, Any) == {"anything": [1, None]}
-    assert check("ofdb", 3, object) == 3
+    value: object = {"anything": [1, None]}
+    assert check("ofdb", value, Any) is value
+    assert check("ofdb", value, object) is value
 
 
 def test_a_value_that_is_not_null_is_refused_as_null() -> None:
