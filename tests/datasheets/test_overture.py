@@ -182,6 +182,20 @@ def test_a_result_needs_the_sheets_statement_that_its_pieces_were_printed_or_its
     assert reading["excluded"] == ["Vicat Softening temperature* ISO 306 GB/T 1633 103.4 (˚C)"]
 
 
+def test_a_sheet_without_its_title_line_is_named_by_its_opening_sentence() -> None:
+    # Rock PLA's sheet has no "OVERTURE … TECHNICAL DATA SHEET" line.
+    rock = read("overture-rock-pla.txt")
+    assert rock["title"] == "Rock PLA"
+    assert rock["version"] == "5.1 August 2024"
+    assert rock["density"] == 1.37
+    assert rock["nozzle"] == {"min": 190, "max": 230}
+    assert {(r["property"], r["direction"]): r["value"] for r in rock["measurements"]}[
+        ("tensile_strength", "Z")
+    ] == 16.6
+    assert rock["unparsed"] == []
+    assert check(record_of(rock, "Overture"), fixture("overture-rock-pla.txt")) == []
+
+
 def test_another_makers_sheet_is_not_overtures() -> None:
     assert read_overture(fixture("fiberlogy-abs.txt")) is None
     assert read_overture(fixture("bambu-v3.txt")) is None
