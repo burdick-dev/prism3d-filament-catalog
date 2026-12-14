@@ -59,6 +59,9 @@ def test_a_sheet_we_found_is_settled_once_the_database_links_it_too() -> None:
         {"filament": "9", "url": "https://example.com/gone.pdf", "found_on": "https://example.com/gone"},
     ]
     assert settled(snapshot, found) == [found[1]]
+    # An entry that names the sheet stays: without it, the sheet's own title would not name its filament.
+    named: Found = {**found[1], "named": "PLA"}
+    assert settled(snapshot, [named]) == []
 
 
 def store_snapshot(brand: str) -> Snapshot:
