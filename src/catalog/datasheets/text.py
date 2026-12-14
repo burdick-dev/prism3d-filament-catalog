@@ -71,3 +71,17 @@ def normalize(text: str) -> str:
     text = re.sub(r"N\s*/\s*A", "N/A", text)
     text = re.sub(r"\bMPA\b", "MPa", text)
     return text.replace("\r", "")
+
+
+#: A sheet's opening sentence naming its product: "Rock PLA is a unique PLA composite …", or
+#: "PolyMide™ PA12-CF is a carbon fiber reinforced PA12 …". The name is a few words that start with
+#: a capital or a digit, and are not a word such as "It" or "This" standing for one.
+_opening = re.compile(
+    r"^(?!(?:It|This|That|These|There|The|Each|All|Our)\b)(?P<name>[A-Z0-9][\w™®+.\-]*(?: [\w™®+.\-]+){0,5}) is an? "
+)
+
+
+def opening_title(lines: list[str]) -> str | None:
+    """The product the sheet's first line of the form "<Product> is a …" names, for a sheet whose
+    title is not in its text layer; none when no line opens so."""
+    return next((found["name"] for line in lines if (found := _opening.match(line))), None)

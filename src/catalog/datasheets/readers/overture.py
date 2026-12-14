@@ -7,6 +7,9 @@ the following conditions:", and on the next line the nozzle temperature, speed, 
 infill. Results that depend on a test piece are kept only with that statement, or, without it, when
 their row names a direction (catalog.datasheets.specimens).
 
+A sheet with no such title line, as Rock PLA's, is named by its opening sentence instead: "Rock
+PLA is a unique PLA composite …" (catalog.datasheets.text.opening_title).
+
 Some sheets add tables for another product, headed such as "Mechanical Properties (Carbon Fiber)",
 "(Transparent)" or "(Other filament)". Which filament the database's entry is, the sheet cannot
 say, so those tables' rows are listed under ``unparsed``. So are the rows of Easy Nylon's "(Wet
@@ -31,7 +34,7 @@ from catalog.datasheets.record import Reading, Specimen, num, reading
 from catalog.datasheets.results import NOT_EXACT, keep, pass_over
 from catalog.datasheets.rows import plain, read_row
 from catalog.datasheets.specimens import keep_printed
-from catalog.datasheets.text import normalize, range_of
+from catalog.datasheets.text import normalize, opening_title, range_of
 from catalog.datasheets.vocabulary import term_of
 
 _title = re.compile(r"^(OVERTURE\b.*?)\s*TECHNICAL DATA SHEET$")
@@ -49,7 +52,7 @@ _conditions = re.compile(r"^nozzle temperature\s*=")
 def read_overture(text: str) -> Reading | None:
     """The sheet's text as read from the PDF, or ``None`` when it is not Overture's template."""
     lines = [line.strip() for line in normalize(text).split("\n")]
-    title = next((found[1] for line in lines if (found := _title.match(line))), None)
+    title = next((found[1] for line in lines if (found := _title.match(line))), None) or opening_title(lines)
     if title is None or not _is_overture(lines):
         return None
     read = reading(title, _footer_of(lines), _specimen_of(lines))
