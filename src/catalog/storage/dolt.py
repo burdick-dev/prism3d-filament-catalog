@@ -11,6 +11,7 @@ import doltlite  # noqa: F401  # isort: skip  (must load before sqlite3 does)
 
 import os
 import sqlite3
+from collections import defaultdict
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -166,15 +167,46 @@ def put_record(db: Connection, record: DatasheetRecord) -> None:
 def replace_record(db: Connection, record: DatasheetRecord) -> None:
     """Puts a filament's record in place of any it had. The caller holds the transaction; a record of a
     filament another brand's record holds is refused before anything is written."""
-    for row in rows(db, "select record from sheet_reads where filament_id = ?", record["filament"]):
-        held = loads(row["record"])["brand"]
-        if held != record["brand"]:
-            raise ValueError(f"filament {record['filament']} is {held}'s, not {record['brand']}'s")
-    db.execute("delete from sheet_reads where filament_id = ?", (record["filament"],))
-    db.execute(
-        "insert into sheet_reads values (?, ?, ?, ?)",
-        (record["filament"], record["sheet"]["sha256"], record["sheet"]["url"], dumps(record)),
-    )
+    refused = replace_records(db, [record])
+    if refused:
+        raise refused[0][1]
+
+
+def replace_records(db: Connection, replacements: list[DatasheetRecord]) -> list[tuple[int, ValueError]]:
+    """Replaces records in input order in the caller's transaction, returning refusals by input index."""
+    if not replacements:
+        return []
+    filaments = dumps(list(dict.fromkeys(record["filament"] for record in replacements)))
+    held: dict[str, list[str]] = defaultdict(list)
+    for row in rows(
+        db,
+        "select filament_id, record from sheet_reads where filament_id in (select value from json_each(?)) "
+        "order by filament_id, sha256",
+        filaments,
+    ):
+        held[row["filament_id"]].append(row["record"])
+
+    refused: list[tuple[int, ValueError]] = []
+    for index, record in enumerate(replacements):
+        filament = record["filament"]
+        try:
+            for previous in held[filament]:
+                brand = loads(previous)["brand"]
+                if brand != record["brand"]:
+                    raise ValueError(f"filament {filament} is {brand}'s, not {record['brand']}'s")
+            db.execute("delete from sheet_reads where filament_id = ?", (filament,))
+            # Later checks for this filament must see the delete even if serialization fails.
+            held[filament].clear()
+            encoded = dumps(record)
+            db.execute(
+                "insert into sheet_reads values (?, ?, ?, ?)",
+                (filament, record["sheet"]["sha256"], record["sheet"]["url"], encoded),
+            )
+        except ValueError as error:
+            refused.append((index, error))
+        else:
+            held[filament].append(encoded)
+    return refused
 
 
 #: A filament's sheet as last checked: (filament id, url) to (checked on, sha256, whether it failed).

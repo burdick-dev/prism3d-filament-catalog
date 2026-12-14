@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -36,14 +37,32 @@ def test_a_record_for_a_filament_another_brand_holds_is_refused_and_the_rest_is_
     db = open_catalog(path)
     put_record(db, {**record("1", "PLA", 1.2), "brand": "Fiberlogy"})
     commit(db, "read")
+    new = replace(TARGET, filament="2", name="ABS")
+    other_brand = replace(new, brand="Fiberlogy")
+    first = checked("read", read=True)
+    statements: list[str] = []
     db.execute("begin")
-    refused, held = scraper.write_checked(db, [checked("read", read=True)])
+    db.set_trace_callback(statements.append)
+    refused, held = scraper.write_checked(
+        db,
+        [
+            first,
+            replace(first, target=new, record=record("2", "ABS", 1.0)),
+            replace(first, target=other_brand, record={**record("2", "ABS", 1.1), "brand": "Fiberlogy"}),
+            replace(first, target=new, record=record("2", "ABS", 1.05, "1")),
+        ],
+    )
+    db.set_trace_callback(None)
     db.execute("commit")
-    assert [(r["brand"], r["density"]) for r in records(db)] == [("Fiberlogy", 1.2)]
-    assert len(refused) == 1
-    assert refused[0].startswith("Bambu Lab PLA: refused:")
+    assert [(r["brand"], r["density"]) for r in records(db)] == [("Bambu Lab", 1.05), ("Fiberlogy", 1.2)]
+    assert refused == [
+        "Bambu Lab PLA: refused: filament 1 is Fiberlogy's, not Bambu Lab's",
+        "Fiberlogy ABS: refused: filament 2 is Bambu Lab's, not Fiberlogy's",
+    ]
     assert held is False
-    assert len(rows(db, "select * from sheet_checks")) == 1
+    assert len(rows(db, "select * from sheet_checks")) == 2
+    reads = [sql for sql in statements if sql.lower().startswith("select") and "sheet_reads" in sql.lower()]
+    assert len(reads) == 1
     db.close()
 
 
