@@ -9,10 +9,11 @@ A fetch follows a redirect only to an HTTPS address on the same site as the addr
 have too (catalog.web): a sheet that leads elsewhere, or is larger, is not fetched.
 
 Requests to one site are ``SITE_PAUSE`` seconds apart, so a run that checks a store's many pages
-does not hurry it; a site that limits more tightly than that is asked as far apart as ``SLOW_SITES``
-says. A site that answers "not now" (``BUSY``) is asked again after the wait it names,
-at most ``MOST_WAIT`` seconds, ``RETRIES`` times; one still busy then is not asked again in this run,
-so a store that turns us away costs a run a few minutes, not one wait per page.
+does not hurry it; asked ``slow``ly, as collect's checks are, a site that limits more tightly than
+that is asked as far apart as ``SLOW_SITES`` says. A site that answers "not now" (``BUSY``) is asked
+again after the wait it names, at most ``MOST_WAIT`` seconds, ``RETRIES`` times; one still busy then
+is not asked again in this run, so a store that turns us away costs a run a few minutes, not one
+wait per page.
 """
 
 import email.utils
@@ -129,7 +130,7 @@ def cached(known: str) -> bool:
     return _copy(known) is not None
 
 
-def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True) -> bytes | str:
+def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True, slow: bool = False) -> bytes | str:
     """A sheet's bytes, from the cache when ``known`` names a PDF there; a store page is always
     fetched again. A string says why not.
 
@@ -138,14 +139,15 @@ def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True) -
     ``MOST_DOWNLOADED``. A transfer that breaks after the maker answered is not: it raises, so a
     check cannot pass without the sheet it checks. The copy is kept by its fingerprint, taken from
     the bytes as fetched. Without ``redirects``, no redirect is followed: it is unavailable, and
-    the string names where it leads.
+    the string names where it leads. ``slow``, a site in ``SLOW_SITES`` is asked as far apart as it
+    says there: collect's checks are, catalog-verify's on GitHub's runners need not be.
     """
     copy = _copy(known) if known else None
     if copy is not None:
         return copy
     ask = _Ask(url, url)
     with client() as http:
-        while isinstance(answer := _exchange(http, ask, redirects), _Ask):
+        while isinstance(answer := _exchange(http, ask, redirects, slow), _Ask):
             ask = answer
     if isinstance(answer, bytes):
         CACHE.mkdir(parents=True, exist_ok=True)
@@ -163,12 +165,12 @@ class _Ask:
     hops: int = 0
 
 
-def _exchange(http: httpx.Client, ask: _Ask, redirects: bool) -> bytes | str | _Ask:
+def _exchange(http: httpx.Client, ask: _Ask, redirects: bool, slow: bool = False) -> bytes | str | _Ask:
     """One request, paced, and what its answer comes to (:func:`_answer`): or why a site is not asked."""
     busy = _busy_site(ask.at)
     if busy is not None:
         return busy
-    _pace(ask.at)
+    _pace(ask.at, slow)
     try:
         response = http.send(http.build_request("GET", ask.at), stream=True, follow_redirects=False)
     except httpx.HTTPError as error:
@@ -251,14 +253,15 @@ def _busy_site(url: str) -> str | None:
     return f"{site_of(url)} was busy earlier in this run; not asked again" if site_of(url) in _busy else None
 
 
-def _pace(url: str) -> None:
-    """Takes ``url``'s site's next turn, its pause (``SITE_PAUSE``, or the site's in ``SLOW_SITES``) after
-    the last one taken, and waits for it."""
+def _pace(url: str, slow: bool = False) -> None:
+    """Takes ``url``'s site's next turn, its pause (``SITE_PAUSE``, or ``slow``, the site's in
+    ``SLOW_SITES``) after the last one taken, and waits for it."""
     where = site_of(url)
     with _turns:
         now = clock()
         last = _asked.get(where)
-        turn = now if last is None else max(now, last + SLOW_SITES.get(where, SITE_PAUSE))
+        pause = SLOW_SITES.get(where, SITE_PAUSE) if slow else SITE_PAUSE
+        turn = now if last is None else max(now, last + pause)
         _asked[where] = turn
     if turn > now:
         sleep(turn - now)

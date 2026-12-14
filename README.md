@@ -220,7 +220,7 @@ again.
 **Which sheets a run fetches.** Every sheet a filament links is checked again once `sheet_checks`
 says it was last checked 30 days ago or more (`--stale-days`); a sheet never checked is due at once,
 and a record read before `sheet_checks` existed counts as checked the day it was read. A run fetches
-at most 40 of them (`--sheet-budget`), the longest unchecked first (a store page that lists no specifications fetches its filament's next page of its own too, one more fetch each; see Store pages), and at most 8 of one brand's store pages (`--store-budget`), so the whole set is spread over the days. Each site's sheets are fetched one at a time with a pause of
+at most 40 of them (`--sheet-budget`), the longest unchecked first (a store page that lists no specifications fetches its filament's next page of its own too, one more fetch each; see Store pages), and at most 8 pages of one brand's store (`--store-budget`; its PDF sheets count only against `--sheet-budget`), so the whole set is spread over the days. Each site's sheets are fetched one at a time with a pause of
 two seconds between them, and the sites at once, so a store asked slowly does not hold up the rest. Every sheet fetched is read again by its maker's reader, and every value runs through the checks, as `catalog-scrape` does, so a reader or check that changed reaches each sheet the next time it is checked. When the reading is the filament's record apart from the day it was read, the record is left as it is and only `checked_at` changes; otherwise the reading replaces the record. A store page's prices and reviews change daily, so it is pinned by the sha256 of its specifications' text (below). A sheet that cannot be fetched, a 404 or a transfer that breaks, or that its reader trips on, is skipped and listed at the end of the run with why, and the record it had is kept: a sheet that went missing is never deleted. Such a failure is often passing, a site that was down or asked us to slow down, so the sheet is due again on the next run rather than in 30 days; it comes after every sheet that is due anyway, so one that fails every day takes only what the budget leaves. A sheet that was held back keeps its record and the sha256 it had. Fetched sheets are kept under `.cache/sheets`
 by their sha256, not in `catalog.db`.
 
@@ -333,7 +333,7 @@ the sources' snapshots have. A sheet that leads off its site, redirects too ofte
 not fetched: it is a failure naming where it led or why, listed at the end of the run, and the
 record it had is kept. Requests to one site are five seconds apart, besides the two-second pause
 between sheets, so a store's many pages are not fetched in a rush; ELEGOO's store, which answers 429
-to a third page within about two minutes from one address, is asked 75 seconds apart (`SLOW_SITES`). A site that answers 429 or 503
+to a third page within about two minutes from one address, is asked 75 seconds apart (`SLOW_SITES`) by collect; `catalog-verify`, on GitHub's runners, asks it at the usual pace. A site that answers 429 or 503
 is asked again after the wait its `Retry-After` names, at most a minute (10 s, then 30 s, when it
 names none), twice; still busy then, it is a failure, and the site is not asked again in that run,
 so a store that turns the runner away costs a run a few minutes rather than a wait per page.

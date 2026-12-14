@@ -70,6 +70,8 @@ class Target:
     #: A store page's fallbacks: the filament's other pages in its brand's store, in rank order, each
     #: tried in turn when the page before it lists no specifications (catalog.datasheets.refresh).
     fallbacks: tuple[str, ...] = ()
+    #: Whether ``url`` is a page in the brand's store (``STORE_PAGES``) rather than a sheet.
+    store_page: bool = False
 
 
 class Found(TypedDict):
@@ -133,7 +135,7 @@ def _target(
     if sheet:
         return Target(filament["id"], brand, name, material, sheet)
     ranked = pages.get(filament["id"])
-    return Target(filament["id"], brand, name, material, ranked[0], ranked[1:]) if ranked else None
+    return Target(filament["id"], brand, name, material, ranked[0], ranked[1:], store_page=True) if ranked else None
 
 
 def store_pages(snapshot: Snapshot, brand: str) -> dict[str, tuple[str, ...]]:
