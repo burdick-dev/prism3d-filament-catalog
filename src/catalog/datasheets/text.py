@@ -28,15 +28,15 @@ def rows_of(lines: list[str], labels: list[re.Pattern[str]]) -> list[str]:
     """The table's rows: a line matching one of ``labels`` starts a row, and every other line
     continues the row above, because the PDF wraps a long cell onto its own line. Lines before the
     first label are left out."""
-    rows: list[str] = []
+    rows: list[list[str]] = []
     for line in lines:
         if line == "":
             continue
         if any(label.search(line) for label in labels):
-            rows.append(line)
+            rows.append([line])
         elif rows:
-            rows[-1] += f" {line}"
-    return rows
+            rows[-1].append(line)
+    return [" ".join(row) for row in rows]
 
 
 _number = r"(\d+(?:\.\d+)?)"
