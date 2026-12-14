@@ -222,14 +222,14 @@ def test_verify_distinguishes_passing_failed_and_unchecked_values(
 
 
 @pytest.mark.usefixtures("workspace")
-def test_scrape_defaults_to_bambu_and_keeps_the_last_commit_when_the_sheet_is_unavailable(
+def test_scrape_defaults_to_bambu_and_keeps_the_record_when_the_sheet_is_unavailable(
     sheet: bytes, snapshot: Snapshot, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     path = Path("all.json")
     path.write_text(json.dumps(snapshot), encoding="utf-8")
     monkeypatch.setattr("sys.argv", ["catalog-scrape", str(path)])
     # Unavailable however often it is asked.
-    replies = iter([httpx.Response(200, content=sheet), *(httpx.Response(503) for _ in range(3))])
+    replies = iter([httpx.Response(200, content=sheet), *(httpx.Response(503) for _ in range(6))])
 
     def maker(request: httpx.Request) -> httpx.Response:
         assert str(request.url) == SHEET_URL
@@ -249,11 +249,25 @@ def test_scrape_defaults_to_bambu_and_keeps_the_last_commit_when_the_sheet_is_un
 
     scrape()
 
+    # The failure is an erratum, so it is committed; the record is kept.
     output = capsys.readouterr().out
     assert f"failed: Bambu Lab ABS <{SHEET_URL}>: HTTP 503 after 3 tries" in output
-    assert output.endswith("nothing changed\n")
     with read_committed() as committed:
-        assert committed.commit == first
+        failed = committed.commit
+        assert failed != first
+        assert output.endswith(f"committed {failed}\n")
+        assert committed.db.execute("select count(*) n from sheet_reads").fetchall() == [{"n": 1}]
+        # The catalog lists no filaments here, so the failure is ERRATA.md's alone, not a table row.
+        assert committed.db.execute("select failure from sheet_checks").fetchall() == [
+            {"failure": "HTTP 503 after 3 tries; its site is not asked again this run"}
+        ]
+    assert "| `not_fetched` | not fetched: HTTP 503 after 3 tries;" in Path("ERRATA.md").read_text(encoding="utf-8")
+
+    # The same failure again is only a date.
+    scrape()
+    assert capsys.readouterr().out.endswith("nothing changed\n")
+    with read_committed() as committed:
+        assert committed.commit == failed
 
 
 @pytest.mark.usefixtures("workspace")

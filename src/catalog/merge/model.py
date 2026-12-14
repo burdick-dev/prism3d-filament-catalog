@@ -78,7 +78,9 @@ class Measurement:
 class Erratum:
     """One value a source states that the catalog held back, and why: published as errata.
 
-    ``kind`` is ``failed_check``, ``doubted`` or ``excluded_by_rule`` (catalog.datasheets.record.Kind).
+    ``kind`` is ``failed_check``, ``doubted`` or ``excluded_by_rule`` (catalog.datasheets.record.Kind)
+    for a value; or, for a whole sheet, which names no property or value, ``sheet_held_back``,
+    ``not_fetched`` or ``not_read`` (catalog.storage.sheet_errata).
     """
 
     property: str | None

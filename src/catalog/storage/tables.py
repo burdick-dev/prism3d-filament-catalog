@@ -24,6 +24,8 @@ from catalog.merge.model import Color, Erratum, Filament, Size
 from catalog.sources import CREDITED, OFDB
 from catalog.storage.dolt import Connection, rows
 from catalog.storage.schema import BY_NAME
+from catalog.storage.sheet_errata import KINDS as SHEET_KINDS
+from catalog.storage.sheet_errata import SheetErratum, by_filament, sheet_errata
 
 Row = tuple[Any, ...]
 
@@ -117,29 +119,58 @@ def _errata_rows(filament: str, errata: list[Erratum]) -> list[Row]:
     ]
 
 
-def put_errata(db: Connection, records: list[DatasheetRecord]) -> None:
-    """Replaces the errata of each record's filament, as the next merge would, for a run that reads
-    sheets without merging (catalog-scrape): ERRATA.md and the published table then show what the
-    records hold back now. A filament the catalog lacks has none. The caller holds the transaction."""
+def put_errata(db: Connection, filaments: list[str]) -> None:
+    """Replaces the errata of each of ``filaments`` whose sheets were just checked, as the next merge
+    would, for a run that reads sheets without merging (catalog-scrape): ERRATA.md and the published
+    table then show what their records hold back now, and which of their sheets were held back whole
+    or could not be fetched or read. A filament the catalog lacks has none. The caller holds the
+    transaction, and has written the records and checks."""
     listed = {str(row["id"]) for row in rows(db, "select id from filaments")}
-    # A record refused, as another brand's, is not the one sheet_reads holds.
-    held = {
-        (str(row["filament_id"]), str(row["sha256"])) for row in rows(db, "select filament_id, sha256 from sheet_reads")
+    chosen = [filament for filament in dict.fromkeys(filaments) if filament in listed]
+    # The record sheet_reads holds is the filament's: a record refused, as another brand's, is not.
+    held: dict[str, DatasheetRecord] = {
+        str(row["filament_id"]): loads(row["record"]) for row in rows(db, "select filament_id, record from sheet_reads")
     }
-    records = [record for record in records if (record["filament"], record["sheet"]["sha256"]) in held]
-    # A filament's last record is the one that counts: each replaces the errata the one before left.
-    latest = {record["filament"]: record for record in records}
+    sheets = by_filament(sheet_errata(db))
     marks = ", ".join("?" for _ in _ERRATA_COLUMNS)
-    db.executemany("delete from errata where filament_id = ?", [(filament,) for filament in latest])
+    db.executemany("delete from errata where filament_id = ?", [(filament,) for filament in chosen])
     db.executemany(
         f"insert into errata ({', '.join(_ERRATA_COLUMNS)}) values ({marks})",
-        [
-            row
-            for filament, record in latest.items()
-            if filament in listed
-            for row in _errata_rows(filament, errata_of(record))
-        ],
+        [row for filament in chosen for row in _errata_rows(filament, _errata(held.get(filament), sheets, filament))],
     )
+    _credit(db, {str(row["source"]) for row in rows(db, "select distinct source from errata")})
+
+
+def _drop_stale_sheet_errata(db: Connection, merged: set[str], found: list[SheetErratum]) -> None:
+    """Removes the whole sheets' errata of filaments the merge no longer has that no sheet check gives
+    now, as a check forgotten when the snapshot dropped the filament. Their values' errata stay, as
+    their records do."""
+    now = {(each.filament_id, each.erratum.url, each.erratum.kind, each.erratum.reason) for each in found}
+    stale = [
+        (row["filament_id"], row["position"])
+        for row in rows(
+            db,
+            "select filament_id, position, url, kind, reason from errata "
+            "where kind in (select value from json_each(?))",
+            dumps(list(SHEET_KINDS)),
+        )
+        if row["filament_id"] not in merged and (row["filament_id"], row["url"], row["kind"], row["reason"]) not in now
+    ]
+    db.executemany("delete from errata where filament_id = ? and position = ?", stale)
+
+
+def _credit(db: Connection, named: set[str]) -> None:
+    """Credits each source of ``named`` the catalog does not credit yet, such as the maker's, named by
+    the errata of a sheet that failed before any was read; the next merge credits it too (``_named``)."""
+    db.executemany(
+        "insert into sources (id, name, license, url, credit) values (?, ?, ?, ?, ?) on conflict (id) do nothing",
+        [(s.id, s.name, s.license, s.url, s.credit) for key, s in CREDITED.items() if key in named],
+    )
+
+
+def _errata(record: DatasheetRecord | None, sheets: dict[str, list[Erratum]], filament: str) -> list[Erratum]:
+    """A filament's errata: the values its record holds back, then its whole sheets'."""
+    return (errata_of(record) if record is not None else []) + sheets.get(filament, [])
 
 
 @dataclass
@@ -180,14 +211,17 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         today,
         within=("filament_id", {f.id for f in merged.filaments}),
     )
+    found = sheet_errata(db)
+    sheets = by_filament(found)
     counts["errata"] = _put(
         db,
         "errata",
         _ERRATA_COLUMNS,
-        [row for f in merged.filaments for row in _errata_rows(f.id, f.errata)],
+        [row for f in merged.filaments for row in _errata_rows(f.id, f.errata + sheets.get(f.id, []))],
         today,
         within=("filament_id", {f.id for f in merged.filaments}),
     )
+    _drop_stale_sheet_errata(db, {f.id for f in merged.filaments}, found)
     type_kept(db)
     counts["types"] = _put(
         db, "types", ["id", "name", "base", "trait"], [(t.id, t.name, t.base, t.trait) for t in merged.types], today
@@ -311,7 +345,7 @@ def _named(db: Connection) -> set[str]:
            union select value from colors, json_each(colors.sources)
            union select value from sizes, json_each(sizes.sources)
            union select source from color_aliases union select source from store_links
-           union select source from measurements""",
+           union select source from measurements union select source from errata""",
     )
     return {str(row["source"]) for row in named if row["source"] is not None}
 

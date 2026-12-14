@@ -103,8 +103,8 @@ def _write(db: Connection, checked: list[Checked]) -> tuple[list[str], bool]:
     try:
         migrate(db)
         refused, reasons = write_checked(db, checked)
-        # The errata of the records read again, so ERRATA.md shows them before the next collect.
-        tables.put_errata(db, [each.record for each in checked if each.record is not None])
+        # The errata of the filaments checked, so ERRATA.md shows them before the next collect.
+        tables.put_errata(db, [each.target.filament for each in checked])
         if only_dates_changed(db) and not reasons:
             db.execute("rollback")
             return refused, False
