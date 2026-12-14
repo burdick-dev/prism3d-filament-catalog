@@ -9,7 +9,8 @@ A fetch follows a redirect only to an HTTPS address on the same site as the addr
 have too (catalog.web): a sheet that leads elsewhere, or is larger, is not fetched.
 
 Requests to one site are ``SITE_PAUSE`` seconds apart, so a run that checks a store's many pages
-does not hurry it. A site that answers "not now" (``BUSY``) is asked again after the wait it names,
+does not hurry it; a site that limits more tightly than that is asked as far apart as ``SLOW_SITES``
+says. A site that answers "not now" (``BUSY``) is asked again after the wait it names,
 at most ``MOST_WAIT`` seconds, ``RETRIES`` times; one still busy then is not asked again in this run,
 so a store that turns us away costs a run a few minutes, not one wait per page.
 """
@@ -37,6 +38,10 @@ CACHE = Path(".cache/sheets")
 MOST_REDIRECTS = 10
 #: Seconds between two requests to one site (:func:`site`).
 SITE_PAUSE = 5.0
+#: Seconds between two requests to a site that turns away more than ``SITE_PAUSE`` allows. ELEGOO's
+#: store (on Shopify) answers 429 to a third page within about two minutes from one address, and
+#: keeps doing so through a minute's wait; a page every 75 seconds is let through.
+SLOW_SITES: dict[str, float] = {"elegoo.com": 75.0}
 #: The answers that mean "not now": too many requests, or unavailable for the moment.
 BUSY = frozenset({429, 503})
 #: How many times a busy answer is asked again, and the waits between when the site names none.
@@ -187,7 +192,7 @@ def _busy_answer(response: httpx.Response, ask: _Ask) -> str | _Ask:
     """A "not now": the request again after the wait the site names, or, after every retry, why its
     site is not asked again in this run."""
     if ask.tries == len(RETRIES):
-        _busy.add(_site_of(ask.at))
+        _busy.add(site_of(ask.at))
         return (
             f"HTTP {response.status_code} after {ask.tries + 1} tries{_busy_detail(response)}; "
             "its site is not asked again this run"
@@ -228,7 +233,7 @@ def _redirect_answer(response: httpx.Response, ask: _Ask, redirects: bool) -> st
     return replace(ask, at=to, hops=ask.hops + 1)
 
 
-def _site_of(url: str) -> str:
+def site_of(url: str) -> str:
     """The site an address is on, or the address itself when it has no host."""
     try:
         host = urlsplit(url).hostname
@@ -239,14 +244,15 @@ def _site_of(url: str) -> str:
 
 def _busy_site(url: str) -> str | None:
     """Why ``url`` is not asked, when its site was still busy after every retry in this run."""
-    return f"{_site_of(url)} was busy earlier in this run; not asked again" if _site_of(url) in _busy else None
+    return f"{site_of(url)} was busy earlier in this run; not asked again" if site_of(url) in _busy else None
 
 
 def _pace(url: str) -> None:
-    """Waits until ``SITE_PAUSE`` has passed since ``url``'s site was last asked, and notes it asked now."""
-    where = _site_of(url)
+    """Waits until its pause (``SITE_PAUSE``, or the site's in ``SLOW_SITES``) has passed since ``url``'s
+    site was last asked, and notes it asked now."""
+    where = site_of(url)
     last = _asked.get(where)
-    if last is not None and (wait := last + SITE_PAUSE - clock()) > 0:
+    if last is not None and (wait := last + SLOW_SITES.get(where, SITE_PAUSE) - clock()) > 0:
         sleep(wait)
     _asked[where] = clock()
 

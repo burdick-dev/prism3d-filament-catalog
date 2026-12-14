@@ -1,8 +1,10 @@
 """Which sheets a run fetches again, and what came of each.
 
 Each sheet a filament links is checked again once its last check is ``STALE_DAYS`` old, at most
-``BUDGET`` in a run, the longest unchecked first, so a run stays short and the whole set is spread
-over the days. Every sheet checked is read again by its maker's reader, and every value runs through
+``BUDGET`` in a run, and at most ``STORE_BUDGET`` of one store's pages, the longest unchecked first,
+so a run stays short and the whole set is spread over the days. Each site's sheets are fetched in
+turn, and the sites at once, so a store asked slowly (catalog.datasheets.pdf.SLOW_SITES) does not
+hold up the rest. Every sheet checked is read again by its maker's reader, and every value runs through
 the checks, so a reader or check that changed reaches each sheet the next time it is checked. A reading that
 is the filament's record apart from the day it was read leaves the record as it is: only the day it
 was checked changes. A store page is pinned by its specifications' sha256, since the rest of the page
@@ -19,14 +21,15 @@ import datetime
 import hashlib
 import time
 from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 
 from catalog.datasheets.checks import OfdbFilament
-from catalog.datasheets.pdf import fetch_sheet, fingerprint
+from catalog.datasheets.pdf import fetch_sheet, fingerprint, site_of
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import DatasheetRecord
 from catalog.datasheets.sheet import NO_SPECIFICATIONS, read_fetched
-from catalog.datasheets.targets import Snapshot, Target, found_for, targets
+from catalog.datasheets.targets import STORE_PAGES, Snapshot, Target, found_for, targets
 
 #: Seconds between two fetches, so a maker's site is not hurried.
 PAUSE_SECONDS = 2.0
@@ -34,6 +37,9 @@ PAUSE_SECONDS = 2.0
 STALE_DAYS = 30
 #: The most sheets one run fetches.
 BUDGET = 40
+#: The most pages of one brand's store (``STORE_PAGES``) one run fetches: at the pace its site is
+#: asked (catalog.datasheets.pdf.SLOW_SITES), eight take about ten minutes.
+STORE_BUDGET = 8
 
 #: The note of a sheet whose reading is the record it has.
 UNCHANGED = "unchanged"
@@ -84,17 +90,18 @@ def every_target(snapshot: Snapshot) -> list[Target]:
 
 @dataclass(frozen=True)
 class Schedule:
-    """How often sheets are checked again, and how many a run takes."""
+    """How often sheets are checked again, and how many a run takes: in all, and of one store."""
 
     stale_days: int = STALE_DAYS
     budget: int = BUDGET
+    store_budget: int = STORE_BUDGET
 
 
 def due(
     every: list[Target], last: Mapping[Key, LastCheck], today: str, schedule: Schedule = Schedule()
 ) -> list[Target]:
     """The sheets to check on ``today``: those never checked, last checked ``stale_days`` ago or more,
-    or whose last check failed, at most ``budget`` of them.
+    or whose last check failed, at most ``budget`` of them and ``store_budget`` of one store's pages.
 
     A failure is often passing, a site that was down or asked us to slow down, so a sheet whose last
     check failed is due again the next day rather than in ``stale_days``. It comes after every sheet
@@ -116,7 +123,17 @@ def due(
         return (retried(target), "" if before is None else before.checked_at, shuffle)
 
     stale = [target for target in every if _is_due(last.get(key(target)), cutoff, today)]
-    return sorted(stale, key=order)[: max(schedule.budget, 0)]
+    taken: dict[str, int] = {}
+    chosen: list[Target] = []
+    for target in sorted(stale, key=order):
+        if len(chosen) >= schedule.budget:
+            break
+        if target.brand in STORE_PAGES:
+            if taken.get(target.brand, 0) >= schedule.store_budget:
+                continue
+            taken[target.brand] = taken.get(target.brand, 0) + 1
+        chosen.append(target)
+    return chosen
 
 
 def _is_due(before: LastCheck | None, cutoff: str, today: str) -> bool:
@@ -135,21 +152,34 @@ def check_sheets(
     fetch: Callable[[str], bytes | str] | None = None,
     fetch_fallback: Callable[[str], bytes | str] | None = None,
 ) -> list[Checked]:
-    """Fetches each of ``chosen`` again, one at a time with a pause between, and reads it. ``ofdb`` is
+    """Fetches each of ``chosen`` again and reads it: one site's in turn with a pause between, and the
+    sites at once. They come back in the order of ``chosen``. ``ofdb`` is
     the Open Filament Database's filaments by id, for the checks; ``held`` is the record each filament
     has, by id, so a reading that is the same is not written again. Each is reported as it is checked.
     ``fetch`` fetches a sheet, and ``fetch_fallback`` a store page given way to: by default without
     following a redirect, or with ``fetch`` when only that is given."""
-    found: list[Checked] = []
-    for at, target in enumerate(chosen):
-        if at:
-            time.sleep(PAUSE_SECONDS)
+    fetchers = (fetch or fetch_sheet, fetch_fallback or fetch or _without_redirects)
+
+    def one(target: Target) -> Checked:
         had = (held or {}).get(target.filament)
-        fetchers = (fetch or fetch_sheet, fetch_fallback or fetch or _without_redirects)
         checked = _check(target, last.get(key(target)), had, ofdb.get(target.filament), today, *fetchers)
         print(f"{target.brand} {target.name}: {checked.note}", flush=True)
-        found.append(checked)
-    return found
+        return checked
+
+    def in_turn(positions: list[int]) -> list[tuple[int, Checked]]:
+        found: list[tuple[int, Checked]] = []
+        for turn, at in enumerate(positions):
+            if turn:
+                time.sleep(PAUSE_SECONDS)
+            found.append((at, one(chosen[at])))
+        return found
+
+    sites: dict[str, list[int]] = {}
+    for at, target in enumerate(chosen):
+        sites.setdefault(site_of(target.url), []).append(at)
+    with ThreadPoolExecutor(max_workers=max(len(sites), 1)) as pool:
+        found = dict(pair for site in pool.map(in_turn, sites.values()) for pair in site)
+    return [found[at] for at in range(len(chosen))]
 
 
 def _without_redirects(url: str) -> bytes | str:

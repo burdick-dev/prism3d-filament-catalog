@@ -1,5 +1,10 @@
 import copy
+import threading
+import time
 
+import pytest
+
+from catalog.datasheets import refresh
 from catalog.datasheets.refresh import (
     UNCHANGED,
     Checked,
@@ -9,6 +14,7 @@ from catalog.datasheets.refresh import (
     _is_due,
     _Read,
     _transfer,
+    check_sheets,
     due,
 )
 from catalog.datasheets.targets import Target
@@ -48,6 +54,39 @@ class TestWhichSheetsAreDue:
         assert [t.filament for t in due(every, checks, "2026-12-14", Schedule(30, 10))] == ["c", "a", "b"]
         assert [t.filament for t in due(every, checks, "2026-12-14", Schedule(30, 2))] == ["c", "a"]
         assert due(every, checks, "2026-12-14", Schedule(30, 0)) == []
+
+    def test_at_most_the_store_budget_of_one_stores_pages_and_the_rest_after_them(self) -> None:
+        pages = [Target(f"e{n}", "ELEGOO", "PLA", "PLA", f"https://eu.elegoo.com/p{n}") for n in range(4)]
+        every = [*pages, target("a")]
+        chosen = due(every, {}, "2026-12-14", Schedule(30, 10, 2))
+        assert len([t for t in chosen if t.brand == "ELEGOO"]) == 2
+        assert "a" in [t.filament for t in chosen]
+        assert len(due(every, {}, "2026-12-14", Schedule(30, 2, 2))) == 2
+
+
+def test_each_sites_sheets_are_checked_in_turn_the_sites_at_once_and_come_back_in_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
+    slow = [target("s1", "https://slow.test/1.pdf"), target("s2", "https://slow.test/2.pdf")]
+    fast = target("f", "https://fast.test/f.pdf")
+    started = threading.Event()
+    asked: list[str] = []
+
+    def fetch(url: str) -> bytes | str:
+        asked.append(url)
+        if url.startswith("https://slow."):
+            # The fast site is asked while the slow one is still busy with its first sheet.
+            assert started.wait(5)
+            time.sleep(0.01)
+        else:
+            started.set()
+        return "gone"
+
+    found = check_sheets([slow[0], fast, slow[1]], {}, {}, "2026-12-14", fetch=fetch)
+    assert [c.target.filament for c in found] == ["s1", "f", "s2"]
+    assert asked.index("https://fast.test/f.pdf") < asked.index("https://slow.test/2.pdf")
+    assert asked.index("https://slow.test/1.pdf") < asked.index("https://slow.test/2.pdf")
 
 
 def test_a_transfer_that_breaks_is_one_sheets_failure_named_by_its_error_or_its_kind() -> None:
