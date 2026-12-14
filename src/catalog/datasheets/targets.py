@@ -149,9 +149,12 @@ def _target(
 
 
 def settled(snapshot: Snapshot, found: list[Found]) -> list[Found]:
-    """The sheets in ``found`` the Open Filament Database now links too, so ours can be dropped."""
+    """The sheets in ``found`` the Open Filament Database now links too, so ours can be dropped.
+
+    An entry that gives the sheet's ``named`` is never one: without it, the sheet's title and file
+    name would not name the filament, and the sheet would be held back."""
     linked = {filament["id"]: filament.get("data_sheet_url") for filament in snapshot.get("filaments") or []}
-    return [entry for entry in found if linked.get(entry["filament"]) == entry["url"]]
+    return [entry for entry in found if "named" not in entry and linked.get(entry["filament"]) == entry["url"]]
 
 
 def store_pages(snapshot: Snapshot, brand: str) -> dict[str, tuple[str, ...]]:
