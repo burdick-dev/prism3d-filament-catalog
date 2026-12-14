@@ -332,8 +332,11 @@ another domain (`src/catalog/datasheets/pdf.py`, `same_site`; a country's second
 the sources' snapshots have. A sheet that leads off its site, redirects too often or is larger is
 not fetched: it is a failure naming where it led or why, listed at the end of the run, and the
 record it had is kept. Requests to one site are five seconds apart, besides the two-second pause
-between sheets, so a store's many pages are not fetched in a rush; ELEGOO's store, which answers 429
-to a third page within about two minutes from one address, is asked 75 seconds apart (`SLOW_SITES`) by collect; `catalog-verify`, on GitHub's runners, asks it at the usual pace. A site that answers 429 or 503
+between sheets, so a store's many pages are not fetched in a rush; collect asks ELEGOO's store 75 seconds apart
+(`SLOW_SITES`), a precaution for a Shopify store, while `catalog-verify`, on GitHub's runners, asks it
+at the usual pace. ELEGOO's store answers 429 to every request whose TLS handshake is that of Ubuntu
+24.04's OpenSSL 3.0, however slowly it is asked, and 200 to OpenSSL 3.5's from the same address, so
+`collect.yml` runs `catalog-collect` with Debian trixie's OpenSSL 3.5 loaded first, pinned by sha256. A site that answers 429 or 503
 is asked again after the wait its `Retry-After` names, at most a minute (10 s, then 30 s, when it
 names none), twice; still busy then, it is a failure, and the site is not asked again in that run,
 so a store that turns the runner away costs a run a few minutes rather than a wait per page.
