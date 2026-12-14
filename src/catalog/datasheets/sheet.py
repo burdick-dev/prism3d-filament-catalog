@@ -9,7 +9,7 @@ from catalog.datasheets.layout import items_of
 from catalog.datasheets.page import is_page, page_text
 from catalog.datasheets.pdf import fetch_sheet, fingerprint, text_of
 from catalog.datasheets.readers import DOUBTS, Reader
-from catalog.datasheets.record import DatasheetRecord, as_record
+from catalog.datasheets.record import Columns, DatasheetRecord, Reading, as_record
 from catalog.datasheets.targets import STORE_PAGES, Target, for_filament, same_product
 
 #: Why a store page with no specifications is held back: its filament's next page is tried, if it has one.
@@ -43,13 +43,39 @@ def read_fetched(
             # Drawn as pictures of its words, the sheet has no text a quote could be checked against.
             return "no text layer (its text is an image); held back"
         items = items_of(data)
-    reading = read(text, items)
-    if reading is None:
+    read_as = read(text, items)
+    if read_as is None:
         return "not a template this reader knows; held back"
-    if not (page_names(target, reading["title"]) if store_page else for_filament(target, reading["title"])):
-        return f'the sheet is for "{reading["title"]}"; held back'
+    if isinstance(read_as, Columns):
+        column = column_for(target, read_as)
+        if column is None:
+            return f'the sheet has no column for "{target.name}"; held back'
+        reading = column
+    else:
+        reading = read_as
+        if not (page_names(target, reading["title"]) if store_page else for_filament(target, reading["title"])):
+            return f'the sheet is for "{reading["title"]}"; held back'
     record = as_record(reading, target.filament, target.brand, target.name, target.url, digest, today)
     return hold_back(record, check(record, text, ofdb, DOUBTS.get(target.brand)))
+
+
+def column_for(target: Target, columns: Columns) -> Reading | None:
+    """The column of a sheet for a product line that is ``target``'s filament, by the words of its name.
+
+    The name must give the product line, "Panchroma". A column is the filament's when its name holds
+    the column's name, as "Dual Panchroma Matte PLA" holds "Matte"; the plain column is the filament's
+    when its name says nothing beyond the line and its material, as "Panchroma PLA". A name with a
+    word no column has, as "Panchroma Glow PLA", has no column, since the sheet does not say which
+    column such a product is in.
+    """
+    words = set(re.findall(r"[a-z0-9]+", target.name.lower()))
+    if columns.product.lower() not in words:
+        return None
+    named = [name for name in columns.readings if name != columns.plain and name in words]
+    if len(named) == 1:
+        return columns.readings[named[0]]
+    plain = {columns.product.lower(), columns.plain, *(re.findall(r"[a-z0-9]+", (target.material or "").lower()))}
+    return columns.readings[columns.plain] if not named and words <= plain else None
 
 
 def page_names(target: Target, title: str) -> bool:

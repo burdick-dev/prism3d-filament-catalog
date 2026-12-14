@@ -15,7 +15,7 @@ the dry results are kept, and a wet result only where the dry table has none.
 
 Polymaker's newer one-page sheets set their labels and values apart, column by column: they are
 read from where their text sits (catalog.datasheets.readers.polymaker_layout). Panchroma's one sheet
-for several products is neither template.
+for several products is neither template: catalog.datasheets.readers.polymaker_panchroma reads it.
 """
 
 import re

@@ -19,15 +19,16 @@ from catalog.datasheets.readers.overture import doubts as overture_doubts
 from catalog.datasheets.readers.overture import read_overture
 from catalog.datasheets.readers.polymaker import read_polymaker
 from catalog.datasheets.readers.polymaker_layout import read_polymaker_layout
+from catalog.datasheets.readers.polymaker_panchroma import read_panchroma
 from catalog.datasheets.readers.prusament import read_prusament
 from catalog.datasheets.readers.snapmaker import read_snapmaker
 from catalog.datasheets.readers.sunlu import read_sunlu
 from catalog.datasheets.readers.threedxtech import read_threedxtech
-from catalog.datasheets.record import Reading
+from catalog.datasheets.record import Columns, Reading
 
 #: Reads a sheet from its text and its pieces of text with where they sit, or ``None`` when the sheet
-#: is not a template the reader knows.
-Reader = Callable[[str, list[Item]], Reading | None]
+#: is not a template the reader knows. A sheet for a product line gives a reading per column.
+Reader = Callable[[str, list[Item]], Reading | Columns | None]
 
 #: The reader for each brand's sheets, by the brand's name in the Open Filament Database. A brand in
 #: catalog.datasheets.targets.STORE_PAGES has its store pages read too, as its sheets.
@@ -38,7 +39,9 @@ READERS: dict[str, Reader] = {
     "Prusament": lambda text, _: read_prusament(text),
     "eSUN 3D": read_esun,
     "Overture": lambda text, _: read_overture(text),
-    "Polymaker": lambda text, items: read_polymaker(text) or read_polymaker_layout(text, items),
+    "Polymaker": lambda text, items: (
+        read_polymaker(text) or read_polymaker_layout(text, items) or read_panchroma(text, items)
+    ),
     "Snapmaker": lambda text, _: read_snapmaker(text),
     "SUNLU": lambda text, _: read_sunlu(text),
     # Its store pages (catalog.datasheets.page), for ELEGOO has no data sheets.
