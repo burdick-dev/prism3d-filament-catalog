@@ -132,7 +132,7 @@ def fetches(monkeypatch: pytest.MonkeyPatch, served: dict[str, Any]) -> list[str
     """Serves each url's bytes, or its failure: a string the maker answered with, or an error raised."""
     asked: list[str] = []
 
-    def fetch(url: str) -> bytes | str:
+    def fetch(url: str, **_: object) -> bytes | str:
         asked.append(url)
         answer = served[url]
         if isinstance(answer, Exception):
@@ -296,13 +296,14 @@ def test_the_command_line_passes_the_limit_and_budget(tmp_path: Path, monkeypatc
     given: list[Sheets | None] = []
     monkeypatch.setattr("catalog.collect.collect", lambda _s, _t, sheets: given.append(sheets))
     args = [f"--{name}={tmp_path / f'{name}.json'}" for name in ("ofdb", "openprinttag")]
-    monkeypatch.setattr("sys.argv", ["catalog-collect", *args, "--stale-days=7", "--sheet-budget=5", TODAY])
+    budgets = ["--stale-days=7", "--sheet-budget=5", "--store-budget=3"]
+    monkeypatch.setattr("sys.argv", ["catalog-collect", *args, *budgets, TODAY])
     main()
-    assert given == [Sheets(fixture("ofdb"), 7, 5)]
+    assert given == [Sheets(fixture("ofdb"), 7, 5, 3)]
     given.clear()
     monkeypatch.setattr("sys.argv", ["catalog-collect", *args, TODAY])
     main()
-    assert given == [Sheets(fixture("ofdb"), refresh.STALE_DAYS, refresh.BUDGET)]
+    assert given == [Sheets(fixture("ofdb"), refresh.STALE_DAYS, refresh.BUDGET, refresh.STORE_BUDGET)]
 
 
 def test_a_failure_with_no_message_is_reported_by_its_kind() -> None:

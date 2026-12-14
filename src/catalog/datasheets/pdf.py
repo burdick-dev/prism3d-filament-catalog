@@ -9,15 +9,18 @@ A fetch follows a redirect only to an HTTPS address on the same site as the addr
 have too (catalog.web): a sheet that leads elsewhere, or is larger, is not fetched.
 
 Requests to one site are ``SITE_PAUSE`` seconds apart, so a run that checks a store's many pages
-does not hurry it. A site that answers "not now" (``BUSY``) is asked again after the wait it names,
-at most ``MOST_WAIT`` seconds, ``RETRIES`` times; one still busy then is not asked again in this run,
-so a store that turns us away costs a run a few minutes, not one wait per page.
+does not hurry it; asked ``slow``ly, as collect's checks are, a site that limits more tightly than
+that is asked as far apart as ``SLOW_SITES`` says. A site that answers "not now" (``BUSY``) is asked
+again after the wait it names, at most ``MOST_WAIT`` seconds, ``RETRIES`` times; one still busy then
+is not asked again in this run, so a store that turns us away costs a run a few minutes, not one
+wait per page.
 """
 
 import email.utils
 import hashlib
 import io
 import re
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -37,6 +40,10 @@ CACHE = Path(".cache/sheets")
 MOST_REDIRECTS = 10
 #: Seconds between two requests to one site (:func:`site`).
 SITE_PAUSE = 5.0
+#: Seconds between two requests to a site that turns away more than ``SITE_PAUSE`` allows. ELEGOO's
+#: store (on Shopify) answers 429 to a third page within about two minutes from one address, and
+#: keeps doing so through a minute's wait; a page every 75 seconds is let through.
+SLOW_SITES: dict[str, float] = {"elegoo.com": 75.0}
 #: The answers that mean "not now": too many requests, or unavailable for the moment.
 BUSY = frozenset({429, 503})
 #: How many times a busy answer is asked again, and the waits between when the site names none.
@@ -50,6 +57,9 @@ sleep: Callable[[float], None] = time.sleep
 #: When each site was last asked, and the sites still busy after every retry, in this run.
 _asked: dict[str, float] = {}
 _busy: set[str] = set()
+#: Held while a request's turn at its site is taken, so sites checked at once (catalog.datasheets.refresh)
+#: never share a turn, even when one filament's pages lead to a site another is checking.
+_turns = threading.Lock()
 #: Second-level labels under which a country's domains are registered, as "co.uk" or "com.cn": a site
 #: there is three labels long.
 _SECOND_LEVELS = frozenset({"ac", "co", "com", "edu", "gov", "net", "org"})
@@ -120,7 +130,7 @@ def cached(known: str) -> bool:
     return _copy(known) is not None
 
 
-def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True) -> bytes | str:
+def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True, slow: bool = False) -> bytes | str:
     """A sheet's bytes, from the cache when ``known`` names a PDF there; a store page is always
     fetched again. A string says why not.
 
@@ -129,14 +139,15 @@ def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True) -
     ``MOST_DOWNLOADED``. A transfer that breaks after the maker answered is not: it raises, so a
     check cannot pass without the sheet it checks. The copy is kept by its fingerprint, taken from
     the bytes as fetched. Without ``redirects``, no redirect is followed: it is unavailable, and
-    the string names where it leads.
+    the string names where it leads. ``slow``, a site in ``SLOW_SITES`` is asked as far apart as it
+    says there: collect's checks are, catalog-verify's on GitHub's runners need not be.
     """
     copy = _copy(known) if known else None
     if copy is not None:
         return copy
     ask = _Ask(url, url)
     with client() as http:
-        while isinstance(answer := _exchange(http, ask, redirects), _Ask):
+        while isinstance(answer := _exchange(http, ask, redirects, slow), _Ask):
             ask = answer
     if isinstance(answer, bytes):
         CACHE.mkdir(parents=True, exist_ok=True)
@@ -154,12 +165,12 @@ class _Ask:
     hops: int = 0
 
 
-def _exchange(http: httpx.Client, ask: _Ask, redirects: bool) -> bytes | str | _Ask:
+def _exchange(http: httpx.Client, ask: _Ask, redirects: bool, slow: bool = False) -> bytes | str | _Ask:
     """One request, paced, and what its answer comes to (:func:`_answer`): or why a site is not asked."""
     busy = _busy_site(ask.at)
     if busy is not None:
         return busy
-    _pace(ask.at)
+    _pace(ask.at, slow)
     try:
         response = http.send(http.build_request("GET", ask.at), stream=True, follow_redirects=False)
     except httpx.HTTPError as error:
@@ -187,7 +198,7 @@ def _busy_answer(response: httpx.Response, ask: _Ask) -> str | _Ask:
     """A "not now": the request again after the wait the site names, or, after every retry, why its
     site is not asked again in this run."""
     if ask.tries == len(RETRIES):
-        _busy.add(_site_of(ask.at))
+        _busy.add(site_of(ask.at))
         return (
             f"HTTP {response.status_code} after {ask.tries + 1} tries{_busy_detail(response)}; "
             "its site is not asked again this run"
@@ -228,7 +239,7 @@ def _redirect_answer(response: httpx.Response, ask: _Ask, redirects: bool) -> st
     return replace(ask, at=to, hops=ask.hops + 1)
 
 
-def _site_of(url: str) -> str:
+def site_of(url: str) -> str:
     """The site an address is on, or the address itself when it has no host."""
     try:
         host = urlsplit(url).hostname
@@ -239,16 +250,21 @@ def _site_of(url: str) -> str:
 
 def _busy_site(url: str) -> str | None:
     """Why ``url`` is not asked, when its site was still busy after every retry in this run."""
-    return f"{_site_of(url)} was busy earlier in this run; not asked again" if _site_of(url) in _busy else None
+    return f"{site_of(url)} was busy earlier in this run; not asked again" if site_of(url) in _busy else None
 
 
-def _pace(url: str) -> None:
-    """Waits until ``SITE_PAUSE`` has passed since ``url``'s site was last asked, and notes it asked now."""
-    where = _site_of(url)
-    last = _asked.get(where)
-    if last is not None and (wait := last + SITE_PAUSE - clock()) > 0:
-        sleep(wait)
-    _asked[where] = clock()
+def _pace(url: str, slow: bool = False) -> None:
+    """Takes ``url``'s site's next turn, its pause (``SITE_PAUSE``, or ``slow``, the site's in
+    ``SLOW_SITES``) after the last one taken, and waits for it."""
+    where = site_of(url)
+    with _turns:
+        now = clock()
+        last = _asked.get(where)
+        pause = SLOW_SITES.get(where, SITE_PAUSE) if slow else SITE_PAUSE
+        turn = now if last is None else max(now, last + pause)
+        _asked[where] = turn
+    if turn > now:
+        sleep(turn - now)
 
 
 def _wait(retry_after: str | None, otherwise: float) -> float:
