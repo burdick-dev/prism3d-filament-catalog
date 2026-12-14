@@ -1,7 +1,7 @@
 import pytest
 
 from catalog.datasheets.checks import check
-from catalog.datasheets.readers.threedxtech import _rows_of, read_threedxtech
+from catalog.datasheets.readers.threedxtech import _tables_of, read_threedxtech
 from catalog.datasheets.record import Reading
 from tests.helpers import fixture, record_of, values
 
@@ -16,7 +16,7 @@ CF = read("3dxtech-abs-cf.txt")
 
 
 def test_wrapped_rows_keep_their_fragments_without_crossing_table_boundaries() -> None:
-    assert _rows_of(
+    assert _tables_of(
         [
             "Thermal Properties Standard Unit Metric",
             "Glass Transition Temperature",
@@ -37,17 +37,19 @@ def test_wrapped_rows_keep_their_fragments_without_crossing_table_boundaries() -
             "also not a continuation",
         ]
     ) == [
-        "Glass Transition Temperature (Tg) DSC °C 105",
-        "Deflection Temperature at 0.45 MPa (66psi) ISO 75 °C 76 (see notes)",
-        "Melting Temperature DSC °C 220",
-        "Melting Temperature DSC °C 221",
-        "Density ISO 1183 g/cm³ 1.11",
+        [
+            "Glass Transition Temperature (Tg) DSC °C 105",
+            "Deflection Temperature at 0.45 MPa (66psi) ISO 75 °C 76 (see notes)",
+            "Melting Temperature DSC °C 220",
+            "Melting Temperature DSC °C 221",
+        ],
+        ["Density ISO 1183 g/cm³ 1.11"],
     ]
 
 
 @pytest.mark.parametrize("marker", ["N/A", "/", "-"])
 def test_a_wrapped_no_result_marker_completes_a_row_without_a_digit(marker: str) -> None:
-    assert _rows_of(
+    assert _tables_of(
         [
             "Thermal Properties Standard Unit Metric",
             "Glass Transition Temperature",
@@ -56,8 +58,10 @@ def test_a_wrapped_no_result_marker_completes_a_row_without_a_digit(marker: str)
             "Deflection Temperature at 0.45 MPa ISO 75 °C 76",
         ]
     ) == [
-        f"Glass Transition Temperature (Tg) DSC °C {marker}",
-        "Deflection Temperature at 0.45 MPa ISO 75 °C 76",
+        [
+            f"Glass Transition Temperature (Tg) DSC °C {marker}",
+            "Deflection Temperature at 0.45 MPa ISO 75 °C 76",
+        ]
     ]
 
 
@@ -206,7 +210,38 @@ def test_an_oriented_row_that_is_no_exact_result_is_listed_and_an_empty_one_pass
 
 def test_a_printer_header_without_its_row_says_nothing_of_how_pieces_were_printed() -> None:
     text = fixture("3dxtech-esd-pla.txt").replace("Bambu P1S 240 55 246 0.20 Solid", "See the note below")
-    assert read_threedxtech(text) is None
+    reading = read_threedxtech(text)
+    assert reading is not None
+    assert reading["specimen"] is None
+
+
+def test_a_printer_table_alone_does_not_make_another_makers_sheet_3dxtechs() -> None:
+    assert read_threedxtech(fixture("3dxtech-esd-pla.txt").replace("3DXSTAT", "ACME")) is None
+
+
+def esd(old: str, new: str) -> dict[tuple[str, str | None], str]:
+    reading = read_threedxtech(fixture("3dxtech-esd-pla.txt").replace(old, new, 1))
+    assert reading is not None
+    return {(r["property"], r["direction"]): r["source_quote"] for r in reading["measurements"]}
+
+
+def test_a_qualified_orientation_gives_no_direction_to_its_row_or_the_one_under_it() -> None:
+    quotes = esd("Vertical\nMPa 23", "Vertical xz\nMPa 23")
+    assert ("tensile_strength", "Z") not in quotes
+    assert ("tensile_modulus", "Z") not in quotes
+
+
+def test_a_modulus_row_does_not_take_the_orientation_of_a_row_in_another_table() -> None:
+    header = "Mechanical Property Testing Standard Orientation Unit Typical Value"
+    quotes = esd("MPa 23\nTensile Modulus", f"MPa 23\n{header}\nTensile Modulus")
+    assert ("tensile_strength", "Z") in quotes
+    assert ("tensile_modulus", "Z") not in quotes
+
+
+def test_a_modulus_row_stating_its_own_direction_keeps_it() -> None:
+    quotes = esd("Tensile Modulus ASTM D638 GPa 2.5", "Tensile Modulus ASTM D638 (X-Y) GPa 2.5")
+    assert quotes[("tensile_modulus", "XY")] == "Tensile Modulus ASTM D638 (X-Y) GPa 2.5"
+    assert ("tensile_modulus", "Z") not in quotes
 
 
 def test_a_sheet_naming_its_product_above_tech_data_sheet_is_named_so() -> None:
