@@ -39,22 +39,30 @@ def sheet_errata(db: Connection) -> list[SheetErratum]:
     if not _has(db, "sheet_checks", "held_back"):
         return []
     kept = _kept(db)
-    found: list[SheetErratum] = []
-    for row in rows(
+    checks = rows(
         db,
         "select filament_id, url, failure, held_back from sheet_checks "
         "where failure is not null or held_back is not null order by filament_id, url",
-    ):
-        filament, url = str(row["filament_id"]), str(row["url"])
-        tail = kept.get(filament, "")
-        if row["held_back"] is not None:
-            found.append(SheetErratum(filament, _erratum(url, f"{row['held_back']}{tail}", "sheet_held_back")))
-        if row["failure"] is not None:
-            failure = str(row["failure"])
-            kind = "not_read" if failure.startswith("not read") else "not_fetched"
-            reason = failure if kind == "not_read" else f"not fetched: {failure}"
-            found.append(SheetErratum(filament, _erratum(url, f"{reason}{tail}", kind)))
+    )
+    return [each for check in checks for each in _of_check(check, kept.get(str(check["filament_id"]), ""))]
+
+
+def _of_check(check: dict[str, object], tail: str) -> list[SheetErratum]:
+    """A sheet's check's errata: held back whole, then failed; each reason ending with ``tail``."""
+    filament, url = str(check["filament_id"]), str(check["url"])
+    found = []
+    if check["held_back"] is not None:
+        found.append(SheetErratum(filament, _erratum(url, f"{check['held_back']}{tail}", "sheet_held_back")))
+    if check["failure"] is not None:
+        found.append(SheetErratum(filament, _failed(url, str(check["failure"]), tail)))
     return found
+
+
+def _failed(url: str, failure: str, tail: str) -> Erratum:
+    """A sheet that could not be read, its reader having failed on it, or else could not be fetched."""
+    if failure.startswith("not read"):
+        return _erratum(url, f"{failure}{tail}", "not_read")
+    return _erratum(url, f"not fetched: {failure}{tail}", "not_fetched")
 
 
 def by_filament(found: list[SheetErratum]) -> dict[str, list[Erratum]]:

@@ -1,0 +1,118 @@
+"""The errata of whole sheets: held back whole, or not fetched or read, from ``sheet_checks``; the
+checks of sheets no filament links any more forgotten; and the source they name credited."""
+
+from pathlib import Path
+
+import pytest
+
+from catalog.collect import collect
+from catalog.datasheets import refresh
+from catalog.datasheets.pdf import sha256
+from catalog.datasheets.readers import READERS
+from catalog.storage import tables
+from catalog.storage.dolt import open_catalog, prune_sheet_checks, put_sheet_checks, read_committed, rows
+from catalog.storage.sheet_errata import by_filament, sheet_errata
+from tests.test_sheets import PLA_BASIC, SHEET, TODAY, fetches, pla_basic, sheets, snapshots, with_record
+
+
+@pytest.fixture
+def path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
+    monkeypatch.setattr(refresh, "READERS", {"Bambu Lab": READERS["Bambu Lab"]})
+    return str(tmp_path / "catalog.db")
+
+
+def test_each_whole_sheet_gives_an_erratum_of_its_kind(path: str) -> None:
+    db = open_catalog(path)
+    db.execute("begin")
+    put_sheet_checks(
+        db,
+        [
+            ("a", "https://example.test/a.pdf", TODAY, None, None, "a brochure; held back"),
+            ("b", "https://example.test/b.pdf", TODAY, None, "HTTP 410", None),
+            ("c", "https://example.test/c.pdf", TODAY, None, "not read: ValueError: no table", None),
+            ("d", "https://example.test/d.pdf", TODAY, None, None, None),
+        ],
+    )
+    # A check that fails keeps why its sheet was held back before: the sheet has both.
+    put_sheet_checks(db, [("a", "https://example.test/a.pdf", TODAY, None, "timed out", None)])
+    found = [(each.filament_id, each.erratum.kind, each.erratum.reason) for each in sheet_errata(db)]
+    assert found == [
+        ("a", "sheet_held_back", "a brochure; held back"),
+        ("a", "not_fetched", "not fetched: timed out"),
+        ("b", "not_fetched", "not fetched: HTTP 410"),
+        ("c", "not_read", "not read: ValueError: no table"),
+    ]
+    assert {each.erratum.property for each in sheet_errata(db)} == {None}
+    assert {each.erratum.source for each in sheet_errata(db)} == {"maker"}
+    assert [len(errata) for errata in by_filament(sheet_errata(db)).values()] == [2, 1, 1]
+    db.execute("rollback")
+    db.close()
+
+
+def test_a_whole_sheets_erratum_says_what_record_its_filament_keeps(path: str) -> None:
+    with_record(path, pla_basic("a" * 64, 1.24))
+    db = open_catalog(path)
+    db.execute("begin")
+    put_sheet_checks(db, [(PLA_BASIC[0], PLA_BASIC[1], TODAY, None, "HTTP 404", None)])
+    [found] = sheet_errata(db)
+    assert found.erratum.reason == f"not fetched: HTTP 404; the values read from {PLA_BASIC[1]} on 2026-11-01 are kept"
+    db.execute("rollback")
+    db.close()
+
+
+def test_checks_of_sheets_no_filament_links_are_forgotten_and_the_rest_kept(path: str) -> None:
+    db = open_catalog(path)
+    db.execute("begin")
+    put_sheet_checks(
+        db,
+        [
+            ("f", "https://example.test/old.pdf", TODAY, None, "HTTP 404", None),
+            ("f", "https://example.test/new.pdf", TODAY, None, None, None),
+            ("g", "https://example.test/g.pdf", TODAY, None, "HTTP 503", None),
+        ],
+    )
+    # An empty snapshot forgets nothing.
+    assert not prune_sheet_checks(db, set())
+    # g's sheet was not reached this run, but f's and g's are the ones linked now.
+    assert prune_sheet_checks(db, {("f", "https://example.test/new.pdf"), ("g", "https://example.test/g.pdf")})
+    assert rows(db, "select filament_id, url from sheet_checks order by filament_id") == [
+        {"filament_id": "f", "url": "https://example.test/new.pdf"},
+        {"filament_id": "g", "url": "https://example.test/g.pdf"},
+    ]
+    assert not prune_sheet_checks(db, {("f", "https://example.test/new.pdf"), ("g", "https://example.test/g.pdf")})
+    db.execute("rollback")
+    db.close()
+
+
+def test_a_collect_forgets_a_sheet_its_filament_no_longer_links(path: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    with_record(path, pla_basic(sha256(SHEET), 1.24))
+    db = open_catalog(path)
+    db.execute("begin")
+    put_sheet_checks(db, [(PLA_BASIC[0], "https://example.test/moved-away.pdf", TODAY, None, "HTTP 404", None)])
+    db.execute("commit")
+    db.execute("select dolt_commit('-Am', 'A check of a sheet the filament linked before')")
+    db.close()
+    fetches(monkeypatch, {PLA_BASIC[1]: SHEET})
+    # Only the forgotten check and its erratum changed: that is committed.
+    assert collect(snapshots(), "2026-12-13", path, sheets(stale_days=0)) is not None
+    with read_committed(path) as committed:
+        assert rows(committed.db, "select url from sheet_checks") == [{"url": PLA_BASIC[1]}]
+        assert rows(committed.db, "select count(*) n from errata where kind = 'not_fetched'") == [{"n": 0}]
+
+
+def test_the_source_a_whole_sheets_erratum_names_is_credited(path: str) -> None:
+    with_record(path, pla_basic("a" * 64, 1.24))
+    db = open_catalog(path)
+    db.execute("begin")
+    db.execute("delete from sheet_reads")
+    db.execute("delete from sources where id = 'maker'")
+    put_sheet_checks(db, [(PLA_BASIC[0], PLA_BASIC[1], TODAY, None, "HTTP 404", None)])
+    tables.put_errata(db, [PLA_BASIC[0]])
+    assert rows(db, "select id from sources where id = 'maker'") == [{"id": "maker"}]
+    # Crediting it again changes nothing.
+    tables.put_errata(db, [PLA_BASIC[0]])
+    assert rows(db, "select count(*) n from sources where id = 'maker'") == [{"n": 1}]
+    db.execute("rollback")
+    db.close()

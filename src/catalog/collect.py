@@ -24,6 +24,7 @@ from catalog.storage.dolt import (  # isort: skip  (loads DoltLite first)
     hold_run,
     only_dates_changed,
     open_catalog,
+    prune_sheet_checks,
     records,
     require_clean,
 )
@@ -136,18 +137,26 @@ class _Merge:
     dates_only: bool
 
 
-def _merge(db: Connection, snapshots: Snapshots, checked: list[refresh.Checked], today: str) -> _Merge:
+def _merge(
+    db: Connection,
+    snapshots: Snapshots,
+    checked: list[refresh.Checked],
+    today: str,
+    current: set[refresh.Key] | None = None,
+) -> _Merge:
     """Merges everything into the open transaction. A run that changed only when things were checked
     is rolled back: it is not committed, so a day on which nothing else changed opens no pull request.
     The next run that changes something records its own day; the sheets checked today are due again,
-    and are taken in another order."""
+    and are taken in another order. With ``current``, every sheet the snapshot's filaments link, the
+    checks of sheets no filament links any more are forgotten."""
     migrate(db)
     refused, held = write_checked(db, checked)
+    pruned = current is not None and prune_sheet_checks(db, current)
     merged = build(snapshots.ofdb, snapshots.openprinttag, records(db), tables.history(db))
     _refuse_losses(db, merged)
     written = tables.write(db, merged, today)
     _record_checks(db, snapshots, today)
-    dates_only = only_dates_changed(db) and not held
+    dates_only = only_dates_changed(db) and not held and not pruned
     if dates_only:
         db.execute("rollback")
     return _Merge(merged, written, refused, dates_only)
@@ -175,9 +184,10 @@ def _collect(snapshots: Snapshots, today: str, path: str, sheets: Sheets | None)
     try:
         require_clean(db)
         checked = [] if sheets is None else _check_sheets(db, sheets, today)
+        current = None if sheets is None else {refresh.key(t) for t in refresh.every_target(sheets.snapshot)}
         db.execute("begin")
         try:
-            done = _merge(db, snapshots, checked, today)
+            done = _merge(db, snapshots, checked, today, current)
         except BaseException:
             db.execute("rollback")
             raise

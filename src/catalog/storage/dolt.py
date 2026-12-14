@@ -253,20 +253,26 @@ def sheet_checks(db: Connection) -> SheetChecks:
 def put_sheet_checks(db: Connection, checks: list[tuple[str, str, str, str | None, str | None, str | None]]) -> bool:
     """Records sheets as checked: (filament id, url, checked on, sha256, why it failed, why it was held
     back whole). A check that failed keeps why the sheet was held back before: it says nothing new of
-    the sheet. The caller holds the transaction. Answers whether why any sheet was held back whole
-    changed: ERRATA.md lists those, so that is more than a date."""
+    the sheet. A sheet that fails again keeps why it first failed until a check clears it: the words
+    of a failure vary from run to run, as which of a busy site's sheets was asked first, and would
+    otherwise change its erratum daily. The caller holds the transaction. Answers whether a sheet
+    began or stopped failing, or why one was held back whole changed: those are errata, so that is
+    more than a date."""
     before = {
-        (str(row["filament_id"]), str(row["url"])): row["held_back"]
-        for row in rows(db, "select filament_id, url, held_back from sheet_checks")
+        (str(row["filament_id"]), str(row["url"])): (row["held_back"], row["failure"])
+        for row in rows(db, "select filament_id, url, held_back, failure from sheet_checks")
     }
-    changed = any(
-        failure is None and held_back != before.get((filament, url))
-        for filament, url, _, _, failure, held_back in checks
-    )
+
+    def news(filament: str, url: str, failure: str | None, held_back: str | None) -> bool:
+        held_before, failed_before = before.get((filament, url), (None, None))
+        return (failure is None) != (failed_before is None) or (failure is None and held_back != held_before)
+
+    changed = any(news(filament, url, failure, held_back) for filament, url, _, _, failure, held_back in checks)
     db.executemany(
         "insert into sheet_checks (filament_id, url, checked_at, sha256, failure, held_back) "
         "values (?, ?, ?, ?, ?, ?) on conflict (filament_id, url) do update set "
-        "checked_at = excluded.checked_at, sha256 = excluded.sha256, failure = excluded.failure, "
+        "checked_at = excluded.checked_at, sha256 = excluded.sha256, "
+        "failure = case when excluded.failure is not null then coalesce(sheet_checks.failure, excluded.failure) end, "
         "held_back = case when excluded.failure is null then excluded.held_back else sheet_checks.held_back end",
         checks,
     )
@@ -274,6 +280,23 @@ def put_sheet_checks(db: Connection, checks: list[tuple[str, str, str, str | Non
 
 
 #: Tables that hold only when something was checked. A run that changes nothing else commits nothing.
+def prune_sheet_checks(db: Connection, current: set[tuple[str, str]]) -> bool:
+    """Forgets the checks of sheets no filament links now, as one whose link moved to another sheet,
+    given every (filament id, url) the snapshot's filaments link: their errata would name a sheet that
+    is not the filament's. A check of a current sheet a run did not reach is kept. An empty ``current``,
+    which no real snapshot gives, forgets nothing. The caller holds the transaction. Answers whether
+    any was forgotten."""
+    if not current:
+        return False
+    gone = [
+        (str(row["filament_id"]), str(row["url"]))
+        for row in rows(db, "select filament_id, url from sheet_checks")
+        if (str(row["filament_id"]), str(row["url"])) not in current
+    ]
+    db.executemany("delete from sheet_checks where filament_id = ? and url = ?", gone)
+    return bool(gone)
+
+
 CHECKED_DATES = frozenset({"checks", "sheet_checks"})
 
 
