@@ -317,10 +317,15 @@ rules and fail on findings.
 Sheets are read with [pdfplumber](https://github.com/jsvine/pdfplumber): its text in the order the
 page draws it, and each piece of text with where it sits.
 
-The sheets are the ones the Open Filament Database links, and, for a filament it links none for,
-one we found on the maker's own site, listed in `targets/<brand>.json` with the page it was found
-on, so the link can be sent upstream. The database's link wins once it has one. A sheet we found
-passes the same checks, and is held back the same way when its title is not the filament's. Each site's are fetched one at a time with a
+The sheets are the ones the Open Filament Database links, and those we found on the maker's own
+site, listed in `targets/<brand>.json` with the page each was found on, so the link can be sent
+upstream. A sheet we found wins over the database's link, for a filament it links no sheet for or
+a page that is not one, as it links Polymaker's wiki page for PolySupport for PLA. Once the database
+links the same sheet, collect warns that our entry can go, unless the entry gives `named` (below),
+which only our list can give. A sheet we found passes the same checks,
+and is held back the same way when it is not the filament's: when its title and file name do not
+name the filament, the entry's `named`, the name the page it was found on gives it, may (the
+PolySupport sheet is titled just "PolySupport™", and the wiki names it "PolySupport™ for PLA"). Each site's are fetched one at a time with a
 pause between them. A run replaces a filament's record when its sheet is read, and keeps the old
 record when it is not, so a site being down loses nothing. A run is one Dolt commit.
 
