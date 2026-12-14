@@ -156,6 +156,9 @@ def test_a_failures_published_words_keep_no_query_and_no_more_than_their_share()
     assert len(long) == MOST_SAID
     assert long.endswith("…")
     assert public("HTTP 404") == "HTTP 404"
+    # An address of any scheme, as a refused redirect may name, loses its query too.
+    assert public("a redirect to <ftp://x.test/a.pdf?k=v>") == "a redirect to <ftp://x.test/a.pdf>"
+    assert public("a redirect to <HTTPS://x.test/a.pdf#t>") == "a redirect to <HTTPS://x.test/a.pdf>"
 
 
 def test_a_published_failure_keeps_no_query_while_the_check_keeps_it_whole(path: str) -> None:

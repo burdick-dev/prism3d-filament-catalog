@@ -124,11 +124,13 @@ def put_errata(db: Connection, filaments: list[str], brand: str) -> None:
     would, for a run that reads sheets without merging (catalog-scrape): ERRATA.md and the published
     table then show what their records hold back now, and which of their sheets were held back whole
     or could not be fetched or read. A filament the catalog lacks, or lists under another brand than
-    ``brand``, the one scraped, has none: a check of it is not this brand's to publish. The caller
-    holds the transaction, and has written the records and checks."""
+    ``brand``, the one scraped, has none: a check of it is not this brand's to publish. Brands are
+    compared as the merge matches them (catalog.merge.matching.brand_key), so a reader's "eSUN 3D" owns
+    the catalog's "eSUN". The caller holds the transaction, and has written the records and checks."""
     listed = {
         str(row["id"])
-        for row in rows(db, "select f.id from filaments f join brands b on b.id = f.brand_id where b.name = ?", brand)
+        for row in rows(db, "select f.id, b.name from filaments f join brands b on b.id = f.brand_id")
+        if matching.brand_key(str(row["name"])) == matching.brand_key(brand)
     }
     chosen = [filament for filament in dict.fromkeys(filaments) if filament in listed]
     # The record sheet_reads holds is the filament's: a record refused, as another brand's, is not.

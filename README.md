@@ -96,11 +96,14 @@ first); a sheet beginning or ceasing to fail, or failing the other way, is commi
 collect, `--no-sheets` too, forgets the checks of sheets no filament links any more, as one whose link
 moved to our own entry (`targets/`), so no erratum names a sheet that is not the filament's; a current
 sheet the run did not reach keeps its check; a snapshot that would unlink more than a quarter of the
-checked sheets, and more than ten, is more likely broken, and forgets none, with a warning. A
-filament the merge no longer has loses the whole sheets' errata no check gives now, and keeps its
-values' errata, as it keeps its record. A scrape publishes the errata of only the filaments the
-catalog lists under the brand it scraped. A failure's words are published without any address's
-query or fragment, and cut at 300 characters, since a site chooses some of them (where a refused
+checked sheets before the run, and more than ten, is more likely broken, and forgets none, with a
+warning: it marks their checks `unlinked` instead, which keeps them but publishes no erratum from
+them, until their sheets are linked again or a later run forgets them. A filament the merge no
+longer has loses the whole sheets' errata no check gives now, and keeps its values' errata, as it
+keeps its record. A scrape publishes the errata of only the filaments the catalog lists under the
+brand it scraped, compared as the merge matches brands (a reader's "eSUN 3D" is the catalog's
+"eSUN"). A failure's words are published without any address's query or fragment, whatever its
+scheme, and cut at 300 characters, since a site chooses some of them (where a refused
 redirect led, an error's message); `sheet_checks` keeps them whole. They come
 from `catalog.storage.sheet_errata`, which ERRATA.md lists apart, under *Sheets held back whole* and
 *Sheets not fetched or read*, the filaments the catalog lacks included; the table has rows only for

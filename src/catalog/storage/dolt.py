@@ -283,13 +283,13 @@ def put_sheet_checks(db: Connection, checks: list[tuple[str, str, str, str | Non
         "failure = case when excluded.failure is not null and sheet_checks.failure is not null "
         "and (substr(sheet_checks.failure, 1, 8) = 'not read') = (substr(excluded.failure, 1, 8) = 'not read') "
         "then sheet_checks.failure else excluded.failure end, "
-        "held_back = case when excluded.failure is null then excluded.held_back else sheet_checks.held_back end",
+        "held_back = case when excluded.failure is null then excluded.held_back else sheet_checks.held_back end, "
+        "unlinked = null",
         checks,
     )
     return changed
 
 
-#: Tables that hold only when something was checked. A run that changes nothing else commits nothing.
 def unlinked_checks(db: Connection, current: set[tuple[str, str]]) -> list[tuple[str, str]]:
     """The checks of sheets no filament links now, given every (filament id, url) the snapshot's
     filaments link, as one whose link moved to another sheet: their errata would name a sheet that is
@@ -306,6 +306,25 @@ def forget_checks(db: Connection, gone: list[tuple[str, str]]) -> None:
     db.executemany("delete from sheet_checks where filament_id = ? and url = ?", gone)
 
 
+def mark_unlinked(db: Connection, gone: list[tuple[str, str]], today: str) -> bool:
+    """Marks the checks of ``gone`` unlinked since ``today``, or since the day they were first marked,
+    and clears the mark of every other check: their sheets are linked again. A marked check keeps its
+    history but publishes no erratum (catalog.storage.sheet_errata). The caller holds the transaction.
+    Answers whether any mark was set or cleared: errata come or go with it, so that is more than a date."""
+    marked = {
+        (str(row["filament_id"]), str(row["url"]))
+        for row in rows(db, "select filament_id, url from sheet_checks where unlinked is not null")
+    }
+    now = set(gone)
+    db.executemany(
+        "update sheet_checks set unlinked = ? where filament_id = ? and url = ?",
+        [(today, *where) for where in sorted(now - marked)],
+    )
+    db.executemany("update sheet_checks set unlinked = null where filament_id = ? and url = ?", sorted(marked - now))
+    return now != marked
+
+
+#: Tables that hold only when something was checked. A run that changes nothing else commits nothing.
 CHECKED_DATES = frozenset({"checks", "sheet_checks"})
 
 

@@ -257,7 +257,8 @@ def test_a_sheet_of_a_filament_the_catalog_lacks_is_listed_apart(path: str) -> N
     with_record(path, pla_basic("a" * 64, 1.24))
     db = open_catalog(path)
     db.execute(
-        "insert into sheet_checks values ('gone', 'https://example.test/gone.pdf', ?, null, null, 'held')", (TODAY,)
+        "insert into sheet_checks values ('gone', 'https://example.test/gone.pdf', ?, null, null, 'held', null)",
+        (TODAY,),
     )
     commit(db, "A sheet of a filament the catalog lacks")
     db.close()
@@ -285,6 +286,9 @@ def test_a_scrape_replaces_the_errata_of_the_filaments_it_checked(path: str) -> 
     db.execute("delete from errata")
     tables.put_errata(db, [PLA_BASIC[0]], "Another Maker")
     assert rows(db, "select count(*) n from errata") == [{"n": 0}]
+    # A reader's name for the brand, as the merge matches it, is the catalog's: "eSUN 3D" is "eSUN".
+    tables.put_errata(db, [PLA_BASIC[0]], "Bambu Lab 3D")
+    assert rows(db, "select count(*) n from errata") == [{"n": 1}]
     db.execute("rollback")
     db.close()
 
