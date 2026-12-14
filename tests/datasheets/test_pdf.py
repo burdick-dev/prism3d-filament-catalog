@@ -281,9 +281,24 @@ def test_requests_to_one_site_are_paced_and_to_another_are_not(
     assert unhurried_fetches == [pdf.SITE_PAUSE - 1.0]
 
 
+def test_a_slow_site_is_asked_as_far_apart_as_it_says(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, unhurried_fetches: list[float]
+) -> None:
+    now = [100.0]
+    monkeypatch.setattr(pdf, "clock", lambda: now[0])
+    monkeypatch.setattr(pdf, "sleep", unhurried_fetches.append)
+    monkeypatch.setitem(pdf.SLOW_SITES, "shop.test", 75.0)
+    serve(monkeypatch, tmp_path, lambda _: httpx.Response(200, content=b"%PDF-1.7"))
+    pdf.fetch_sheet("https://eu.shop.test/a")
+    now[0] += 10.0
+    pdf.fetch_sheet("https://shop.test/b")
+    pdf.fetch_sheet("https://other.test/c")
+    assert unhurried_fetches == [65.0]
+
+
 def test_an_address_without_a_readable_host_is_its_own_site() -> None:
-    assert pdf._site_of("https://[broken/a.pdf") == "https://[broken/a.pdf"
-    assert pdf._site_of("file:///a.pdf") == "file:///a.pdf"
+    assert pdf.site_of("https://[broken/a.pdf") == "https://[broken/a.pdf"
+    assert pdf.site_of("file:///a.pdf") == "file:///a.pdf"
 
 
 class Chunks(httpx.SyncByteStream):
