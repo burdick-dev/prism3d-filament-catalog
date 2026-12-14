@@ -78,6 +78,59 @@ def test_another_sheet_is_not_panchromas() -> None:
     assert read_panchroma(TEXT, []) is None
 
 
+def without(*texts: str) -> list[Item]:
+    return [item for item in items("polymaker-panchroma") if item["text"] not in texts]
+
+
+def changed(old: str, new: str) -> list[Item]:
+    return [{**item, "text": new} if item["text"] == old else item for item in items("polymaker-panchroma")]
+
+
+def test_a_sheet_without_its_version_header_or_plain_column_is_not_read() -> None:
+    assert read_panchroma(TEXT, without("V2.1")) is None
+    assert read_panchroma(TEXT, without("C O L OR R AN G E")) is None
+    assert read_panchroma(TEXT, without("B A S I C")) is None
+
+
+def test_a_row_missing_a_columns_value_is_listed_in_every_column() -> None:
+    read = read_panchroma(TEXT, without("2515±71"))
+    assert read is not None
+    assert read.readings["matte"]["unparsed"] == [
+        "Young’s modulus (X-Y, MPa) | 3071±73.2 | 1997±64 | 2246±91 | 2403±74.5 | 3427±65"
+    ]
+    assert ("tensile_modulus", "XY") not in results(read.readings["matte"])
+
+
+def test_a_value_that_is_no_exact_result_is_listed_and_one_left_empty_is_passed_by() -> None:
+    read = read_panchroma(TEXT, changed("2.9±0.1", "2.9-3.1"))
+    assert read is not None
+    assert ("impact_strength_notched", None) not in results(read.readings["cope"])
+    assert read.readings["cope"]["unparsed"][0].endswith("Notched Charpy impact strength | (kJ/m²) | 2.9-3.1")
+    empty = read_panchroma(TEXT, changed("66", "N/A"))
+    assert empty is not None
+    assert ("vicat_softening", None) not in results(empty.readings["cope"])
+    assert empty.readings["cope"]["unparsed"] == []
+
+
+def test_without_the_list_saying_how_pieces_were_printed_only_results_naming_a_direction_are_kept() -> None:
+    for read in (
+        read_panchroma(TEXT, without("H O W T O M A K E S P E C I M EN S")),
+        read_panchroma(TEXT, without("Printing temperature")),
+    ):
+        assert read is not None
+        basic = read.readings["basic"]
+        assert basic["specimen"] is None
+        assert results(basic) == {
+            ("tensile_modulus", "XY"): 3071,
+            ("tensile_strength", "XY"): 40.4,
+            ("tensile_strength", "Z"): 27.2,
+        }
+        assert basic["excluded"] == [
+            "Vicat softening temperature (°C) | 62",
+            "Notched Charpy impact strength | (kJ/m²) | 6.76±0.44",
+        ]
+
+
 class TestAFilamentsColumn:
     def test_is_the_one_its_name_holds(self) -> None:
         assert column_for(target("Dual Panchroma Matte PLA"), SHEET) is SHEET.readings["matte"]
@@ -86,6 +139,9 @@ class TestAFilamentsColumn:
 
     def test_is_the_plain_one_when_its_name_says_nothing_beyond_the_line_and_material(self) -> None:
         assert column_for(target("Panchroma PLA"), SHEET) is SHEET.readings["basic"]
+        # The line's own material says so when the database gives the filament none.
+        unknown = Target("f", "Polymaker", "Panchroma PLA", None, "https://example.test/TDS_PANCHROMA_V2.pdf")
+        assert column_for(unknown, SHEET) is SHEET.readings["basic"]
 
     def test_is_none_for_a_name_with_a_word_no_column_has_or_two_columns(self) -> None:
         assert column_for(target("Panchroma Glow PLA"), SHEET) is None

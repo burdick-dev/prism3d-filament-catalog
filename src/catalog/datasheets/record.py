@@ -151,6 +151,8 @@ class Columns(NamedTuple):
     product: str
     #: The column for the plain product, which no word of a name picks: "basic".
     plain: str
+    #: The line's material, which a plain product's name may give: "PLA", as in "Panchroma PLA".
+    material: str
     #: Each column's reading, by the column's name in lower case: "matte".
     readings: dict[str, Reading]
 
