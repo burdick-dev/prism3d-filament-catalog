@@ -63,6 +63,33 @@ def test_a_record_for_a_filament_another_brand_holds_is_refused_and_the_rest_is_
     assert len(rows(db, "select * from sheet_checks")) == 2
     reads = [sql for sql in statements if sql.lower().startswith("select") and "sheet_reads" in sql.lower()]
     assert len(reads) == 1
+    assert sum(sql.lower().startswith("delete from sheet_reads") for sql in statements) == 1
+    assert sum(sql.lower().startswith("insert into sheet_reads") for sql in statements) == 1
+    db.close()
+
+
+def test_a_numeric_filament_id_cannot_replace_a_text_id(path: str) -> None:  # noqa: F811
+    db = open_catalog(path)
+    put_record(db, {**record("1", "PLA", 1.2), "brand": "Fiberlogy"})
+    incoming = record("1", "PLA", 1.24)
+    incoming["filament"] = 1  # type: ignore[typeddict-item]  # An unvalidated snapshot ID.
+    db.execute("begin")
+    refused, _ = scraper.write_checked(db, [replace(checked("read"), record=incoming)])
+    db.execute("commit")
+    assert refused == ["Bambu Lab PLA: refused: filament id must be text"]
+    assert [(r["brand"], r["density"]) for r in records(db)] == [("Fiberlogy", 1.2)]
+    db.close()
+
+
+def test_a_record_that_cannot_be_serialized_leaves_its_predecessor_intact(path: str) -> None:  # noqa: F811
+    db = open_catalog(path)
+    put_record(db, record("1", "PLA", 1.2))
+    db.execute("begin")
+    refused, _ = scraper.write_checked(db, [replace(checked("read"), record=record("1", "PLA", float("nan")))])
+    db.execute("commit")
+    assert len(refused) == 1
+    assert "not JSON compliant" in refused[0]
+    assert [r["density"] for r in records(db)] == [1.2]
     db.close()
 
 
