@@ -29,7 +29,7 @@ from catalog.datasheets.pdf import fetch_sheet, fingerprint, site_of
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import DatasheetRecord
 from catalog.datasheets.sheet import NO_SPECIFICATIONS, read_fetched
-from catalog.datasheets.targets import Snapshot, Target, found_for, targets
+from catalog.datasheets.targets import Snapshot, Target, found_for, settled, slug, targets
 
 #: Seconds between two fetches, so a maker's site is not hurried.
 PAUSE_SECONDS = 2.0
@@ -88,6 +88,16 @@ def key(target: Target) -> Key:
 def every_target(snapshot: Snapshot) -> list[Target]:
     """Every sheet of every brand a reader reads."""
     return [target for brand in READERS for target in targets(snapshot, brand, found_for(brand))]
+
+
+def settled_notes(snapshot: Snapshot) -> list[str]:
+    """One note for each sheet in targets/ the Open Filament Database now links too: ours can go."""
+    return [
+        f"targets/{slug(brand)}.json: the Open Filament Database now links {entry['url']} for "
+        f"{entry['filament']} too; drop our entry"
+        for brand in READERS
+        for entry in settled(snapshot, found_for(brand))
+    ]
 
 
 @dataclass(frozen=True)
