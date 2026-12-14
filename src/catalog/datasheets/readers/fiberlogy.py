@@ -11,7 +11,7 @@ Some sheets are images with no text layer; those are not this reader's.
 
 import re
 
-from catalog.datasheets.record import Range, Reading, Specimen, reading
+from catalog.datasheets.record import Measurement, Range, Reading, Specimen, reading
 from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.text import normalize, range_of
@@ -31,43 +31,73 @@ _table_start = re.compile(r"Properties(\s+Test|$)")
 def read_fiberlogy(text: str) -> Reading | None:
     """The sheet's text as read from the PDF, or ``None`` when it is not Fiberlogy's template."""
     lines = [line.strip() for line in normalize(text).split("\n")]
-    trade = next((line for line in lines if re.match(r"TRADE NAME:\s*Fiberlogy\b", line, re.IGNORECASE)), None)
-    if trade is None or not any(_table_start.search(line) for line in lines):
+    trade = _trade_of(lines)
+    if trade is None:
         return None
-    printed_at = lines.index("3D printed") if "3D printed" in lines else -1
-    general = lines if printed_at < 0 else lines[:printed_at]
-    printed = [] if printed_at < 0 else lines[printed_at:]
+    general, printed = _split_printed(lines)
     specimen = _specimen_of(printed)
-    updated = next((line for line in lines if line.startswith("Last update:")), None)
-    read = reading(
-        re.sub(r"^TRADE NAME:\s*", "", trade, flags=re.IGNORECASE),
-        None if updated is None else re.sub(r"^Last update:\s*", "", updated),
-        specimen,
-    )
+    read = reading(re.sub(r"^TRADE NAME:\s*", "", trade, flags=re.IGNORECASE), _updated_of(lines), specimen)
     read["nozzle"] = _setting(general, r"^Print Temperature:")
     read["bed"] = _setting(general, r"^Bed Temperature:")
     seen: set[str] = set()
     for row in _rows_of(general):
-        taken = read_row(row)
-        if taken == "skip":
-            continue
-        named = term_of(row)
-        # A result that depends on its test piece is not kept from this page, read or not.
-        if needs_printed_specimen("" if named is None or named.term.property is None else named.term.property):
-            leave_out(
-                read,
-                row,
-                "it depends on its test piece, from the first page, which does not say how its pieces were made",
-            )
-            continue
-        if taken is None:
-            pass_over(read, row, NOT_EXACT)
-        else:
-            for result in taken:
-                keep(read, result, seen)
-    for row in [] if specimen is None else _rows_of(printed):
-        take_row(read, row, seen)
+        _take_general(read, row, seen)
+    _read_printed(read, specimen, printed, seen)
     return read
+
+
+def _read_printed(read: Reading, specimen: Specimen | None, printed: list[str], seen: set[str]) -> None:
+    """The "3D printed" page's rows, kept only when the sheet says how its pieces were printed."""
+    if specimen is not None:
+        for row in _rows_of(printed):
+            take_row(read, row, seen)
+
+
+def _trade_of(lines: list[str]) -> str | None:
+    """The sheet's "TRADE NAME: Fiberlogy …" line, when the sheet has a results table."""
+    trade = next((line for line in lines if re.match(r"TRADE NAME:\s*Fiberlogy\b", line, re.IGNORECASE)), None)
+    return trade if any(_table_start.search(line) for line in lines) else None
+
+
+def _updated_of(lines: list[str]) -> str | None:
+    updated = next((line for line in lines if line.startswith("Last update:")), None)
+    return None if updated is None else re.sub(r"^Last update:\s*", "", updated)
+
+
+def _split_printed(lines: list[str]) -> tuple[list[str], list[str]]:
+    """The first page's lines, and those from the "3D printed" page on, if the sheet has one."""
+    if "3D printed" not in lines:
+        return lines, []
+    at = lines.index("3D printed")
+    return lines[:at], lines[at:]
+
+
+def _take_general(read: Reading, row: str, seen: set[str]) -> None:
+    """A row of the first page, which does not say how its pieces were made."""
+    taken = read_row(row)
+    if taken == "skip":
+        return
+    if _depends_on_piece(row):
+        leave_out(
+            read,
+            row,
+            "it depends on its test piece, from the first page, which does not say how its pieces were made",
+        )
+    elif taken is None:
+        pass_over(read, row, NOT_EXACT)
+    else:
+        _keep_all(read, taken, seen)
+
+
+def _depends_on_piece(row: str) -> bool:
+    """Whether the row's result depends on its test piece, so it is not kept from this page, read or not."""
+    named = term_of(row)
+    return needs_printed_specimen("" if named is None or named.term.property is None else named.term.property)
+
+
+def _keep_all(read: Reading, taken: list[Measurement], seen: set[str]) -> None:
+    for result in taken:
+        keep(read, result, seen)
 
 
 def _setting(lines: list[str], label: str) -> Range | None:
