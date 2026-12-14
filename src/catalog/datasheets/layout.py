@@ -132,38 +132,62 @@ class _Row:
 
 def _rows_under(items: list[Item], header: Item, starts: list[float]) -> list[list[str]]:
     """The rows below one header, down to the next title or header in the label column."""
+    below = _below(items, header, starts)
+    cells = _cut_at_next_header(_cut_at_end(below, header, starts), header)
+    rows = _label_rows([item for item in cells if _column_of(item, starts) == 0])
+    for item in (cell for cell in cells if _column_of(cell, starts) > 0):
+        _place(rows, item, _column_of(item, starts))
+    return [[text for column in sorted(row.cells) for text in row.cells[column]] for row in rows]
 
-    def column_of(item: Item) -> int:
-        return next((at for at, start in enumerate(starts) if abs(item["x"] - start) <= _column_slack), -1)
 
-    below = sorted(
+def _column_of(item: Item, starts: list[float]) -> int:
+    """The column ``item`` starts in, or -1 when it starts in none."""
+    return next((at for at, start in enumerate(starts) if abs(item["x"] - start) <= _column_slack), -1)
+
+
+def _below(items: list[Item], header: Item, starts: list[float]) -> list[Item]:
+    """The header's page's text below it that starts in a column, from the top, left to right."""
+    return sorted(
         (
             item
             for item in items
-            if item["page"] == header["page"] and item["y"] < header["y"] - 1 and column_of(item) >= 0
+            if item["page"] == header["page"] and item["y"] < header["y"] - 1 and _column_of(item, starts) >= 0
         ),
         key=lambda item: (-item["y"], item["x"]),
     )
-    # A title or another header is taller than a row's text, and ends the table.
-    end = next((item for item in below if column_of(item) == 0 and item["h"] >= header["h"] * 1.1), None)
-    body = [item for item in below if end is None or item["y"] > end["y"] + 1]
-    following = next((item for item in body if item["text"] == header["text"]), None)
-    cells = [item for item in body if following is None or item["y"] > following["y"] + 1]
 
-    # Labels: a line close under the one above is the same label wrapped.
+
+def _cut_at_end(below: list[Item], header: Item, starts: list[float]) -> list[Item]:
+    """``below`` down to a title or another header: taller than a row's text, in the label column."""
+    end = next((item for item in below if _column_of(item, starts) == 0 and item["h"] >= header["h"] * 1.1), None)
+    return [item for item in below if end is None or item["y"] > end["y"] + 1]
+
+
+def _cut_at_next_header(body: list[Item], header: Item) -> list[Item]:
+    """``body`` down to a repeat of the header, as a table the page breaks has at its top."""
+    following = next((item for item in body if item["text"] == header["text"]), None)
+    return [item for item in body if following is None or item["y"] > following["y"] + 1]
+
+
+def _label_rows(labels: list[Item]) -> list[_Row]:
+    """A row to each label, a label wrapped onto two lines being one."""
+    blocks = _label_blocks(labels)
+    return [_Row((block[0]["y"] + block[-1]["y"]) / 2, {0: [label["text"] for label in block]}) for block in blocks]
+
+
+def _label_blocks(labels: list[Item]) -> list[list[Item]]:
+    """The labels, a line close under the one above being the same label wrapped."""
     blocks: list[list[Item]] = []
-    for label in (item for item in cells if column_of(item) == 0):
+    for label in labels:
         if blocks and blocks[-1][-1]["y"] - label["y"] <= label["h"]:
             blocks[-1].append(label)
         else:
             blocks.append([label])
-    rows = [_Row((block[0]["y"] + block[-1]["y"]) / 2, {0: [label["text"] for label in block]}) for block in blocks]
-    for item in (cell for cell in cells if column_of(cell) > 0):
-        nearest: _Row | None = None
-        for row in rows:
-            if nearest is None or abs(row.middle - item["y"]) < abs(nearest.middle - item["y"]):
-                nearest = row
-        if nearest is None or abs(nearest.middle - item["y"]) > item["h"] * 1.5:
-            continue
-        nearest.cells.setdefault(column_of(item), []).append(item["text"])
-    return [[text for column in sorted(row.cells) for text in row.cells[column]] for row in rows]
+    return blocks
+
+
+def _place(rows: list[_Row], item: Item, column: int) -> None:
+    """Adds ``item`` to the row it sits beside, unless it is too far from them all."""
+    nearest = min(rows, key=lambda row: abs(row.middle - item["y"]), default=None)
+    if nearest is not None and abs(nearest.middle - item["y"]) <= item["h"] * 1.5:
+        nearest.cells.setdefault(column, []).append(item["text"])
