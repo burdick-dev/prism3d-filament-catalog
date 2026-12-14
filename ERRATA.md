@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a result from molded test pieces, a result that depends on its test piece where neither the sheet nor its row says the piece was printed, or a row that is not one exact result.
 
-670 values held back from 109 filaments' sheets: 8 failed a check, 14 doubted by its reader, 648 excluded by a rule. 42 sheets held back whole.
+671 values held back from 110 filaments' sheets: 8 failed a check, 14 doubted by its reader, 649 excluded by a rule. 42 sheets held back whole.
 
 ## Values held back
 
@@ -979,6 +979,14 @@ From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolyMide_CoPA_TDS_V
 | flexural\_modulus | X-Y | 636 ± 11 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Bending modulus (X-Y) ISO 178, GB/T 9341 636 ± 11 MPa |
 | flexural\_strength | X-Y | 22.6 ± 0.5 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Bending strength (X-Y) ISO 178, GB/T 9341 22.6 ± 0.5 MPa |
 | impact\_strength\_notched | X-Y | 27.7 ± 1.2 kJ/m2 | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Notched Charpy impact strength (X-Y) ISO 179, GB/T 1043 27.7 ± 1.2 kJ/m2 |
+
+#### PolySupport for PLA
+
+From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolySupport_TDS_EN_V5.4.pdf?v=1731962374> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt index 220°C, 2.16kg 3-6 g/10min |
 
 #### PVA PolySupport for PA12
 
