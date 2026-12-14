@@ -234,6 +234,20 @@ class TestASiteThatSaysNotNow:
 
 
 @pytest.mark.parametrize(
+    ("value", "kept"),
+    [
+        ("30", "retry-after 30"),
+        ("Wed, 21 Oct 2015 07:28:00 GMT", "retry-after Wed, 21 Oct 2015 07:28:00 GMT"),
+        ("30\n::error::forged", "retry-after (unreadable)"),
+        ("::warning::forged", "retry-after (unreadable)"),
+        ("x" * 65, "retry-after (unreadable)"),
+    ],
+)
+def test_a_busy_header_is_kept_only_when_plain(value: str, kept: str) -> None:
+    assert pdf._header("retry-after", value) == kept
+
+
+@pytest.mark.parametrize(
     ("header", "wait"),
     [
         (None, 10.0),

@@ -81,11 +81,18 @@ jobs:
           restore-keys: sheets-
       # Which network the makers' sites see this run come from, as its AS number and owner only:
       # the log is public, so not the address. A site that refuses the runners and not a person
-      # (ELEGOO's 429s) can then be told apart from one that limits everyone. Never fails the run.
+      # (ELEGOO's 429s) can then be told apart from one that limits everyone. The answer is printed
+      # only when it is one short line shaped like "AS1234 Owner Name", so neither an address nor a
+      # runner command can reach the log. Never fails the run.
       - if: steps.open.outputs.count == '0'
         name: Name the runner's network
         run: |
-          echo "network: $(curl -fsS --max-time 10 https://ipinfo.io/org || echo unknown)"
+          org=$(curl -fsS --max-time 10 https://ipinfo.io/org || true)
+          if [[ $org =~ ^AS[0-9]{1,10}\ [A-Za-z0-9\ .,\&-]{1,80}$ ]]; then
+            echo "network: $org"
+          else
+            echo "network: unknown"
+          fi
       # Fetches the Open Filament Database and OpenPrintTag and the makers' data sheets that are
       # due, reads those sheets again, and merges them all. It writes ERRATA.md from the catalog
       # it leaves, so the pull request carries both.
