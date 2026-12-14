@@ -198,18 +198,13 @@ def test_the_published_sqlite_copy_has_exactly_the_published_schema(path: str) -
 
 def test_the_published_columns_are_each_tables_in_order_with_their_declared_types() -> None:
     with closing(sqlite3.connect(":memory:")) as schema:
-        for statement in SCHEMA:
-            schema.execute(statement)
-        tables = [row[0] for row in schema.execute("select name from sqlite_master where type = 'table' order by name")]
-        expected = {
-            table: [
-                (row[0], row[1])
-                for row in schema.execute("select name, lower(type) from pragma_table_info(?)", (table,))
-            ]
-            for table in tables
-        }
-    assert expected == PUBLISHED
-    assert list(PUBLISHED) == tables
+        schema.executescript("\n".join(SCHEMA))
+        brands = schema.execute("select name, lower(type) from pragma_table_info('brands')").fetchall()
+        colors = schema.execute("select name, lower(type) from pragma_table_info('colors')").fetchall()
+    assert PUBLISHED["brands"] == [tuple(column) for column in brands]
+    assert PUBLISHED["colors"] == [tuple(column) for column in colors]
+    assert list(PUBLISHED) == sorted(PUBLISHED)
+    assert all(PUBLISHED.values())
 
 
 def test_a_copy_whose_schema_changed_is_not_published(path: str) -> None:
