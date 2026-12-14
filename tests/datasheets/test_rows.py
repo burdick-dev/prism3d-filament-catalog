@@ -45,6 +45,10 @@ class TestWhateverOrderARowsColumnsComeIn:
         assert brief(one("Flexural Strength (Z) GB/T 9341 30.1 Mpa")) == ["flexural_strength", "Z", 30.1, None, "MPa"]
         assert one("Tensile strength (Z axis) GB/T 1040 30 MPa")["direction"] == "Z"
 
+    def test_a_direction_before_the_unit_in_one_bracket(self) -> None:
+        assert brief(one("Tensile strength (Z, MPa) 27.2±0.3")) == ["tensile_strength", "Z", 27.2, 0.3, "MPa"]
+        assert brief(one("Tensile strength (X-Y, MPa) 40.4±0.86")) == ["tensile_strength", "XY", 40.4, 0.86, "MPa"]
+
 
 class TestNumbersThatAreNotTheResult:
     def test_a_test_conditions_temperature_rate_load_or_energy_is_part_of_the_method(self) -> None:
