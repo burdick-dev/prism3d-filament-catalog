@@ -298,44 +298,40 @@ def test_the_guard_passes_a_filament_removed_whose_colors_all_went_to_other_fila
 
 
 @pytest.mark.parametrize(
-    ("changes", "status", "found"),
+    ("before", "change", "status", "found"),
     [
         # Silk's color, now an alias of a color of PLA's: Silk went with nothing in it.
         (
-            ["delete from colors where id = 's1'", "insert into color_aliases values ('s1', 'c0', 'ofdb', null)"],
+            "",
+            "delete from colors where id = 's1'; insert into color_aliases values ('s1', 'c0', 'ofdb', null);",
             0,
             "1 filaments removed whose colors all went to other filaments",
         ),
         # A retired source made Silk's color, and it went with that source.
         (
-            ["update colors set origin = 'filamentcolors' where id = 's1'", "delete from colors where id = 's1'"],
+            "update colors set origin = 'filamentcolors' where id = 's1';",
+            "delete from colors where id = 's1';",
             0,
             "1 filaments removed whose colors all went to other filaments",
         ),
         # Silk's color left behind, naming a filament that is gone: no index would find it.
-        ([], 1, "1 filaments removed: acme-silk"),
+        ("", "", 1, "1 filaments removed: acme-silk"),
     ],
 )
 def test_the_guard_passes_an_emptied_filament_only_when_its_colors_are_found_elsewhere(
-    path: str, tmp_path: Path, changes: list[str], status: int, found: str
+    path: str, tmp_path: Path, before: str, change: str, status: int, found: str
 ) -> None:
     two = [*FILAMENTS, {"id": "acme-silk", "brand_id": "acme", "name": "Silk", "material": "PLA"}]
     variants = [*VARIANTS[:2], {"id": "s1", "filament_id": "acme-silk", "name": "Gold"}]
     collect(Snapshots.of({"brands": BRANDS, "filaments": two, "variants": variants}), "2026-12-11", path)
     db = open_catalog(path)
-    retiring = [change for change in changes if change.startswith("update")]
-    for change in retiring:
-        db.execute(change)
-    if retiring:
-        commit(db, "Say a retired source made Silk's color")
+    db.executescript(before)
+    commit(db, "Say a retired source made Silk's color")
     db.close()
     base = str(tmp_path / "base.db")
     Path(base).write_bytes(Path(path).read_bytes())
     db = open_catalog(path)
-    for change in changes:
-        if change not in retiring:
-            db.execute(change)
-    db.execute("delete from filaments where id = 'acme-silk'")
+    db.executescript(change + "delete from filaments where id = 'acme-silk';")
     commit(db, "Drop Silk")
     db.close()
     result, summary = guard(base, path)
