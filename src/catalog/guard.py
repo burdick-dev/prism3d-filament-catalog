@@ -3,7 +3,8 @@ request.
 
     catalog-guard <base.db> [summary.md]
 
-Fails when the change does not descend from the base's Dolt commit, when an id a saved spool can
+Fails when the change does not descend from the base's Dolt commit, unless it is a rebuild of it
+holding exactly its rows (catalog-rebuild), when an id a saved spool can
 hold stops resolving, when a color, filament or brand disappears, or when a filament loses its data
 sheet record (catalog.storage.compare). Prints a summary of what changed, and adds it to
 ``summary.md`` when given.

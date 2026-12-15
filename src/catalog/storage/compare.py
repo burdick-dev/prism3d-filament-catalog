@@ -1,6 +1,7 @@
 """Compares a change to the reference dataset with the one it is based on, for catalog-guard.
 
-Fails when the change does not descend from the base's Dolt commit, when an id a saved spool can
+Fails when the change does not descend from the base's Dolt commit, unless it is a rebuild of it
+holding exactly its rows, when an id a saved spool can
 hold stops resolving, when a color, filament or brand disappears, or when a filament loses its data
 sheet record. Writes a summary of what changed, and warns of what a run may change on purpose but a
 person should see: sizes, store links, results, aliases or credits removed, entries a source stopped
@@ -13,11 +14,12 @@ alias may become a color's own id, or follow its color to the id it has now; it 
 The row counts explain a change; this lookup is what enforces it.
 """
 
+import hashlib
 from dataclasses import dataclass
 
 from catalog.jsontext import dumps
 from catalog.sources import RETIRED
-from catalog.storage.dolt import PATH, Connection, read_committed, rows
+from catalog.storage.dolt import PATH, USER_TABLES, Connection, read_committed, rows
 from catalog.storage.schema import BY_NAME
 from catalog.storage.tables import retired_ids
 
@@ -96,6 +98,35 @@ def _made(db: Connection, table: str, retired: str) -> set[str]:
     return {str(row["id"]) for row in found}
 
 
+def holdings(db: Connection) -> dict[str, str]:
+    """A digest of each of the catalog's tables: its rows, each column by its name, in order. Two
+    catalogs with the same digests hold the same rows, whatever order their columns are stored in and
+    whatever commits led to them."""
+    digests: dict[str, str] = {}
+    for table in [str(row["name"]) for row in rows(db, USER_TABLES)]:
+        names = sorted(_columns(db, table))
+        digest = hashlib.sha256()
+        for row in rows(db, f"select {', '.join(names)} from {table} order by {', '.join(names)}"):
+            digest.update(dumps([row[name] for name in names]).encode() + b"\n")
+        digests[table] = digest.hexdigest()
+    return digests
+
+
+def _rebuilt(base_path: str, base: str, db: Connection) -> tuple[int, str]:
+    """A change that does not descend from the base's Dolt commit passes only as a rebuild of it
+    (catalog.storage.dolt.rebuild): every table holding exactly the base's rows."""
+    with read_committed(base_path) as committed:
+        before = holdings(committed.db)
+    after = holdings(db)
+    differ = sorted(table for table in before.keys() | after.keys() if before.get(table) != after.get(table))
+    if differ:
+        return 1, (
+            f"the change does not descend from the base's Dolt commit {base}, and is no rebuild of it:"
+            f" {', '.join(differ)} hold other rows\n"
+        )
+    return 0, f"A rebuild of the base's Dolt commit {base[:12]}: every table holds its rows.\n\nAll guards pass.\n"
+
+
 def _columns(db: Connection, table: str) -> set[str]:
     return {str(row["name"]) for row in rows(db, "select name from pragma_table_info(?)", table)}
 
@@ -159,7 +190,7 @@ def guard(base_path: str, path: str = PATH) -> tuple[int, str]:
     with read_committed(path) as committed:
         db = committed.db
         if not rows(db, "select 1 from dolt_log where commit_hash = ?", base):
-            return 1, f"the change does not descend from the base's Dolt commit {base}\n"
+            return _rebuilt(base_path, base, db)
         lines = [f"Changes since {base[:12]}:", "", "| Table | Added | Modified | Removed |", "|---|---|---|---|"]
         failures: list[str] = []
         warnings = _report_diff_stats(base, db, lines)

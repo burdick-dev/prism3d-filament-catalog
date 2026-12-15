@@ -67,6 +67,44 @@ def open_catalog(path: str = PATH) -> Connection:
     return db
 
 
+def rebuild(path: str, out: str) -> str:
+    """Writes the catalog at ``path``, as its HEAD commit has it, to ``out``, a new file: the same rows,
+    every table with its columns in the schema's order, and no history but its creation and this
+    commit. A Dolt catalog keeps every version of every row its commits made, so removing rows never
+    shrinks it; only a rebuild does. Answers the commit."""
+    if Path(out).exists():
+        raise FileExistsError(f"{out} is there already; a rebuild writes a new file")
+    with read_committed(path) as committed:
+        head = committed.commit
+        had = [str(row["name"]) for row in rows(committed.db, USER_TABLES)]
+    db = open_catalog(out)
+    try:
+        # The tables and columns copied are the schema's, never names read from the file rebuilt.
+        tables = [str(row["name"]) for row in rows(db, USER_TABLES)]
+        if had != tables:
+            raise ValueError(f"{path} has tables {had}, not the schema's {tables}: migrate it first")
+        db.execute("attach ? as base", (str(Path(path).resolve()),))
+        db.execute("begin")
+        for table in tables:
+            columns = ", ".join(
+                str(row["name"]) for row in rows(db, f"select name from main.pragma_table_info('{table}')")
+            )
+            db.execute(f"insert into main.{table} ({columns}) select {columns} from base.{table}")
+        db.execute("commit")
+        db.execute("detach base")
+        made = commit(db, f"Rebuild the catalog from {head}: the same rows, without the commits before")
+    finally:
+        db.close()
+    return str(made)
+
+
+#: The catalog's own tables, not Dolt's or SQLite's.
+USER_TABLES = (
+    "select name from sqlite_master where type = 'table' and name not like 'dolt%' and name not like 'sqlite%'"
+    " order by name"
+)
+
+
 @dataclass(frozen=True)
 class Committed:
     """A catalog read at one Dolt commit: ``db`` sees nothing committed after ``commit``."""
