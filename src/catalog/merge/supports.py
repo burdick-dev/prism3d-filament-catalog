@@ -124,18 +124,24 @@ def material_words() -> frozenset[str]:
     return matching.words([*listed.bases, *listed.names], "")
 
 
-def named_support(filaments: Iterable[tuple[int, Words, str, str]], material: str, words: Words) -> int | None:
+def named_support(
+    filaments: Iterable[tuple[int, Words, str, str]], material: str, words: Words, product: str | None = None
+) -> int | None:
     """Of ``filaments`` (each its place, its name's words, its material and its name), the support of
     ``material`` that a color named ``words`` names: every word of the filament's name is the
     color's, but words that name a material, which one source can add, as the Open Filament
     Database's "PVA PolySupport for PA12" does. A support named only by its code, such as the
     "PA12-S" a color named for no support of its brand made, comes after every other; then the
     fewest material words the color lacks win, then the most words shared, then the last. ``None``
-    when none is named, so the color is a filament of its own."""
+    when none is named, so the color is a filament of its own. A color of a ``product`` other than
+    its material, such as ThermaX HTS1 listed as PEI-S (``FOR_PRODUCT``), is only that product's."""
+    # The name its filament has, when the color's product is one of its own.
+    own_product = None if product is None or product == material else product.casefold()
     named = [
         (name == theirs, len(own - words), -len(own & words), at)
         for at, own, theirs, name in filaments
         if theirs == material and own - words <= material_words()
+        if own_product is None or name.casefold() == own_product
     ]
     if not named:
         return None
