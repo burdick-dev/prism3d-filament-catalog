@@ -3,8 +3,9 @@ prints most, such as PLA-CF or Silk PLA. Each filament is placed in the most spe
 so it can take that type's defaults and be warned about when a value is unusual for it.
 
 The types are listed by hand in types.toml; names that mean a base without being one, such as rPLA,
-in materials.toml. Only the type is worked out here; a filament's material stays as its sources give
-it.
+in materials.toml. A breakaway support's material is the code of the material it supports, such as
+PLA-S for one "for PLA" (catalog.merge.supports); that code means its base with the Support trait.
+Only the type is worked out here; a filament's material stays as its sources give it, or as that code.
 """
 
 import tomllib
@@ -35,12 +36,20 @@ TRAITS: dict[str, str] = {
     "matte": "Matte",
 }
 
-#: When a filament has more than one printing trait, the first here wins: fillers change density,
-#: temperatures and the nozzle a filament needs; HF its speed and temperature; silk and matte least.
-ORDER: list[str] = ["CF", "GF", "Wood", "LW", "Glow", "Additive", "HF", "Silk", "Matte"]
+#: When a filament has more than one printing trait, the first here wins: a support is used apart from
+#: what it is filled with; fillers change density, temperatures and the nozzle a filament needs; HF
+#: its speed and temperature; silk and matte least.
+ORDER: list[str] = ["Support", "CF", "GF", "Wood", "LW", "Glow", "Additive", "HF", "Silk", "Matte"]
 
 #: Traits named before the base ("Silk PLA", "LW-PLA"); the rest follow it ("PLA-CF").
 _BEFORE = {"Silk": " ", "Matte": " ", "Glow": " ", "LW": "-"}
+
+#: Traits that follow the base as a word of their own ("PLA Support"), not joined to it.
+_AFTER = {"Support": " "}
+
+#: The trait a breakaway support's material code says, and the suffix that says it: PLA-S.
+SUPPORT = "Support"
+SUPPORT_SUFFIX = "-S"
 
 
 @dataclass(frozen=True)
@@ -56,16 +65,16 @@ class Type:
 
 
 def type_name(base: str, trait: str | None) -> str:
-    """``PLA-CF``, ``Silk PLA``, ``LW-PLA``, or the base itself."""
+    """``PLA-CF``, ``Silk PLA``, ``LW-PLA``, ``PLA Support``, or the base itself."""
     if trait is None:
         return base
     if trait in _BEFORE:
         return f"{trait}{_BEFORE[trait]}{base}"
-    return f"{base}-{trait}"
+    return f"{base}{_AFTER.get(trait, '-')}{trait}"
 
 
 def type_id(base: str, trait: str | None) -> str:
-    """``pla-cf``, ``silk-pla``, ``lw-pla``, ``pla``."""
+    """``pla-cf``, ``silk-pla``, ``lw-pla``, ``pla-support``, ``pla``."""
     return type_name(base, trait).lower().replace(" ", "-").replace("+", "-plus")
 
 
@@ -89,18 +98,20 @@ class Placement:
         ]
 
     def base_of(self, material: str | None) -> tuple[str, str | None] | None:
-        """The base ``material`` means, and the trait its name says; ``None`` when it means no base."""
+        """The base ``material`` means, and the trait its name says; ``None`` when it means no base. A
+        support's code, such as ``PLA-S``, means its base with the Support trait."""
         if material is None:
             return None
         if material in self.bases:
             return material, None
+        supported = support_base(material)
+        if supported is not None and supported in self.bases:
+            return supported, SUPPORT
         return self.names.get(material)
 
     def unknown(self, materials: Iterable[str | None]) -> list[str]:
         """The materials named in no list: neither a base, a name for one, nor untyped."""
-        return sorted(
-            {m for m in materials if m is not None and m not in self.bases and m not in self.names} - self.untyped
-        )
+        return sorted({m for m in materials if m is not None and self.base_of(m) is None} - self.untyped)
 
     def place(self, material: str | None, colors: Sequence[Iterable[str]]) -> Type | None:
         """The type a filament of ``material`` whose colors carry ``colors`` traits fits: its base
@@ -117,6 +128,17 @@ class Placement:
     def _trait(self, base: str, traits: set[str]) -> str | None:
         """The first of ``traits``, in ``ORDER``, that makes a type with ``base``."""
         return next((trait for trait in ORDER if trait in traits and trait in self.bases[base]), None)
+
+
+def support_code(base: str) -> str:
+    """The material code of a breakaway support for ``base``: ``PLA-S``."""
+    return f"{base}{SUPPORT_SUFFIX}"
+
+
+def support_base(material: str) -> str | None:
+    """The material a support's code says it is for: ``PLA`` for ``PLA-S``; ``None`` for any other."""
+    base = material.removesuffix(SUPPORT_SUFFIX)
+    return base if base != material and base else None
 
 
 def _shared(colors: Sequence[Iterable[str]]) -> set[str]:

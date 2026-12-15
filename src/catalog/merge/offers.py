@@ -5,7 +5,7 @@ filament, ready to merge (ADR 0016). The snapshot comes checked (catalog.feeds.o
 from dataclasses import dataclass, field
 
 from catalog.feeds import openprinttag as tag_feed
-from catalog.merge import matching
+from catalog.merge import matching, supports
 from catalog.merge.ids import id
 from catalog.merge.matching import Words
 from catalog.merge.model import Drying, Hardness, Range, Size
@@ -100,7 +100,8 @@ def _packages_by_material(database: tag_feed.Snapshot) -> dict[str, list[tag_fee
 
 
 def _openprinttag_offer(material: tag_feed.Material, brand: str, packages: dict[str, list[tag_feed.Package]]) -> Offer:
-    kind = material.get("type") or material.get("abbreviation") or ""
+    named = material.get("name") or ""
+    kind = supports.material_of(named, material.get("type") or material.get("abbreviation") or "")
     primary = material.get("primary_color") or {}
     sold = packages.get(material["slug"], [])
     facts = _openprinttag_facts(material.get("properties") or {})
@@ -114,8 +115,8 @@ def _openprinttag_offer(material: tag_feed.Material, brand: str, packages: dict[
         brand=brand,
         material=kind,
         product=kind,
-        name=material.get("name") or "",
-        words=matching.words([kind, material.get("name") or ""], brand),
+        name=named,
+        words=matching.words([kind, named], brand),
         hex=hex,
         filament=facts,
         color=_shade(material, primary, hex),

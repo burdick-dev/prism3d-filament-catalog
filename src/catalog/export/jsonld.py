@@ -149,6 +149,7 @@ def filament(
             "manufacturer": _brand(filament),
             "name": filament["name"],
             "material": filament["material"],
+            "madeOf": filament["made_of"],
             "origin": filament["origin"],
             "diameters": loads(filament["diameters"] or "[]"),
             "diameterTolerance": _quantity(filament["diameter_tolerance"], "mm"),
