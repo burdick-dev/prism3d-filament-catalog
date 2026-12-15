@@ -10,7 +10,7 @@ from catalog.feeds import openprinttag as tag_feed
 from catalog.merge.build import Merged, build
 from catalog.merge.ids import id
 from catalog.merge.model import Filament
-from catalog.merge.supports import is_support, kin, material_of
+from catalog.merge.supports import holds, is_support, kin, material_of, named_support
 from catalog.sources import OFDB, OPENPRINTTAG
 from tests.merge.test_merge import fixture
 
@@ -150,3 +150,30 @@ def test_a_supports_color_joins_the_support_its_name_names_not_another_of_its_co
     own = _acme_filament(catalog, "PLA-S")
     assert [c.name for c in own.colors] == ["Breakaway for Grey"]
     assert own.type_id == "pla-support"
+
+
+def test_named_support_takes_the_support_whose_name_the_color_names_closest() -> None:
+    def words(*each: str) -> frozenset[str]:
+        return frozenset(each)
+
+    pla = (0, words("support", "for", "pla", "s"), "PLA-S")
+    plapetg = (1, words("support", "for", "pla", "petg", "s"), "PLA-S")
+    pa12 = (2, words("pva", "polysupport", "for", "pa12", "s"), "PA12-S")
+    every = [pla, plapetg, pa12]
+    assert named_support(every, "PLA-S", words("support", "for", "pla", "s", "white")) == 0
+    assert named_support(every, "PLA-S", words("support", "for", "pla", "petg", "s", "black")) == 1
+    # A material word the other source adds is let through; any other word is not.
+    assert named_support(every, "PA12-S", words("polysupport", "for", "pa12", "s", "grey")) == 2
+    assert named_support(every, "PLA-S", words("breakaway", "for", "pla", "s")) is None
+    assert named_support(every, "ABS-S", words("support", "for", "abs", "s")) is None
+    # Equals: the last.
+    twin = (3, words("support", "for", "pla", "s"), "PLA-S")
+    assert named_support([pla, twin], "PLA-S", words("support", "for", "pla", "s")) == 3
+
+
+def test_holds_keeps_a_supports_colors_on_its_own_support() -> None:
+    assert holds(2, 2, "PLA-S", "PLA-S")
+    assert not holds(1, 2, "PLA-S", "PLA-S")
+    assert not holds(1, None, "PLA", "PLA-S")
+    assert holds(1, None, "PLA", "PLA")
+    assert not holds(1, None, "PLA-S", "PLA")
