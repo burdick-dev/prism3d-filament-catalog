@@ -80,10 +80,10 @@ def test_a_kept_filament_whose_colors_all_went_elsewhere_is_removed_with_its_she
         f"insert into measurements ({', '.join(COLUMNS)}) values ({', '.join('?' * len(COLUMNS))})",
         [measurement("emptied", 0, 50.0), measurement("kept", 0, 51.0)],
     )
-    assert drop_emptied(db) == 1
+    assert drop_emptied(db) == {"measurements": 1, "errata": 0, "filaments": 1}
     assert rows(db, "select id from filaments order by id") == [{"id": "kept"}, {"id": "listed"}]
     assert rows(db, "select filament_id from measurements") == [{"filament_id": "kept"}]
-    assert drop_emptied(db) == 0
+    assert drop_emptied(db) == {"measurements": 0, "errata": 0, "filaments": 0}
 
 
 def test_a_kept_filament_no_source_lists_is_placed_in_its_type_from_its_last_values(db: Connection) -> None:

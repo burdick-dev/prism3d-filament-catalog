@@ -308,8 +308,9 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
     )
     _drop_stale_sheet_errata(db, {f.id for f in merged.filaments}, found)
     type_kept(db)
-    added, changed, missing, removed = counts["filaments"]
-    counts["filaments"] = (added, changed, missing, removed + drop_emptied(db))
+    for table, gone in drop_emptied(db).items():
+        added, changed, missing, removed = counts[table]
+        counts[table] = (added, changed, missing, removed + gone)
     counts["types"] = _put(
         db, "types", ["id", "name", "base", "trait"], [(t.id, t.name, t.base, t.trait) for t in merged.types], today
     )
@@ -333,20 +334,25 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
     return Written(counts)
 
 
-def drop_emptied(db: Connection) -> int:
+def drop_emptied(db: Connection) -> dict[str, int]:
     """Removes each filament no source lists any more whose colors have all gone to other filaments,
     with its sheet's values and errata. A spool names a color, never a filament, so nothing that
-    resolved stops resolving; kept, it would be a filament of no colors. Answers how many went."""
+    resolved stops resolving; kept, it would be a filament of no colors. Answers how many rows of each
+    table went."""
     db.execute("drop table if exists temp.emptied")
     db.execute(
         "create temp table emptied as select id from filaments f where f.missing_since is not null"
         " and not exists (select 1 from colors c where c.filament_id = f.id)"
     )
-    db.execute("delete from measurements where filament_id in (select id from temp.emptied)")
-    db.execute("delete from errata where filament_id in (select id from temp.emptied)")
-    gone = db.execute("delete from filaments where id in (select id from temp.emptied)").rowcount
+    counts = {
+        "measurements": db.execute(
+            "delete from measurements where filament_id in (select id from temp.emptied)"
+        ).rowcount,
+        "errata": db.execute("delete from errata where filament_id in (select id from temp.emptied)").rowcount,
+        "filaments": db.execute("delete from filaments where id in (select id from temp.emptied)").rowcount,
+    }
     db.execute("drop table temp.emptied")
-    return gone
+    return counts
 
 
 def type_kept(db: Connection) -> None:
