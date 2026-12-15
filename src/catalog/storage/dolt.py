@@ -122,7 +122,12 @@ def _copy(path: str, out: str, had: list[str], message: str) -> str:
         ]
         db.executescript("\n".join(["begin;", *copies, "commit;"]))
         db.execute("detach base")
-        return str(commit(db, message))
+        # A catalog with no rows copies none, which leaves nothing for an ordinary commit to hold.
+        made = commit(db, message)
+        if made is None:
+            db.execute("select dolt_commit('--allow-empty', '-m', ?)", (message,))
+            made = str(rows(db, "select commit_hash from dolt_log limit 1")[0]["commit_hash"])
+        return made
     finally:
         db.close()
 
@@ -163,9 +168,10 @@ def _columns(db: Connection, table: str) -> set[str]:
     return {str(row["name"]) for row in rows(db, "select name from main.pragma_table_info(?)", table)}
 
 
-#: The catalog's own tables, not Dolt's or SQLite's.
+#: Every table the catalog holds: all but SQLite's own, whose names SQLite reserves. DoltLite keeps
+#: its commits outside ``sqlite_master``, so a table named for Dolt is the catalog's like any other.
 USER_TABLES = (
-    "select name from sqlite_master where type = 'table' and name not like 'dolt%' and name not like 'sqlite%'"
+    r"select name from sqlite_master where type = 'table' and name not like 'sqlite\_%' escape '\'"
     " order by name"
 )
 

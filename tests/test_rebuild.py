@@ -62,6 +62,24 @@ def test_a_rebuild_writes_only_a_new_file_of_a_catalog_with_the_schemas_tables(p
     assert not (tmp_path / ".rebuilt.db-lock").exists()
 
 
+def test_a_table_outside_the_schema_is_refused_whatever_its_name(path: str, tmp_path: Path) -> None:
+    with closing(open_catalog(path)) as db:
+        db.execute("create table doltbackup (id text primary key)")
+        commit(db, "A table someone added")
+    with pytest.raises(ValueError, match="doltbackup"):
+        rebuild(path, str(tmp_path / "rebuilt.db"))
+
+
+def test_a_catalog_with_no_rows_is_rebuilt_under_its_message(tmp_path: Path) -> None:
+    empty = str(tmp_path / "empty.db")
+    open_catalog(empty).close()
+    out = str(tmp_path / "rebuilt.db")
+    made = rebuild(empty, out)
+    with read_committed(out) as after:
+        assert after.commit == made
+        assert rows(after.db, "select message from dolt_log limit 1") == [{"message": "Create the catalog"}]
+
+
 def test_a_catalog_with_changes_no_commit_holds_is_not_rebuilt(path: str, tmp_path: Path) -> None:
     with closing(open_catalog(path)) as db:
         db.execute("update colors set name = 'Uncommitted' where id = 'c5'")
