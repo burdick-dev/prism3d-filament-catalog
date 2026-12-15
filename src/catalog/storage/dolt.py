@@ -9,6 +9,7 @@ another process: see catalog.storage.plain.
 
 import doltlite  # noqa: F401  # isort: skip  (must load before sqlite3 does)
 
+import hashlib
 import os
 import sqlite3
 from collections import defaultdict
@@ -65,6 +66,114 @@ def open_catalog(path: str = PATH) -> Connection:
         db.close()
         raise
     return db
+
+
+def squash(path: str = PATH) -> str:
+    """Rewrites the catalog at ``path`` in its place as one commit, holding what its HEAD holds under
+    HEAD's message (:func:`rebuild`), so the file keeps no history: git keeps every version of it.
+    A run squashes after it commits, while it still holds the catalog (:func:`hold_run`). Answers
+    the commit."""
+    out = f"{path}.rebuilt"
+    Path(out).unlink(missing_ok=True)
+    _lock_of(out).unlink(missing_ok=True)
+    made = rebuild(path, out)
+    os.replace(out, path)
+    _lock_of(out).unlink(missing_ok=True)
+    return made
+
+
+def rebuild(path: str, out: str) -> str:
+    """Writes the catalog at ``path``, as its HEAD commit has it, to ``out``, a new file: the same rows,
+    every table with its columns in the schema's order, under HEAD's message, with no commit before
+    but its creation. A Dolt commit never changes the ones before it, so a file that keeps them keeps
+    every version of every row, and removing rows never shrinks it. The new file must hold exactly
+    the rows of the commit read (:func:`holdings`), so changes no commit holds are refused rather
+    than copied; on any failure the new file is removed. Answers the commit."""
+    if Path(out).exists():
+        raise FileExistsError(f"{out} is there already; a rebuild writes a new file")
+    with read_committed(path) as committed:
+        head = rows(committed.db, "select message from dolt_log limit 1")[0]
+        had = [str(row["name"]) for row in rows(committed.db, USER_TABLES)]
+        before = holdings(committed.db)
+    try:
+        made = _copy(path, out, had, str(head["message"]))
+        with read_committed(out) as after:
+            if holdings(after.db) != before:
+                raise RuntimeError(f"{out} holds other rows than {path}'s HEAD; is a run writing it?")
+    except BaseException:
+        Path(out).unlink(missing_ok=True)
+        _lock_of(out).unlink(missing_ok=True)
+        raise
+    return made
+
+
+def _copy(path: str, out: str, had: list[str], message: str) -> str:
+    """Creates the catalog ``out`` and copies every table of ``path`` into it, in one transaction."""
+    db = open_catalog(out)
+    try:
+        # The tables and columns copied are the schema's, never names read from the file rebuilt.
+        tables = [str(row["name"]) for row in rows(db, USER_TABLES)]
+        if had != tables:
+            raise ValueError(f"{path} has tables {had}, not the schema's {tables}: migrate it first")
+        db.execute("attach ? as base", (str(Path(path).resolve()),))
+        copies = [
+            f"insert into main.{table} ({columns}) select {columns} from base.{table};"
+            for table, columns in ((table, ", ".join(sorted(_columns(db, table)))) for table in tables)
+        ]
+        db.executescript("\n".join(["begin;", *copies, "commit;"]))
+        db.execute("detach base")
+        # A catalog with no rows copies none, which leaves nothing for an ordinary commit to hold.
+        made = commit(db, message)
+        if made is None:
+            db.execute("select dolt_commit('--allow-empty', '-m', ?)", (message,))
+            made = str(rows(db, "select commit_hash from dolt_log limit 1")[0]["commit_hash"])
+        return made
+    finally:
+        db.close()
+
+
+def _lock_of(path: str) -> Path:
+    """The lock DoltLite keeps beside a catalog it opened, which outlives the file."""
+    return Path(path).with_name(f".{Path(path).name}-lock")
+
+
+def table_rows(db: Connection) -> dict[str, dict[str, str]]:
+    """Each of the catalog's tables, as each row's key to a digest of the row, its columns by name. The
+    key is the row's primary key, or the whole row in a table that has none."""
+    found: dict[str, dict[str, str]] = {}
+    for table in [str(row["name"]) for row in rows(db, USER_TABLES)]:
+        info = rows(db, "select name, pk from main.pragma_table_info(?)", table)
+        names = sorted(str(column["name"]) for column in info)
+        key = [str(column["name"]) for column in sorted(info, key=lambda column: column["pk"]) if column["pk"]] or names
+        found[table] = {
+            dumps([row[name] for name in key]): hashlib.sha256(
+                dumps([row[name] for name in names]).encode()
+            ).hexdigest()
+            for row in rows(db, f"select {', '.join(names)} from {table}")
+        }
+    return found
+
+
+def holdings(db: Connection) -> dict[str, str]:
+    """A digest of each of the catalog's tables, from :func:`table_rows`. Two catalogs with the same
+    digests hold the same rows, whatever order their columns are stored in and whatever commits led
+    to them."""
+    return {
+        table: hashlib.sha256(dumps(sorted(found.items())).encode()).hexdigest()
+        for table, found in table_rows(db).items()
+    }
+
+
+def _columns(db: Connection, table: str) -> set[str]:
+    return {str(row["name"]) for row in rows(db, "select name from main.pragma_table_info(?)", table)}
+
+
+#: Every table the catalog holds: all but SQLite's own, whose names SQLite reserves. DoltLite keeps
+#: its commits outside ``sqlite_master``, so a table named for Dolt is the catalog's like any other.
+USER_TABLES = (
+    r"select name from sqlite_master where type = 'table' and name not like 'sqlite\_%' escape '\'"
+    " order by name"
+)
 
 
 @dataclass(frozen=True)

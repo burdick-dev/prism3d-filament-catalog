@@ -1,3 +1,4 @@
+from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from catalog import scrape as scraper
 from catalog.datasheets import refresh
 from catalog.datasheets.refresh import UNCHANGED, Checked
 from catalog.datasheets.targets import Target
+from catalog.scrape import scrape_brand
 from catalog.storage.dolt import commit, open_catalog, put_record, records, rows
 from tests.test_catalog import path, record  # noqa: F401
 
@@ -91,6 +93,27 @@ def test_a_record_that_cannot_be_serialized_leaves_its_predecessor_intact(path: 
     assert "not JSON compliant" in refused[0]
     assert [r["density"] for r in records(db)] == [1.2]
     db.close()
+
+
+def test_a_scrape_leaves_the_catalog_one_commit_under_its_message(
+    path: str,  # noqa: F811
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
+    monkeypatch.setattr(scraper, "targets", lambda *_: [TARGET])
+    monkeypatch.setattr(refresh, "fetch_sheet", lambda *_, **__: b"sheet")
+    monkeypatch.setattr(refresh, "read_fetched", lambda *_: record("1", "PLA", 1.24))
+    monkeypatch.setattr(scraper, "_today", lambda: "2026-12-14")
+    with closing(open_catalog(path)) as db:
+        db.execute("insert into checks (source, checked_at) values ('ofdb', '2026-12-13')")
+        assert commit(db, "An earlier commit") is not None
+    head = scrape_brand({"filaments": []}, "Bambu Lab", path)  # type: ignore[typeddict-item]
+    with closing(open_catalog(path)) as db:
+        log = rows(db, "select commit_hash, message from dolt_log")
+    assert log[0] == {"commit_hash": head, "message": "Read Bambu Lab's data sheets on 2026-12-14"}
+    assert len(log) == 3  # Dolt's own, the catalog's creation, and the scrape
 
 
 def test_a_second_scrape_that_changes_only_the_day_commits_nothing_but_still_reports(
