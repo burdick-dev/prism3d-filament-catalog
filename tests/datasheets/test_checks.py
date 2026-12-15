@@ -465,6 +465,14 @@ class TestWhatItIsMadeOf:
     def test_reads_an_inline_row_from_the_text(self) -> None:
         assert compositions("Odor Odorless\nComposition Polylactic acid\nSkin Hazards No") == ["Polylactic acid"]
 
+    def test_reads_prusaments_chemical_name_inline_or_wrapped(self) -> None:
+        assert compositions("Trade Name Prusament PETG\nChemical Name Polyethylene Terephthalate\nUsage FDM") == [
+            "Polyethylene Terephthalate"
+        ]
+        assert compositions("Chemical Name\nPolypropylene filled with Glass Fiber\nUsage FDM") == [
+            "Polypropylene filled with Glass Fiber"
+        ]
+
 
 def reasons_with(record: DatasheetRecord, text: str, items: list[Item] | None) -> list[str]:
     return [problem.reason for problem in check(record, text, items=items)]

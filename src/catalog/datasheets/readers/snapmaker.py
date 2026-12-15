@@ -1,10 +1,11 @@
 """Reads Snapmaker's technical data sheets (V1.0.0 to V1.0.2).
 
 "Technical Data Sheet", then the product ("| ABS"), then numbered sections: Recommended Printing
-Settings, Properties (a Physical and a Mechanical table, "Subjects Testing Methods Data"), and a
-Specimen Test page. That page gives the "Specimen Printing Conditions" and names each printed test
-piece by its method, as "Tensile Testing Specimen" over "ISO 527, GB/T 1040". The sheet's version
-is its last line, such as "V1.0.2".
+Settings, Properties (a Physical and a Mechanical table, "Subjects Testing Methods Data", then
+"Other Physical and Chemical Properties", whose Composition row says what the filament is made of,
+catalog.datasheets.composition), and a Specimen Test page. That page gives the "Specimen Printing
+Conditions" and names each printed test piece by its method, as "Tensile Testing Specimen" over
+"ISO 527, GB/T 1040". The sheet's version is its last line, such as "V1.0.2".
 
 A result that depends on its test piece is kept only when its row cites a method the Specimen Test
 page shows a printed piece for. Others, such as heat deflection (ISO 75), or rows citing a method
@@ -16,6 +17,7 @@ give their direction, "(X-Y)" or "(Z)". An impact result is read only when its r
 
 import re
 
+from catalog.datasheets.composition import row_of
 from catalog.datasheets.record import Range, Reading, Specimen, num, reading
 from catalog.datasheets.results import leave_out, pass_over, take_row
 from catalog.datasheets.rows import read_row
@@ -99,6 +101,7 @@ def read_snapmaker(text: str) -> Reading | None:
     seen: set[str] = set()
     for row in rows_of(lines[properties_at + 1 : specimen_at], _property_labels):
         _result(read, row, methods, seen)
+    read["made_of"] = row_of(lines[properties_at + 1 : specimen_at], "Composition")
     keep_printed(read)
     return read
 

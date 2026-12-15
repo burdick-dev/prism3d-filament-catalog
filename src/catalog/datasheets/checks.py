@@ -16,6 +16,7 @@ up, fails them.
    not doubt how it says they were printed (catalog.datasheets.specimens).
 6. What the filament is made of is in a Composition row of the sheet that names that material
    (catalog.datasheets.composition): on one line of its text, or in a row its layout rebuilds.
+   Prusament's "Chemical Name" row is its Composition row.
 
 A value that fails is held back, never published. Without the sheet's text, check 1 cannot run: the
 quotes are then unchecked, which :func:`verdict` reports apart from a pass.
@@ -405,8 +406,11 @@ def compositions(text: str, items: list[Item] | None = None) -> list[str]:
     """What each Composition row of a sheet says: "Composition" and its value on one line of the
     text, and, from ``items``, each row of a subjects table whose label is "Composition", so a sheet
     that sets the value in a column apart from its label, as Bambu Lab's newer template does, is
-    read by its row and never by the next line of its text ("Skin Hazards")."""
+    read by its row and never by the next line of its text ("Skin Hazards"). Prusament's "Chemical
+    Name" is one too, read from the next line when its list wraps a long value there."""
     found = re.findall(r"^[ \t]*Composition[ \t]+(\S.*)$", normalize(text), re.MULTILINE)
+    # Prusament's "Chemical Name", whose long value its list wraps onto the next line.
+    found += re.findall(r"^[ \t]*Chemical Name(?:[ \t]+|[ \t]*\n[ \t]*)(\S.*)$", normalize(text), re.MULTILINE)
     for row in table_rows(items or [], _SUBJECTS):
         if len(row) > 1 and row[0].strip() == "Composition":
             found.append(" ".join(row[1:]))

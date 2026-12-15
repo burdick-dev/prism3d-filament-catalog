@@ -137,3 +137,10 @@ def test_a_note_that_never_closes_gives_no_specimen_rather_than_the_rest_of_the_
     assert reading["specimen"] is None
     assert "Heat Deflection Temperature ISO 75, 1.8 MPa 98°C" in reading["excluded"]
     assert check(record_of(reading, "Snapmaker"), sheet) == []
+
+
+def test_gives_what_the_composition_row_says_it_is_made_of() -> None:
+    assert PETG["made_of"] == "Thermoplastic Polyester"
+    assert TPU["made_of"] == "TPU"
+    # Its table sets "Composition" on a line of its own, apart from its value: read by no next line.
+    assert ABS["made_of"] is None
