@@ -87,6 +87,9 @@ def test_a_supports_code_gives_its_base_with_the_support_trait() -> None:
     assert listed.place("PETG-S", []) == Type("petg", "PETG", "PETG", None)
     assert listed.place("ASA-S", []) is None
     assert listed.unknown(["PLA-S", "ASA-S", "-S"]) == ["-S", "ASA-S"]
+    assert listed.base_of("PLA-S") == ("PLA", "Support")
+    assert listed.base_of("ASA-S") is None
+    assert listed.base_of(None) is None
     assert (support_code("PA12"), support_base("PA12-S"), support_base("PA12"), support_base("-S")) == (
         "PA12-S",
         "PA12",
@@ -103,6 +106,9 @@ def test_a_material_name_gives_its_base_and_the_trait_it_says() -> None:
     assert _place("PETG Carbon Fiber") == "PETG-CF"
     # A trait the colors share that comes first still wins over the name's.
     assert _place("Silk PLA", ["contains_carbon_fiber"]) == "PLA-CF"
+    assert PLACEMENT.base_of("PLA") == ("PLA", None)
+    assert PLACEMENT.base_of("Silk PLA") == ("PLA", "Silk")
+    assert PLACEMENT.base_of("TPU / TPE") is None
 
 
 def test_a_material_that_names_no_base_gets_no_type() -> None:

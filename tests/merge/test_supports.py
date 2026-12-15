@@ -34,6 +34,8 @@ from tests.merge.test_merge import fixture
         ("Atlas Support Red", "PVA", "PVA"),
         ("PROTEOS Breakaway Support", "HIPS", "HIPS"),
         ("Stützmaterial PSflex", "HIPS", "HIPS"),
+        ("Support for HIPS", "Support", "Support"),
+        ("Breakaway Support for PVA", "PVA", "PVA"),
         # Neither a material nor a support named: as given.
         ("ThermaX HTS1 Natural", "Support", "Support"),
         ("Support for everything", "Support", "Support"),
