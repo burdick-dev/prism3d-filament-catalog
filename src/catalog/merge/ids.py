@@ -11,22 +11,16 @@ An id also keeps naming the color it named in earlier runs. When a color, or ano
 one, comes with an id catalog.db already gives a different color (a source that reused an id after
 dropping the color it had), it takes the id made from its source's own key instead, and the earlier
 color keeps its id and its sizes. Colors are told apart as the merge tells them apart.
-
-A color a retired source added to a filament it made up itself, one named for a bare material such
-as Bambu Lab "PLA", names no product. Its id becomes an alias of the color of the same brand and name
-that a listed filament has, when there is one such color, or one among several whose filament is the
-same material (:func:`retired_aliases`).
 """
 
 import builtins
 import uuid
 from dataclasses import dataclass, field
 
-from catalog.collation import collation_key
 from catalog.merge import matching
 from catalog.merge.matching import Words
 from catalog.merge.model import Color, Filament
-from catalog.sources import RETIRED, rank
+from catalog.sources import rank
 
 
 def id(name: str) -> str:
@@ -161,34 +155,3 @@ def aliases_of(filaments: list[Filament], history: History, moved: dict[str, str
                 aliases[fallback] = (color.id, source)
                 moved[alias] = fallback
     return aliases
-
-
-def retired_aliases(
-    filaments: list[Filament], history: History, aliases: dict[str, tuple[str, str]]
-) -> dict[str, tuple[str, str]]:
-    """The ids of colors a retired source added to filaments of its own making, each to the listed
-    color it is: the one color of the same brand with the same name, collated, or, among several, the
-    one whose filament is of the same material. A color with none, or with several still, is left as
-    it is, marked missing, and its id keeps finding it. An id ``aliases`` or a listed color already has
-    is left alone."""
-    own = {color.id for filament in filaments for color in filament.colors}
-    named: dict[tuple[str, str], list[tuple[Filament, Color]]] = {}
-    for filament in filaments:
-        for color in filament.colors:
-            key = (matching.brand_key(filament.brand.name), collation_key(color.name)[0])
-            named.setdefault(key, []).append((filament, color))
-    found: dict[str, tuple[str, str]] = {}
-    for kept in history.colors.values():
-        if kept.origin not in RETIRED or kept.filament_origin not in RETIRED:
-            continue
-        if kept.id in own or kept.id in aliases:
-            continue
-        same = named.get((kept.brand, collation_key(kept.name)[0]), [])
-        if len(same) > 1:
-            material = matching.words([kept.material], "")
-            same = [
-                (filament, color) for filament, color in same if matching.words([filament.material], "") == material
-            ]
-        if len(same) == 1:
-            found[kept.id] = (same[0][1].id, kept.origin)
-    return found

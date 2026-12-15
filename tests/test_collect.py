@@ -52,8 +52,8 @@ def test_a_collect_writes_every_merged_value_with_its_source(path: str) -> None:
     assert (petg[0]["nozzle_min"], petg[0]["nozzle_max"], petg[0]["bed_min"]) == (230, 250, 70)
     sources = json.loads(petg[0]["sources"])
     assert (sources["density"], sources["bed"], sources["datasheet"]) == ("maker", "ofdb", "maker")
-    red = rows(db, "select hex, lab_l, pantone, measured_url, families, sources from colors where id = ?", RED)[0]
-    assert (red["hex"], red["lab_l"], red["pantone"], red["measured_url"]) == ("#C12E1F", 45.1, None, None)
+    red = rows(db, "select hex, lab_l, pantone, families, sources from colors where id = ?", RED)[0]
+    assert (red["hex"], red["lab_l"], red["pantone"]) == ("#C12E1F", 45.1, None)
     assert json.loads(red["families"]) == ["red"]
     assert json.loads(red["sources"])["lab"] == "openprinttag"
     assert rows(db, "select barcode, sku, sources from sizes where color_id = ? and refill = 0", RED) == [
@@ -420,8 +420,9 @@ def test_the_context_ships_inside_the_package_and_keeps_order_and_roles() -> Non
     assert "catalog" in str(CONTEXT_FILE)
     context = json.loads(CONTEXT_FILE.read_text(encoding="utf-8"))["@context"]
     assert context["lab"] == {"@container": "@list"}
-    assert "@id" not in context["frontPhoto"]
-    assert "@id" not in context["backPhoto"]
+    # FilamentColors.xyz's swatch photos are not published, so the context names none.
+    assert "frontPhoto" not in context
+    assert "backPhoto" not in context
 
 
 def copy_of(path: str, tmp_path: Path) -> str:
@@ -532,35 +533,48 @@ JADE_SWATCH, LAVA_SWATCH, RED_SWATCH = id("filamentcolors:201"), id("filamentcol
 
 
 def with_retired_rows(path: str) -> None:
-    """The catalog as a run that still read FilamentColors.xyz left it: a filament and colors it made
-    up, a value it gave the Open Filament Database's Red, its id for Red, its credit and its check."""
+    """The catalog as the runs after FilamentColors.xyz was retired left it: a brand only it listed,
+    a filament it made up with two colors, a size and a store link of one, a value it gave the Open
+    Filament Database's Red, its id for Red, and its credit and its check."""
     collect(snapshots(), "2026-12-12", path)
     db = open_catalog(path)
     db.execute(
-        "insert into filaments (id, brand_id, name, material, origin, sources) values (?, ?, ?, ?, ?, ?)",
-        ("fc-bambu-pla", "brand-bambu", "PLA", "PLA", "filamentcolors", "{}"),
+        "insert into brands (id, name, origin, missing_since)"
+        " values ('fc-brand', 'Swatchy', 'filamentcolors', '2026-12-12')"
     )
-    swatch = '{"hex":"filamentcolors","measured":"filamentcolors"}'
     db.executemany(
-        """insert into colors (id, filament_id, name, hex, origin, measured_url, sources)
-           values (?, 'fc-bambu-pla', ?, ?, 'filamentcolors', ?, ?)""",
+        "insert into filaments (id, brand_id, name, material, origin, sources, missing_since)"
+        " values (?, ?, ?, ?, ?, ?, ?)",
         [
-            (JADE_SWATCH, "Jade White", "#ECEADE", "https://filamentcolors.xyz/swatch/201/", swatch),
-            (LAVA_SWATCH, "Lava Gray", "#8B9398", "https://filamentcolors.xyz/swatch/202/", swatch),
+            ("fc-bambu-pla", "brand-bambu", "PLA", "PLA", "filamentcolors", "{}", "2026-12-12"),
+            ("fc-swatchy-pla", "fc-brand", "PLA", "PLA", "filamentcolors", "{}", "2026-12-12"),
         ],
     )
+    db.executemany(
+        """insert into colors (id, filament_id, name, hex, origin, sources, missing_since)
+           values (?, 'fc-bambu-pla', ?, ?, 'filamentcolors', '{"hex":"filamentcolors"}', '2026-12-12')""",
+        [(JADE_SWATCH, "Jade White", "#ECEADE"), (LAVA_SWATCH, "Lava Gray", "#8B9398")],
+    )
+    db.execute("insert into sizes (color_id, diameter, refill, weight) values (?, 1.75, 0, 1000)", (LAVA_SWATCH,))
     db.execute(
-        """update colors set pantone = '7626 C', measured_url = 'https://filamentcolors.xyz/swatch/101/',
-             sources = json_set(sources, '$.pantone', 'filamentcolors', '$.measured', 'filamentcolors') where id = ?""",
+        "insert into store_links (color_id, diameter, refill, weight, store, url, source)"
+        " values (?, 1.75, 0, 1000, 'shop', 'https://example.com', 'filamentcolors')",
+        (LAVA_SWATCH,),
+    )
+    db.execute(
+        "update colors set pantone = '7626 C', sources = json_set(sources, '$.pantone', 'filamentcolors') where id = ?",
         (RED,),
     )
-    db.execute("insert into color_aliases values (?, ?, 'filamentcolors', null)", (RED_SWATCH, RED))
+    db.executemany(
+        "insert into color_aliases values (?, ?, 'filamentcolors', null)",
+        [(RED_SWATCH, RED), (JADE_SWATCH + "-x", JADE)],
+    )
     db.execute(
         "insert into sources values ('filamentcolors', 'FilamentColors.xyz', 'CC BY 4.0', "
         "'https://filamentcolors.xyz', 'FilamentColors.xyz (CC BY 4.0, https://filamentcolors.xyz)')"
     )
     db.execute("insert into checks values ('filamentcolors', '2026-12-12')")
-    commit(db, "Collect FilamentColors.xyz too")
+    commit(db, "What FilamentColors.xyz left")
     db.close()
 
 
@@ -576,72 +590,46 @@ def finds(db: Any, id: str) -> list[dict[str, Any]]:
 
 
 class TestARetiredSource:
-    def test_leaves_its_rows_marked_missing_and_every_id_it_gave_resolving(self, path: str, tmp_path: Path) -> None:
-        with_retired_rows(path)
-        base = copy_of(path, tmp_path)
-        collect(snapshots(), "2026-12-13", path)
-        db = open_catalog(path)
-        assert rows(db, "select missing_since from filaments where id = 'fc-bambu-pla'") == [
-            {"missing_since": "2026-12-13"}
-        ]
-        # A made-up filament's color a listed filament has by the same name is that color now: its id is
-        # an alias, and its own row goes, since an id names one color. One no listed filament has stays,
-        # marked missing, and keeps finding itself.
-        assert rows(db, "select id, missing_since from colors where origin = 'filamentcolors' order by name") == [
-            {"id": LAVA_SWATCH, "missing_since": "2026-12-13"},
-        ]
-        assert finds(db, JADE_SWATCH) == [{"id": JADE, "name": "Jade White", "missing_since": None}]
-        assert rows(db, "select source, missing_since from color_aliases where alias = ?", JADE_SWATCH) == [
-            {"source": "filamentcolors", "missing_since": None}
-        ]
-        assert finds(db, LAVA_SWATCH) == [{"id": LAVA_SWATCH, "name": "Lava Gray", "missing_since": "2026-12-13"}]
-        # Its id for a listed color stays, marked missing.
-        assert finds(db, RED_SWATCH) == [{"id": RED, "name": "Red", "missing_since": None}]
-        assert rows(db, "select missing_since from color_aliases where alias = ?", RED_SWATCH) == [
-            {"missing_since": "2026-12-13"}
-        ]
-        db.close()
-        status, summary = guard(base, path)
-        assert status == 0, summary
-        assert "1 colors removed, each id now an alias of the color it is" in summary
-
-    def test_keeps_the_alias_its_color_became_in_later_runs(self, path: str, tmp_path: Path) -> None:
-        with_retired_rows(path)
-        collect(snapshots(), "2026-12-13", path)
-        base = copy_of(path, tmp_path)
-        collect(snapshots(), "2026-12-14", path)
-        db = open_catalog(path)
-        # The color it came from has no row to find it from again, so the alias is kept as every id a
-        # retired source gave is: marked missing, and still finding its color.
-        assert finds(db, JADE_SWATCH) == [{"id": JADE, "name": "Jade White", "missing_since": None}]
-        assert rows(db, "select source, missing_since from color_aliases where alias = ?", JADE_SWATCH) == [
-            {"source": "filamentcolors", "missing_since": "2026-12-14"}
-        ]
-        db.close()
-        status, summary = guard(base, path)
-        assert status == 0, summary
-
-    def test_counts_the_sizes_and_store_links_of_a_color_that_became_an_alias(
-        self, path: str, capsys: pytest.CaptureFixture[str]
+    def test_loses_every_row_it_made_and_every_id_it_gave(
+        self, path: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
         with_retired_rows(path)
-        db = open_catalog(path)
-        db.execute("insert into sizes (color_id, diameter, refill, weight) values (?, 1.75, 0, 1000)", (JADE_SWATCH,))
-        db.execute(
-            "insert into store_links (color_id, diameter, refill, weight, store, url, source)"
-            " values (?, 1.75, 0, 1000, 'shop', 'https://example.com', 'filamentcolors')",
-            (JADE_SWATCH,),
-        )
-        commit(db, "A size and a link for the made-up color")
-        db.close()
+        base = copy_of(path, tmp_path)
         capsys.readouterr()
         collect(snapshots(), "2026-12-13", path)
         out = capsys.readouterr().out
-        removed = {line.split(":")[0]: line.rsplit(", ", 1)[1] for line in out.splitlines() if " removed" in line}
-        assert (removed["colors"], removed["sizes"], removed["store_links"]) == ("1 removed",) * 3
+        assert (
+            "rows a retired source made, removed: 2 color_aliases, 1 sizes, 1 store_links, 2 colors, 2 filaments,"
+            " 1 brands" in out
+        )
         db = open_catalog(path)
-        assert rows(db, "select count(*) n from sizes where color_id = ?", JADE_SWATCH) == [{"n": 0}]
+        for table in ("brands", "filaments", "colors"):
+            assert rows(db, f"select count(*) n from {table} where origin = 'filamentcolors'") == [{"n": 0}]
+        assert rows(db, "select count(*) n from color_aliases where source = 'filamentcolors'") == [{"n": 0}]
+        assert rows(db, "select count(*) n from sizes where color_id = ?", LAVA_SWATCH) == [{"n": 0}]
+        # No id it gave finds a color; Red keeps its own, and Bambu Lab, which a source lists, stays.
+        for gone in (JADE_SWATCH, LAVA_SWATCH, RED_SWATCH):
+            assert finds(db, gone) == []
+        assert finds(db, RED) == [{"id": RED, "name": "Red", "missing_since": None}]
+        assert rows(db, "select count(*) n from brands where id = 'brand-bambu'") == [{"n": 1}]
         db.close()
+        status, summary = guard(base, path)
+        assert status == 0, summary
+        assert "2 colors a retired source made removed, with the ids it gave" in summary
+        assert "1 brands a retired source made removed" in summary
+
+    def test_the_guard_still_fails_any_other_row_removed(self, path: str, tmp_path: Path) -> None:
+        with_retired_rows(path)
+        base = copy_of(path, tmp_path)
+        collect(snapshots(), "2026-12-13", path)
+        db = open_catalog(path)
+        db.execute("delete from colors where id = ?", (RED,))
+        commit(db, "Lose a listed color")
+        db.close()
+        status, summary = guard(base, path)
+        assert status == 1
+        assert f"1 colors removed: {RED}" in summary
+        assert "color ids that resolved no longer do" in summary
 
     def test_publishes_a_catalog_whose_aliases_prism3d_reads(self, path: str, tmp_path: Path) -> None:
         with_retired_rows(path)
@@ -655,31 +643,31 @@ class TestARetiredSource:
         with_retired_rows(path)
         collect(snapshots(), "2026-12-13", path)
         db = open_catalog(path)
-        red = rows(db, "select pantone, measured_url, sources from colors where id = ?", RED)[0]
-        assert (red["pantone"], red["measured_url"]) == (None, None)
+        red = rows(db, "select pantone, sources from colors where id = ?", RED)[0]
+        assert red["pantone"] is None
         assert "filamentcolors" not in json.loads(red["sources"]).values()
         db.close()
 
-    def test_keeps_its_credit_while_a_row_names_it_and_drops_its_check(self, path: str) -> None:
+    def test_loses_its_credit_and_its_check(self, path: str) -> None:
         with_retired_rows(path)
         collect(snapshots(), "2026-12-13", path)
         db = open_catalog(path)
-        assert [r["id"] for r in rows(db, "select id from sources")] == ["filamentcolors", "ofdb", "openprinttag"]
+        assert [r["id"] for r in rows(db, "select id from sources")] == ["ofdb", "openprinttag"]
         assert rows(db, "select count(*) n from checks where source = 'filamentcolors'") == [{"n": 0}]
         db.close()
 
-    def test_loses_its_credit_once_no_row_names_it(self, path: str) -> None:
+    def test_a_catalog_with_its_swatch_columns_loses_them(self, path: str) -> None:
         collect(snapshots(), "2026-12-12", path)
         db = open_catalog(path)
-        db.execute(
-            "insert into sources values ('filamentcolors', 'FilamentColors.xyz', 'CC BY 4.0', "
-            "'https://filamentcolors.xyz', 'FilamentColors.xyz (CC BY 4.0, https://filamentcolors.xyz)')"
-        )
-        commit(db, "Credit a source no row names")
+        db.execute("alter table colors add column measured_front_photo text")
+        db.execute("update colors set measured_front_photo = 'https://filamentcolors.xyz/media/a.jpg'")
+        commit(db, "A catalog from before the swatches were dropped")
         db.close()
         collect(snapshots(), "2026-12-13", path)
         db = open_catalog(path)
-        assert [r["id"] for r in rows(db, "select id from sources")] == ["ofdb", "openprinttag"]
+        assert "measured_front_photo" not in {
+            r["name"] for r in rows(db, "select name from pragma_table_info('colors')")
+        }
         db.close()
 
 
