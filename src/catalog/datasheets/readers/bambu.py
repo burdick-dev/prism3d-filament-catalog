@@ -6,6 +6,7 @@ one row per line.
 
 import re
 
+from catalog.datasheets.composition import composition
 from catalog.datasheets.record import Range, Reading, Specimen, num, reading
 from catalog.datasheets.results import take_row
 from catalog.datasheets.specimens import keep_printed
@@ -78,8 +79,19 @@ def read_bambu(text: str) -> Reading | None:
     for row in rows_of(settings, setting_labels):
         setting(read, row)
     _results(read, properties)
+    read["made_of"] = _made_of(properties)
     keep_printed(read)
     return read
+
+
+def _made_of(lines: list[str]) -> str | None:
+    """What the "Other Physical and Chemical Properties" table's Composition row says the filament is
+    made of, such as "Composition HIPS"."""
+    for line in lines:
+        found = re.match(r"^Composition\s+(\S.*)$", line.strip())
+        if found:
+            return composition(found[1])
+    return None
 
 
 def _specimen_of(lines: list[str] | None) -> Specimen | None:

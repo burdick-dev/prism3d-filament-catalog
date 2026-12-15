@@ -133,3 +133,11 @@ def test_reads_a_heading_whose_bullet_the_pdf_put_on_a_line_of_its_own() -> None
     apart = read_bambu(SHEET.replace("• Specimen Test", "•\nSpecimen Test", 1))
     assert apart is not None
     assert apart["specimen"] == reading()["specimen"]
+
+
+def test_gives_what_the_composition_row_says_it_is_made_of() -> None:
+    assert reading()["made_of"] is None
+    sheet = SHEET.replace("Odor Odorless", "Odor Odorless\nComposition HIPS\nSkin Hazards No available")
+    found = read_bambu(sheet)
+    assert found is not None
+    assert found["made_of"] == "HIPS"

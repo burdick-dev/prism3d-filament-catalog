@@ -58,7 +58,7 @@ def _filament_row(filament: Filament) -> Row:
         *ends(filament.fan), _number(filament.max_flow), *ends(filament.print_speed), filament.enclosure,
         _number(filament.min_nozzle), None if hardness is None else hardness.scale,
         None if hardness is None else _number(hardness.value), filament.data_sheet_url, filament.safety_sheet_url,
-        int(filament.discontinued), _sources(filament.sources), filament.type_id,
+        int(filament.discontinued), _sources(filament.sources), filament.type_id, filament.made_of,
     )  # fmt: skip
 
 

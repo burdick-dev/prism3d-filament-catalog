@@ -254,6 +254,8 @@ class Filament:
     colors: list[Color] = field(default_factory=list)
     #: Its filament type's id (catalog.merge.filament_types), or ``None`` when its material names no base.
     type_id: str | None = None
+    #: What its maker's data sheet says it is made of, such as ``HIPS`` for a support listed as ABS-S.
+    made_of: str | None = None
 
     def diameters(self) -> list[float]:
         """Millimeters, from its colors' sizes, smallest first."""

@@ -106,6 +106,9 @@ class Reading(TypedDict):
     print_speed: Range | None
     #: The smallest nozzle the sheet lists, millimeters.
     min_nozzle: float | None
+    #: What the sheet says the filament is made of, as a material where it names one: ``HIPS`` for
+    #: Bambu Lab's Support for ABS. ``None`` when it does not say (catalog.datasheets.composition).
+    made_of: str | None
     #: ``None`` when the sheet does not say its test pieces were printed.
     specimen: Specimen | None
     measurements: list[Measurement]
@@ -136,6 +139,8 @@ class DatasheetRecord(TypedDict):
     fan: Range | None
     print_speed: Range | None
     min_nozzle: float | None
+    #: Missing from a record read before what a filament is made of was read.
+    made_of: NotRequired[str | None]
     specimen: Specimen | None
     measurements: list[Measurement]
     unparsed: list[str]
@@ -175,6 +180,7 @@ def reading(title: str, version: str | None, specimen: Specimen | None = None) -
         "fan": None,
         "print_speed": None,
         "min_nozzle": None,
+        "made_of": None,
         "specimen": specimen,
         "measurements": [],
         "unparsed": [],
@@ -206,6 +212,7 @@ def as_record(
         "fan": read["fan"],
         "print_speed": read["print_speed"],
         "min_nozzle": read["min_nozzle"],
+        "made_of": read["made_of"],
         "specimen": read["specimen"],
         "measurements": read["measurements"],
         "unparsed": read["unparsed"],

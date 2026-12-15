@@ -4,7 +4,18 @@ from typing import Any
 
 import pytest
 
-from catalog.merge.filament_types import ORDER, TRAITS, Placement, Type, placement, type_id, type_name
+from catalog.merge.filament_types import (
+    ORDER,
+    SUPPORT,
+    TRAITS,
+    Placement,
+    Type,
+    placement,
+    support_base,
+    support_code,
+    type_id,
+    type_name,
+)
 from catalog.merge.filament_types.values import (
     CATALOG,
     PROPERTIES,
@@ -69,6 +80,23 @@ def test_a_trait_with_no_type_for_the_base_is_passed_over() -> None:
     assert _place("PLA", ["contains_carbon"]) == "PLA"
 
 
+def test_a_supports_code_gives_its_base_with_the_support_trait() -> None:
+    listed = Placement({"PLA": ["Support", "CF"], "PETG": []}, {}, frozenset())
+    assert listed.place("PLA-S", [["contains_carbon_fiber"]]) == Type("pla-support", "PLA Support", "PLA", "Support")
+    # A base listed without the trait takes its own type; a code for no base is unknown.
+    assert listed.place("PETG-S", []) == Type("petg", "PETG", "PETG", None)
+    assert listed.place("ASA-S", []) is None
+    assert listed.unknown(["PLA-S", "ASA-S", "-S"]) == ["-S", "ASA-S"]
+    assert (support_code("PA12"), support_base("PA12-S"), support_base("PA12"), support_base("-S")) == (
+        "PA12-S",
+        "PA12",
+        None,
+        None,
+    )
+    assert type_name("PLA", SUPPORT) == "PLA Support"
+    assert type_id("PLA", SUPPORT) == "pla-support"
+
+
 def test_a_material_name_gives_its_base_and_the_trait_it_says() -> None:
     assert _place("rPLA", ["matte"]) == "Matte PLA"
     assert _place("Silk PLA") == "Silk PLA"
@@ -94,7 +122,8 @@ def test_the_lists_hold_together() -> None:
         assert name not in listed.bases, name
     assert not (set(listed.names) & listed.untyped)
     assert not (set(listed.bases) & listed.untyped)
-    assert set(TRAITS.values()) == set(ORDER)
+    # Support comes from a support's material code (catalog.merge.supports), never a color's traits.
+    assert set(TRAITS.values()) | {SUPPORT} == set(ORDER)
     ids = [t.id for t in listed.types()]
     assert len(ids) == len(set(ids))
 

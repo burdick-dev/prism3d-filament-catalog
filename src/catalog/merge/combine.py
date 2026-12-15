@@ -8,7 +8,7 @@ so later sources match it instead of adding it again.
 
 from dataclasses import dataclass, field
 
-from catalog.merge import matching
+from catalog.merge import matching, supports
 from catalog.merge.ids import id
 from catalog.merge.matching import Words
 from catalog.merge.model import Brand, Color, Filament, add_size
@@ -40,6 +40,8 @@ class _Index:
 
     def __init__(self, filaments: list[Filament], brands: list[Brand]) -> None:
         self.brands: dict[str, _Shelf] = {}
+        #: Each filament's material, by its place.
+        self.materials: dict[int, str] = {}
         for at, filament in enumerate(filaments):
             self.shelve(at, filament)
             for color_at in range(len(filament.colors)):
@@ -55,6 +57,17 @@ class _Index:
     def shelve(self, at: int, filament: Filament) -> None:
         words = matching.words([filament.name, filament.material], filament.brand.name)
         self.shelf(filament.brand).filaments.append((at, words))
+        self.materials[at] = filament.material
+
+    def support_of(self, shelf: _Shelf, offer: Offer) -> int | None:
+        """The brand's support filament of the offer's code whose name shares the most of its words:
+        one source's name for a support can have words the other's lacks, as the Open Filament
+        Database's "PVA PolySupport for PA12" does. The last of the best, as ``add`` picks."""
+        same = [(len(words & offer.words), at) for at, words in shelf.filaments if self.materials[at] == offer.material]
+        if not same:
+            return None
+        most = max(shared for shared, _ in same)
+        return [at for shared, at in same if shared == most][-1]
 
     def know(self, filaments: list[Filament], at: int, color_at: int) -> None:
         filament = filaments[at]
@@ -92,13 +105,15 @@ class _Index:
             return matching.distance(known.hex, offer.hex)
 
         far = 2**32 - 1
-        same = [known for known in shelf.colors if known.words == offer.words]
+        # A support's colors are only another of the same support's, and no other filament's.
+        colors = [known for known in shelf.colors if supports.kin(self.materials[known.filament], offer.material)]
+        same = [known for known in colors if known.words == offer.words]
         if same:
             best = min(same, key=lambda known: d if (d := distance(known)) is not None else far)
             return best.filament, best.color
         near = [
             (d, known)
-            for known in shelf.colors
+            for known in colors
             if known.words <= offer.words or offer.words <= known.words
             if (d := distance(known)) is not None and d < matching.CLOSE
         ]
@@ -113,8 +128,14 @@ class _Index:
         left out."""
         shelf = self.brands.get(key)
         home: int | None = None
-        if shelf is not None:
-            fits = [(at, words) for at, words in shelf.filaments if words and words <= offer.words]
+        if shelf is not None and supports.is_support(offer.material):
+            home = self.support_of(shelf, offer)
+        elif shelf is not None:
+            fits = [
+                (at, words)
+                for at, words in shelf.filaments
+                if words and words <= offer.words and supports.kin(self.materials[at], offer.material)
+            ]
             if fits:
                 # The last of the longest, as Rust's max_by_key picks it.
                 most = max(len(words) for _, words in fits)
