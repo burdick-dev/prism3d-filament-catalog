@@ -157,8 +157,10 @@ PLA Support.
   says none, such as Raise3D's Industrial PET Support, is for the material its sources give. This
   takes the place of what the sources say, which is wrong for these: the Open Filament Database
   calls every Bambu Lab and Polymaker support PVA, and OpenPrintTag "Support". PVA, BVOH and HIPS
-  stay materials of their own. Each support's colors stay with it: a support's colors are matched
-  only to a support of the same code, and no other filament takes them
+  stay materials of their own. Each support's colors stay with it: a support's color joins only the
+  brand's support of the same code whose name it names (every word of that name but words naming a
+  material, as the Open Filament Database's "PVA" in "PVA PolySupport for PA12"), the closest name
+  first, or else a filament of its own; no other filament takes them
   ([supports.py](src/catalog/merge/supports.py)).
 - **What a filament is made of** is `made_of`, when its maker's data sheet says: Bambu Lab's Support
   for ABS is ABS-S, made of HIPS. Bambu Lab's sheets say it in their Composition row; the chemical
@@ -465,6 +467,8 @@ sheet fetched again:
 5. A result that depends on its test piece has the sheet's word that the pieces were printed, or
    names the direction it was printed in on a sheet that does not say its pieces were injection
    moulded.
+6. What the filament is made of (`made_of`) is in one of the sheet's Composition rows, naming that
+   material; else it is held back, and without the sheet it is unchecked.
 
 A sheet that cannot be fetched again, or has changed since it was read, leaves its quotes
 **unchecked**, and a record with no quotes, only settings, unchecked as a whole. That is not a pass: `catalog-verify` lists them apart from failures and exits 2 when

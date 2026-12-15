@@ -14,6 +14,8 @@ up, fails them.
    printed (catalog.datasheets.vocabulary.needs_printed_specimen), or names the direction it was
    printed in, on a sheet that does not say its pieces were injection moulded and whose reader does
    not doubt how it says they were printed (catalog.datasheets.specimens).
+6. What the filament is made of is in a Composition row of the sheet that names that material
+   (catalog.datasheets.composition).
 
 A value that fails is held back, never published. Without the sheet's text, check 1 cannot run: the
 quotes are then unchecked, which :func:`verdict` reports apart from a pass.
@@ -27,6 +29,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, NotRequired, TypedDict
 
+from catalog.datasheets.composition import composition
 from catalog.datasheets.record import DatasheetRecord, HeldBack, Kind, Measurement, Range, held
 from catalog.datasheets.rows import Result, results_in
 from catalog.datasheets.specimens import MOULDED, keep_printed, printed, says_moulded
@@ -314,6 +317,8 @@ def verdict(
         unchecked = [result["source_quote"] for result in record["measurements"]]
         if record["specimen"] is not None:
             unchecked.append(record["specimen"]["source_quote"])
+        if record.get("made_of") is not None:
+            unchecked.append(f"made of {record.get('made_of')}")
         if not unchecked:
             unchecked.append(f"the sheet {record['sheet']['url']}")
     return Verdict(check(record, text, ofdb, doubts), unchecked)
@@ -377,7 +382,18 @@ def check(
         problems.extend(found)
     if specimen is not None and not in_sheet(specimen["source_quote"]):
         problems.append(Problem("specimen", specimen["source_quote"], "the quote is not in the sheet"))
+    problems.extend(_made_of_problems(record.get("made_of"), text))
     return problems
+
+
+def _made_of_problems(made_of: str | None, text: str | None) -> list[Problem]:
+    """Check 6: the sheet has a Composition row that names ``made_of``. Without the text, unchecked."""
+    if made_of is None or text is None:
+        return []
+    rows = re.findall(r"^\s*Composition\s+(\S.*)$", normalize(text), re.MULTILINE)
+    if any(composition(row) == made_of for row in rows):
+        return []
+    return [Problem("made_of", None, f"no Composition row in the sheet says it is made of {made_of}")]
 
 
 def _dropped_with(record: DatasheetRecord, problems: list[Problem]) -> list[HeldBack]:

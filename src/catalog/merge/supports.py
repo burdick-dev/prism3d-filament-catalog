@@ -13,7 +13,9 @@ data sheet says, is the filament's ``made_of`` (catalog.datasheets).
 """
 
 import re
+from functools import cache
 
+from catalog.merge import matching
 from catalog.merge.filament_types import placement, support_base, support_code
 
 #: Materials that are supports of their own, dissolved or broken away, and are named as themselves.
@@ -65,3 +67,10 @@ def kin(material: str, other: str) -> bool:
     """Whether a filament of ``material`` can hold a color of ``other``: a support only another of
     the same code, and any other filament only a color that is no support."""
     return material == other if is_support(material) or is_support(other) else True
+
+
+@cache
+def material_words() -> frozenset[str]:
+    """The words of every material the types name, as names are compared: "pva", "pla", "petg"."""
+    listed = placement()
+    return matching.words([*listed.bases, *listed.names], "")
