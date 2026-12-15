@@ -13,6 +13,7 @@ from catalog.merge.filament_types import (
     placement,
     support_base,
     support_code,
+    supported_base,
     type_id,
     type_name,
 )
@@ -90,6 +91,9 @@ def test_a_supports_code_gives_its_base_with_the_support_trait() -> None:
     assert listed.base_of("PLA-S") == ("PLA", "Support")
     assert listed.base_of("ASA-S") is None
     assert listed.base_of(None) is None
+    assert supported_base("PA12-S", ["PA12"]) == ("PA12", "Support")
+    assert supported_base("PA12-S", ["PLA"]) is None
+    assert supported_base("PA12", ["PA12"]) is None
     assert (support_code("PA12"), support_base("PA12-S"), support_base("PA12"), support_base("-S")) == (
         "PA12-S",
         "PA12",
