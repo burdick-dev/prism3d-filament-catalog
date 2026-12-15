@@ -104,10 +104,7 @@ class Placement:
             return None
         if material in self.bases:
             return material, None
-        supported = support_base(material)
-        if supported is not None and supported in self.bases:
-            return supported, SUPPORT
-        return self.names.get(material)
+        return supported_base(material, self.bases) or self.names.get(material)
 
     def unknown(self, materials: Iterable[str | None]) -> list[str]:
         """The materials named in no list: neither a base, a name for one, nor untyped."""
@@ -139,6 +136,13 @@ def support_base(material: str) -> str | None:
     """The material a support's code says it is for: ``PLA`` for ``PLA-S``; ``None`` for any other."""
     base = material.removesuffix(SUPPORT_SUFFIX)
     return base if base != material and base else None
+
+
+def supported_base(material: str, bases: Iterable[str]) -> tuple[str, str] | None:
+    """The base a support's code is for, with the Support trait, when it is one of ``bases``:
+    ``("PLA", "Support")`` for ``PLA-S``."""
+    base = support_base(material)
+    return (base, SUPPORT) if base is not None and base in bases else None
 
 
 def _shared(colors: Sequence[Iterable[str]]) -> set[str]:
