@@ -7,6 +7,8 @@ import pytest
 from catalog.storage.dolt import Connection, open_catalog, rows
 from catalog.storage.schema import BY_NAME
 from catalog.storage.tables import (
+    _count_removed,
+    _give_up_aliased,
     _kept_color,
     _Plan,
     _put,
@@ -84,6 +86,28 @@ def test_a_kept_filament_whose_colors_all_went_elsewhere_is_removed_with_its_she
     assert rows(db, "select id from filaments order by id") == [{"id": "kept"}, {"id": "listed"}]
     assert rows(db, "select filament_id from measurements") == [{"filament_id": "kept"}]
     assert drop_emptied(db) == {"measurements": 0, "errata": 0, "filaments": 0}
+
+
+def test_a_kept_filament_whose_last_color_became_an_alias_goes_once_the_alias_is_given_up(db: Connection) -> None:
+    db.executemany(
+        "insert into filaments (id, brand_id, name, material, missing_since) values (?, 'b', ?, 'PLA', ?)",
+        [("old", "Old", "2026-12-15"), ("new", "New", None)],
+    )
+    db.executemany(
+        "insert into colors (id, filament_id, name) values (?, ?, ?)", [("c1", "old", "Red"), ("c2", "new", "Red")]
+    )
+    db.execute("insert into color_aliases (alias, color_id, source) values ('c1', 'c2', 'openprinttag')")
+    counts = dict.fromkeys(("colors", "sizes", "store_links", "measurements", "errata", "filaments"), (0, 0, 0, 0))
+    _give_up_aliased(db, counts)
+    _count_removed(counts, drop_emptied(db))
+    assert rows(db, "select id from filaments") == [{"id": "new"}]
+    assert (counts["colors"], counts["filaments"]) == ((0, 0, 0, 1), (0, 0, 0, 1))
+
+
+def test_rows_removed_later_are_added_to_their_tables_counts() -> None:
+    counts = {"filaments": (1, 2, 3, 4), "errata": (0, 0, 0, 0)}
+    _count_removed(counts, {"filaments": 2, "errata": 1})
+    assert counts == {"filaments": (1, 2, 3, 6), "errata": (0, 0, 0, 1)}
 
 
 def test_a_kept_filament_no_source_lists_is_placed_in_its_type_from_its_last_values(db: Connection) -> None:
