@@ -163,9 +163,10 @@ PLA Support.
   first, or else a filament of its own; no other filament takes them
   ([supports.py](src/catalog/merge/supports.py)).
 - **What a filament is made of** is `made_of`, when its maker's data sheet says: Bambu Lab's Support
-  for ABS is ABS-S, made of HIPS. Bambu Lab's sheets say it in their Composition row; the chemical
-  name is given as the material it names, "Polylactic acid" as PLA, fillers left out, and a name
-  that names none as the sheet writes it ([composition.py](src/catalog/datasheets/composition.py)).
+  for ABS is ABS-S, made of HIPS. Bambu Lab's and Snapmaker's sheets say it in their Composition
+  row, and Prusament's in its Chemical Name row; the chemical name is given as the material it
+  names, "Polylactic acid" as PLA, fillers left out, and a name that names none as the sheet writes
+  it ([composition.py](src/catalog/datasheets/composition.py)).
 
 `type_values` holds each type's default and usual range for `nozzle`, `bed`, `chamber`,
 `print_speed`, `drying_temp`, `drying_hours`, `density`, `glass_transition` and
@@ -472,6 +473,7 @@ sheet fetched again:
 6. What the filament is made of (`made_of`) is in one of the sheet's Composition rows, naming that
    material: on one line of its text, or in a row rebuilt from where its text sits on the page, so
    a sheet that sets the value in a column of its own is read by its row, never by the next line.
+   Prusament's Chemical Name row is one, read from the next line when its list wraps a long value.
    Else it is held back, and without the sheet it is unchecked.
 
 A sheet that cannot be fetched again, or has changed since it was read, leaves its quotes
