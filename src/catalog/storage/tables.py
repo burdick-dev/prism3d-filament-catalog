@@ -308,9 +308,6 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
     )
     _drop_stale_sheet_errata(db, {f.id for f in merged.filaments}, found)
     type_kept(db)
-    for table, gone in drop_emptied(db).items():
-        added, changed, missing, removed = counts[table]
-        counts[table] = (added, changed, missing, removed + gone)
     counts["types"] = _put(
         db, "types", ["id", "name", "base", "trait"], [(t.id, t.name, t.base, t.trait) for t in merged.types], today
     )
@@ -325,6 +322,8 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         today,
     )
     _give_up_aliased(db, counts)
+    # After the aliases are given up: a filament whose last color became one is then empty too.
+    _count_removed(counts, drop_emptied(db))
     # Every source a row names, those kept from earlier runs included, so the credits match the data.
     used = {*merged.used, OFDB, *_named(db)}
     counts["sources"] = _put(
@@ -332,6 +331,13 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         [(s.id, s.name, s.license, s.url, s.credit) for key, s in CREDITED.items() if key in used], today,
     )  # fmt: skip
     return Written(counts)
+
+
+def _count_removed(counts: dict[str, tuple[int, int, int, int]], removed: dict[str, int]) -> None:
+    """Adds rows removed after a table was written to that table's count of rows removed."""
+    for table, gone in removed.items():
+        added, changed, missing, already = counts[table]
+        counts[table] = (added, changed, missing, already + gone)
 
 
 def drop_emptied(db: Connection) -> dict[str, int]:
