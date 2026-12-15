@@ -14,12 +14,11 @@ alias may become a color's own id, or follow its color to the id it has now; it 
 The row counts explain a change; this lookup is what enforces it.
 """
 
-import hashlib
 from dataclasses import dataclass
 
 from catalog.jsontext import dumps
 from catalog.sources import RETIRED
-from catalog.storage.dolt import PATH, USER_TABLES, Connection, read_committed, rows
+from catalog.storage.dolt import PATH, Connection, holdings, read_committed, rows
 from catalog.storage.schema import BY_NAME
 from catalog.storage.tables import retired_ids
 
@@ -96,20 +95,6 @@ def _made(db: Connection, table: str, retired: str) -> set[str]:
         return set()
     found = rows(db, f"select id from {table} where origin in (select value from json_each(?))", retired)
     return {str(row["id"]) for row in found}
-
-
-def holdings(db: Connection) -> dict[str, str]:
-    """A digest of each of the catalog's tables: its rows, each column by its name, in order. Two
-    catalogs with the same digests hold the same rows, whatever order their columns are stored in and
-    whatever commits led to them."""
-    digests: dict[str, str] = {}
-    for table in [str(row["name"]) for row in rows(db, USER_TABLES)]:
-        names = sorted(_columns(db, table))
-        digest = hashlib.sha256()
-        for row in rows(db, f"select {', '.join(names)} from {table} order by {', '.join(names)}"):
-            digest.update(dumps([row[name] for name in names]).encode() + b"\n")
-        digests[table] = digest.hexdigest()
-    return digests
 
 
 def _rebuilt(base_path: str, base: str, db: Connection) -> tuple[int, str]:
