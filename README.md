@@ -32,16 +32,13 @@ only for a filament that has no sheet, so a maker's PDF data sheet ranks first, 
 then the Open Filament Database, then OpenPrintTag. A sheet's results are taken one property
 and direction at a time.
 
-**Retired sources.** [FilamentColors.xyz](https://filamentcolors.xyz) (`filamentcolors`, CC BY 4.0)
-was read until 2026-12-12. Its swatches name a brand, a material and a color, but no product, so the
-merge made up a filament named for the bare material for most of them, such as Bambu Lab "PLA",
-which no maker sells. It is read no more, and nothing replaces what only it gave: the `measured_*`
-columns (a printed sample's hex, transmission distance, photos and page) and `pantone` are empty on
-every color a source lists, and so are the `ral` and `lab` values only it had. What it gave is kept
-as every source's is when it stops listing it: its brands, filaments, colors and ids stay, marked
-missing, with their last values. A color it added to a filament it made up has its id point at the
-listed color of the same brand and name (below). Its credit stays in `sources` and `manifest.json`
-while a row still names it; it is no longer checked, so it has no row in `checks`.
+**Retired sources.** [FilamentColors.xyz](https://filamentcolors.xyz) (`filamentcolors`) was read
+until 2026-12-12. Its swatches name a brand, a material and a color, but no product, so the merge
+made up a filament named for the bare material for most of them, such as Bambu Lab "PLA", which no
+maker sells. We retire a source because we stopped trusting it, so nothing it made is kept: every
+brand, filament and color it made, with their sizes and store links, and every id it gave, an alias
+included, is removed (`catalog.storage.tables.drop_retired`), unlike what a source we still read
+stops listing. Nothing it gave is published: no swatch photos, and no credit, since no row names it.
 
 The same color is recognized across sources as Prism3D recognized it when it merged them itself:
 brands by their letters and digits, without a last word "3D", "Filament" or "Filaments" ("eSUN 3D" is
@@ -169,7 +166,7 @@ were last listed; its values stay out of the types' defaults.
 | `sources` | source the catalog took something from | `name`, `license`, `url`, and `credit`, the text to show wherever its data is shown |
 | `brands` | brand | `name`, `origin` (the source that lists it), `missing_since` |
 | `filaments` | filament | `brand_id`, `name`, `material`, `origin`, `diameters`, `diameter_tolerance`, `density`, `nozzle_min`/`max`, `bed_min`/`max`, `chamber_min`/`max`, `drying_temp`, `drying_hours`, `fan_min`/`max`, `max_flow`, `print_speed_min`/`max`, `enclosure`, `min_nozzle`, `shore_scale`, `shore_value`, `data_sheet_url`, `safety_sheet_url`, `discontinued`, `sources`, `missing_since`, `type_id` (its filament type, or none) |
-| `colors` | color | `filament_id`, `name`, `hex`, `hexes`, `families`, `transmission_distance`, `lab_l`/`a`/`b`, `ral`, `pantone`, `traits`, `measured_hex`, `measured_transmission_distance`, `measured_front_photo`, `measured_back_photo`, `measured_url`, `discontinued`, `origin`, `sources`, `missing_since` |
+| `colors` | color | `filament_id`, `name`, `hex`, `hexes`, `families`, `transmission_distance`, `lab_l`/`a`/`b`, `ral`, `pantone`, `traits`, `discontinued`, `origin`, `sources`, `missing_since` |
 | `color_aliases` | id another source gives a color | `alias`, `color_id`, `source`, `missing_since` |
 | `sizes` | way a color is sold | keyed by `color_id`, `diameter`, `refill`, `weight`; `empty_spool_weight`, `barcode`, `sku`, `spool_outer_diameter`, `spool_width`, `spool_hole_diameter`, `sources`, `missing_since` |
 | `store_links` | store selling a size | the size's key, `store`, `url`, `product_id` (the store's own id, when a source gives it), `source` |
@@ -190,24 +187,21 @@ merged catalog lacks is left out of the merge and reported.
 Temperatures are °C, sizes and diameters millimeters, weights grams, speeds mm/s, flow mm³/s, fan
 percent, density g/cm³ and drying hours. `sources` is a JSON object naming each value's source by the
 value's name: `nozzle` for `nozzle_min` and `nozzle_max`, `drying` for both drying columns,
-`shore_hardness` for both Shore columns, `lab` for the three Lab columns, `measured` for every
-`measured_*` column and `datasheet` for the filament's measurements. `diameters`, `hexes`,
+`shore_hardness` for both Shore columns, `lab` for the three Lab columns and `datasheet` for the
+filament's measurements. `diameters`, `hexes`,
 `families` and `traits` are JSON arrays. `families` are the broad colors of `hex` and `hexes`
 (red, orange, yellow, green, blue, purple, black, white, gray), for a color filter. Indexes cover
 filaments by `brand_id` and `material`, colors by `filament_id` and aliases by `color_id`.
 
-**Ids never stop resolving.** A color keeps the id Prism3D gave it: the Open Filament Database's own
-id, OpenPrintTag's UUID, or a UUIDv5 of the source's own key for anything else, the same in every
-run. When another source also lists a color, its id for it is kept in `color_aliases`, so a spool
+**Ids never stop resolving**, except those a retired source gave (above). A color keeps the id
+Prism3D gave it: the Open Filament Database's own id, OpenPrintTag's UUID, or a UUIDv5 of the
+source's own key for anything else, the same in every run. When another source also lists a color, its id for it is kept in `color_aliases`, so a spool
 saved while only that source had the color still finds it. An id names one color: colors claim
 their own ids in the order their sources win, and an alias never hides an id a listed color has as
 its own. An id also keeps naming the color it first named: a color, or another source's id for one,
 that comes with an id the catalog already gives a different color (one a source dropped, or another
 source's) takes the UUIDv5 of its source's own key instead, and the earlier color keeps its id and
 sizes. An alias whose color becomes an alias itself follows it to the color that has the id now. A
-color a retired source added to a filament it made up is an alias, under the source's name, of the
-one listed color of the same brand with the same name, collated, or, among several, of the one whose
-filament is the same material; with none, or several still, its id keeps finding its own row. A
 color whose id becomes an alias gives its row up, with its sizes and store links: an id is never
 both an alias and a color's own, which Prism3D refuses, and the alias still finds the color. Look
 an id up in `color_aliases` first, then in `colors`:
@@ -218,7 +212,8 @@ select * from colors where id = coalesce((select color_id from color_aliases whe
 
 **Nothing is removed because a source dropped it.** A brand, filament, color, size or alias that no
 source lists any more keeps its row and its last values, with `missing_since` set to the day it went
-missing; it clears when a source lists it again. Store links and measurements are a listed
+missing; it clears when a source lists it again. A retired source is the exception: what it made is
+removed (above). Store links and measurements are a listed
 filament's current ones, replaced when its sources change them.
 
 ### Collecting
@@ -261,8 +256,9 @@ daily, so those days still spread over the whole set rather than fetching the sa
 
 `collect.yml` runs it daily on the aurora runners and opens a pull request, with `catalog.db` and ERRATA.md, that merges itself once `check`, `verify` and
 `guard` pass. `guard` fails a change that does not descend from main's Dolt commit, removes a brand,
-filament or color (unless the color's id is now an alias, which it warns of), leaves a filament without its data sheet record, or leaves an id that resolved
-on main resolving to nothing: every color's own id and every alias that found a color by the lookup
+filament or color (unless the color's id is now an alias, or a retired source made the row, which it
+warns of), leaves a filament without its data sheet record, or leaves an id that resolved
+on main, other than one a retired source gave, resolving to nothing: every color's own id and every alias that found a color by the lookup
 above must still find one. An alias may become a color's own id, or follow its color to the id it
 has now. It warns, without failing, of sizes, store links, measurements, aliases or sources removed,
 and of entries a source stopped listing.
@@ -276,7 +272,7 @@ so its pages add about a minute and a quarter each, and at that pace a run may m
 ### Publishing
 
 A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog` as an OCI
-artifact of type `application/vnd.burdick-dev.filament-catalog.v5`. Versions are numbered 1, 2, 3…:
+artifact of type `application/vnd.burdick-dev.filament-catalog.v6`. Versions are numbered 1, 2, 3…:
 the next tag is the last one's number plus one. The catalogs before 1 were named for their date,
 such as `2026.12.12.4`; Prism3D's Dependabot ignores those, because they compare as newer than any
 number.
@@ -505,7 +501,7 @@ The package is `src/catalog`, in areas that depend on each other one way only
 | `storage/` | catalog.db: DoltLite, transactions and committed snapshots (`dolt`), tables and migrations (`schema`), writing a merged catalog (`tables`), the guard's comparison (`compare`), and the plain SQLite copy, written in a process of its own (`plain`) | `merge` |
 | `export/` | the published files (`artifact`), the rows as JSON-LD (`jsonld`), and ERRATA.md (`errata`) | `storage` |
 
-`sources` (the sources, the order they win in, the retired ones and their credits), `web` (the HTTP client),
+`sources` (the sources, the order they win in, and the retired ones, whose rows are removed), `web` (the HTTP client),
 `collation` and `jsontext` are shared by every area. `context.jsonld` stays at the package's root:
 each published line names it there, at its release's tag.
 
@@ -517,8 +513,7 @@ records and download in `feeds/` and its offers in `merge/`.
 ## License
 
 MIT, for this collection, its format and its code. The merged values keep their sources' licenses:
-the Open Filament Database and OpenPrintTag are MIT, and the rows FilamentColors.xyz gave before it
-was retired are CC BY 4.0. Show each
+the Open Filament Database and OpenPrintTag are MIT. Show each
 source's `credit` (in the `sources` table and `manifest.json`) wherever its data is shown. Data sheet
 values are the makers' own published measurements; each record links the sheet it came from, and the
 makers are credited wherever the data is shown.

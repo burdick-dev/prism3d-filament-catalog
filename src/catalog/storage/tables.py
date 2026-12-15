@@ -3,7 +3,9 @@
 Nothing leaves the catalog because a source stopped listing it: a brand, filament, color, size or
 alias no source lists any more keeps its row and its last values, marked with ``missing_since``, the
 day it went missing. A spool's catalog id never stops resolving. Store links and results are a
-listed entry's current ones: they are replaced when its sources change them.
+listed entry's current ones: they are replaced when its sources change them. A retired source is the
+exception: we stopped reading it because we stopped trusting it, so every row it made goes, with every
+id it gave (``drop_retired``).
 
 Their columns are in catalog.storage.schema.
 """
@@ -21,7 +23,7 @@ from catalog.merge.filament_types import placement
 from catalog.merge.ids import History, Kept
 from catalog.merge.maker import errata_of
 from catalog.merge.model import Color, Erratum, Filament, Size
-from catalog.sources import CREDITED, OFDB
+from catalog.sources import CREDITED, OFDB, RETIRED
 from catalog.storage.dolt import Connection, rows
 from catalog.storage.schema import BY_NAME
 from catalog.storage.sheet_errata import KINDS as SHEET_KINDS
@@ -66,11 +68,7 @@ def _color_row(filament: Filament, color: Color) -> Row:
     return (
         color.id, filament.id, color.name, color.hex, color.origin, _json(color.hexes), _json(families(hexes)),
         _number(color.transmission_distance), *(_number(value) for value in lab), color.ral, color.pantone,
-        _json(color.traits),
-        # The measured_* columns held FilamentColors.xyz's swatches, which no source read now gives:
-        # only colors kept from before it was retired still have them.
-        None, None, None, None, None,
-        int(color.discontinued), _sources(color.sources),
+        _json(color.traits), int(color.discontinued), _sources(color.sources),
     )  # fmt: skip
 
 
@@ -90,8 +88,7 @@ _FILAMENT_COLUMNS = [name for name, _ in BY_NAME["filaments"].columns if name !=
 _TYPE_VALUE_COLUMNS = [name for name, _ in BY_NAME["type_values"].columns]
 _COLOR_COLUMNS = [
     "id", "filament_id", "name", "hex", "origin", "hexes", "families", "transmission_distance", "lab_l", "lab_a",
-    "lab_b", "ral", "pantone", "traits", "measured_hex", "measured_transmission_distance", "measured_front_photo",
-    "measured_back_photo", "measured_url", "discontinued", "sources",
+    "lab_b", "ral", "pantone", "traits", "discontinued", "sources",
 ]  # fmt: skip
 _SIZE_COLUMNS = [name for name, _ in BY_NAME["sizes"].columns if name != "missing_since"]
 
@@ -163,6 +160,28 @@ def _drop_stale_sheet_errata(db: Connection, merged: set[str], found: list[Sheet
         if row["filament_id"] not in merged and (row["filament_id"], row["url"], row["kind"], row["reason"]) not in now
     ]
     db.executemany("delete from errata where filament_id = ? and position = ?", stale)
+
+
+def drop_retired(db: Connection) -> dict[str, int]:
+    """Removes every row a retired source made: its brands, its filaments, its colors with their sizes,
+    store links and aliases, and every alias it gave, so no id it gave resolves. Its credit goes with
+    the next write, no row naming it. The caller holds the transaction, before the merge reads the
+    catalog's history. Answers how many rows of each table went."""
+    retired = dumps(sorted(RETIRED))
+    made = "(select id from colors where origin in (select value from json_each(?)))"
+    owned = "(select id from filaments where origin in (select value from json_each(?)))"
+    steps = [
+        ("color_aliases", f"source in (select value from json_each(?)) or color_id in {made}", 2),
+        ("sizes", f"color_id in {made}", 1),
+        ("store_links", f"color_id in {made}", 1),
+        ("colors", "origin in (select value from json_each(?))", 1),
+        ("measurements", f"filament_id in {owned}", 1),
+        ("errata", f"filament_id in {owned}", 1),
+        ("filaments", "origin in (select value from json_each(?))", 1),
+        ("brands", "origin in (select value from json_each(?)) and id not in (select brand_id from filaments)", 1),
+    ]
+    return {table: db.execute(f"delete from {table} where {where}", (retired,) * marks).rowcount
+            for table, where, marks in steps}  # fmt: skip
 
 
 def _credit(db: Connection, named: set[str]) -> None:
