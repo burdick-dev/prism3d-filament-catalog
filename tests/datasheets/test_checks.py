@@ -472,6 +472,10 @@ class TestWhatItIsMadeOf:
         assert compositions("Chemical Name\nPolypropylene filled with Glass Fiber\nUsage FDM") == [
             "Polypropylene filled with Glass Fiber"
         ]
+        # A label with no value: the next row is none of its.
+        assert compositions("Chemical Name\nUsage FDM/FFF 3D printing") == []
+        # Any space but a line's end between the label and its value.
+        assert compositions("Chemical Name\u00a0Polypropylene\nComposition\u00a0PLA") == ["PLA", "Polypropylene"]
 
 
 def reasons_with(record: DatasheetRecord, text: str, items: list[Item] | None) -> list[str]:

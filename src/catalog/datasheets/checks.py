@@ -30,7 +30,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, NotRequired, TypedDict
 
-from catalog.datasheets.composition import composition
+from catalog.datasheets.composition import LABELS, composition
 from catalog.datasheets.layout import Item, table_rows
 from catalog.datasheets.record import DatasheetRecord, HeldBack, Kind, Measurement, Range, held
 from catalog.datasheets.rows import Result, results_in
@@ -408,9 +408,12 @@ def compositions(text: str, items: list[Item] | None = None) -> list[str]:
     that sets the value in a column apart from its label, as Bambu Lab's newer template does, is
     read by its row and never by the next line of its text ("Skin Hazards"). Prusament's "Chemical
     Name" is one too, read from the next line when its list wraps a long value there."""
-    found = re.findall(r"^[ \t]*Composition[ \t]+(\S.*)$", normalize(text), re.MULTILINE)
-    # Prusament's "Chemical Name", whose long value its list wraps onto the next line.
-    found += re.findall(r"^[ \t]*Chemical Name(?:[ \t]+|[ \t]*\n[ \t]*)(\S.*)$", normalize(text), re.MULTILINE)
+    found = re.findall(r"^[^\S\n]*Composition[^\S\n]+(\S.*)$", normalize(text), re.MULTILINE)
+    # Prusament's "Chemical Name", whose long value its list wraps onto the next line, unless the
+    # next line is a row of its own.
+    found += re.findall(
+        rf"^[^\S\n]*Chemical Name(?:[^\S\n]+|[^\S\n]*\n[^\S\n]*(?!{LABELS}))(\S.*)$", normalize(text), re.MULTILINE
+    )
     for row in table_rows(items or [], _SUBJECTS):
         if len(row) > 1 and row[0].strip() == "Composition":
             found.append(" ".join(row[1:]))
