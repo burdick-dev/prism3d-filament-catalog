@@ -223,14 +223,18 @@ def _clear_retired_values(db: Connection, table: str) -> int:
         " (select 1 from json_each(sources) where value in (select value from json_each(?)))",
         dumps(sorted(RETIRED)),
     )
+    # Rows that lose the same columns are updated together.
+    updates: dict[tuple[str, ...], list[tuple[Any, ...]]] = {}
     for row in found:
         sources = loads(row["sources"])
-        gone = [field for field, source in sources.items() if source in RETIRED]
-        cleared = [name for name in columns if any(name == f or name.startswith(f"{f}_") for f in gone)]
+        gone = {field for field, source in sources.items() if source in RETIRED}
+        cleared = tuple(name for name in columns if any(name == f or name.startswith(f"{f}_") for f in gone))
         kept = {field: source for field, source in sources.items() if field not in gone}
+        updates.setdefault(cleared, []).append((dumps(kept), *(row[name] for name in key)))
+    where = " and ".join(f"{name} = ?" for name in key)
+    for cleared, values in updates.items():
         sets = ", ".join([*(f"{name} = null" for name in cleared), "sources = ?"])
-        where = " and ".join(f"{name} = ?" for name in key)
-        db.execute(f"update {table} set {sets} where {where}", (dumps(kept), *(row[name] for name in key)))
+        db.executemany(f"update {table} set {sets} where {where}", values)
     return len(found)
 
 
