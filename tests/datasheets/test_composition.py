@@ -49,3 +49,5 @@ def test_reads_the_next_line_after_a_label_alone_only_when_wrapped(wrapped: bool
     assert row_of(lines, "Chemical Name", wrapped=wrapped) == material
     # A label last of all has no next line to read.
     assert row_of(lines[:2], "Chemical Name", wrapped=wrapped) is None
+    # Nor is the next row its value.
+    assert row_of([*lines[:2], "Usage FDM/FFF 3D printing"], "Chemical Name", wrapped=wrapped) is None

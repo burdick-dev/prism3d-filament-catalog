@@ -91,18 +91,24 @@ def composition(text: str) -> str | None:
     return first
 
 
+#: The labels of the rows a list such as Prusament's Identification sets around its Chemical Name: a
+#: line that starts with one is that row, never a value wrapped onto it.
+LABELS = r"(?:Trade Name|Chemical Name|Usage|Diameter|Manufacturer|Colou?r|Recommended)\b"
+
+
 def row_of(lines: list[str], label: str, *, wrapped: bool = False) -> str | None:
     """The material the first row of ``lines`` labelled ``label`` names, as "Composition HIPS"
     does: its value on the label's line, or, when ``wrapped``, on the next line after a label alone,
     as a sheet that lists its labels and values in two columns, such as Prusament's "Chemical Name",
     wraps a long one. A sheet that sets them in a table of columns of its own may put another row's
-    label there instead, so it is not ``wrapped``: "Composition", "Skin Hazards", "PETG"."""
+    label there instead, so it is not ``wrapped``: "Composition", "Skin Hazards", "PETG". A next line
+    that is a row of its own (``LABELS``), as "Usage FDM/FFF 3D printing" is, is no value."""
     for at, line in enumerate(lines):
         found = re.match(rf"^{re.escape(label)}(?:\s+(\S.*))?$", line.strip())
         if found is None:
             continue
         if found[1] is not None:
             return composition(found[1])
-        if wrapped and at + 1 < len(lines):
+        if wrapped and at + 1 < len(lines) and not re.match(LABELS, lines[at + 1].strip()):
             return composition(lines[at + 1].strip())
     return None
