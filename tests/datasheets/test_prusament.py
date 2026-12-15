@@ -116,3 +116,16 @@ def test_a_printed_table_whose_footnote_is_missing_is_excluded() -> None:
 def test_another_makers_sheet_is_not_prusaments() -> None:
     assert read_prusament(fixture("fiberlogy-abs.txt")) is None
     assert read_prusament(fixture("bambu-v3.txt")) is None
+
+
+def test_gives_what_the_chemical_name_says_it_is_made_of() -> None:
+    assert (PETG["made_of"], PP_GF["made_of"], TPU["made_of"]) == ("PETG", "PP", "TPU")
+    # A long name the list wraps onto the next line.
+    wrapped = fixture("prusament-petg.txt").replace(
+        "Chemical Name Polyethylene Terephthalate Glycol Copolymer",
+        "Chemical Name\nPolyethylene Terephthalate Glycol Copolymer filled with tungsten\npowder (75 % in mass)",
+    )
+    found = read_prusament(wrapped)
+    assert found is not None
+    assert found["made_of"] == "PETG"
+    assert check(record_of(found, "Prusament"), wrapped) == []

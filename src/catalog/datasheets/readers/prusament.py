@@ -1,6 +1,7 @@
 """Reads Prusament's technical data sheets ("Technical datasheet … by Prusa Polymers", 2021 to 2025).
 
-One template: "Recommended print settings", a "Typical material properties" table, and most often a
+One template: an "Identification" list whose "Chemical Name" says what the filament is made of
+(catalog.datasheets.composition), "Recommended print settings", a "Typical material properties" table, and most often a
 table of "Mechanical properties of 3D printed testing specimens", whose footnote says how its pieces
 were printed. The first table does not say how its pieces were made: only its properties of the
 plastic itself, such as density, are kept, and the results that depend on a test piece are excluded.
@@ -14,6 +15,7 @@ still loaded along their layers, so they are not the database's Z.
 
 import re
 
+from catalog.datasheets.composition import row_of
 from catalog.datasheets.record import Range, Reading, Specimen, num, reading
 from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over, stated, take_row
 from catalog.datasheets.rows import read_row
@@ -48,6 +50,7 @@ def read_prusament(text: str) -> Reading | None:
     for row in _rows_after(lines, lines.index("Typical Value Method")):
         _general(read, row, lines, seen)
     _read_printed(read, lines, seen)
+    read["made_of"] = row_of(lines, "Chemical Name", wrapped=True)
     return read
 
 
