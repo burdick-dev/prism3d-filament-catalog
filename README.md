@@ -244,7 +244,9 @@ select * from colors where id = coalesce((select color_id from color_aliases whe
 **Nothing is removed because a source dropped it.** A brand, filament, color, size or alias that no
 source lists any more keeps its row and its last values, with `missing_since` set to the day it went
 missing; it clears when a source lists it again. A retired source is the exception: what it made is
-removed (above). Store links and measurements are a listed
+removed (above). So is a filament no source lists whose colors have all gone to other filaments, as
+when a source moves its colors to filaments of their own: a spool names a color, never a filament, so
+no id that resolved stops resolving, and kept, it would be a filament of no colors. Store links and measurements are a listed
 filament's current ones, replaced when its sources change them.
 
 ### Collecting
@@ -288,8 +290,8 @@ daily, so those days still spread over the whole set rather than fetching the sa
 `collect.yml` runs it daily on the aurora runners and opens a pull request, with `catalog.db` and ERRATA.md, that merges itself once `check`, `verify` and
 `guard` pass. `guard` compares the rows main's `catalog.db` and the change's hold, by key, not their
 Dolt commits. It fails a change that removes a brand,
-filament or color (unless the color's id is now an alias, or a retired source made the row, which it
-warns of), leaves a filament without its data sheet record, makes an id a retired source gave find a
+filament or color (unless the color's id is now an alias, the filament's colors all went to other
+filaments, or a retired source made the row, which it warns of), leaves a filament without its data sheet record, makes an id a retired source gave find a
 color again, or leaves an id that resolved on main, other than one a retired source gave, resolving to nothing: every color's own id and every alias that found a color by the lookup
 above must still find one. An alias may become a color's own id, or follow its color to the id it
 has now. It warns, without failing, of sizes, store links, measurements, aliases or sources removed,

@@ -2,7 +2,9 @@
 
 Nothing leaves the catalog because a source stopped listing it: a brand, filament, color, size or
 alias no source lists any more keeps its row and its last values, marked with ``missing_since``, the
-day it went missing. A spool's catalog id never stops resolving. Store links and results are a
+day it went missing. A spool's catalog id never stops resolving. A filament kept that way whose
+colors have all gone to other filaments is the one exception: no spool's id leads to it, so it goes
+(``drop_emptied``). Store links and results are a
 listed entry's current ones: they are replaced when its sources change them. A retired source is the
 exception: we stopped reading it because we stopped trusting it, so every row it made goes, with every
 id it gave (``drop_retired``).
@@ -320,6 +322,8 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         today,
     )
     _give_up_aliased(db, counts)
+    # After the aliases are given up: a filament whose last color became one is then empty too.
+    _count_removed(counts, drop_emptied(db))
     # Every source a row names, those kept from earlier runs included, so the credits match the data.
     used = {*merged.used, OFDB, *_named(db)}
     counts["sources"] = _put(
@@ -327,6 +331,34 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         [(s.id, s.name, s.license, s.url, s.credit) for key, s in CREDITED.items() if key in used], today,
     )  # fmt: skip
     return Written(counts)
+
+
+def _count_removed(counts: dict[str, tuple[int, int, int, int]], removed: dict[str, int]) -> None:
+    """Adds rows removed after a table was written to that table's count of rows removed."""
+    for table, gone in removed.items():
+        added, changed, missing, already = counts[table]
+        counts[table] = (added, changed, missing, already + gone)
+
+
+def drop_emptied(db: Connection) -> dict[str, int]:
+    """Removes each filament no source lists any more whose colors have all gone to other filaments,
+    with its sheet's values and errata. A spool names a color, never a filament, so nothing that
+    resolved stops resolving; kept, it would be a filament of no colors. Answers how many rows of each
+    table went."""
+    db.execute("drop table if exists temp.emptied")
+    db.execute(
+        "create temp table emptied as select id from filaments f where f.missing_since is not null"
+        " and not exists (select 1 from colors c where c.filament_id = f.id)"
+    )
+    counts = {
+        "measurements": db.execute(
+            "delete from measurements where filament_id in (select id from temp.emptied)"
+        ).rowcount,
+        "errata": db.execute("delete from errata where filament_id in (select id from temp.emptied)").rowcount,
+        "filaments": db.execute("delete from filaments where id in (select id from temp.emptied)").rowcount,
+    }
+    db.execute("drop table temp.emptied")
+    return counts
 
 
 def type_kept(db: Connection) -> None:

@@ -5,8 +5,8 @@ request.
 
 Compares the rows the two hold, by key. Fails when an id a saved spool can hold stops resolving,
 when a color, filament or brand disappears, or when a filament loses its data sheet record
-(catalog.storage.compare). Prints a summary of what changed, and adds it to
-``summary.md`` when given.
+(catalog.storage.compare). A filament whose colors all went to other filaments may go. Prints a
+summary of what changed, and adds it to ``summary.md`` when given.
 """
 
 from catalog.storage.dolt import PATH  # isort: skip  (loads DoltLite first)
