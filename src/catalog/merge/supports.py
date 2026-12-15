@@ -28,21 +28,32 @@ _FOR = re.compile(r"\bfor\s+([A-Za-z0-9+]+)", re.IGNORECASE)
 
 def material_of(name: str, material: str) -> str:
     """The material a filament named ``name`` is listed as: a breakaway support's code, such as
-    ``PLA-S``; any other's ``material`` as given."""
-    if support_base(material) is not None or not _SUPPORT.search(name):
+    ``PLA-S``; any other's ``material`` as given. A support for a material of its own (PVA, BVOH,
+    HIPS) has no code, and keeps ``material``."""
+    if is_support(material) or not _SUPPORT.search(name):
         return material
-    listed = placement()
+    named = _named_base(name)
+    base = named if named is not None else _given_base(material)
+    return material if base is None or base in OWN else support_code(base)
+
+
+def _named_base(name: str) -> str | None:
+    """The base of the material a support's name says it is for, after "for", in any case."""
     named = _FOR.search(name)
-    if named is not None:
-        word = named[1].lower()
-        spelled = next((known for known in [*listed.bases, *listed.names] if known.lower() == word), None)
-        based = listed.base_of(spelled)
-        if based is not None:
-            return support_code(based[0])
-    based = listed.base_of(material)
-    if based is None or based[0] in OWN or material in OWN:
-        return material
-    return support_code(based[0])
+    if named is None:
+        return None
+    listed = placement()
+    word = named[1].lower()
+    spelled = next((known for known in [*listed.bases, *listed.names] if known.lower() == word), None)
+    based = listed.base_of(spelled)
+    return None if based is None else based[0]
+
+
+def _given_base(material: str) -> str | None:
+    """The base of the material a support's sources give; ``None`` for a support of its own, such as
+    PVA, which is no breakaway support of another material."""
+    based = placement().base_of(material)
+    return None if based is None or material in OWN else based[0]
 
 
 def is_support(material: str) -> bool:
