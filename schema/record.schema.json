@@ -108,6 +108,10 @@
           "type": ["number", "null"],
           "description": "mm"
         },
+        "made_of": {
+          "type": ["string", "null"],
+          "description": "What the sheet says the filament is made of, as a material where it names one, such as HIPS"
+        },
         "measurements": {
           "type": "array",
           "items": {

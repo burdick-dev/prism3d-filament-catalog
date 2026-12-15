@@ -7,7 +7,7 @@ new field in the snapshot changes nothing.
 
 from catalog.feeds import ofdb as feed
 from catalog.feeds.ofdb import Snapshot
-from catalog.merge import matching
+from catalog.merge import matching, supports
 from catalog.merge.model import (
     Brand,
     Color,
@@ -66,7 +66,8 @@ def filaments(snapshot: Snapshot) -> list[Filament]:
         brand = None if brand_id is None else by_brand.get(brand_id)
         if brand is None:
             continue
-        filament = Filament(source["id"], OFDB, brand, source.get("name") or "", source.get("material") or "")
+        name = source.get("name") or ""
+        filament = Filament(source["id"], OFDB, brand, name, supports.material_of(name, source.get("material") or ""))
         filament.colors = [_color(variant, sizes, links) for variant in variants.get(source["id"], [])]
         filament.discontinued = bool(source.get("discontinued"))
         _print_settings(filament, source)

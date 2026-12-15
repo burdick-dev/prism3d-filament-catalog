@@ -44,6 +44,7 @@ def _take(filament: Filament, record: DatasheetRecord) -> None:
     filament.fan = sources.claim("fan", filament.fan, _range(record.get("fan")), MAKER)
     filament.print_speed = sources.claim("print_speed", filament.print_speed, _range(record.get("print_speed")), MAKER)
     filament.min_nozzle = sources.claim("min_nozzle", filament.min_nozzle, record.get("min_nozzle"), MAKER)
+    filament.made_of = sources.claim("made_of", filament.made_of, record.get("made_of"), MAKER)
     filament.data_sheet_url = sources.claim("data_sheet_url", filament.data_sheet_url, record["sheet"]["url"], MAKER)
     _results(filament, record)
     filament.errata = errata_of(record)
