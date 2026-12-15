@@ -13,10 +13,12 @@ data sheet says, is the filament's ``made_of`` (catalog.datasheets).
 """
 
 import re
+from collections.abc import Iterable
 from functools import cache
 
 from catalog.merge import matching
 from catalog.merge.filament_types import placement, support_base, support_code
+from catalog.merge.matching import Words
 
 #: Materials that are supports of their own, dissolved or broken away, and are named as themselves.
 OWN = frozenset({"PVA", "BVOH", "HIPS"})
@@ -74,3 +76,27 @@ def material_words() -> frozenset[str]:
     """The words of every material the types name, as names are compared: "pva", "pla", "petg"."""
     listed = placement()
     return matching.words([*listed.bases, *listed.names], "")
+
+
+def named_support(filaments: Iterable[tuple[int, Words, str]], material: str, words: Words) -> int | None:
+    """Of ``filaments`` (each its place, its name's words and its material), the support of
+    ``material`` that a color named ``words`` names: every word of the filament's name is the
+    color's, but words that name a material, which one source can add, as the Open Filament
+    Database's "PVA PolySupport for PA12" does. The fewest such words win, then the most words
+    shared, then the last. ``None`` when none is named, so the color is a filament of its own."""
+    named = [
+        (len(own - words), -len(own & words), at)
+        for at, own, theirs in filaments
+        if theirs == material and own - words <= material_words()
+    ]
+    if not named:
+        return None
+    best = min(found[:2] for found in named)
+    return [at for *rank, at in named if tuple(rank) == best][-1]
+
+
+def holds(filament: int, home: int | None, theirs: str, material: str) -> bool:
+    """Whether the filament at ``filament``, of material ``theirs``, can hold a color of ``material``:
+    for a support, only ``home``, the support its name names; for any other, a filament that is no
+    support."""
+    return filament == home if is_support(material) else kin(theirs, material)
