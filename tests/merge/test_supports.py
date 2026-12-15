@@ -8,6 +8,7 @@ import pytest
 from catalog.feeds import ofdb as ofdb_feed
 from catalog.feeds import openprinttag as tag_feed
 from catalog.merge.build import Merged, build
+from catalog.merge.ids import id
 from catalog.merge.model import Filament
 from catalog.merge.supports import is_support, kin, material_of
 from catalog.sources import OFDB, OPENPRINTTAG
@@ -65,11 +66,11 @@ def _acme() -> dict[str, Any]:
     both white, and a PA12 support whose name has a word the other source's lacks."""
     ofdb: dict[str, Any] = fixture("ofdb")
     ofdb["brands"].append({"id": "brand-acme", "name": "Acme"})
-    for id, name in [("acme-pla", "PLA"), ("acme-support", "Support for PLA"), ("acme-pa12", "PVA Support for PA12")]:
+    for key, name in [("acme-pla", "PLA"), ("acme-support", "Support for PLA"), ("acme-pa12", "PVA Support for PA12")]:
         ofdb["filaments"].append(
-            {"id": id, "name": name, "brand_id": "brand-acme", "material": "PVA" if "Support" in name else "PLA"}
+            {"id": key, "name": name, "brand_id": "brand-acme", "material": "PVA" if "Support" in name else "PLA"}
         )
-        ofdb["variants"].append({"id": f"{id}-white", "filament_id": id, "name": "White", "color_hex": "#FFFFFF"})
+        ofdb["variants"].append({"id": f"{key}-white", "filament_id": key, "name": "White", "color_hex": "#FFFFFF"})
     return ofdb
 
 
@@ -111,10 +112,11 @@ def test_a_supports_color_joins_its_support_and_not_the_filament_it_supports() -
     acme = [found for found in catalog.filaments if found.brand.name == "Acme"]
     assert sorted(found.name for found in acme) == ["PLA", "PVA Support for PA12", "Support for PLA"]
     support = _acme_filament(catalog, "Support for PLA")
-    # OpenPrintTag's white is the support's own, under its id, and not the PLA's white.
+    # OpenPrintTag's white is the support's own white, under its id, and not the PLA's white.
     assert [color.origin for color in support.colors] == [OFDB]
-    assert "acme-support-white" not in {color.id for color in _acme_filament(catalog, "PLA").colors}
-    assert any(source == OPENPRINTTAG for _, source in catalog.aliases.values())
+    assert catalog.aliases[id("openprinttag:acme-support-white")] == (support.colors[0].id, OPENPRINTTAG)
+    pla_white = _acme_filament(catalog, "PLA").colors[0]
+    assert catalog.aliases[id("openprinttag:acme-pla-white")] == (pla_white.id, OPENPRINTTAG)
     # The PA12 support's grey joins it, though its name lacks the other source's "PVA".
     pa12 = _acme_filament(catalog, "PVA Support for PA12")
     assert [color.name for color in pa12.colors] == ["White", "Grey"]
@@ -126,3 +128,25 @@ def test_a_support_no_filament_of_its_code_has_is_a_filament_of_its_own() -> Non
     found = _acme_filament(catalog, "PET-S")
     assert found.material == "PET-S"
     assert found.type_id == "pet-support"
+
+
+def test_a_supports_color_joins_the_support_its_name_names_not_another_of_its_code() -> None:
+    ofdb = _acme()
+    for at, name in [("acme-plapetg", "Support for PLA/PETG")]:
+        ofdb["filaments"].append({"id": at, "name": name, "brand_id": "brand-acme", "material": "PVA"})
+    tags = {
+        "brands": [{"slug": "acme", "name": "Acme"}],
+        "materials": [
+            _tag("acme-plapetg-black", "Support for PLA/PETG Black", {"abbreviation": "Support"}, "#000000ff"),
+            _tag("acme-pla-black", "Support for PLA Black", {"abbreviation": "Support"}, "#000000ff"),
+            # A PLA support no Acme support's name names is a filament of its own.
+            _tag("acme-breakaway", "Breakaway for PLA Grey", {"abbreviation": "Support"}, "#808080ff"),
+        ],
+        "packages": [],
+    }
+    catalog = build(ofdb_feed.decode(ofdb), tag_feed.decode(tags), [])
+    assert [c.name for c in _acme_filament(catalog, "Support for PLA/PETG").colors] == ["Black"]
+    assert [c.name for c in _acme_filament(catalog, "Support for PLA").colors] == ["White", "Black"]
+    own = _acme_filament(catalog, "PLA-S")
+    assert [c.name for c in own.colors] == ["Breakaway for Grey"]
+    assert own.type_id == "pla-support"
