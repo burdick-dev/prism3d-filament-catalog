@@ -114,17 +114,6 @@ def size(size: dict[str, Any], links: list[dict[str, Any]]) -> dict[str, Any]:
 
 def color(color: dict[str, Any], aliases: list[str], sizes: list[dict[str, Any]]) -> dict[str, Any]:
     lab = [color["lab_l"], color["lab_a"], color["lab_b"]]
-    measured = None
-    if color["measured_url"] is not None:
-        measured = drop_empty(
-            {
-                "hex": color["measured_hex"],
-                "transmissionDistance": color["measured_transmission_distance"],
-                "frontPhoto": color["measured_front_photo"],
-                "backPhoto": color["measured_back_photo"],
-                "url": color["measured_url"],
-            }
-        )
     return drop_empty(
         {
             "@id": f"color:{color['id']}",
@@ -139,7 +128,6 @@ def color(color: dict[str, Any], aliases: list[str], sizes: list[dict[str, Any]]
             "ral": color["ral"],
             "pantone": color["pantone"],
             "traits": loads(color["traits"] or "[]"),
-            "measured": measured,
             **_state(color),
             "aliases": aliases,
             "sizes": sizes,

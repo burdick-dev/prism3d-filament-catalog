@@ -583,48 +583,22 @@ def test_an_alias_that_named_another_color_before_gives_way_to_its_sources_own_k
 PLACEHOLDER = id("filamentcolors:201")
 
 
-def placeholder(name: str, material: str = "PLA", filament_origin: str = "filamentcolors") -> History:
-    """catalog.db with one color a retired source gave, marked missing, on a filament ``filament_origin``
-    gave."""
+def placeholder(name: str) -> History:
+    """catalog.db with one color a retired source gave, marked missing, on a filament it made up."""
     kept = Kept(
-        PLACEHOLDER,
-        "fc-bambu-pla",
-        "bambulab",
-        frozenset({material.lower(), *name.lower().split()}),
-        None,
-        "filamentcolors",
+        PLACEHOLDER, "fc-bambu-pla", "bambulab", frozenset({"pla", *name.lower().split()}), None, "filamentcolors",
         missing=True,
-        name=name,
-        material=material,
-        filament_origin=filament_origin,
-    )
+    )  # fmt: skip
     return History({PLACEHOLDER: kept}, {})
 
 
-class TestARetiredSourcesMadeUpFilament:
-    def test_gives_its_color_to_the_listed_color_of_the_same_name(self) -> None:
-        catalog = merged(records=[], history=placeholder("JADE WHITE"))
-        assert catalog.aliases[PLACEHOLDER] == (JADE, "filamentcolors")
+def test_an_id_a_retired_source_gave_names_no_color_again() -> None:
+    # A source that now gives that id for its color takes another; the retired id stays unassigned.
+    catalog = merged(records=[], history=History(retired=frozenset({JADE})))
+    assert JADE in catalog.moved
+    assert all(color.id != JADE for filament in catalog.filaments for color in filament.colors)
 
-    def test_keeps_a_color_no_listed_filament_has(self) -> None:
-        catalog = merged(records=[], history=placeholder("Lava Gray"))
-        assert PLACEHOLDER not in catalog.aliases
 
-    def test_gives_a_color_several_filaments_have_to_the_one_of_its_material(self) -> None:
-        tag = acme_tags([("acme-pla-red", "PLA Red", "#ff0000ff"), ("acme-petg-red", "PETG Red", "#ff0000ff")])
-        tag["materials"][1]["type"] = "PETG"
-        (petg,) = [found for found in brand(merged(tag, []), "acme") if found.material == "PETG"]
-        history = placeholder("Red", "PETG")
-        history.colors[PLACEHOLDER] = replace(history.colors[PLACEHOLDER], brand="acme")
-        assert merged(tag, [], history).aliases[PLACEHOLDER] == (petg.colors[0].id, "filamentcolors")
-
-    def test_keeps_a_color_several_filaments_have_when_none_is_of_its_material(self) -> None:
-        tag = acme_tags([("acme-pla-red", "PLA Red", "#ff0000ff"), ("acme-petg-red", "PETG Red", "#ff0000ff")])
-        tag["materials"][1]["type"] = "PETG"
-        history = placeholder("Red", "ABS")
-        history.colors[PLACEHOLDER] = replace(history.colors[PLACEHOLDER], brand="acme")
-        assert PLACEHOLDER not in merged(tag, [], history).aliases
-
-    def test_leaves_a_color_it_added_to_a_real_filament_as_it_is(self) -> None:
-        catalog = merged(records=[], history=placeholder("Jade White", filament_origin=OFDB))
-        assert PLACEHOLDER not in catalog.aliases
+def test_a_retired_sources_color_gets_no_alias_even_with_a_listed_color_of_its_name() -> None:
+    # Its rows are removed before a merge (catalog.storage.tables.drop_retired); none leads anywhere.
+    assert PLACEHOLDER not in merged(records=[], history=placeholder("JADE WHITE")).aliases

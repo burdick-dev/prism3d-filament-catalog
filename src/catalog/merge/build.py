@@ -12,7 +12,7 @@ from catalog.merge import maker, ofdb
 from catalog.merge.combine import merge
 from catalog.merge.filament_types import Type, placement
 from catalog.merge.filament_types.values import TypeValue, table, type_values
-from catalog.merge.ids import History, aliases_of, claim_ids, retired_aliases
+from catalog.merge.ids import History, aliases_of, claim_ids
 from catalog.merge.model import Brand, Filament
 from catalog.merge.offers import openprinttag_offers
 from catalog.sources import MAKER
@@ -72,7 +72,6 @@ def build(
     dropped = claim_ids(filaments, history, moved)
     brands = _with_their_brands(ofdb.brands(snapshot), filaments)
     aliases = aliases_of(filaments, history, moved)
-    aliases |= retired_aliases(filaments, history, aliases)
     merged = Merged(brands, filaments, aliases, used, strays, dropped, moved)
     _type(merged)
     return merged

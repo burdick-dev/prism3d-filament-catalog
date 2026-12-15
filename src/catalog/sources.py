@@ -53,10 +53,11 @@ SOURCES = {
     ),
 }
 
-#: Sources the catalog read once and reads no more, by the id their rows name. FilamentColors.xyz's
+#: Sources the catalog read once and reads no more, by the id their rows name. We retire a source
+#: because we stopped trusting it, so every row it made is removed, with every id it gave
+#: (catalog.storage.tables.drop_retired), and the catalog credits it no more. FilamentColors.xyz's
 #: swatches named no product, so most of the filaments it added were the bare material, such as
-#: Bambu Lab "PLA"; it was retired on 2026-12-12. Its brands, filaments, colors and ids stay, marked
-#: missing, and so does its credit, for the values they still carry.
+#: Bambu Lab "PLA"; it was retired on 2026-12-12.
 RETIRED = {
     "filamentcolors": Source(
         "filamentcolors",

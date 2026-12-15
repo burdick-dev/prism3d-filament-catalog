@@ -3,7 +3,7 @@ each source and each sheet was last checked.
 
 Each row of ``filaments``, ``colors`` and ``sizes`` names the source of each of its values in
 ``sources``, a JSON object keyed by the value's name (``nozzle`` for ``nozzle_min`` and ``nozzle_max``,
-``lab`` for ``lab_l``, ``lab_a`` and ``lab_b``, ``measured`` for every ``measured_*``). Lists, such as
+``lab`` for ``lab_l``, ``lab_a`` and ``lab_b``). Lists, such as
 ``hexes`` and ``traits``, are JSON arrays.
 """
 
@@ -107,11 +107,6 @@ TABLES = [
             ("ral", "text"),
             ("pantone", "text"),
             ("traits", "text"),
-            ("measured_hex", "text"),
-            ("measured_transmission_distance", "real"),
-            ("measured_front_photo", "text"),
-            ("measured_back_photo", "text"),
-            ("measured_url", "text"),
             ("discontinued", "integer"),
             ("sources", "text"),
         ],
@@ -249,10 +244,26 @@ create table if not exists checks (source text primary key, checked_at text not 
 create table if not exists sheet_checks (
   filament_id text not null, url text not null, checked_at text not null, sha256 text, failure text,
   held_back text, unlinked text, primary key (filament_id, url));
+-- Every id a retired source gave, a color's own or an alias, kept when its rows were removed: no
+-- color takes one again, so a spool saved with it finds nothing rather than another color.
+create table if not exists retired_ids (id text primary key, source text not null);
 """
 
 #: Columns added to the tables outside ``TABLES`` since they were made: (table, column, type).
 OTHER_COLUMNS = [("sheet_checks", "held_back", "text"), ("sheet_checks", "unlinked", "text")]
+
+#: Columns a table had and has no more: (table, column). FilamentColors.xyz's swatches, a printed
+#: sample's hex, transmission distance, photos and page, which no source gives since it was retired.
+DROPPED_COLUMNS = [
+    ("colors", column)
+    for column in (
+        "measured_hex",
+        "measured_transmission_distance",
+        "measured_front_photo",
+        "measured_back_photo",
+        "measured_url",
+    )
+]
 
 SCHEMA = ";\n".join(table.create() for table in TABLES) + ";\n" + OTHER_TABLES + INDEXES
 
@@ -264,25 +275,41 @@ def statements() -> list[str]:
 
 def migrate(db: Connection) -> None:
     """Brings a catalog.db made before the merge to these tables: renames the column that marked what
-    the Open Filament Database stopped listing, adds every new column and table, and names the Open
-    Filament Database as the origin of every row it had. Does nothing to a catalog already migrated."""
+    the Open Filament Database stopped listing, adds every new column and table, drops the columns
+    ``DROPPED_COLUMNS`` names, and names the Open Filament Database as the origin of every row it had.
+    Does nothing to a catalog already migrated."""
     for table in TABLES:
-        have = [
-            str(row["name"]) for row in db.execute(f"select name from pragma_table_info('{table.name}')").fetchall()
-        ]
-        if not have:
-            continue
-        if "missing_from_ofdb_since" in have:
-            db.execute(f"alter table {table.name} rename column missing_from_ofdb_since to missing_since")
-            have[have.index("missing_from_ofdb_since")] = "missing_since"
-        for name, kind in table.columns:
-            if name not in have:
-                db.execute(f"alter table {table.name} add column {name} {kind.replace(' not null', '')}")
-                if name == "origin":
-                    db.execute(f"update {table.name} set origin = 'ofdb' where origin is null")
+        _migrate_table(db, table)
     for statement in statements():
         db.execute(statement)
+    _other_columns(db)
+
+
+def _migrate_table(db: Connection, table: Table) -> None:
+    """Brings one of ``TABLES`` that a catalog.db has to its columns; nothing for one it lacks."""
+    have = _columns(db, table.name)
+    if not have:
+        return
+    if "missing_from_ofdb_since" in have:
+        db.execute(f"alter table {table.name} rename column missing_from_ofdb_since to missing_since")
+        have = (have - {"missing_from_ofdb_since"}) | {"missing_since"}
+    for name, kind in table.columns:
+        if name in have:
+            continue
+        db.execute(f"alter table {table.name} add column {name} {kind.replace(' not null', '')}")
+        if name == "origin":
+            db.execute(f"update {table.name} set origin = 'ofdb' where origin is null")
+
+
+def _other_columns(db: Connection) -> None:
+    """Adds ``OTHER_COLUMNS`` a catalog.db lacks, and drops the ``DROPPED_COLUMNS`` it still has."""
     for name, column, kind in OTHER_COLUMNS:
-        columns = {str(row["name"]) for row in db.execute(f"select name from pragma_table_info('{name}')").fetchall()}
-        if column not in columns:
+        if column not in _columns(db, name):
             db.execute(f"alter table {name} add column {column} {kind}")
+    for name, column in DROPPED_COLUMNS:
+        if column in _columns(db, name):
+            db.execute(f"alter table {name} drop column {column}")
+
+
+def _columns(db: Connection, table: str) -> set[str]:
+    return {str(row["name"]) for row in db.execute("select name from pragma_table_info(?)", (table,)).fetchall()}
