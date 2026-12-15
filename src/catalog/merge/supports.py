@@ -135,18 +135,21 @@ def named_support(
     fewest material words the color lacks win, then the most words shared, then the last. ``None``
     when none is named, so the color is a filament of its own. A color of a ``product`` other than
     its material, such as ThermaX HTS1 listed as PEI-S (``FOR_PRODUCT``), is only that product's."""
-    # The name its filament has, when the color's product is one of its own.
-    own_product = None if product is None or product == material else product.casefold()
     named = [
         (name == theirs, len(own - words), -len(own & words), at)
         for at, own, theirs, name in filaments
-        if theirs == material and own - words <= material_words()
-        if own_product is None or name.casefold() == own_product
+        if theirs == material and own - words <= material_words() and _of_product(name, material, product)
     ]
     if not named:
         return None
     best = min(found[:3] for found in named)
     return [at for *rank, at in named if tuple(rank) == best][-1]
+
+
+def _of_product(name: str, material: str, product: str | None) -> bool:
+    """Whether the support filament ``name`` can hold a color of ``product``: any, for a color whose
+    product is its ``material``; else only the filament named for that product."""
+    return product is None or product == material or name.casefold() == product.casefold()
 
 
 def holds(filament: int, home: int | None, theirs: str, material: str) -> bool:

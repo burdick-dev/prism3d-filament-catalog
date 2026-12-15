@@ -10,7 +10,7 @@ from catalog.feeds import openprinttag as tag_feed
 from catalog.merge.build import Merged, build
 from catalog.merge.ids import id
 from catalog.merge.model import Filament
-from catalog.merge.supports import holds, is_support, kin, material_of, named_support, product_of
+from catalog.merge.supports import _of_product, holds, is_support, kin, material_of, named_support, product_of
 from catalog.sources import OFDB, OPENPRINTTAG
 from tests.merge.test_merge import fixture
 
@@ -250,3 +250,10 @@ def test_a_support_listed_by_its_makers_code_is_not_drawn_to_a_generic_one_of_th
     assert [color.name for color in _acme_filament(catalog, "PEI-S").colors] == ["Support Natural"]
     assert [color.name for color in _acme_filament(catalog, "ThermaX HTS1").colors] == ["Natural", "Black"]
     assert [color.name for color in _acme_filament(catalog, "ThermaX HTS2").colors] == ["ThermaX HTS2"]
+
+
+def test_of_product_keeps_a_product_of_its_own_to_its_filament() -> None:
+    assert _of_product("PEI-S", "PEI-S", None)
+    assert _of_product("PEI-S", "PEI-S", "PEI-S")
+    assert not _of_product("PEI-S", "PEI-S", "ThermaX HTS1")
+    assert _of_product("ThermaX HTS1", "PEI-S", "THERMAX HTS1")
