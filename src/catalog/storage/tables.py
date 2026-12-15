@@ -166,38 +166,45 @@ def drop_retired(db: Connection) -> dict[str, int]:
     """Removes every row a retired source made: its filaments, its colors with their sizes, store links
     and aliases, and every alias it gave, so no id it gave resolves; and its brands, but for one a
     filament still names, which takes that filament's origin. Every value it gave a row another
-    source made is cleared too, and its credit goes. The caller holds
-    the transaction, before the merge reads the catalog's history. Answers how many rows of each table
-    went, and how many rows kept lost its values (``values``)."""
+    source made is cleared too, and its credit goes. The caller holds the transaction, before the merge
+    reads the catalog's history. Answers how many rows of each table went, and how many rows kept lost
+    its values (``values``)."""
     retired = dumps(sorted(RETIRED))
-    made = "(select id from colors where origin in (select value from json_each(?)))"
-    owned = "(select id from filaments where origin in (select value from json_each(?)))"
+    gone = "(select value from json_each(:retired))"
+    made = f"(select id from colors where origin in {gone})"
+    owned = f"(select id from filaments where origin in {gone})"
     # Its ids are kept before their rows go, so no color takes one again (History.other).
     db.execute(
-        "insert into retired_ids select id, origin from colors where origin in (select value from json_each(?))"
-        " on conflict (id) do nothing",
-        (retired,),
+        f"insert into retired_ids select id, origin from colors where origin in {gone} on conflict (id) do nothing",
+        {"retired": retired},
     )
     db.execute(
         "insert into retired_ids select alias, source from color_aliases"
-        f" where source in (select value from json_each(?)) or color_id in {made} on conflict (id) do nothing",
-        (retired, retired),
+        f" where source in {gone} or color_id in {made} on conflict (id) do nothing",
+        {"retired": retired},
     )
-    steps = [
-        ("color_aliases", f"source in (select value from json_each(?)) or color_id in {made}", 2),
-        ("sizes", f"color_id in {made}", 1),
-        ("store_links", f"color_id in {made}", 1),
-        ("colors", "origin in (select value from json_each(?))", 1),
-        ("measurements", f"filament_id in {owned}", 1),
-        ("errata", f"filament_id in {owned}", 1),
-        ("filaments", "origin in (select value from json_each(?))", 1),
-        ("sources", "id in (select value from json_each(?))", 1),
-    ]
-    counts = {table: db.execute(f"delete from {table} where {where}", (retired,) * marks).rowcount
-              for table, where, marks in steps}  # fmt: skip
-    counts["brands"] = _drop_retired_brands(db, retired)
-    counts["values"] = sum(_clear_retired_values(db, table) for table in ("filaments", "colors", "sizes"))
+    counts = {
+        "color_aliases": _delete(db, "color_aliases", f"source in {gone} or color_id in {made}", retired),
+        "sizes": _delete(db, "sizes", f"color_id in {made}", retired),
+        "store_links": _delete(db, "store_links", f"color_id in {made}", retired),
+        "colors": _delete(db, "colors", f"origin in {gone}", retired),
+        "measurements": _delete(db, "measurements", f"filament_id in {owned}", retired),
+        "errata": _delete(db, "errata", f"filament_id in {owned}", retired),
+        "filaments": _delete(db, "filaments", f"origin in {gone}", retired),
+        "sources": _delete(db, "sources", f"id in {gone}", retired),
+        "brands": _drop_retired_brands(db, retired),
+    }
+    counts["values"] = (
+        _clear_retired_values(db, "filaments", retired)
+        + _clear_retired_values(db, "colors", retired)
+        + _clear_retired_values(db, "sizes", retired)
+    )
     return counts
+
+
+def _delete(db: Connection, table: str, where: str, retired: str) -> int:
+    """Deletes the rows of ``table`` that ``where`` names, given the retired sources as ``:retired``."""
+    return db.execute(f"delete from {table} where {where}", {"retired": retired}).rowcount
 
 
 def _drop_retired_brands(db: Connection, retired: str) -> int:
@@ -211,31 +218,28 @@ def _drop_retired_brands(db: Connection, retired: str) -> int:
     return db.execute("delete from brands where origin in (select value from json_each(?))", (retired,)).rowcount
 
 
-def _clear_retired_values(db: Connection, table: str) -> int:
+def _clear_retired_values(db: Connection, table: str, retired: str) -> int:
     """Clears every value a retired source gave a row of ``table`` that another source made: the
-    columns its ``sources`` key names (``lab`` for ``lab_l``, ``lab_a`` and ``lab_b``), and the key.
-    Answers how many rows lost values."""
+    columns its ``sources`` key names (``lab`` for ``lab_l``, ``lab_a`` and ``lab_b``), and the key,
+    in one statement. Answers how many rows lost values."""
     key = BY_NAME[table].key
     columns = [name for name, _ in BY_NAME[table].columns if name not in {*key, "origin", "sources", "missing_since"}]
-    found = rows(
-        db,
-        f"select {', '.join(key)}, sources from {table} where exists"
-        " (select 1 from json_each(sources) where value in (select value from json_each(?)))",
-        dumps(sorted(RETIRED)),
-    )
-    # Rows that lose the same columns are updated together.
-    updates: dict[tuple[str, ...], list[tuple[Any, ...]]] = {}
-    for row in found:
-        sources = loads(row["sources"])
-        gone = {field for field, source in sources.items() if source in RETIRED}
-        cleared = tuple(name for name in columns if any(name == f or name.startswith(f"{f}_") for f in gone))
-        kept = {field: source for field, source in sources.items() if field not in gone}
-        updates.setdefault(cleared, []).append((dumps(kept), *(row[name] for name in key)))
-    where = " and ".join(f"{name} = ?" for name in key)
-    for cleared, values in updates.items():
-        sets = ", ".join([*(f"{name} = null" for name in cleared), "sources = ?"])
-        db.executemany(f"update {table} set {sets} where {where}", values)
-    return len(found)
+    gone = "(select value from json_each(:retired))"
+    sets = [f"{name} = case when {_given_by(name, gone)} then null else {name} end" for name in columns]
+    kept = f"(select json_group_object(key, value) from json_each(sources) where value not in {gone})"
+    return db.execute(
+        f"update {table} set {', '.join([*sets, f'sources = {kept}'])}"
+        f" where exists (select 1 from json_each(sources) where value in {gone})",
+        {"retired": retired},
+    ).rowcount
+
+
+def _given_by(column: str, gone: str) -> str:
+    """Whether a ``sources`` key that names ``column``, the column itself or a prefix of it ending at an
+    underscore (``lab`` for ``lab_l``), names a retired source."""
+    parts = column.split("_")
+    keys = ", ".join(f"'{'_'.join(parts[:end])}'" for end in range(1, len(parts) + 1))
+    return f"exists (select 1 from json_each(sources) where key in ({keys}) and value in {gone})"
 
 
 def _credit(db: Connection, named: set[str]) -> None:
