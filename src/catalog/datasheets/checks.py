@@ -14,6 +14,8 @@ up, fails them.
    printed (catalog.datasheets.vocabulary.needs_printed_specimen), or names the direction it was
    printed in, on a sheet that does not say its pieces were injection moulded and whose reader does
    not doubt how it says they were printed (catalog.datasheets.specimens).
+6. What the filament is made of is in a Composition row of the sheet that names that material
+   (catalog.datasheets.composition): on one line of its text, or in a row its layout rebuilds.
 
 A value that fails is held back, never published. Without the sheet's text, check 1 cannot run: the
 quotes are then unchecked, which :func:`verdict` reports apart from a pass.
@@ -27,6 +29,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, NotRequired, TypedDict
 
+from catalog.datasheets.composition import composition
+from catalog.datasheets.layout import Item, table_rows
 from catalog.datasheets.record import DatasheetRecord, HeldBack, Kind, Measurement, Range, held
 from catalog.datasheets.rows import Result, results_in
 from catalog.datasheets.specimens import MOULDED, keep_printed, printed, says_moulded
@@ -303,7 +307,11 @@ Doubts = Callable[[str], bool]
 
 
 def verdict(
-    record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None = None, doubts: Doubts | None = None
+    record: DatasheetRecord,
+    text: str | None,
+    ofdb: OfdbFilament | None = None,
+    doubts: Doubts | None = None,
+    items: list[Item] | None = None,
 ) -> Verdict:
     """Every problem with ``record``, and every quote left unchecked because ``text`` is ``None``.
 
@@ -314,9 +322,11 @@ def verdict(
         unchecked = [result["source_quote"] for result in record["measurements"]]
         if record["specimen"] is not None:
             unchecked.append(record["specimen"]["source_quote"])
+        if record.get("made_of") is not None:
+            unchecked.append(f"made of {record.get('made_of')}")
         if not unchecked:
             unchecked.append(f"the sheet {record['sheet']['url']}")
-    return Verdict(check(record, text, ofdb, doubts), unchecked)
+    return Verdict(check(record, text, ofdb, doubts, items), unchecked)
 
 
 def _specimen_problems(result: Measurement, specimen_printed: bool, doubted: bool, moulded: bool) -> list[Problem]:
@@ -345,7 +355,11 @@ def _specimen_state(record: DatasheetRecord, text: str | None, doubts: Doubts | 
 
 
 def check(
-    record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None = None, doubts: Doubts | None = None
+    record: DatasheetRecord,
+    text: str | None,
+    ofdb: OfdbFilament | None = None,
+    doubts: Doubts | None = None,
+    items: list[Item] | None = None,
 ) -> list[Problem]:
     """Every problem with ``record``.
 
@@ -353,7 +367,8 @@ def check(
     again, which skips check 1: :func:`verdict` then reports those quotes as unchecked. ``ofdb`` is
     the database's filament, if it has it. ``doubts`` is its reader's doubt of how the sheet says
     its pieces were printed, so a result the reader held back for it fails here too, however the
-    record was made.
+    record was made. ``items`` are the sheet's pieces of text with where they sit, from which check 6
+    rebuilds a table's rows.
     """
     sheet = None if text is None else _squeeze(normalize(text))
 
@@ -377,7 +392,36 @@ def check(
         problems.extend(found)
     if specimen is not None and not in_sheet(specimen["source_quote"]):
         problems.append(Problem("specimen", specimen["source_quote"], "the quote is not in the sheet"))
+    problems.extend(_made_of_problems(record.get("made_of"), text, items))
     return problems
+
+
+#: The header of a table of subjects and their data, such as Bambu Lab's "Other Physical and
+#: Chemical Properties", whose rows the page's layout rebuilds.
+_SUBJECTS = [re.compile(r"^Subjects$"), re.compile(r"^Data$")]
+
+
+def compositions(text: str, items: list[Item] | None = None) -> list[str]:
+    """What each Composition row of a sheet says: "Composition" and its value on one line of the
+    text, and, from ``items``, each row of a subjects table whose label is "Composition", so a sheet
+    that sets the value in a column apart from its label, as Bambu Lab's newer template does, is
+    read by its row and never by the next line of its text ("Skin Hazards")."""
+    found = re.findall(r"^[ \t]*Composition[ \t]+(\S.*)$", normalize(text), re.MULTILINE)
+    for row in table_rows(items or [], _SUBJECTS):
+        if len(row) > 1 and row[0].strip() == "Composition":
+            found.append(" ".join(row[1:]))
+    # A table of two subject columns is found from each of its headers: each row once.
+    return list(dict.fromkeys(found))
+
+
+def _made_of_problems(made_of: str | None, text: str | None, items: list[Item] | None) -> list[Problem]:
+    """Check 6: one of the sheet's Composition rows (:func:`compositions`) names ``made_of``. Without
+    the text, unchecked."""
+    if made_of is None or text is None:
+        return []
+    if any(composition(row) == made_of for row in compositions(text, items)):
+        return []
+    return [Problem("made_of", None, f"no Composition row in the sheet says it is made of {made_of}")]
 
 
 def _dropped_with(record: DatasheetRecord, problems: list[Problem]) -> list[HeldBack]:

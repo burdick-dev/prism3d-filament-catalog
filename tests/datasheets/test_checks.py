@@ -1,4 +1,5 @@
 import copy
+import json
 from typing import Literal
 
 import pytest
@@ -20,15 +21,17 @@ from catalog.datasheets.checks import (
     _unit_problem,
     _value_problem,
     check,
+    compositions,
     hold_back,
     verdict,
 )
+from catalog.datasheets.layout import Item
 from catalog.datasheets.pdf import sha256, text_of
 from catalog.datasheets.readers.bambu import read_bambu
 from catalog.datasheets.record import DatasheetRecord, Measurement
 from catalog.datasheets.rows import Result
 from catalog.datasheets.specimens import MOULDED
-from tests.helpers import fixture, pdf, record_of
+from tests.helpers import FIXTURES, fixture, pdf, record_of
 
 SHEET = fixture("bambu-v3.txt")
 
@@ -411,3 +414,57 @@ class TestTheStepsOfTheChecks:
             "reason": "dropped with the rest of its bed setting: 200 is outside 0 to 150",
             "kind": "failed_check",
         }
+
+
+class TestWhatItIsMadeOf:
+    """Check 6: what a filament is made of is in a Composition row naming that material."""
+
+    sheet = SHEET.replace("Odor Odorless", "Odor Odorless\nComposition Acrylonitrile - butadiene - styrene")
+
+    def test_passes_a_material_its_composition_row_names(self) -> None:
+        record = abs_()
+        record["made_of"] = "ABS"
+        assert check(record, self.sheet) == []
+
+    def test_holds_back_one_no_row_names(self) -> None:
+        record = abs_()
+        record["made_of"] = "HIPS"
+        for text in (self.sheet, SHEET):
+            assert reasons(record, text) == ["no Composition row in the sheet says it is made of HIPS"]
+        held = hold_back(record, check(record, SHEET))
+        assert held["made_of"] is None
+        made_of = [(h["value"], h["kind"]) for h in held["held_back"] if h["property"] == "made_of"]
+        assert made_of == [(None, "failed_check")]
+
+    def test_without_the_sheet_it_is_unchecked(self) -> None:
+        record = abs_()
+        record["made_of"] = "ABS"
+        found = verdict(record, None)
+        assert found.problems == []
+        assert "made of ABS" in found.unchecked
+
+    def test_reads_a_column_first_sheet_by_its_rows_never_by_the_next_line(self) -> None:
+        # Bambu Lab's newer template sets "Composition" and "PETG" in columns, with "Skin Hazards"
+        # on the line between them in its text: its layout pairs Composition with PETG.
+        text = fixture("bambu-tds-petg-matte.txt")
+        items: list[Item] = json.loads((FIXTURES / "bambu-tds-petg-matte.items.json").read_text(encoding="utf-8"))
+        assert "Composition\nSkin Hazards\nPETG" in text
+        assert compositions(text, items) == ["PETG"]
+        record = abs_()
+        record["made_of"] = "PETG"
+        assert check(record, text, items=items) == check({**abs_()}, text, items=items)
+        assert verdict(record, text, items=items).problems == check(abs_(), text, items=items)
+        # Never the next line; and without the layout, no row names it.
+        record["made_of"] = "Skin Hazards"
+        assert (
+            reasons_with(record, text, items)[-1] == "no Composition row in the sheet says it is made of Skin Hazards"
+        )
+        record["made_of"] = "PETG"
+        assert reasons_with(record, text, None)[-1] == "no Composition row in the sheet says it is made of PETG"
+
+    def test_reads_an_inline_row_from_the_text(self) -> None:
+        assert compositions("Odor Odorless\nComposition Polylactic acid\nSkin Hazards No") == ["Polylactic acid"]
+
+
+def reasons_with(record: DatasheetRecord, text: str, items: list[Item] | None) -> list[str]:
+    return [problem.reason for problem in check(record, text, items=items)]
