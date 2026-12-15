@@ -42,6 +42,8 @@ class _Index:
         self.brands: dict[str, _Shelf] = {}
         #: Each filament's material, by its place.
         self.materials: dict[int, str] = {}
+        #: Each filament's name, by its place.
+        self.names: dict[int, str] = {}
         for at, filament in enumerate(filaments):
             self.shelve(at, filament)
             for color_at in range(len(filament.colors)):
@@ -58,16 +60,12 @@ class _Index:
         words = matching.words([filament.name, filament.material], filament.brand.name)
         self.shelf(filament.brand).filaments.append((at, words))
         self.materials[at] = filament.material
+        self.names[at] = filament.name
 
     def support_of(self, shelf: _Shelf, offer: Offer) -> int | None:
-        """The brand's support filament of the offer's code whose name shares the most of its words:
-        one source's name for a support can have words the other's lacks, as the Open Filament
-        Database's "PVA PolySupport for PA12" does. The last of the best, as ``add`` picks."""
-        same = [(len(words & offer.words), at) for at, words in shelf.filaments if self.materials[at] == offer.material]
-        if not same:
-            return None
-        most = max(shared for shared, _ in same)
-        return [at for shared, at in same if shared == most][-1]
+        """The brand's support filament the offer's name names (catalog.merge.supports.named_support)."""
+        listed = [(at, words, self.materials[at], self.names[at]) for at, words in shelf.filaments]
+        return supports.named_support(listed, offer.material, offer.words)
 
     def know(self, filaments: list[Filament], at: int, color_at: int) -> None:
         filament = filaments[at]
@@ -105,8 +103,13 @@ class _Index:
             return matching.distance(known.hex, offer.hex)
 
         far = 2**32 - 1
-        # A support's colors are only another of the same support's, and no other filament's.
-        colors = [known for known in shelf.colors if supports.kin(self.materials[known.filament], offer.material)]
+        # A support's colors are only those of the support its name names, and no other filament's.
+        home = self.support_of(shelf, offer) if supports.is_support(offer.material) else None
+        colors = [
+            known
+            for known in shelf.colors
+            if supports.holds(known.filament, home, self.materials[known.filament], offer.material)
+        ]
         same = [known for known in colors if known.words == offer.words]
         if same:
             best = min(same, key=lambda known: d if (d := distance(known)) is not None else far)

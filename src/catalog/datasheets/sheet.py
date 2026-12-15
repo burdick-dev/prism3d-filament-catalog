@@ -37,7 +37,7 @@ def read_fetched(
     if isinstance(reading, str):
         return reading
     record = as_record(reading, target.filament, target.brand, target.name, target.url, fingerprint(data), today)
-    return hold_back(record, check(record, text, ofdb, DOUBTS.get(target.brand)))
+    return hold_back(record, check(record, text, ofdb, DOUBTS.get(target.brand), items))
 
 
 def _text_and_items(target: Target, data: bytes, store_page: bool) -> tuple[str, list[Item]] | str:
