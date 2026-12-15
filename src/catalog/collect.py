@@ -35,7 +35,7 @@ from catalog.storage.dolt import (  # isort: skip  (loads DoltLite first)
 import argparse
 import datetime
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -180,6 +180,8 @@ class _Merge:
     written: tables.Written
     refused: list[str]
     dates_only: bool
+    #: Rows of each table a retired source made, removed (catalog.storage.tables.drop_retired).
+    retired: dict[str, int] = field(default_factory=dict)
 
 
 def _merge(
@@ -195,6 +197,7 @@ def _merge(
     and are taken in another order. With ``current``, every sheet the snapshot's filaments link, the
     checks of sheets no filament links any more are forgotten."""
     migrate(db)
+    retired = tables.drop_retired(db)
     known = _known(db)
     refused, held = write_checked(db, checked)
     held |= _forget(db, current, known, today)
@@ -205,13 +208,16 @@ def _merge(
     dates_only = only_dates_changed(db) and not held
     if dates_only:
         db.execute("rollback")
-    return _Merge(merged, written, refused, dates_only)
+    return _Merge(merged, written, refused, dates_only, retired)
 
 
 def _report(done: _Merge) -> None:
     """What a committed run did to each table, and what the merge left aside."""
     for table, (added, changed, missing, removed) in done.written.counts.items():
         print(f"{table}: {added} added, {changed} changed, {missing} newly missing, {removed} removed")
+    gone = ", ".join(f"{count} {table}" for table, count in done.retired.items() if count)
+    if gone:
+        print(f"rows a retired source made, removed: {gone}")
     merged = done.merged
     if merged.strays:
         print(f"data sheet records for filaments the catalog lacks: {', '.join(merged.strays)}")
