@@ -10,7 +10,7 @@ from catalog.feeds import openprinttag as tag_feed
 from catalog.merge.build import Merged, build
 from catalog.merge.ids import id
 from catalog.merge.model import Filament
-from catalog.merge.supports import holds, is_support, kin, material_of, named_support, product_of
+from catalog.merge.supports import _of_product, holds, is_support, kin, material_of, named_support, product_of
 from catalog.sources import OFDB, OPENPRINTTAG
 from tests.merge.test_merge import fixture
 
@@ -37,8 +37,12 @@ from tests.merge.test_merge import fixture
         ("Stützmaterial PSflex", "HIPS", "HIPS"),
         ("Support for HIPS", "Support", "Support"),
         ("Breakaway Support for PVA", "PVA", "PVA"),
+        # Named for no material, but one its maker says it is for.
+        ("ThermaX HTS1 Natural", "Support", "PEI-S"),
+        ("THERMAX HTS2", "Support", "PEI-S"),
+        ("ThermaX MTS1 Black", "Support", "PC-S"),
         # Neither a material nor a support named: as given.
-        ("ThermaX HTS1 Natural", "Support", "Support"),
+        ("Acme XS1 Natural", "Support", "Support"),
         ("Support for everything", "Support", "Support"),
         # No support, or one already listed by its code.
         ("PLA Basic", "PLA", "PLA"),
@@ -173,6 +177,14 @@ def test_named_support_takes_the_support_whose_name_the_color_names_closest() ->
     bare = (4, words("pa12", "s"), "PA12-S", "PA12-S")
     assert named_support([pa12, bare], "PA12-S", words("polysupport", "for", "pa12", "s", "white")) == 2
     assert named_support([pa12, bare], "PA12-S", words("breakaway", "for", "pa12", "s", "grey")) == 4
+    # A color of a product of its own, listed by a code, is only that product's.
+    pei = (5, words("pei", "s"), "PEI-S", "PEI-S")
+    hts1 = (6, words("thermax", "hts1", "pei", "s"), "PEI-S", "ThermaX HTS1")
+    color = words("thermax", "hts1", "pei", "s", "natural")
+    assert named_support([pei], "PEI-S", color) == 5
+    assert named_support([pei], "PEI-S", color, "ThermaX HTS1") is None
+    assert named_support([pei, hts1], "PEI-S", color, "THERMAX HTS1") == 6
+    assert named_support([pei, hts1], "PEI-S", words("pei", "s", "black"), "PEI-S") == 5
 
 
 def test_holds_keeps_a_supports_colors_on_its_own_support() -> None:
@@ -204,6 +216,9 @@ def test_a_later_color_of_a_named_support_is_not_drawn_to_one_named_by_its_code(
         # A filament of a material, a support's code among them, is one product whatever its colors.
         ("PLA Matte Natural", "PLA", "PLA"),
         ("PET Support Natural", "PET-S", "PET-S"),
+        # A support listed by the code its maker's page gives is still a product of its own.
+        ("ThermaX HTS2 Natural", "PEI-S", "ThermaX HTS2"),
+        ("Acme PEI Support Natural", "PEI-S", "PEI-S"),
     ],
 )
 def test_a_support_of_no_named_material_is_a_product_of_its_own(name: str, material: str, product: str) -> None:
@@ -217,7 +232,28 @@ def test_supports_that_name_no_material_are_filaments_of_their_own_not_colors_of
         _tag("acme-mts1", "THERMAX MTS1", {"abbreviation": "Support"}, "#000000ff"),
     )
     hts1 = _acme_filament(catalog, "ThermaX HTS1")
-    assert (hts1.material, [color.name for color in hts1.colors]) == ("Support", ["Natural"])
+    assert (hts1.material, [color.name for color in hts1.colors]) == ("PEI-S", ["Natural"])
+    assert _acme_filament(catalog, "ThermaX HTS2").material == "PEI-S"
+    assert _acme_filament(catalog, "THERMAX MTS1").material == "PC-S"
     assert [color.name for color in _acme_filament(catalog, "ThermaX HTS2").colors] == ["ThermaX HTS2"]
     assert [color.name for color in _acme_filament(catalog, "THERMAX MTS1").colors] == ["THERMAX MTS1"]
     assert not [found for found in catalog.filaments if found.brand.name == "Acme" and found.name == "Support"]
+
+
+def test_a_support_listed_by_its_makers_code_is_not_drawn_to_a_generic_one_of_that_code() -> None:
+    catalog = _merged(
+        _tag("acme-pei-support", "PEI Support Natural", {"type": "PEI"}, "#FADCA4ff"),
+        _tag("acme-hts1-natural", "ThermaX HTS1 Natural", {"abbreviation": "Support"}, "#FADCA5ff"),
+        _tag("acme-hts2", "ThermaX HTS2", {"abbreviation": "Support"}, "#F0E0C0ff"),
+        _tag("acme-hts1-black", "ThermaX HTS1 Black", {"abbreviation": "Support"}, "#000000ff"),
+    )
+    assert [color.name for color in _acme_filament(catalog, "PEI-S").colors] == ["Support Natural"]
+    assert [color.name for color in _acme_filament(catalog, "ThermaX HTS1").colors] == ["Natural", "Black"]
+    assert [color.name for color in _acme_filament(catalog, "ThermaX HTS2").colors] == ["ThermaX HTS2"]
+
+
+def test_of_product_keeps_a_product_of_its_own_to_its_filament() -> None:
+    assert _of_product("PEI-S", "PEI-S", None)
+    assert _of_product("PEI-S", "PEI-S", "PEI-S")
+    assert not _of_product("PEI-S", "PEI-S", "ThermaX HTS1")
+    assert _of_product("ThermaX HTS1", "PEI-S", "THERMAX HTS1")
