@@ -15,6 +15,7 @@ from catalog.storage.tables import (
     _removed,
     _sort_out,
     _updates,
+    drop_emptied,
     type_kept,
 )
 
@@ -64,6 +65,25 @@ def test_a_table_that_keeps_its_rows_marks_a_missing_one_with_the_day_and_clears
 def test_a_row_given_twice_is_refused(db: Connection) -> None:
     with pytest.raises(ValueError, match="twice"):
         _put(db, "brands", ["id", "name", "origin"], [("a", "A", "ofdb"), ("a", "A", "ofdb")], "2026-12-14")
+
+
+def test_a_kept_filament_whose_colors_all_went_elsewhere_is_removed_with_its_sheets_rows(db: Connection) -> None:
+    db.executemany(
+        "insert into filaments (id, brand_id, name, material, missing_since) values (?, 'b', ?, 'PLA', ?)",
+        [("emptied", "Emptied", "2026-12-15"), ("kept", "Kept", "2026-12-15"), ("listed", "Listed", None)],
+    )
+    # "emptied" lost its color to "listed"; "kept" still has one, and "listed" has none but is listed.
+    db.executemany(
+        "insert into colors (id, filament_id, name) values (?, ?, ?)", [("c1", "listed", "Red"), ("c2", "kept", "Blue")]
+    )
+    db.executemany(
+        f"insert into measurements ({', '.join(COLUMNS)}) values ({', '.join('?' * len(COLUMNS))})",
+        [measurement("emptied", 0, 50.0), measurement("kept", 0, 51.0)],
+    )
+    assert drop_emptied(db) == 1
+    assert rows(db, "select id from filaments order by id") == [{"id": "kept"}, {"id": "listed"}]
+    assert rows(db, "select filament_id from measurements") == [{"filament_id": "kept"}]
+    assert drop_emptied(db) == 0
 
 
 def test_a_kept_filament_no_source_lists_is_placed_in_its_type_from_its_last_values(db: Connection) -> None:
