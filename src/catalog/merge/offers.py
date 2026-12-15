@@ -114,7 +114,7 @@ def _openprinttag_offer(material: tag_feed.Material, brand: str, packages: dict[
         fallback_id=fallback,
         brand=brand,
         material=kind,
-        product=kind,
+        product=supports.product_of(named, kind),
         name=named,
         words=matching.words([kind, named], brand),
         hex=hex,

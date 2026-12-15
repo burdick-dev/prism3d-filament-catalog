@@ -2,7 +2,9 @@
 
 Nothing leaves the catalog because a source stopped listing it: a brand, filament, color, size or
 alias no source lists any more keeps its row and its last values, marked with ``missing_since``, the
-day it went missing. A spool's catalog id never stops resolving. Store links and results are a
+day it went missing. A spool's catalog id never stops resolving. A filament kept that way whose
+colors have all gone to other filaments is the one exception: no spool's id leads to it, so it goes
+(``drop_emptied``). Store links and results are a
 listed entry's current ones: they are replaced when its sources change them. A retired source is the
 exception: we stopped reading it because we stopped trusting it, so every row it made goes, with every
 id it gave (``drop_retired``).
@@ -306,6 +308,8 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
     )
     _drop_stale_sheet_errata(db, {f.id for f in merged.filaments}, found)
     type_kept(db)
+    added, changed, missing, removed = counts["filaments"]
+    counts["filaments"] = (added, changed, missing, removed + drop_emptied(db))
     counts["types"] = _put(
         db, "types", ["id", "name", "base", "trait"], [(t.id, t.name, t.base, t.trait) for t in merged.types], today
     )
@@ -327,6 +331,22 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         [(s.id, s.name, s.license, s.url, s.credit) for key, s in CREDITED.items() if key in used], today,
     )  # fmt: skip
     return Written(counts)
+
+
+def drop_emptied(db: Connection) -> int:
+    """Removes each filament no source lists any more whose colors have all gone to other filaments,
+    with its sheet's values and errata. A spool names a color, never a filament, so nothing that
+    resolved stops resolving; kept, it would be a filament of no colors. Answers how many went."""
+    db.execute("drop table if exists temp.emptied")
+    db.execute(
+        "create temp table emptied as select id from filaments f where f.missing_since is not null"
+        " and not exists (select 1 from colors c where c.filament_id = f.id)"
+    )
+    db.execute("delete from measurements where filament_id in (select id from temp.emptied)")
+    db.execute("delete from errata where filament_id in (select id from temp.emptied)")
+    gone = db.execute("delete from filaments where id in (select id from temp.emptied)").rowcount
+    db.execute("drop table temp.emptied")
+    return gone
 
 
 def type_kept(db: Connection) -> None:

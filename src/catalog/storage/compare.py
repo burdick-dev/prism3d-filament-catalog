@@ -1,12 +1,13 @@
 """Compares a change to the reference dataset with the one it is based on, for catalog-guard.
 
 Compares the rows the two hold, by key, not their Dolt commits: catalog.db keeps no history, git
-does (catalog.storage.dolt.squash). Fails when an id a saved spool can
-hold stops resolving, when a color, filament or brand disappears, or when a filament loses its data
-sheet record. Writes a summary of what changed, and warns of what a run may change on purpose but a
-person should see: sizes, store links, results, aliases or credits removed, entries a source stopped
-listing, and the rows a retired source made, which go with every id it gave
-(catalog.storage.tables.drop_retired).
+does (catalog.storage.dolt.squash). Fails when an id a saved spool can hold stops resolving, when a
+color, filament or brand disappears, or when a filament loses its data sheet record. A filament
+whose colors are all still there, under other filaments, may go, as
+catalog.storage.tables.drop_emptied removes it: the summary warns of it. Writes a summary of what
+changed, and warns of what a run may change on purpose but a person should see: sizes, store links,
+results, aliases or credits removed, entries a source stopped listing, and the rows a retired source
+made, which go with every id it gave (catalog.storage.tables.drop_retired).
 
 The ids are Prism3D's contract: every id that found a color in the base, a color's own or an alias,
 must find one in the change, by the README's lookup (``color_aliases`` first, then ``colors``). An
@@ -101,20 +102,45 @@ def _columns(db: Connection, table: str) -> set[str]:
     return {str(row["name"]) for row in rows(db, "select name from pragma_table_info(?)", table)}
 
 
-def _removed(base: dict[str, set[str]], db: Connection, retired: _Retired, failures: list[str]) -> list[str]:
+def colors_by_filament(db: Connection) -> dict[str, set[str]]:
+    """Each filament's colors' ids, by the filament's id."""
+    found: dict[str, set[str]] = {}
+    for row in rows(db, "select id, filament_id from colors"):
+        found.setdefault(str(row["filament_id"]), set()).add(str(row["id"]))
+    return found
+
+
+def emptied(gone: set[str], base_colors: dict[str, set[str]], colors: set[str]) -> set[str]:
+    """The filaments of ``gone`` whose colors in the base are all among ``colors``: each went to
+    another filament, so the filament went with nothing in it (catalog.storage.tables.drop_emptied)."""
+    return {filament for filament in gone if base_colors.get(filament, set()) <= colors}
+
+
+def _removed(
+    base: dict[str, set[str]],
+    base_colors: dict[str, set[str]],
+    db: Connection,
+    retired: _Retired,
+    failures: list[str],
+) -> list[str]:
     """Fails for each brand, filament or color the base had that is gone, unless a retired source made
-    it or, for a color, its id is now an alias; answers the warnings."""
+    it, or, for a color, its id is now an alias, or, for a filament, its colors all went to other
+    filaments; answers the warnings."""
     warnings: list[str] = []
     aliased = {str(row["alias"]) for row in rows(db, "select alias from color_aliases")}
+    colors = {str(row["id"]) for row in rows(db, "select id from colors")}
     for table in _kept:
         gone = base[table] - {str(row["id"]) for row in rows(db, f"select id from {table}")}
         made = gone & retired.rows[table]
         moved = (gone - made) & aliased if table == "colors" else set()
-        lost = sorted(gone - made - moved)
+        empty = emptied(gone - made, base_colors, colors) if table == "filaments" else set()
+        lost = sorted(gone - made - moved - empty)
         if lost:
             failures.append(f"{len(lost)} {table} removed: {', '.join(lost[:20])}")
         if moved:
             warnings.append(f"{len(moved)} colors removed, each id now an alias of the color it is")
+        if empty:
+            warnings.append(f"{len(empty)} filaments removed whose colors all went to other filaments")
         if made:
             ids = ", with the ids it gave" if table == "colors" else ""
             warnings.append(f"{len(made)} {table} a retired source made removed{ids}")
@@ -161,6 +187,7 @@ def guard(base_path: str, path: str = PATH) -> tuple[int, str]:
         base_missing = {table: _missing(base_db, table) for table in _marked}
         base_ids = resolving(base_db)
         base_rows = {table: {str(row["id"]) for row in rows(base_db, f"select id from {table}")} for table in _kept}
+        base_colors = colors_by_filament(base_db)
         retired = _retired(base_db)
         before = table_rows(base_db)
     with read_committed(path) as committed:
@@ -168,7 +195,7 @@ def guard(base_path: str, path: str = PATH) -> tuple[int, str]:
         lines = [f"Changes since {base[:12]}:", "", "| Table | Added | Modified | Removed |", "|---|---|---|---|"]
         failures: list[str] = []
         warnings = _report_diff_stats(before, table_rows(db), lines)
-        warnings += _removed(base_rows, db, retired, failures)
+        warnings += _removed(base_rows, base_colors, db, retired, failures)
         for table in _marked:
             # Rows a source listed again do not offset rows newly missing.
             newly = len(_missing(db, table) - base_missing.get(table, set()))

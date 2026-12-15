@@ -16,7 +16,7 @@ from catalog.export.artifact import PUBLISHED, SCHEMA, AliasesBroken, SchemaChan
 from catalog.gather import gather
 from catalog.jsontext import dumps
 from catalog.storage import plain
-from catalog.storage.compare import guard
+from catalog.storage.compare import emptied, guard
 from catalog.storage.dolt import commit, hold_run, open_catalog, put_record, read_committed, records, rows
 
 BRANDS = [{"id": "acme", "name": "Acme"}]
@@ -270,6 +270,37 @@ def test_the_guard_passes_a_color_removed_whose_id_is_now_an_alias(path: str, tm
     status, summary = guard(base, path)
     assert status == 0, summary
     assert "1 colors removed, each id now an alias of the color it is" in summary
+
+
+def test_the_guard_passes_a_filament_removed_whose_colors_all_went_to_other_filaments(
+    path: str, tmp_path: Path
+) -> None:
+    two = [*FILAMENTS, {"id": "acme-silk", "brand_id": "acme", "name": "Silk", "material": "PLA"}]
+    variants = [*VARIANTS[:2], {"id": "s1", "filament_id": "acme-silk", "name": "Gold"}]
+    collect(Snapshots.of({"brands": BRANDS, "filaments": two, "variants": variants}), "2026-12-11", path)
+    base = str(tmp_path / "base.db")
+    Path(base).write_bytes(Path(path).read_bytes())
+    db = open_catalog(path)
+    db.execute("update colors set filament_id = 'acme-pla' where id = 's1'")
+    db.execute("delete from filaments where id = 'acme-silk'")
+    commit(db, "Move Silk's color to PLA, and drop Silk")
+    db.close()
+    status, summary = guard(base, path)
+    assert status == 0, summary
+    assert "1 filaments removed whose colors all went to other filaments" in summary
+    db = open_catalog(path)
+    db.execute("delete from colors where id = 's1'")
+    commit(db, "Lose Silk's color")
+    db.close()
+    status, summary = guard(base, path)
+    assert status == 1
+    assert "1 filaments removed: acme-silk" in summary
+
+
+def test_a_filament_is_emptied_when_its_colors_are_all_still_listed() -> None:
+    base = {"a": {"c1", "c2"}, "b": {"c3"}}
+    assert emptied({"a", "b", "shell"}, base, {"c1", "c2", "c9"}) == {"a", "shell"}
+    assert emptied(set(), base, set()) == set()
 
 
 @pytest.mark.parametrize(

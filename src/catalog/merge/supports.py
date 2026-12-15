@@ -10,6 +10,9 @@ as Raise3D's "Industrial PET Support" is PET-S.
 Soluble supports and HIPS are materials of their own and keep them: PVA, BVOH and HIPS are what
 people search for and print with, and a "PVA Support" is PVA. What a support is made of, when its
 data sheet says, is the filament's ``made_of`` (catalog.datasheets).
+
+A support whose sources name no material, only "Support", is a product of its own, named for itself:
+3DXTech's ThermaX HTS1, HTS2 and MTS1 are three supports, not three colors of one (``product_of``).
 """
 
 import re
@@ -17,6 +20,7 @@ from collections.abc import Iterable
 from functools import cache
 
 from catalog.merge import matching
+from catalog.merge.families import FAMILIES
 from catalog.merge.filament_types import placement, support_base, support_code
 from catalog.merge.matching import Words
 
@@ -28,6 +32,24 @@ _SUPPORT = re.compile(r"support|break-?away", re.IGNORECASE)
 
 #: The material a support is for, as its name gives it: "for PLA", "for PA/PET" (PA, the first).
 _FOR = re.compile(r"\bfor\s+([A-Za-z0-9+]+)", re.IGNORECASE)
+
+
+#: Words that name a color rather than a product, at the end of a support's name: "ThermaX HTS1
+#: Natural" is ThermaX HTS1 in Natural.
+_COLOR_WORDS = frozenset({*FAMILIES, "grey", "natural", "clear", "transparent", "translucent"})
+
+
+def product_of(name: str, material: str) -> str:
+    """The product a source's color of ``material`` is a color of, named ``name``: for a support the
+    source names no material for, only "Support", the name without the color words it ends with, as
+    "ThermaX HTS1" for "ThermaX HTS1 Natural"; for any other, its material, whose colors all share one
+    product."""
+    if material.casefold() != "support":
+        return material
+    words = name.split()
+    while len(words) > 1 and words[-1].casefold() in _COLOR_WORDS:
+        words.pop()
+    return " ".join(words) or material
 
 
 def material_of(name: str, material: str) -> str:
