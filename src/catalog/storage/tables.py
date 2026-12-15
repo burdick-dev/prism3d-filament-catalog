@@ -163,13 +163,26 @@ def _drop_stale_sheet_errata(db: Connection, merged: set[str], found: list[Sheet
 
 
 def drop_retired(db: Connection) -> dict[str, int]:
-    """Removes every row a retired source made: its brands, its filaments, its colors with their sizes,
-    store links and aliases, and every alias it gave, so no id it gave resolves. Its credit goes with
-    the next write, no row naming it. The caller holds the transaction, before the merge reads the
-    catalog's history. Answers how many rows of each table went."""
+    """Removes every row a retired source made: its filaments, its colors with their sizes, store links
+    and aliases, and every alias it gave, so no id it gave resolves; and its brands, but for one a
+    filament still names, which takes that filament's origin. Every value it gave a row another
+    source made is cleared too, and its credit goes. The caller holds
+    the transaction, before the merge reads the catalog's history. Answers how many rows of each table
+    went, and how many rows kept lost its values (``values``)."""
     retired = dumps(sorted(RETIRED))
     made = "(select id from colors where origin in (select value from json_each(?)))"
     owned = "(select id from filaments where origin in (select value from json_each(?)))"
+    # Its ids are kept before their rows go, so no color takes one again (History.other).
+    db.execute(
+        "insert into retired_ids select id, origin from colors where origin in (select value from json_each(?))"
+        " on conflict (id) do nothing",
+        (retired,),
+    )
+    db.execute(
+        "insert into retired_ids select alias, source from color_aliases"
+        f" where source in (select value from json_each(?)) or color_id in {made} on conflict (id) do nothing",
+        (retired, retired),
+    )
     steps = [
         ("color_aliases", f"source in (select value from json_each(?)) or color_id in {made}", 2),
         ("sizes", f"color_id in {made}", 1),
@@ -178,10 +191,47 @@ def drop_retired(db: Connection) -> dict[str, int]:
         ("measurements", f"filament_id in {owned}", 1),
         ("errata", f"filament_id in {owned}", 1),
         ("filaments", "origin in (select value from json_each(?))", 1),
-        ("brands", "origin in (select value from json_each(?)) and id not in (select brand_id from filaments)", 1),
+        ("sources", "id in (select value from json_each(?))", 1),
     ]
-    return {table: db.execute(f"delete from {table} where {where}", (retired,) * marks).rowcount
-            for table, where, marks in steps}  # fmt: skip
+    counts = {table: db.execute(f"delete from {table} where {where}", (retired,) * marks).rowcount
+              for table, where, marks in steps}  # fmt: skip
+    counts["brands"] = _drop_retired_brands(db, retired)
+    counts["values"] = sum(_clear_retired_values(db, table) for table in ("filaments", "colors", "sizes"))
+    return counts
+
+
+def _drop_retired_brands(db: Connection, retired: str) -> int:
+    """Gives a brand a retired source made, that a filament still names, that filament's origin, and
+    removes the rest. Answers how many went."""
+    db.execute(
+        "update brands set origin = (select min(f.origin) from filaments f where f.brand_id = brands.id)"
+        " where origin in (select value from json_each(?)) and id in (select brand_id from filaments)",
+        (retired,),
+    )
+    return db.execute("delete from brands where origin in (select value from json_each(?))", (retired,)).rowcount
+
+
+def _clear_retired_values(db: Connection, table: str) -> int:
+    """Clears every value a retired source gave a row of ``table`` that another source made: the
+    columns its ``sources`` key names (``lab`` for ``lab_l``, ``lab_a`` and ``lab_b``), and the key.
+    Answers how many rows lost values."""
+    key = BY_NAME[table].key
+    columns = [name for name, _ in BY_NAME[table].columns if name not in {*key, "origin", "sources", "missing_since"}]
+    found = rows(
+        db,
+        f"select {', '.join(key)}, sources from {table} where exists"
+        " (select 1 from json_each(sources) where value in (select value from json_each(?)))",
+        dumps(sorted(RETIRED)),
+    )
+    for row in found:
+        sources = loads(row["sources"])
+        gone = [field for field, source in sources.items() if source in RETIRED]
+        cleared = [name for name in columns if any(name == f or name.startswith(f"{f}_") for f in gone)]
+        kept = {field: source for field, source in sources.items() if field not in gone}
+        sets = ", ".join([*(f"{name} = null" for name in cleared), "sources = ?"])
+        where = " and ".join(f"{name} = ?" for name in key)
+        db.execute(f"update {table} set {sets} where {where}", (dumps(kept), *(row[name] for name in key)))
+    return len(found)
 
 
 def _credit(db: Connection, named: set[str]) -> None:
@@ -508,13 +558,20 @@ def history(db: Connection) -> History:
         str(row["id"]): _kept_color(row)
         for row in rows(
             db,
-            """select c.id, c.filament_id, c.name, c.hex, c.origin, c.missing_since, f.name filament, f.material,
-                 f.origin filament_origin, b.name brand
+            """select c.id, c.filament_id, c.name, c.hex, c.origin, c.missing_since, f.name filament,
+                 f.material, b.name brand
                from colors c left join filaments f on f.id = c.filament_id left join brands b on b.id = f.brand_id""",
         )
     }
     aliases = {str(row["alias"]): str(row["color_id"]) for row in rows(db, "select alias, color_id from color_aliases")}
-    return History(colors, aliases)
+    return History(colors, aliases, retired_ids(db))
+
+
+def retired_ids(db: Connection) -> frozenset[str]:
+    """Every id a retired source gave (``drop_retired``); none in a catalog made before they were kept."""
+    if not rows(db, "select 1 from sqlite_master where type = 'table' and name = 'retired_ids'"):
+        return frozenset()
+    return frozenset(str(row["id"]) for row in rows(db, "select id from retired_ids"))
 
 
 def _kept_color(row: Any) -> Kept:
@@ -529,9 +586,6 @@ def _kept_color(row: Any) -> Kept:
         row["hex"],
         str(row["origin"]),
         row["missing_since"] is not None,
-        row["name"] or "",
-        row["material"] or "",
-        row["filament_origin"] or "",
     )
 
 

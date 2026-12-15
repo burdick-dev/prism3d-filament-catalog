@@ -583,22 +583,20 @@ def test_an_alias_that_named_another_color_before_gives_way_to_its_sources_own_k
 PLACEHOLDER = id("filamentcolors:201")
 
 
-def placeholder(name: str, material: str = "PLA", filament_origin: str = "filamentcolors") -> History:
-    """catalog.db with one color a retired source gave, marked missing, on a filament ``filament_origin``
-    gave."""
+def placeholder(name: str) -> History:
+    """catalog.db with one color a retired source gave, marked missing, on a filament it made up."""
     kept = Kept(
-        PLACEHOLDER,
-        "fc-bambu-pla",
-        "bambulab",
-        frozenset({material.lower(), *name.lower().split()}),
-        None,
-        "filamentcolors",
+        PLACEHOLDER, "fc-bambu-pla", "bambulab", frozenset({"pla", *name.lower().split()}), None, "filamentcolors",
         missing=True,
-        name=name,
-        material=material,
-        filament_origin=filament_origin,
-    )
+    )  # fmt: skip
     return History({PLACEHOLDER: kept}, {})
+
+
+def test_an_id_a_retired_source_gave_names_no_color_again() -> None:
+    # A source that now gives that id for its color takes another; the retired id stays unassigned.
+    catalog = merged(records=[], history=History(retired=frozenset({JADE})))
+    assert JADE in catalog.moved
+    assert all(color.id != JADE for filament in catalog.filaments for color in filament.colors)
 
 
 def test_a_retired_sources_color_gets_no_alias_even_with_a_listed_color_of_its_name() -> None:

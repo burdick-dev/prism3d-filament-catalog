@@ -38,7 +38,11 @@ made up a filament named for the bare material for most of them, such as Bambu L
 maker sells. We retire a source because we stopped trusting it, so nothing it made is kept: every
 brand, filament and color it made, with their sizes and store links, and every id it gave, an alias
 included, is removed (`catalog.storage.tables.drop_retired`), unlike what a source we still read
-stops listing. Nothing it gave is published: no swatch photos, and no credit, since no row names it.
+stops listing. A value it gave a row another source made is cleared, and a brand it made that such
+a filament names takes that filament's source. Nothing it gave is published: no swatch photos, and
+no credit. Collect and scrape both remove it before they write, and `catalog-publish` refuses a
+catalog that still holds any of it. The ids it gave are kept in `retired_ids`, so none names a color
+again: a source that later gives one of them for a color takes its own key's id instead.
 
 The same color is recognized across sources as Prism3D recognized it when it merged them itself:
 brands by their letters and digits, without a last word "3D", "Filament" or "Filaments" ("eSUN 3D" is
@@ -177,6 +181,7 @@ were last listed; its values stay out of the types' defaults.
 | `sheet_reads` | data sheet record | `filament_id`, the sheet's `sha256` and `url`, and the `record` as JSON |
 | `checks` | source | `checked_at`, the day a committed collect run last fetched it |
 | `sheet_checks` | filament's sheet | `filament_id`, `url`, `checked_at` (the day a committed run last fetched it), the `sha256` it had then, `failure`, why it could not be fetched or read that day, and `held_back`, why it was held back whole when last read |
+| `retired_ids` | id a retired source gave | `id`, `source`; none names a color again (above, *Retired sources*) |
 
 A data sheet record names the Open Filament Database filament it is for and the sheet it came from
 (address, title, version, SHA-256 and the day it was read), and every result keeps the row it was
@@ -257,8 +262,8 @@ daily, so those days still spread over the whole set rather than fetching the sa
 `collect.yml` runs it daily on the aurora runners and opens a pull request, with `catalog.db` and ERRATA.md, that merges itself once `check`, `verify` and
 `guard` pass. `guard` fails a change that does not descend from main's Dolt commit, removes a brand,
 filament or color (unless the color's id is now an alias, or a retired source made the row, which it
-warns of), leaves a filament without its data sheet record, or leaves an id that resolved
-on main, other than one a retired source gave, resolving to nothing: every color's own id and every alias that found a color by the lookup
+warns of), leaves a filament without its data sheet record, makes an id a retired source gave find a
+color again, or leaves an id that resolved on main, other than one a retired source gave, resolving to nothing: every color's own id and every alias that found a color by the lookup
 above must still find one. An alias may become a color's own id, or follow its color to the id it
 has now. It warns, without failing, of sizes, store links, measurements, aliases or sources removed,
 and of entries a source stopped listing.

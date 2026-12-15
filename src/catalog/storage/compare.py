@@ -19,6 +19,7 @@ from catalog.jsontext import dumps
 from catalog.sources import RETIRED
 from catalog.storage.dolt import PATH, Connection, read_committed, rows
 from catalog.storage.schema import BY_NAME
+from catalog.storage.tables import retired_ids
 
 #: Tables the catalog never loses a row from.
 _kept = ("brands", "filaments", "colors")
@@ -84,7 +85,7 @@ def _retired(db: Connection) -> _Retired:
             dumps(sorted(made["colors"])),
         )
         aliases = {str(row["alias"]) for row in found}
-    return _Retired(made, made["colors"] | aliases)
+    return _Retired(made, made["colors"] | aliases | retired_ids(db))
 
 
 def _made(db: Connection, table: str, retired: str) -> set[str]:
@@ -117,6 +118,21 @@ def _removed(base: dict[str, set[str]], db: Connection, retired: _Retired, failu
             ids = ", with the ids it gave" if table == "colors" else ""
             warnings.append(f"{len(made)} {table} a retired source made removed{ids}")
     return warnings
+
+
+def _ids(base: set[str], retired: set[str], now: set[str]) -> list[str]:
+    """Fails each id that resolved in the base and resolves to nothing now, unless a retired source
+    gave it; and each id a retired source gave that finds a color again."""
+    failures = []
+    unresolved = sorted(base - retired - now)
+    if unresolved:
+        shown = ", ".join(unresolved[:20]) + (f" and {len(unresolved) - 20} more" if len(unresolved) > 20 else "")
+        failures.append(f"{len(unresolved)} color ids that resolved no longer do: {shown}")
+    # An id a retired source gave leads nowhere from now on: never to another color.
+    reassigned = sorted(retired & now)
+    if reassigned:
+        failures.append(f"{len(reassigned)} ids a retired source gave find a color again: {', '.join(reassigned[:20])}")
+    return failures
 
 
 def _report_diff_stats(base: str, db: Connection, lines: list[str]) -> list[str]:
@@ -158,10 +174,7 @@ def guard(base_path: str, path: str = PATH) -> tuple[int, str]:
         lost = [id for id in base_sheets if id not in held]
         if lost:
             failures.append(f"data sheet records removed for {', '.join(lost)}")
-        unresolved = sorted(base_ids - retired.ids - resolving(db))
-        if unresolved:
-            shown = ", ".join(unresolved[:20]) + (f" and {len(unresolved) - 20} more" if len(unresolved) > 20 else "")
-            failures.append(f"{len(unresolved)} color ids that resolved no longer do: {shown}")
+        failures += _ids(base_ids, retired.ids, resolving(db))
         if warnings:
             lines += ["", *(f"- ⚠️ {warning}" for warning in warnings)]
         lines += ["", "\n".join(f"- ❌ {failure}" for failure in failures) if failures else "All guards pass."]

@@ -102,6 +102,8 @@ def _write(db: Connection, checked: list[Checked]) -> tuple[list[str], bool]:
     db.execute("begin")
     try:
         migrate(db)
+        # A catalog a scrape migrates loses what a retired source made, as a collect's does.
+        tables.drop_retired(db)
         refused, reasons = write_checked(db, checked)
         _put_errata(db, checked)
         if only_dates_changed(db) and not reasons:
