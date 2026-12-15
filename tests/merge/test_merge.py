@@ -449,6 +449,15 @@ def test_a_sheet_fills_values_no_open_source_has() -> None:
     assert sheet.sources["fan"] == MAKER
 
 
+def test_a_sheet_says_what_the_filament_is_made_of() -> None:
+    # A record read before made_of was read has none.
+    assert petg(merged()).made_of is None
+    record = {**sheets()[0], "made_of": "PETG"}
+    found = petg(merged(records=[record]))  # type: ignore[list-item]
+    assert found.made_of == "PETG"
+    assert found.sources["made_of"] == MAKER
+
+
 def test_a_value_the_sheet_leaves_out_keeps_its_source() -> None:
     sheet = petg(merged())
     assert sheet.bed is not None

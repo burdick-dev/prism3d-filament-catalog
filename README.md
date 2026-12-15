@@ -131,7 +131,8 @@ job runs `uv run catalog-errata --check`, which fails a change whose ERRATA.md i
 
 Each filament is placed in a type, so a gap in its settings can be filled with its type's default and
 a value far from its type's usual range can be marked (#49). A type is a base material plus the one
-printing trait that changes how it prints most: PLA, PLA-CF, Silk PLA, LW-PLA, PETG-HF, Glow TPU.
+printing trait that changes how it prints most: PLA, PLA-CF, Silk PLA, LW-PLA, PETG-HF, Glow TPU,
+PLA Support.
 
 - **The types** are listed by hand in [types.toml](src/catalog/merge/filament_types/types.toml):
   each base, and the traits that make a type with it. The first list took a base, and a base plus
@@ -148,7 +149,21 @@ printing trait that changes how it prints most: PLA, PLA-CF, Silk PLA, LW-PLA, P
   trait the name says, if any. Names that mean no one base (A350, "TPU / TPE", Support) are listed
   there as untyped, and their filaments get no type. A material in no list is untyped too, and
   `catalog-collect` names it, so the collect pull request shows it. The type is only a placement:
-  `material` stays as the sources give it.
+  `material` stays as the sources give it, but for breakaway supports.
+- **Breakaway supports** are listed by the material they support, as Bambu Lab's printers name them:
+  `material` is that material's code with `-S`, and the type is its base with the Support trait.
+  Bambu Lab's Support for PLA is PLA-S and PLA Support; Support for PA/PET is PA-S; Polymaker's
+  PolySupport for PA12 is PA12-S. The name says the material, after "for"; a support whose name
+  says none, such as Raise3D's Industrial PET Support, is for the material its sources give. This
+  takes the place of what the sources say, which is wrong for these: the Open Filament Database
+  calls every Bambu Lab and Polymaker support PVA, and OpenPrintTag "Support". PVA, BVOH and HIPS
+  stay materials of their own. Each support's colors stay with it: a support's colors are matched
+  only to a support of the same code, and no other filament takes them
+  ([supports.py](src/catalog/merge/supports.py)).
+- **What a filament is made of** is `made_of`, when its maker's data sheet says: Bambu Lab's Support
+  for ABS is ABS-S, made of HIPS. Bambu Lab's sheets say it in their Composition row; the chemical
+  name is given as the material it names, "Polylactic acid" as PLA, fillers left out, and a name
+  that names none as the sheet writes it ([composition.py](src/catalog/datasheets/composition.py)).
 
 `type_values` holds each type's default and usual range for `nozzle`, `bed`, `chamber`,
 `print_speed`, `drying_temp`, `drying_hours`, `density`, `glass_transition` and
@@ -178,7 +193,7 @@ were last listed; its values stay out of the types' defaults.
 |---|---|---|
 | `sources` | source the catalog took something from | `name`, `license`, `url`, and `credit`, the text to show wherever its data is shown |
 | `brands` | brand | `name`, `origin` (the source that lists it), `missing_since` |
-| `filaments` | filament | `brand_id`, `name`, `material`, `origin`, `diameters`, `diameter_tolerance`, `density`, `nozzle_min`/`max`, `bed_min`/`max`, `chamber_min`/`max`, `drying_temp`, `drying_hours`, `fan_min`/`max`, `max_flow`, `print_speed_min`/`max`, `enclosure`, `min_nozzle`, `shore_scale`, `shore_value`, `data_sheet_url`, `safety_sheet_url`, `discontinued`, `sources`, `missing_since`, `type_id` (its filament type, or none) |
+| `filaments` | filament | `brand_id`, `name`, `material`, `origin`, `diameters`, `diameter_tolerance`, `density`, `nozzle_min`/`max`, `bed_min`/`max`, `chamber_min`/`max`, `drying_temp`, `drying_hours`, `fan_min`/`max`, `max_flow`, `print_speed_min`/`max`, `enclosure`, `min_nozzle`, `shore_scale`, `shore_value`, `data_sheet_url`, `safety_sheet_url`, `discontinued`, `sources`, `missing_since`, `type_id` (its filament type, or none), `made_of` (what its data sheet says it is made of, or none) |
 | `colors` | color | `filament_id`, `name`, `hex`, `hexes`, `families`, `transmission_distance`, `lab_l`/`a`/`b`, `ral`, `pantone`, `traits`, `discontinued`, `origin`, `sources`, `missing_since` |
 | `color_aliases` | id another source gives a color | `alias`, `color_id`, `source`, `missing_since` |
 | `sizes` | way a color is sold | keyed by `color_id`, `diameter`, `refill`, `weight`; `empty_spool_weight`, `barcode`, `sku`, `spool_outer_diameter`, `spool_width`, `spool_hole_diameter`, `sources`, `missing_since` |
@@ -287,7 +302,7 @@ so its pages add about a minute and a quarter each, and at that pace a run may m
 ### Publishing
 
 A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog` as an OCI
-artifact of type `application/vnd.burdick-dev.filament-catalog.v6`. Versions are numbered 1, 2, 3…:
+artifact of type `application/vnd.burdick-dev.filament-catalog.v7`. Versions are numbered 1, 2, 3…:
 the next tag is the last one's number plus one. The catalogs before 1 were named for their date,
 such as `2026.12.12.4`; Prism3D's Dependabot ignores those, because they compare as newer than any
 number.
@@ -317,6 +332,8 @@ the merged tables above. Version 4 adds the `errata` table, and changes nothing 
 exactly one schema, so a table added is a new artifact type. A catalog.db made before it has no
 `errata` table until a collect run migrates it, and `catalog-publish` refuses it until then.
 Version 5 adds the filament types: the `types` and `type_values` tables and `filaments.type_id`.
+Version 6 removes FilamentColors.xyz's swatch columns. Version 7 adds `filaments.made_of`, and lists
+breakaway supports by the material they support (PLA-S), not as PVA.
 
 `uv run catalog-gather dist/datasheets.json` gathers every data sheet record into one file:
 `{version, license, records}`. [schema/record.schema.json](schema/record.schema.json) describes a

@@ -85,6 +85,8 @@ TABLES = [
             ("missing_since", "text"),
             # Its filament type (catalog.merge.filament_types), or null when its material names no base.
             ("type_id", "text"),
+            # What its maker's data sheet says it is made of, or null when no sheet says.
+            ("made_of", "text"),
         ],
         ["id"],
         kept=True,

@@ -1,0 +1,128 @@
+"""Breakaway supports listed by the material they support (catalog.merge.supports), and kept apart
+from the filaments they support when sources are merged."""
+
+from typing import Any
+
+import pytest
+
+from catalog.feeds import ofdb as ofdb_feed
+from catalog.feeds import openprinttag as tag_feed
+from catalog.merge.build import Merged, build
+from catalog.merge.model import Filament
+from catalog.merge.supports import is_support, kin, material_of
+from catalog.sources import OFDB, OPENPRINTTAG
+from tests.merge.test_merge import fixture
+
+
+@pytest.mark.parametrize(
+    ("name", "material", "listed"),
+    [
+        # The Open Filament Database calls every one of these PVA; OpenPrintTag "Support".
+        ("Support for PLA", "PVA", "PLA-S"),
+        ("Support for PLA/PETG", "PVA", "PLA-S"),
+        ("Support for ABS", "PVA", "ABS-S"),
+        ("Support for PA/PET", "PVA", "PA-S"),
+        ("Support for PA/PET Green", "Support", "PA-S"),
+        ("PolySupport™ for PLA Pearl White", "Support", "PLA-S"),
+        ("PVA PolySupport for PA12", "PVA", "PA12-S"),
+        ("Breakaway Support for PLA", "PLA", "PLA-S"),
+        ("Support for nylon", "Support", "PA-S"),
+        # Named for no material: the material its sources give.
+        ("Industrial PET Support Natural - RFID", "PET", "PET-S"),
+        ("PA12 S-White Support", "PA12", "PA12-S"),
+        # Soluble supports and HIPS are materials of their own.
+        ("Atlas Support Red", "PVA", "PVA"),
+        ("PROTEOS Breakaway Support", "HIPS", "HIPS"),
+        ("Stützmaterial PSflex", "HIPS", "HIPS"),
+        ("Support for HIPS", "Support", "Support"),
+        ("Breakaway Support for PVA", "PVA", "PVA"),
+        # Neither a material nor a support named: as given.
+        ("ThermaX HTS1 Natural", "Support", "Support"),
+        ("Support for everything", "Support", "Support"),
+        # No support, or one already listed by its code.
+        ("PLA Basic", "PLA", "PLA"),
+        ("TPU for AMS", "TPU", "TPU"),
+        ("Support for PLA", "PLA-S", "PLA-S"),
+    ],
+)
+def test_a_support_is_listed_by_the_material_it_supports(name: str, material: str, listed: str) -> None:
+    assert material_of(name, material) == listed
+
+
+def test_only_a_support_of_the_same_code_holds_a_supports_colors() -> None:
+    assert is_support("PLA-S")
+    assert not is_support("PLA")
+    assert not is_support("-S")
+    assert kin("PLA-S", "PLA-S")
+    assert not kin("PLA-S", "PA-S")
+    assert not kin("PLA", "PLA-S")
+    assert not kin("PLA-S", "PLA")
+    assert kin("PLA", "PETG")
+
+
+def _acme() -> dict[str, Any]:
+    """The Open Filament Database's fixture with Acme's PLA and its PLA support, which it calls PVA,
+    both white, and a PA12 support whose name has a word the other source's lacks."""
+    ofdb: dict[str, Any] = fixture("ofdb")
+    ofdb["brands"].append({"id": "brand-acme", "name": "Acme"})
+    for id, name in [("acme-pla", "PLA"), ("acme-support", "Support for PLA"), ("acme-pa12", "PVA Support for PA12")]:
+        ofdb["filaments"].append(
+            {"id": id, "name": name, "brand_id": "brand-acme", "material": "PVA" if "Support" in name else "PLA"}
+        )
+        ofdb["variants"].append({"id": f"{id}-white", "filament_id": id, "name": "White", "color_hex": "#FFFFFF"})
+    return ofdb
+
+
+def _tag(slug: str, name: str, kind: dict[str, str], hex: str) -> dict[str, Any]:
+    return {
+        "slug": slug,
+        "brand": {"slug": "acme"},
+        "name": name,
+        "class": "FFF",
+        **kind,
+        "primary_color": {"color_rgba": hex},
+        "properties": {},
+    }
+
+
+def _merged(*materials: dict[str, Any]) -> Merged:
+    tags = {"brands": [{"slug": "acme", "name": "Acme"}], "materials": list(materials), "packages": []}
+    return build(ofdb_feed.decode(_acme()), tag_feed.decode(tags), [])
+
+
+def _acme_filament(catalog: Merged, name: str) -> Filament:
+    return next(found for found in catalog.filaments if found.brand.name == "Acme" and found.name == name)
+
+
+def test_the_open_filament_databases_supports_are_listed_by_what_they_support() -> None:
+    catalog = _merged()
+    assert _acme_filament(catalog, "Support for PLA").material == "PLA-S"
+    assert _acme_filament(catalog, "Support for PLA").type_id == "pla-support"
+    assert _acme_filament(catalog, "PVA Support for PA12").material == "PA12-S"
+    assert _acme_filament(catalog, "PLA").material == "PLA"
+
+
+def test_a_supports_color_joins_its_support_and_not_the_filament_it_supports() -> None:
+    catalog = _merged(
+        _tag("acme-support-white", "Support for PLA White", {"abbreviation": "Support"}, "#FAFAFAff"),
+        _tag("acme-support-pa12", "Support for PA12 Grey", {"abbreviation": "Support"}, "#808080ff"),
+        _tag("acme-pla-white", "PLA White", {"type": "PLA"}, "#FAFAFAff"),
+    )
+    acme = [found for found in catalog.filaments if found.brand.name == "Acme"]
+    assert sorted(found.name for found in acme) == ["PLA", "PVA Support for PA12", "Support for PLA"]
+    support = _acme_filament(catalog, "Support for PLA")
+    # OpenPrintTag's white is the support's own, under its id, and not the PLA's white.
+    assert [color.origin for color in support.colors] == [OFDB]
+    assert "acme-support-white" not in {color.id for color in _acme_filament(catalog, "PLA").colors}
+    assert any(source == OPENPRINTTAG for _, source in catalog.aliases.values())
+    # The PA12 support's grey joins it, though its name lacks the other source's "PVA".
+    pa12 = _acme_filament(catalog, "PVA Support for PA12")
+    assert [color.name for color in pa12.colors] == ["White", "Grey"]
+    assert [color.origin for color in _acme_filament(catalog, "PLA").colors] == [OFDB]
+
+
+def test_a_support_no_filament_of_its_code_has_is_a_filament_of_its_own() -> None:
+    catalog = _merged(_tag("acme-pet-support", "PET Support Natural", {"type": "PET"}, "#F0F0F0ff"))
+    found = _acme_filament(catalog, "PET-S")
+    assert found.material == "PET-S"
+    assert found.type_id == "pet-support"
