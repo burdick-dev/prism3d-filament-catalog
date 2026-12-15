@@ -51,11 +51,13 @@ def _tables(db: Connection) -> set[str]:
     return {str(row["name"]) for row in rows(db, "select name from sqlite_master where type = 'table'")}
 
 
-def resolving(db: Connection) -> set[str]:
+def resolving(db: Connection, housed: bool = False) -> set[str]:
     """Every id the README's lookup finds a color for: an alias leads to its color, which must be
-    there; any other id must be a color's own."""
+    there; any other id must be a color's own. With ``housed``, only a color whose filament is there
+    counts, as the published index finds it."""
     tables = _tables(db)
-    colors = {str(row["id"]) for row in rows(db, "select id from colors")} if "colors" in tables else set()
+    query = "select c.id from colors c join filaments f on f.id = c.filament_id" if housed else "select id from colors"
+    colors = {str(row["id"]) for row in rows(db, query)} if "colors" in tables else set()
     aliases: dict[str, str] = {}
     if "color_aliases" in tables:
         aliases = {
@@ -111,8 +113,9 @@ def colors_by_filament(db: Connection) -> dict[str, set[str]]:
 
 
 def emptied(gone: set[str], base_colors: dict[str, set[str]], colors: set[str]) -> set[str]:
-    """The filaments of ``gone`` whose colors in the base are all among ``colors``: each went to
-    another filament, so the filament went with nothing in it (catalog.storage.tables.drop_emptied)."""
+    """The filaments of ``gone`` whose colors in the base are all among ``colors``, the ids that
+    still find a color of a filament that is there, or that a retired source made and took with it:
+    each went elsewhere, so the filament went with nothing in it (catalog.storage.tables.drop_emptied)."""
     return {filament for filament in gone if base_colors.get(filament, set()) <= colors}
 
 
@@ -128,7 +131,9 @@ def _removed(
     filaments; answers the warnings."""
     warnings: list[str] = []
     aliased = {str(row["alias"]) for row in rows(db, "select alias from color_aliases")}
-    colors = {str(row["id"]) for row in rows(db, "select id from colors")}
+    # A color still found, by its id or an alias, under a filament that is there; or one a retired
+    # source made, which went with it (catalog.storage.tables.drop_retired).
+    colors = resolving(db, housed=True) | retired.rows["colors"]
     for table in _kept:
         gone = base[table] - {str(row["id"]) for row in rows(db, f"select id from {table}")}
         made = gone & retired.rows[table]
