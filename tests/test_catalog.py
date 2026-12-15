@@ -354,13 +354,29 @@ def test_a_brand_scrape_saves_and_commits_the_sheets_it_reads(
     db.close()
 
 
-def test_the_guard_fails_a_change_that_does_not_descend_from_its_base(path: str, tmp_path: Path) -> None:
+def test_the_guard_compares_rows_not_commits(path: str, tmp_path: Path) -> None:
     collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
     other = str(tmp_path / "other.db")
     collect_ofdb(ofdb(VARIANTS[:60]), "2026-12-11", other)
+    # Two catalogs collected apart share no commit; what counts is the rows each holds.
     status, summary = guard(other, path)
+    assert status == 0
+    assert "| colors | 40 | 0 | 0 |" in summary
+    status, summary = guard(path, other)
     assert status == 1
-    assert "does not descend" in summary
+    assert "40 colors removed" in summary
+
+
+def test_a_collect_leaves_the_catalog_one_commit_under_its_message(path: str) -> None:
+    collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
+    head = collect_ofdb(ofdb(VARIANTS[1:]), "2026-12-12", path)
+    db = open_catalog(path)
+    log = rows(db, "select commit_hash, message from dolt_log")
+    assert log[0] == {"commit_hash": head, "message": "Collect the sources on 2026-12-12"}
+    assert [entry["message"].split(" (")[0] for entry in log[1:]] == [
+        "Create the catalog",
+        "Initialize data repository",
+    ]
 
 
 def test_reading_an_empty_file_is_refused_rather_than_making_it_a_catalog(tmp_path: Path) -> None:

@@ -14,10 +14,12 @@ from tests.test_catalog import VARIANTS, collect_ofdb, ofdb
 
 @pytest.fixture
 def path(tmp_path: Path) -> str:
-    """A catalog whose history removed and changed rows: two collects."""
+    """A catalog with history: a collect, which leaves one commit, and a commit made to it by hand."""
     path = str(tmp_path / "catalog.db")
     collect_ofdb(ofdb(VARIANTS), "2026-12-11", path)
-    collect_ofdb(ofdb([{**variant, "name": f"{variant['name']} II"} for variant in VARIANTS[1:]]), "2026-12-12", path)
+    with closing(open_catalog(path)) as db:
+        db.execute("update colors set name = 'Renamed' where id = 'c5'")
+        commit(db, "A change made by hand")
     return path
 
 
@@ -32,23 +34,18 @@ def test_a_rebuild_holds_the_same_rows_without_the_commits_before(path: str, tmp
     with read_committed(path) as before, read_committed(out) as after:
         assert holdings(after.db) == holdings(before.db)
         assert after.commit == made
+        assert rows(after.db, "select message from dolt_log limit 1") == [{"message": "A change made by hand"}]
         assert len(rows(after.db, "select 1 from dolt_log")) == 3  # Dolt's own, its creation and the rebuild
         assert len(rows(before.db, "select 1 from dolt_log")) > 3
     assert Path(out).stat().st_size < Path(path).stat().st_size
 
 
-def test_the_guard_passes_a_rebuild_of_its_base_and_fails_one_that_changed_a_row(path: str, tmp_path: Path) -> None:
+def test_the_guard_passes_a_rebuild_of_its_base_as_no_change(path: str, tmp_path: Path) -> None:
     base = copy(path, tmp_path / "base.db")
     rebuilding.rebuild_in_place(path)
     status, summary = guard(base, path)
-    assert (status, summary.splitlines()[-1]) == (0, "All guards pass.")
-    assert summary.startswith("A rebuild of the base's Dolt commit")
-    with closing(open_catalog(path)) as db:
-        db.execute("update colors set name = 'Renamed' where id = 'c5'")
-        commit(db, "A change made with the rebuild")
-    status, summary = guard(base, path)
-    assert status == 1
-    assert "is no rebuild of it: colors hold other rows" in summary
+    assert status == 0
+    assert summary.endswith("|---|---|---|---|\n\nAll guards pass.\n")
 
 
 def test_a_rebuild_writes_only_a_new_file_of_a_catalog_with_the_schemas_tables(path: str, tmp_path: Path) -> None:

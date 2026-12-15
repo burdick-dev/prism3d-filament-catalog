@@ -22,6 +22,7 @@ from catalog.storage.dolt import (  # isort: skip  (loads DoltLite first)
     Connection,
     commit,
     hold_run,
+    squash,
     mark_unlinked,
     only_dates_changed,
     forget_checks,
@@ -89,9 +90,12 @@ class Sheets:
 def collect(snapshots: Snapshots, today: str, path: str = PATH, sheets: Sheets | None = None) -> str | None:
     """Checks the stale ``sheets``, when given, and merges ``snapshots`` with every data sheet record into
     the catalog at ``path`` as one commit, and returns it: ``None`` when nothing but when things were
-    checked would change. ERRATA.md beside the catalog is written from what it then holds."""
+    checked would change. ERRATA.md beside the catalog is written from what it then holds. The commit
+    is the catalog's only one but its creation: git keeps its history (catalog.storage.dolt.squash)."""
     with hold_run(path):
         made = _collect(snapshots, today, path, sheets)
+        if made is not None:
+            made = squash(path)
         errata.write(path)
         return made
 

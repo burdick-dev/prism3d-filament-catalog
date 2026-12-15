@@ -12,17 +12,17 @@ such as tensile strength and heat deflection. Every value names the source it ca
 ## The data
 
 `catalog.db` is the catalog's reference dataset: a [DoltLite](https://github.com/dolthub/doltlite)
-file, SQLite with Dolt's commits, branches and diffs. Every change to it is a Dolt commit, so
-`dolt_log`, `dolt_diff_<table>` and `dolt_history_<table>` answer what was known and when.
+file, SQLite with Dolt's commits. A run writes in one transaction and one Dolt commit, and the file
+keeps no other commit but its creation: **git is its history.** Every version merged to main is in
+git, so `git show <rev>:catalog.db > then.db` gives the catalog as it was then, to query with SQL.
 
-**Its size is its history.** A commit never changes the ones before it, so every version of every
-row stays in the file: removing rows adds a version rather than freeing one, and `dolt_gc` frees only
-what no commit reaches. A change costs about one 4 KB chunk per row it touches, since rows are keyed
-by UUIDs and land in different chunks, and a column added or dropped rewrites its whole table. GitHub
-refuses a file over 100 MB, so when it nears that, `uv run catalog-rebuild` writes the rows HEAD holds
-as a new catalog of one commit, checks that every table holds the same rows, and puts it in
-`catalog.db`'s place. Its history before goes, kept only in git's. On 2026-12-15 that took it from
-61 MB to 21 MB.
+A run squashes after it commits (`catalog.storage.dolt.squash`): it writes the rows its commit holds
+to a new file, checks that every table holds the same rows, and puts it in `catalog.db`'s place, in
+about a second. A Dolt commit never changes the ones before it, so a file that kept them would keep
+every version of every row, about 4 KB a changed row, with removing rows adding a version rather than
+freeing one. Kept so, the file had grown to 61 MB by 2026-12-15, for 21 MB of rows. Git keeps each
+squashed version as a delta of the one before, tens of kilobytes for a day's changes.
+`uv run catalog-rebuild` squashes a catalog a person committed to by hand.
 
 ### Sources
 
@@ -242,7 +242,7 @@ uv run catalog-collect --stale-days 30 --sheet-budget 40 --store-budget 8   # th
 
 A collect run fetches the Open Filament Database and OpenPrintTag, checks the makers' sheets that are due against that Open Filament Database snapshot (below), merges them with
 the data sheet records in `sheet_reads`, and writes the merged catalog into the tables in one
-transaction and one Dolt commit, then writes ERRATA.md from it (see Errata). It writes only the rows that changed. It refuses a source
+transaction and one Dolt commit, squashes the file to that commit (see The data), then writes ERRATA.md from it (see Errata). It writes only the rows that changed. It refuses a source
 whose snapshot lists no colors, or drops more than 2% (and more than 50) of the colors it gave
 before, and writes nothing. A source given as a file is read from it, whatever it holds. Every
 snapshot, fetched or given, is checked against the fields the catalog reads and their types before
@@ -269,8 +269,8 @@ are due again the next day; sheets last checked on the same day are taken in an 
 daily, so those days still spread over the whole set rather than fetching the same sheets again.
 
 `collect.yml` runs it daily on the aurora runners and opens a pull request, with `catalog.db` and ERRATA.md, that merges itself once `check`, `verify` and
-`guard` pass. `guard` fails a change that does not descend from main's Dolt commit, unless it is a
-rebuild of it (above) whose every table holds exactly main's rows, removes a brand,
+`guard` pass. `guard` compares the rows main's `catalog.db` and the change's hold, by key, not their
+Dolt commits. It fails a change that removes a brand,
 filament or color (unless the color's id is now an alias, or a retired source made the row, which it
 warns of), leaves a filament without its data sheet record, makes an id a retired source gave find a
 color again, or leaves an id that resolved on main, other than one a retired source gave, resolving to nothing: every color's own id and every alias that found a color by the lookup
@@ -336,7 +336,7 @@ git show main:catalog.db > ../base.db && uv run catalog-guard ../base.db
 uv run catalog-collect                               # fetch and merge every source into catalog.db
 uv run catalog-publish dist/catalog 2                # the files a catalog-* tag publishes
 uv run catalog-errata                                # write ERRATA.md from catalog.db (--check: fail if it differs)
-uv run catalog-rebuild                               # catalog.db as one commit, the same rows, without its history
+uv run catalog-rebuild                               # squash catalog.db to one commit after committing to it by hand
 uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
 ```
 
