@@ -387,10 +387,13 @@ def check(
 
 
 def _made_of_problems(made_of: str | None, text: str | None) -> list[Problem]:
-    """Check 6: the sheet has a Composition row that names ``made_of``. Without the text, unchecked."""
+    """Check 6: the sheet has a Composition row that names ``made_of``: "Composition" and the material
+    on one line of its text. Without the text, unchecked. A sheet that sets the material in a column
+    of its own, apart from its label, as Bambu Lab's newer template does, holds it back: its text
+    pairs no row, and no reader takes made_of from one yet."""
     if made_of is None or text is None:
         return []
-    rows = re.findall(r"^\s*Composition\s+(\S.*)$", normalize(text), re.MULTILINE)
+    rows = re.findall(r"^[ \t]*Composition[ \t]+(\S.*)$", normalize(text), re.MULTILINE)
     if any(composition(row) == made_of for row in rows):
         return []
     return [Problem("made_of", None, f"no Composition row in the sheet says it is made of {made_of}")]

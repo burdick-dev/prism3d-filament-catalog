@@ -439,3 +439,13 @@ class TestWhatItIsMadeOf:
         found = verdict(record, None)
         assert found.problems == []
         assert "made of ABS" in found.unchecked
+
+    def test_never_takes_the_next_line_for_the_row(self) -> None:
+        # Bambu Lab's newer template sets "Composition" and "PETG" in columns, with "Skin Hazards"
+        # on the line between them: neither is read as what it is made of, so PETG is held back.
+        text = fixture("bambu-tds-petg-matte.txt")
+        assert "Composition\nSkin Hazards\nPETG" in text
+        record = abs_()
+        for made_of in ("PETG", "Skin Hazards"):
+            record["made_of"] = made_of
+            assert reasons(record, text)[-1] == f"no Composition row in the sheet says it is made of {made_of}"

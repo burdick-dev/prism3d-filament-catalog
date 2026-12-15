@@ -78,20 +78,22 @@ def material_words() -> frozenset[str]:
     return matching.words([*listed.bases, *listed.names], "")
 
 
-def named_support(filaments: Iterable[tuple[int, Words, str]], material: str, words: Words) -> int | None:
-    """Of ``filaments`` (each its place, its name's words and its material), the support of
+def named_support(filaments: Iterable[tuple[int, Words, str, str]], material: str, words: Words) -> int | None:
+    """Of ``filaments`` (each its place, its name's words, its material and its name), the support of
     ``material`` that a color named ``words`` names: every word of the filament's name is the
     color's, but words that name a material, which one source can add, as the Open Filament
-    Database's "PVA PolySupport for PA12" does. The fewest such words win, then the most words
-    shared, then the last. ``None`` when none is named, so the color is a filament of its own."""
+    Database's "PVA PolySupport for PA12" does. A support named only by its code, such as the
+    "PA12-S" a color named for no support of its brand made, comes after every other; then the
+    fewest material words the color lacks win, then the most words shared, then the last. ``None``
+    when none is named, so the color is a filament of its own."""
     named = [
-        (len(own - words), -len(own & words), at)
-        for at, own, theirs in filaments
+        (name == theirs, len(own - words), -len(own & words), at)
+        for at, own, theirs, name in filaments
         if theirs == material and own - words <= material_words()
     ]
     if not named:
         return None
-    best = min(found[:2] for found in named)
+    best = min(found[:3] for found in named)
     return [at for *rank, at in named if tuple(rank) == best][-1]
 
 

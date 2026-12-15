@@ -156,9 +156,9 @@ def test_named_support_takes_the_support_whose_name_the_color_names_closest() ->
     def words(*each: str) -> frozenset[str]:
         return frozenset(each)
 
-    pla = (0, words("support", "for", "pla", "s"), "PLA-S")
-    plapetg = (1, words("support", "for", "pla", "petg", "s"), "PLA-S")
-    pa12 = (2, words("pva", "polysupport", "for", "pa12", "s"), "PA12-S")
+    pla = (0, words("support", "for", "pla", "s"), "PLA-S", "Support for PLA")
+    plapetg = (1, words("support", "for", "pla", "petg", "s"), "PLA-S", "Support for PLA/PETG")
+    pa12 = (2, words("pva", "polysupport", "for", "pa12", "s"), "PA12-S", "PVA PolySupport for PA12")
     every = [pla, plapetg, pa12]
     assert named_support(every, "PLA-S", words("support", "for", "pla", "s", "white")) == 0
     assert named_support(every, "PLA-S", words("support", "for", "pla", "petg", "s", "black")) == 1
@@ -167,8 +167,12 @@ def test_named_support_takes_the_support_whose_name_the_color_names_closest() ->
     assert named_support(every, "PLA-S", words("breakaway", "for", "pla", "s")) is None
     assert named_support(every, "ABS-S", words("support", "for", "abs", "s")) is None
     # Equals: the last.
-    twin = (3, words("support", "for", "pla", "s"), "PLA-S")
+    twin = (3, words("support", "for", "pla", "s"), "PLA-S", "Support for PLA")
     assert named_support([pla, twin], "PLA-S", words("support", "for", "pla", "s")) == 3
+    # A support named only by its code comes after any named one, though its name lacks nothing.
+    bare = (4, words("pa12", "s"), "PA12-S", "PA12-S")
+    assert named_support([pa12, bare], "PA12-S", words("polysupport", "for", "pa12", "s", "white")) == 2
+    assert named_support([pa12, bare], "PA12-S", words("breakaway", "for", "pa12", "s", "grey")) == 4
 
 
 def test_holds_keeps_a_supports_colors_on_its_own_support() -> None:
@@ -177,3 +181,14 @@ def test_holds_keeps_a_supports_colors_on_its_own_support() -> None:
     assert not holds(1, None, "PLA", "PLA-S")
     assert holds(1, None, "PLA", "PLA")
     assert not holds(1, None, "PLA-S", "PLA")
+
+
+def test_a_later_color_of_a_named_support_is_not_drawn_to_one_named_by_its_code() -> None:
+    catalog = _merged(
+        _tag("acme-breakaway-pa12", "Breakaway for PA12 Grey", {"abbreviation": "Support"}, "#808080ff"),
+        _tag("acme-support-pa12-white", "Support for PA12 White", {"abbreviation": "Support"}, "#FFFFFFff"),
+    )
+    named = _acme_filament(catalog, "PVA Support for PA12")
+    assert [c.name for c in named.colors] == ["White"]
+    assert catalog.aliases[id("openprinttag:acme-support-pa12-white")] == (named.colors[0].id, OPENPRINTTAG)
+    assert [c.name for c in _acme_filament(catalog, "PA12-S").colors] == ["Breakaway for Grey"]
