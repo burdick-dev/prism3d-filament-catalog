@@ -468,7 +468,9 @@ sheet fetched again:
    names the direction it was printed in on a sheet that does not say its pieces were injection
    moulded.
 6. What the filament is made of (`made_of`) is in one of the sheet's Composition rows, naming that
-   material; else it is held back, and without the sheet it is unchecked.
+   material: on one line of its text, or in a row rebuilt from where its text sits on the page, so
+   a sheet that sets the value in a column of its own is read by its row, never by the next line.
+   Else it is held back, and without the sheet it is unchecked.
 
 A sheet that cannot be fetched again, or has changed since it was read, leaves its quotes
 **unchecked**, and a record with no quotes, only settings, unchecked as a whole. That is not a pass: `catalog-verify` lists them apart from failures and exits 2 when
