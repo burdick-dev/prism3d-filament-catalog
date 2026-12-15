@@ -102,8 +102,8 @@ jobs:
           restore-keys: sheets-
       - run: curl -fsSL https://api.openfilamentdatabase.org/json/all.json.gz | gunzip > "$RUNNER_TEMP/ofdb.json"
       - run: uv run catalog-verify "$RUNNER_TEMP/ofdb.json"
-  # A change to the reference dataset must descend from main's, and must not lose a brand,
-  # filament or color.
+  # A change to the reference dataset must not lose a brand, filament or color, or an id that
+  # found one, compared row by row with main's.
   guard:
     runs-on: ubuntu-latest
     steps:

@@ -1,7 +1,7 @@
 """Compares a change to the reference dataset with the one it is based on, for catalog-guard.
 
-Fails when the change does not descend from the base's Dolt commit, unless it is a rebuild of it
-holding exactly its rows, when an id a saved spool can
+Compares the rows the two hold, by key, not their Dolt commits: catalog.db keeps no history, git
+does (catalog.storage.dolt.squash). Fails when an id a saved spool can
 hold stops resolving, when a color, filament or brand disappears, or when a filament loses its data
 sheet record. Writes a summary of what changed, and warns of what a run may change on purpose but a
 person should see: sizes, store links, results, aliases or credits removed, entries a source stopped
@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from catalog.jsontext import dumps
 from catalog.sources import RETIRED
-from catalog.storage.dolt import PATH, Connection, holdings, read_committed, rows
+from catalog.storage.dolt import PATH, Connection, read_committed, rows, table_rows
 from catalog.storage.schema import BY_NAME
 from catalog.storage.tables import retired_ids
 
@@ -97,21 +97,6 @@ def _made(db: Connection, table: str, retired: str) -> set[str]:
     return {str(row["id"]) for row in found}
 
 
-def _rebuilt(base_path: str, base: str, db: Connection) -> tuple[int, str]:
-    """A change that does not descend from the base's Dolt commit passes only as a rebuild of it
-    (catalog.storage.dolt.rebuild): every table holding exactly the base's rows."""
-    with read_committed(base_path) as committed:
-        before = holdings(committed.db)
-    after = holdings(db)
-    differ = sorted(table for table in before.keys() | after.keys() if before.get(table) != after.get(table))
-    if differ:
-        return 1, (
-            f"the change does not descend from the base's Dolt commit {base}, and is no rebuild of it:"
-            f" {', '.join(differ)} hold other rows\n"
-        )
-    return 0, f"A rebuild of the base's Dolt commit {base[:12]}: every table holds its rows.\n\nAll guards pass.\n"
-
-
 def _columns(db: Connection, table: str) -> set[str]:
     return {str(row["name"]) for row in rows(db, "select name from pragma_table_info(?)", table)}
 
@@ -151,15 +136,20 @@ def _ids(base: set[str], retired: set[str], now: set[str]) -> list[str]:
     return failures
 
 
-def _report_diff_stats(base: str, db: Connection, lines: list[str]) -> list[str]:
-    """Append the per-table diff rows, and return the warnings of rows removed from tables a run may
-    remove rows from."""
+def _report_diff_stats(
+    before: dict[str, dict[str, str]], after: dict[str, dict[str, str]], lines: list[str]
+) -> list[str]:
+    """Append a row for each table whose rows differ, by key (catalog.storage.dolt.table_rows), and
+    return the warnings of rows removed from tables a run may remove rows from."""
     warnings: list[str] = []
-    for stat in rows(db, "select * from dolt_diff_stat(?, 'HEAD')", base):
-        table = stat["table_name"]
-        lines.append(f"| {table} | {stat['rows_added']} | {stat['rows_modified']} | {stat['rows_deleted']} |")
-        if table in _reported and int(stat["rows_deleted"]) > 0:
-            warnings.append(f"{stat['rows_deleted']} rows removed from {table}")
+    for table in sorted(before.keys() | after.keys()):
+        old, new = before.get(table, {}), after.get(table, {})
+        added, removed = len(new.keys() - old.keys()), len(old.keys() - new.keys())
+        modified = sum(1 for key in new.keys() & old.keys() if new[key] != old[key])
+        if added or removed or modified:
+            lines.append(f"| {table} | {added} | {modified} | {removed} |")
+        if table in _reported and removed:
+            warnings.append(f"{removed} rows removed from {table}")
     return warnings
 
 
@@ -172,13 +162,12 @@ def guard(base_path: str, path: str = PATH) -> tuple[int, str]:
         base_ids = resolving(base_db)
         base_rows = {table: {str(row["id"]) for row in rows(base_db, f"select id from {table}")} for table in _kept}
         retired = _retired(base_db)
+        before = table_rows(base_db)
     with read_committed(path) as committed:
         db = committed.db
-        if not rows(db, "select 1 from dolt_log where commit_hash = ?", base):
-            return _rebuilt(base_path, base, db)
         lines = [f"Changes since {base[:12]}:", "", "| Table | Added | Modified | Removed |", "|---|---|---|---|"]
         failures: list[str] = []
-        warnings = _report_diff_stats(base, db, lines)
+        warnings = _report_diff_stats(before, table_rows(db), lines)
         warnings += _removed(base_rows, db, retired, failures)
         for table in _marked:
             # Rows a source listed again do not offset rows newly missing.

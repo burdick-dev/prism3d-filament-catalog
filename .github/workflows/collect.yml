@@ -54,8 +54,8 @@ jobs:
         with:
           python-version: "3.14"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      # A second collect pull request would not descend from the first once it merged, so the
-      # guard would fail it. Wait for the open one instead, and finish its handoff: a run stopped
+      # A second collect pull request would conflict with the first on catalog.db once it merged,
+      # and could not merge. Wait for the open one instead, and finish its handoff: a run stopped
       # after opening it may not have turned on auto-merge. Only the App's own pull requests count,
       # so a branch someone else names collect/ cannot stop collection.
       - name: Skip while a collect pull request is open

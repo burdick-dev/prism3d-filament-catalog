@@ -3,10 +3,9 @@ request.
 
     catalog-guard <base.db> [summary.md]
 
-Fails when the change does not descend from the base's Dolt commit, unless it is a rebuild of it
-holding exactly its rows (catalog-rebuild), when an id a saved spool can
-hold stops resolving, when a color, filament or brand disappears, or when a filament loses its data
-sheet record (catalog.storage.compare). Prints a summary of what changed, and adds it to
+Compares the rows the two hold, by key. Fails when an id a saved spool can hold stops resolving,
+when a color, filament or brand disappears, or when a filament loses its data sheet record
+(catalog.storage.compare). Prints a summary of what changed, and adds it to
 ``summary.md`` when given.
 """
 
@@ -24,9 +23,6 @@ def main() -> None:
     parser.add_argument("summary", nargs="?", help="a file to add the summary to, such as $GITHUB_STEP_SUMMARY")
     args = parser.parse_args()
     status, text = guard(args.base, PATH)
-    if status and text.startswith("the change does not descend"):
-        print(text, end="", file=sys.stderr)
-        sys.exit(status)
     print(text)
     if args.summary is not None:
         with open(args.summary, "a", encoding="utf-8") as summary:
