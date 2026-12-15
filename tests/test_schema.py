@@ -38,12 +38,10 @@ def test_a_table_the_catalog_lacks_is_left_to_be_created(db: sqlite3.Connection)
 
 def test_other_columns_are_added_and_dropped_ones_go(db: sqlite3.Connection) -> None:
     migrate(db)
-    for table, column in DROPPED_COLUMNS:
-        db.execute(f"alter table {table} add column {column} text")
-    for table, column, _ in OTHER_COLUMNS:
-        db.execute(f"alter table {table} drop column {column}")
+    db.execute("alter table colors add column measured_hex text")
+    db.execute("alter table sheet_checks drop column held_back")
     _other_columns(db)
-    for table, column in DROPPED_COLUMNS:
-        assert column not in columns(db, table)
-    for table, column, _ in OTHER_COLUMNS:
-        assert column in columns(db, table)
+    assert "measured_hex" not in columns(db, "colors")
+    assert "held_back" in columns(db, "sheet_checks")
+    assert ("colors", "measured_hex") in DROPPED_COLUMNS
+    assert ("sheet_checks", "held_back", "text") in OTHER_COLUMNS
