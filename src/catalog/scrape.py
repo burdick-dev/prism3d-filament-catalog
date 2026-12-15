@@ -16,6 +16,7 @@ from catalog.storage.dolt import (  # isort: skip  (loads DoltLite first)
     Connection,
     commit,
     hold_run,
+    squash,
     only_dates_changed,
     open_catalog,
     put_sheet_checks,
@@ -91,6 +92,9 @@ def scrape_brand(snapshot: Snapshot, brand: str, path: str | None = None) -> str
         raise SystemExit(f"no reader for {brand}; known: {', '.join(READERS)}")
     with hold_run(*([path] if path else [])):
         made = _scrape(snapshot, brand, path)
+        if made is not None:
+            # The commit is the catalog's only one but its creation: git keeps its history.
+            made = squash(path or PATH)
         errata.write(path or PATH)
         return made
 

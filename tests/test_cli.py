@@ -113,26 +113,6 @@ def test_guard_appends_its_report_and_exits_with_the_guard_result(
     assert summary.read_text(encoding="utf-8") == f"# Existing CI notes\n{output.out.rstrip()}\n"
 
 
-def test_guard_reports_an_unknown_base_commit_on_stderr_without_touching_the_summary(
-    catalog_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    base = shutil.copyfile(catalog_path, "base.db")
-    with closing(open_catalog(str(base))) as db:
-        db.execute("delete from sheet_reads")
-        base_commit = commit(db, "A commit not in the catalog being checked")
-    assert base_commit is not None
-
-    monkeypatch.setattr("sys.argv", ["catalog-guard", str(base), "summary.md"])
-    with pytest.raises(SystemExit) as exited:
-        guard()
-
-    assert exited.value.code == 1
-    output = capsys.readouterr()
-    assert output.out == ""
-    assert f"the change does not descend from the base's Dolt commit {base_commit}" in output.err
-    assert not Path("summary.md").exists()
-
-
 @pytest.mark.parametrize("version", [VERSION, None], ids=["explicit-version", "utc-default"])
 @pytest.mark.usefixtures("catalog_path")
 def test_gather_writes_the_committed_records_with_the_requested_or_default_version(

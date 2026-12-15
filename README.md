@@ -12,8 +12,17 @@ such as tensile strength and heat deflection. Every value names the source it ca
 ## The data
 
 `catalog.db` is the catalog's reference dataset: a [DoltLite](https://github.com/dolthub/doltlite)
-file, SQLite with Dolt's commits, branches and diffs. Every change to it is a Dolt commit, so
-`dolt_log`, `dolt_diff_<table>` and `dolt_history_<table>` answer what was known and when.
+file, SQLite with Dolt's commits. A run writes in one transaction and one Dolt commit, and the file
+keeps no other commit but its creation: **git is its history.** Every version merged to main is in
+git, so `git show <rev>:catalog.db > then.db` gives the catalog as it was then, to query with SQL.
+
+A run squashes after it commits (`catalog.storage.dolt.squash`): it writes the rows its commit holds
+to a new file, checks that every table holds the same rows, and puts it in `catalog.db`'s place, in
+about a second. A Dolt commit never changes the ones before it, so a file that kept them would keep
+every version of every row, about 4 KB a changed row, with removing rows adding a version rather than
+freeing one. Kept so, the file had grown to 61 MB by 2026-12-15, for 21 MB of rows. Git keeps each
+squashed version as a delta of the one before, tens of kilobytes for a day's changes.
+`uv run catalog-rebuild` squashes a catalog a person committed to by hand.
 
 ### Sources
 
@@ -233,7 +242,7 @@ uv run catalog-collect --stale-days 30 --sheet-budget 40 --store-budget 8   # th
 
 A collect run fetches the Open Filament Database and OpenPrintTag, checks the makers' sheets that are due against that Open Filament Database snapshot (below), merges them with
 the data sheet records in `sheet_reads`, and writes the merged catalog into the tables in one
-transaction and one Dolt commit, then writes ERRATA.md from it (see Errata). It writes only the rows that changed. It refuses a source
+transaction and one Dolt commit, squashes the file to that commit (see The data), then writes ERRATA.md from it (see Errata). It writes only the rows that changed. It refuses a source
 whose snapshot lists no colors, or drops more than 2% (and more than 50) of the colors it gave
 before, and writes nothing. A source given as a file is read from it, whatever it holds. Every
 snapshot, fetched or given, is checked against the fields the catalog reads and their types before
@@ -260,7 +269,8 @@ are due again the next day; sheets last checked on the same day are taken in an 
 daily, so those days still spread over the whole set rather than fetching the same sheets again.
 
 `collect.yml` runs it daily on the aurora runners and opens a pull request, with `catalog.db` and ERRATA.md, that merges itself once `check`, `verify` and
-`guard` pass. `guard` fails a change that does not descend from main's Dolt commit, removes a brand,
+`guard` pass. `guard` compares the rows main's `catalog.db` and the change's hold, by key, not their
+Dolt commits. It fails a change that removes a brand,
 filament or color (unless the color's id is now an alias, or a retired source made the row, which it
 warns of), leaves a filament without its data sheet record, makes an id a retired source gave find a
 color again, or leaves an id that resolved on main, other than one a retired source gave, resolving to nothing: every color's own id and every alias that found a color by the lookup
@@ -326,6 +336,7 @@ git show main:catalog.db > ../base.db && uv run catalog-guard ../base.db
 uv run catalog-collect                               # fetch and merge every source into catalog.db
 uv run catalog-publish dist/catalog 2                # the files a catalog-* tag publishes
 uv run catalog-errata                                # write ERRATA.md from catalog.db (--check: fail if it differs)
+uv run catalog-rebuild                               # squash catalog.db to one commit after committing to it by hand
 uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
 ```
 
@@ -503,7 +514,7 @@ The package is `src/catalog`, in areas that depend on each other one way only
 | `datasheets/` | fetching a sheet and reading its text (`pdf`, `layout`, and a store page's, `page`), each maker's reader (`readers/`), the shared row reader (`rows`, `vocabulary`, `text`, `results`, `specimens`), the checks (`checks`), which sheets to read (`targets`), which are due and what checking each came to (`refresh`), and the record a sheet becomes (`record`) | nothing else |
 | `feeds/` | downloading the open sources (`download`), and each one's typed records, checked at the edge (`ofdb`, `openprinttag`, `shape`) | `sources` |
 | `merge/` | the in-memory catalog (`model`), matching (`matching`, `combine`), precedence (`precedence`, `maker`), stable ids and aliases (`ids`), filament types and their values (`filament_types`), the base from the Open Filament Database (`ofdb`), the other sources' offers (`offers`), and putting them together (`build`) | the feeds' typed records and the data sheet record; never an HTTP client or SQLite |
-| `storage/` | catalog.db: DoltLite, transactions and committed snapshots (`dolt`), tables and migrations (`schema`), writing a merged catalog (`tables`), the guard's comparison (`compare`), and the plain SQLite copy, written in a process of its own (`plain`) | `merge` |
+| `storage/` | catalog.db: DoltLite, transactions and committed snapshots (`dolt`), tables and migrations (`schema`), writing a merged catalog (`tables`), the guard's comparison and the digest of each table's rows (`compare`), and the plain SQLite copy, written in a process of its own (`plain`) | `merge` |
 | `export/` | the published files (`artifact`), the rows as JSON-LD (`jsonld`), and ERRATA.md (`errata`) | `storage` |
 
 `sources` (the sources, the order they win in, and the retired ones, whose rows are removed), `web` (the HTTP client),
