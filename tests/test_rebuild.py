@@ -6,8 +6,9 @@ from pathlib import Path
 import pytest
 
 from catalog import rebuild as rebuilding
-from catalog.storage.compare import guard, holdings
-from catalog.storage.dolt import commit, open_catalog, read_committed, rebuild, rows
+from catalog.storage import dolt
+from catalog.storage.compare import guard
+from catalog.storage.dolt import commit, holdings, open_catalog, read_committed, rebuild, rows
 from tests.test_catalog import VARIANTS, collect_ofdb, ofdb
 
 
@@ -60,6 +61,16 @@ def test_a_rebuild_writes_only_a_new_file_of_a_catalog_with_the_schemas_tables(p
         commit(db, "An older catalog, without a table")
     with pytest.raises(ValueError, match="migrate it first"):
         rebuild(path, str(tmp_path / "rebuilt.db"))
+    assert not (tmp_path / "rebuilt.db").exists()
+    assert not (tmp_path / ".rebuilt.db-lock").exists()
+
+
+def test_a_catalog_with_changes_no_commit_holds_is_not_rebuilt(path: str, tmp_path: Path) -> None:
+    with closing(open_catalog(path)) as db:
+        db.execute("update colors set name = 'Uncommitted' where id = 'c5'")
+    with pytest.raises(RuntimeError, match="uncommitted changes"):
+        rebuild(path, str(tmp_path / "rebuilt.db"))
+    assert not (tmp_path / "rebuilt.db").exists()
 
 
 def test_a_rebuild_that_holds_other_rows_replaces_nothing(
@@ -67,11 +78,13 @@ def test_a_rebuild_that_holds_other_rows_replaces_nothing(
 ) -> None:
     before = Path(path).read_bytes()
     digests = iter([{"colors": "a"}, {"colors": "b"}])
-    monkeypatch.setattr(rebuilding, "holdings", lambda db: next(digests))
-    with pytest.raises(RuntimeError, match="nothing was replaced"):
+    monkeypatch.setattr(dolt, "holdings", lambda db: next(digests))
+    with pytest.raises(RuntimeError, match="holds other rows than"):
         rebuilding.rebuild_in_place(path)
     assert Path(path).read_bytes() == before
     assert not Path(f"{path}.run").exists()
+    assert not Path(f"{path}.rebuilt").exists()
+    assert not (Path(path).parent / ".catalog.db.rebuilt-lock").exists()
 
 
 def test_catalog_rebuild_rebuilds_the_catalog_it_is_given_and_says_how_much_smaller(

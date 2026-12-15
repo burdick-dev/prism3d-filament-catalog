@@ -9,6 +9,7 @@ another process: see catalog.storage.plain.
 
 import doltlite  # noqa: F401  # isort: skip  (must load before sqlite3 does)
 
+import hashlib
 import os
 import sqlite3
 from collections import defaultdict
@@ -71,12 +72,29 @@ def rebuild(path: str, out: str) -> str:
     """Writes the catalog at ``path``, as its HEAD commit has it, to ``out``, a new file: the same rows,
     every table with its columns in the schema's order, and no history but its creation and this
     commit. A Dolt catalog keeps every version of every row its commits made, so removing rows never
-    shrinks it; only a rebuild does. Answers the commit."""
+    shrinks it; only a rebuild does. The new file must hold exactly the rows of the commit read
+    (:func:`holdings`), so changes no commit holds are refused rather than copied; on any failure the
+    new file is removed. Answers the commit."""
     if Path(out).exists():
         raise FileExistsError(f"{out} is there already; a rebuild writes a new file")
     with read_committed(path) as committed:
         head = committed.commit
         had = [str(row["name"]) for row in rows(committed.db, USER_TABLES)]
+        before = holdings(committed.db)
+    try:
+        made = _copy(path, out, had, head)
+        with read_committed(out) as after:
+            if holdings(after.db) != before:
+                raise RuntimeError(f"{out} holds other rows than {path}'s commit {head}; is a run writing it?")
+    except BaseException:
+        Path(out).unlink(missing_ok=True)
+        _lock_of(out).unlink(missing_ok=True)
+        raise
+    return made
+
+
+def _copy(path: str, out: str, had: list[str], head: str) -> str:
+    """Creates the catalog ``out`` and copies every table of ``path`` into it, in one transaction."""
     db = open_catalog(out)
     try:
         # The tables and columns copied are the schema's, never names read from the file rebuilt.
@@ -84,18 +102,38 @@ def rebuild(path: str, out: str) -> str:
         if had != tables:
             raise ValueError(f"{path} has tables {had}, not the schema's {tables}: migrate it first")
         db.execute("attach ? as base", (str(Path(path).resolve()),))
-        db.execute("begin")
-        for table in tables:
-            columns = ", ".join(
-                str(row["name"]) for row in rows(db, f"select name from main.pragma_table_info('{table}')")
-            )
-            db.execute(f"insert into main.{table} ({columns}) select {columns} from base.{table}")
-        db.execute("commit")
+        copies = [
+            f"insert into main.{table} ({columns}) select {columns} from base.{table};"
+            for table, columns in ((table, ", ".join(sorted(_columns(db, table)))) for table in tables)
+        ]
+        db.executescript("\n".join(["begin;", *copies, "commit;"]))
         db.execute("detach base")
-        made = commit(db, f"Rebuild the catalog from {head}: the same rows, without the commits before")
+        return str(commit(db, f"Rebuild the catalog from {head}: the same rows, without the commits before"))
     finally:
         db.close()
-    return str(made)
+
+
+def _lock_of(path: str) -> Path:
+    """The lock DoltLite keeps beside a catalog it opened, which outlives the file."""
+    return Path(path).with_name(f".{Path(path).name}-lock")
+
+
+def holdings(db: Connection) -> dict[str, str]:
+    """A digest of each of the catalog's tables: its rows, each column by its name, in order. Two
+    catalogs with the same digests hold the same rows, whatever order their columns are stored in and
+    whatever commits led to them."""
+    digests: dict[str, str] = {}
+    for table in [str(row["name"]) for row in rows(db, USER_TABLES)]:
+        names = sorted(_columns(db, table))
+        digest = hashlib.sha256()
+        for row in rows(db, f"select {', '.join(names)} from {table} order by {', '.join(names)}"):
+            digest.update(dumps([row[name] for name in names]).encode() + b"\n")
+        digests[table] = digest.hexdigest()
+    return digests
+
+
+def _columns(db: Connection, table: str) -> set[str]:
+    return {str(row["name"]) for row in rows(db, "select name from main.pragma_table_info(?)", table)}
 
 
 #: The catalog's own tables, not Dolt's or SQLite's.
