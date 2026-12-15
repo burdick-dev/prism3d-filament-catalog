@@ -23,10 +23,11 @@ from typing import Any
 
 from catalog.export import jsonld
 from catalog.jsontext import dumps, loads
-from catalog.sources import attribution
+from catalog.sources import RETIRED, attribution
 from catalog.storage import plain
+from catalog.storage.compare import resolving as _resolving
 from catalog.storage.dolt import Connection, rows
-from catalog.storage.tables import credits
+from catalog.storage.tables import credits, retired_ids
 
 #: The published schema, ``sqlite3 catalog.sqlite .schema`` of artifact v6: every statement in it.
 SCHEMA: list[str] = [
@@ -68,6 +69,10 @@ class AliasesBroken(Exception):
     """An alias Prism3D would refuse: one that is another color's own id, or that leads to no color."""
 
 
+class RetiredHeld(Exception):
+    """The catalog still holds something a retired source made or gave."""
+
+
 def check_aliases(db: Connection) -> None:
     """Refuses aliases Prism3D refuses when it loads the catalog: an id names one color, so an alias
     is never a color's own id, and every alias leads to a color the catalog has."""
@@ -85,6 +90,30 @@ def check_aliases(db: Connection) -> None:
         )
 
 
+def check_retired(db: Connection) -> None:
+    """Refuses a catalog that still holds anything a retired source made or gave: a row it made, an
+    alias it gave, or a value it gave a row another source made (catalog.storage.tables.drop_retired).
+    A release never carries what the catalog stopped trusting, whatever wrote the commit."""
+    retired = dumps(sorted(RETIRED))
+    named = "in (select value from json_each(?))"
+    found = {
+        table: int(rows(db, f"select count(*) n from {table} where {where}", *(retired,) * marks)[0]["n"])
+        for table, where, marks in [
+            ("brands", f"origin {named}", 1),
+            ("filaments", f"origin {named} or exists (select 1 from json_each(sources) where value {named})", 2),
+            ("colors", f"origin {named} or exists (select 1 from json_each(sources) where value {named})", 2),
+            ("sizes", f"exists (select 1 from json_each(sources) where value {named})", 1),
+            ("color_aliases", f"source {named}", 1),
+            ("sources", f"id {named}", 1),
+        ]
+    }
+    given = retired_ids(db)
+    found["retired ids that find a color"] = len(given & _resolving(db))
+    if any(found.values()):
+        held = ", ".join(f"{count} {table}" for table, count in found.items() if count)
+        raise RetiredHeld(f"the catalog still holds what a retired source made or gave: {held}")
+
+
 def plain_copy(db: Connection, path: str) -> None:
     """Writes a plain SQLite file at ``path`` with exactly the published schema (``SCHEMA``), holding
     the rows of catalog.db's published tables. catalog.db's own definitions are not copied: how a
@@ -92,6 +121,7 @@ def plain_copy(db: Connection, path: str) -> None:
     columns in catalog.db differ from the published ones, by name or declared type, is refused, so a
     schema change is made here on purpose, with Prism3D's, rather than reaching it by accident."""
     check_aliases(db)
+    check_retired(db)
     tables: list[dict[str, Any]] = []
     for name, published in PUBLISHED.items():
         query = "select name, lower(type) type from pragma_table_info(?)"

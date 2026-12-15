@@ -11,12 +11,13 @@ import pytest
 from catalog.collect import Refused, Snapshots, _forget, _known, _parser, _save, _sheets_of, collect, main
 from catalog.datasheets.record import DatasheetRecord
 from catalog.export import artifact
-from catalog.export.artifact import check_aliases, plain_copy
+from catalog.export.artifact import RetiredHeld, check_aliases, check_retired, plain_copy
 from catalog.export.jsonld import CONTEXT_FILE
 from catalog.feeds.shape import FeedError
 from catalog.merge.ids import id
 from catalog.publish import publish
-from catalog.storage import plain
+from catalog.scrape import _write as scrape_write
+from catalog.storage import plain, tables
 from catalog.storage.compare import guard
 from catalog.storage.dolt import commit, connect, open_catalog, put_record, put_sheet_checks, rows
 from catalog.storage.schema import migrate
@@ -599,8 +600,8 @@ class TestARetiredSource:
         collect(snapshots(), "2026-12-13", path)
         out = capsys.readouterr().out
         assert (
-            "rows a retired source made, removed: 2 color_aliases, 1 sizes, 1 store_links, 2 colors, 2 filaments,"
-            " 1 brands" in out
+            "rows a retired source made, removed: 2 color_aliases, 1 sizes, 1 store_links, 2 colors,"
+            " 2 filaments, 1 sources, 1 brands, 1 values" in out
         )
         db = open_catalog(path)
         for table in ("brands", "filaments", "colors"):
@@ -654,6 +655,50 @@ class TestARetiredSource:
         db = open_catalog(path)
         assert [r["id"] for r in rows(db, "select id from sources")] == ["ofdb", "openprinttag"]
         assert rows(db, "select count(*) n from checks where source = 'filamentcolors'") == [{"n": 0}]
+        db.close()
+
+    def test_keeps_every_id_it_gave_so_none_names_a_color_again(self, path: str, tmp_path: Path) -> None:
+        with_retired_rows(path)
+        collect(snapshots(), "2026-12-13", path)
+        base = copy_of(path, tmp_path)
+        db = open_catalog(path)
+        given = {r["id"] for r in rows(db, "select id from retired_ids")}
+        assert given == {JADE_SWATCH, LAVA_SWATCH, RED_SWATCH, JADE_SWATCH + "-x"}
+        # A later change that gives one to a color fails the guard, and publishing refuses it.
+        db.execute("insert into color_aliases values (?, ?, 'ofdb', null)", (LAVA_SWATCH, RED))
+        commit(db, "Give a retired id to Red")
+        with pytest.raises(RetiredHeld, match="1 retired ids that find a color"):
+            check_retired(db)
+        db.close()
+        status, summary = guard(base, path)
+        assert status == 1
+        assert f"1 ids a retired source gave find a color again: {LAVA_SWATCH}" in summary
+
+    def test_clears_its_values_from_a_row_another_source_made_that_no_source_lists(self, path: str) -> None:
+        with_retired_rows(path)
+        db = open_catalog(path)
+        db.execute("begin")
+        db.execute("update colors set missing_since = '2026-12-12' where id = ?", (RED,))
+        # A brand it made that a listed filament names stays, as that filament's source's.
+        db.execute("update brands set origin = 'filamentcolors' where id = 'brand-bambu'")
+        counts = tables.drop_retired(db)
+        assert counts["values"] == 1
+        red = rows(db, "select pantone, sources from colors where id = ?", RED)[0]
+        assert red["pantone"] is None
+        assert "filamentcolors" not in json.loads(red["sources"]).values()
+        assert rows(db, "select origin from brands where id = 'brand-bambu'") == [{"origin": "ofdb"}]
+        assert rows(db, "select count(*) n from brands where id = 'fc-brand'") == [{"n": 0}]
+        check_retired(db)
+        db.execute("rollback")
+        db.close()
+
+    def test_a_scrape_removes_it_too(self, path: str) -> None:
+        with_retired_rows(path)
+        db = open_catalog(path)
+        with pytest.raises(RetiredHeld):
+            check_retired(db)
+        assert scrape_write(db, []) == ([], True)
+        check_retired(db)
         db.close()
 
     def test_a_catalog_with_its_swatch_columns_loses_them(self, path: str) -> None:

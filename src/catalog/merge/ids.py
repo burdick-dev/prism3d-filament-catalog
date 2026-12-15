@@ -44,10 +44,6 @@ class Kept:
     origin: str
     #: Whether no source lists it any more.
     missing: bool
-    #: Its own name, its filament's material, and the source that listed its filament.
-    name: str = ""
-    material: str = ""
-    filament_origin: str = ""
 
 
 @dataclass
@@ -57,6 +53,8 @@ class History:
     colors: dict[str, Kept] = field(default_factory=dict)
     #: Each alias, to the id of the color it names.
     aliases: dict[str, str] = field(default_factory=dict)
+    #: Every id a retired source gave, which names no color again (catalog.storage.tables.drop_retired).
+    retired: frozenset[str] = frozenset()
 
     def finds(self, id: str) -> Kept | None:
         """The color a spool saved with ``id`` finds today: through the aliases first, then the colors."""
@@ -66,7 +64,10 @@ class History:
         """Whether ``id``, as ``source`` gives it for ``color``, already names a different color. A
         source's own id for a color it still listed is its to keep: a color it renames or moves keeps
         its id. An id that names a color no source lists any more, or one from another source, is
-        another color's unless the merge would match the two."""
+        another color's unless the merge would match the two. An id a retired source gave is always
+        another's."""
+        if id in self.retired:
+            return True
         kept = self.finds(id)
         if kept is None or (not kept.missing and kept.origin == source):
             return False

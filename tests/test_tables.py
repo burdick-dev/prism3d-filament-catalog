@@ -126,12 +126,12 @@ def test_rows_held_and_not_wanted_are_removed_only_within_the_parents_given() ->
 def test_a_kept_color_reads_a_missing_filament_and_brand_as_blank() -> None:
     row = {
         "id": "c", "filament_id": "f", "name": None, "hex": "#fff", "origin": "ofdb", "missing_since": "2026-12-01",
-        "filament": None, "material": None, "filament_origin": None, "brand": None,
+        "filament": None, "material": None, "brand": None,
     }  # fmt: skip
     kept = _kept_color(row)
     assert (kept.id, kept.filament_id, kept.hex, kept.origin) == ("c", "f", "#fff", "ofdb")
     assert kept.missing
-    assert (kept.name, kept.material, kept.filament_origin) == ("", "", "")
+    assert (kept.brand, kept.words) == ("", frozenset())
 
 
 def plan(name: str, columns: list[str], added: list[tuple[object, ...]], updates: list[tuple[object, ...]]) -> _Plan:
