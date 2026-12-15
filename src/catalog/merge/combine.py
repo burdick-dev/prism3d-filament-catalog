@@ -42,6 +42,8 @@ class _Index:
         self.brands: dict[str, _Shelf] = {}
         #: Each filament's material, by its place.
         self.materials: dict[int, str] = {}
+        #: Each filament's name, by its place.
+        self.names: dict[int, str] = {}
         for at, filament in enumerate(filaments):
             self.shelve(at, filament)
             for color_at in range(len(filament.colors)):
@@ -58,10 +60,11 @@ class _Index:
         words = matching.words([filament.name, filament.material], filament.brand.name)
         self.shelf(filament.brand).filaments.append((at, words))
         self.materials[at] = filament.material
+        self.names[at] = filament.name
 
     def support_of(self, shelf: _Shelf, offer: Offer) -> int | None:
         """The brand's support filament the offer's name names (catalog.merge.supports.named_support)."""
-        listed = [(at, words, self.materials[at]) for at, words in shelf.filaments]
+        listed = [(at, words, self.materials[at], self.names[at]) for at, words in shelf.filaments]
         return supports.named_support(listed, offer.material, offer.words)
 
     def know(self, filaments: list[Filament], at: int, color_at: int) -> None:
