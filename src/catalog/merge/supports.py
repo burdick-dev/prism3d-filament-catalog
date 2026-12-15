@@ -13,6 +13,7 @@ data sheet says, is the filament's ``made_of`` (catalog.datasheets).
 
 A support whose sources name no material, only "Support", is a product of its own, named for itself:
 3DXTech's ThermaX HTS1, HTS2 and MTS1 are three supports, not three colors of one (``product_of``).
+Where its maker says what it is for, ``FOR_PRODUCT`` gives that material.
 """
 
 import re
@@ -39,23 +40,46 @@ _FOR = re.compile(r"\bfor\s+([A-Za-z0-9+]+)", re.IGNORECASE)
 _COLOR_WORDS = frozenset({*FAMILIES, "grey", "natural", "clear", "transparent", "translucent"})
 
 
+#: The material each support its sources call only "Support" is for, by its product's name in any
+#: case, as its maker's page says. 3DXTech's ThermaX HTS1 and HTS2 are breakaway supports for ULTEM
+#: PEI (and PEEK, PEKK, PPSU, PSU and PPS), sold by the ULTEM grade they are for, 1010 and 9085;
+#: ThermaX MTS1 is one "for PC model materials" (https://www.3dxtech.com/products/thermax-mts1-1).
+FOR_PRODUCT = {"thermax hts1": "PEI", "thermax hts2": "PEI", "thermax mts1": "PC"}
+
+
 def product_of(name: str, material: str) -> str:
     """The product a source's color of ``material`` is a color of, named ``name``: for a support the
     source names no material for, only "Support", the name without the color words it ends with, as
-    "ThermaX HTS1" for "ThermaX HTS1 Natural"; for any other, its material, whose colors all share one
-    product."""
-    if material.casefold() != "support":
-        return material
+    "ThermaX HTS1" for "ThermaX HTS1 Natural", even once ``FOR_PRODUCT`` lists it by a code; for any
+    other, its material, whose colors all share one product."""
+    product = _uncolored(name) or material
+    if material.casefold() == "support" or material == _known(product):
+        return product
+    return material
+
+
+def _uncolored(name: str) -> str:
+    """``name`` without the color words it ends with, keeping its first word."""
     words = name.split()
     while len(words) > 1 and words[-1].casefold() in _COLOR_WORDS:
         words.pop()
-    return " ".join(words) or material
+    return " ".join(words)
+
+
+def _known(product: str) -> str | None:
+    """The code ``FOR_PRODUCT`` lists the support ``product`` by, if it lists it."""
+    base = FOR_PRODUCT.get(product.casefold())
+    return None if base is None else support_code(base)
 
 
 def material_of(name: str, material: str) -> str:
     """The material a filament named ``name`` is listed as: a breakaway support's code, such as
     ``PLA-S``; any other's ``material`` as given. A support for a material of its own (PVA, BVOH,
-    HIPS) has no code, and keeps ``material``."""
+    HIPS) has no code, and keeps ``material``. A support given only as "Support" is for the material
+    ``FOR_PRODUCT`` names for its product, when it names one."""
+    known = _known(_uncolored(name)) if material.casefold() == "support" else None
+    if known is not None:
+        return known
     if is_support(material) or not _SUPPORT.search(name):
         return material
     named = _named_base(name)

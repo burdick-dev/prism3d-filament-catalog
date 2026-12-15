@@ -15,7 +15,7 @@ ABS = { traits = ["Support", "CF", "GF", "Glow", "HF", "Matte"] }
 ASA = { traits = ["CF", "GF", "LW", "HF", "Matte"] }
 PA6 = { traits = ["CF", "GF"] }
 PA12 = { traits = ["Support", "CF", "GF"] }
-PC = { traits = ["CF", "GF"] }
+PC = { traits = ["Support", "CF", "GF"] }
 PP = { traits = ["Support", "CF", "GF"] }
 HIPS = { traits = ["Matte"] }
 PCTG = { traits = ["CF", "GF"] }

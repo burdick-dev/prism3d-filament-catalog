@@ -37,8 +37,12 @@ from tests.merge.test_merge import fixture
         ("Stützmaterial PSflex", "HIPS", "HIPS"),
         ("Support for HIPS", "Support", "Support"),
         ("Breakaway Support for PVA", "PVA", "PVA"),
+        # Named for no material, but one its maker says it is for.
+        ("ThermaX HTS1 Natural", "Support", "PEI-S"),
+        ("THERMAX HTS2", "Support", "PEI-S"),
+        ("ThermaX MTS1 Black", "Support", "PC-S"),
         # Neither a material nor a support named: as given.
-        ("ThermaX HTS1 Natural", "Support", "Support"),
+        ("Acme XS1 Natural", "Support", "Support"),
         ("Support for everything", "Support", "Support"),
         # No support, or one already listed by its code.
         ("PLA Basic", "PLA", "PLA"),
@@ -204,6 +208,9 @@ def test_a_later_color_of_a_named_support_is_not_drawn_to_one_named_by_its_code(
         # A filament of a material, a support's code among them, is one product whatever its colors.
         ("PLA Matte Natural", "PLA", "PLA"),
         ("PET Support Natural", "PET-S", "PET-S"),
+        # A support listed by the code its maker's page gives is still a product of its own.
+        ("ThermaX HTS2 Natural", "PEI-S", "ThermaX HTS2"),
+        ("Acme PEI Support Natural", "PEI-S", "PEI-S"),
     ],
 )
 def test_a_support_of_no_named_material_is_a_product_of_its_own(name: str, material: str, product: str) -> None:
@@ -217,7 +224,9 @@ def test_supports_that_name_no_material_are_filaments_of_their_own_not_colors_of
         _tag("acme-mts1", "THERMAX MTS1", {"abbreviation": "Support"}, "#000000ff"),
     )
     hts1 = _acme_filament(catalog, "ThermaX HTS1")
-    assert (hts1.material, [color.name for color in hts1.colors]) == ("Support", ["Natural"])
+    assert (hts1.material, [color.name for color in hts1.colors]) == ("PEI-S", ["Natural"])
+    assert _acme_filament(catalog, "ThermaX HTS2").material == "PEI-S"
+    assert _acme_filament(catalog, "THERMAX MTS1").material == "PC-S"
     assert [color.name for color in _acme_filament(catalog, "ThermaX HTS2").colors] == ["ThermaX HTS2"]
     assert [color.name for color in _acme_filament(catalog, "THERMAX MTS1").colors] == ["THERMAX MTS1"]
     assert not [found for found in catalog.filaments if found.brand.name == "Acme" and found.name == "Support"]
