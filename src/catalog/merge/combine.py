@@ -65,7 +65,7 @@ class _Index:
     def support_of(self, shelf: _Shelf, offer: Offer) -> int | None:
         """The brand's support filament the offer's name names (catalog.merge.supports.named_support)."""
         listed = [(at, words, self.materials[at], self.names[at]) for at, words in shelf.filaments]
-        return supports.named_support(listed, offer.material, offer.words)
+        return supports.named_support(listed, offer.material, offer.words, offer.product)
 
     def know(self, filaments: list[Filament], at: int, color_at: int) -> None:
         filament = filaments[at]
