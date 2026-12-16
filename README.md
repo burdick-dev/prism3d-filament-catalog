@@ -474,7 +474,9 @@ A row is left out, under `unparsed`, when it is not an exact result: a bound suc
 
 **Every value is checked, not by a person.** `src/catalog/datasheets/checks.py` runs on every value as it is read,
 and again in CI on every pull request (`uv run catalog-verify path/to/ofdb/all.json`), against the
-sheet fetched again:
+sheet as it was read: the copy CI keeps under the record's `sha256`, a PDF's or a store page's, or
+the sheet fetched again when there is none. Whether a maker has changed a sheet since is for the
+scheduled collect to find, when it checks the sheet again:
 
 1. A result's quote is in the sheet's text, word for word, and so is the specimen's.
 2. The quote states the result: its value, ± and unit are one result of the row, taken apart from
