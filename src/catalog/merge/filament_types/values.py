@@ -266,12 +266,16 @@ def _base_of(type: Type, by_id: dict[str, Type]) -> Type | None:
 def _resolve(own: TypeValue | None, base: TypeValue | None) -> TypeValue | None:
     """A trait type's value, ``own``, against its base's: ``own`` wins when it is well founded and
     takes nothing away from the base's; otherwise the base's stands, and ``own`` fills a gap."""
-    if own is None or base is None:
-        return own or base
     return own if _overrides(own, base) else base
 
 
-def _overrides(own: TypeValue, base: TypeValue) -> bool:
+def _overrides(own: TypeValue | None, base: TypeValue | None) -> bool:
+    """Whether a trait type's value replaces its base's: there is one, and the base has none or it
+    replaces the base's."""
+    return own is not None and (base is None or _replaces(own, base))
+
+
+def _replaces(own: TypeValue, base: TypeValue) -> bool:
     """Whether a trait type's value replaces its base's: well founded, and taking nothing away."""
     return _well_founded(own) and (_empty(base) or not _empty(own))
 
