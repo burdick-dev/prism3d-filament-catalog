@@ -175,7 +175,11 @@ PLA Support.
 found, from:
 
 1. the hand-written table, [values.toml](src/catalog/merge/filament_types/values.toml), for the type,
-   each value naming the page that states it (`source` `table`, and `url`);
+   each value naming the page that states it (`source` `table`, and `url`) and quoting it, the
+   quote stating each number the entry gives (a test checks that). [The quotes
+   workflow](.github/workflows/quotes.yml) runs `catalog-quotes` weekly: it fetches each page
+   and keeps one issue open while a quote is no longer on its page, or a page cannot be fetched;
+   it never changes the table;
 2. the type's own filaments: the median of each end as the default, and the middle 95% of their
    values as the usual range (`source` `catalog`, and `count`, how many filaments state it);
 3. the same two for the type's base, so PLA-Wood without a drying value takes PLA's.
@@ -371,6 +375,7 @@ uv run catalog-collect                               # fetch and merge every sou
 uv run catalog-publish dist/catalog 2                # the files a catalog-* tag publishes
 uv run catalog-errata                                # write ERRATA.md from catalog.db (--check: fail if it differs)
 uv run catalog-rebuild                               # squash catalog.db to one commit after committing to it by hand
+uv run catalog-quotes                                # check values.toml's quotes are still on their pages
 uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
 ```
 

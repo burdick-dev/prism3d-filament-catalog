@@ -21,6 +21,7 @@ its bytes (catalog.datasheets.pdf.fingerprint).
 import html
 import json
 import re
+from html.parser import HTMLParser
 
 #: The specifications' JSON, inside the "specification-wrapper".
 _specifications = re.compile(
@@ -67,3 +68,37 @@ def page_text(data: bytes) -> str | None:
     named = _og_title.search(page) or _title.search(page)
     title = "" if named is None else _plain(html.unescape(named[1]))
     return "\n".join([title, *lines])
+
+
+#: Elements whose content a reader never sees as text.
+_unseen = frozenset({"script", "style", "noscript", "template"})
+
+
+class _Text(HTMLParser):
+    """A page's visible text: every element a break between words, and what ``_unseen`` holds dropped."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.hidden = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.hidden += tag in _unseen
+        self.parts.append(" ")
+
+    def handle_endtag(self, tag: str) -> None:
+        self.hidden -= tag in _unseen and self.hidden > 0
+        self.parts.append(" ")
+
+    def handle_data(self, data: str) -> None:
+        if not self.hidden:
+            self.parts.append(data)
+
+
+def html_text(data: bytes) -> str:
+    """Any web page's visible text, with each run of whitespace closed up: for a guide that quotes
+    a page, such as values.toml's sources."""
+    reader = _Text()
+    reader.feed(data.decode("utf-8", errors="replace"))
+    reader.close()
+    return _plain("".join(reader.parts))
