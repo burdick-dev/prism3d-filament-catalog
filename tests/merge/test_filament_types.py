@@ -21,16 +21,23 @@ from catalog.merge.filament_types.values import (
     CATALOG,
     ENCLOSURE,
     LEVELS,
+    OVERRIDE_FROM,
     PROPERTIES,
     TABLE,
+    TypeValue,
     _base_of,
-    _candidates,
     _catalog_level,
     _covering,
+    _empty,
     _enclosure,
     _in_order,
+    _level_of,
+    _overrides,
+    _replaces,
+    _resolve,
     _stated,
     _table_level,
+    _well_founded,
     table,
     type_values,
 )
@@ -226,7 +233,8 @@ def test_single_values_and_results_are_defaulted() -> None:
 
 
 def test_a_type_without_values_takes_its_bases() -> None:
-    placed = [(PLA, _filament("a", bed=Range(55, 65))), (PLA_CF, _filament("b", bed=Range(60, 70)))]
+    placed = [(PLA, _filament("a", bed=Range(55, 65)))]
+    placed += [(PLA_CF, _filament(f"b{i}", bed=Range(60, 70))) for i in range(OVERRIDE_FROM)]
     values = _values(placed)
     assert values["pla-cf", "bed"].low == 60
     wood = values["pla-wood", "bed"]
@@ -264,11 +272,86 @@ def test_the_table_wins_and_takes_the_catalogs_usual_range_when_it_gives_none() 
     assert (wood.type_id, wood.from_type, wood.source) == ("pla-wood", "pla", TABLE)
 
 
-def test_a_types_own_catalog_values_beat_its_bases_table() -> None:
-    placed = [(PLA_CF, _filament("a", bed=Range(60, 70)))]
+def test_a_trait_types_catalog_values_beat_its_bases_table_only_from_enough_filaments() -> None:
     listed = {"pla": {"bed": {"low": 55, "high": 60, "source": "https://example.com/pla"}}}
+    placed = [(PLA_CF, _filament(f"f{i}", bed=Range(60, 70))) for i in range(OVERRIDE_FROM)]
     bed = _values(placed, listed)["pla-cf", "bed"]
     assert (bed.low, bed.source, bed.from_type) == (60, CATALOG, "pla-cf")
+    thin = _values(placed[:-1], listed)["pla-cf", "bed"]
+    assert (thin.low, thin.source, thin.from_type) == (55, TABLE, "pla")
+    # Where the base has nothing, a trait type's few filaments still fill the gap.
+    assert _values(placed[:1])["pla-cf", "bed"].from_type == "pla-cf"
+
+
+def test_a_trait_type_takes_nothing_away_from_its_base() -> None:
+    listed = {
+        "pla": {
+            "chamber": {"low": 20, "high": 30, "source": "https://example.com/pla"},
+            ENCLOSURE: {"value": "recommended", "source": "https://example.com/pla"},
+        },
+        "pla-cf": {
+            "chamber": {"none": True, "source": "https://example.com/cf"},
+            ENCLOSURE: {"value": "not_needed", "source": "https://example.com/cf"},
+        },
+    }
+    values = _values([], listed)
+    assert (values["pla-cf", "chamber"].low, values["pla-cf", "chamber"].from_type) == (20, "pla")
+    assert (values["pla-cf", ENCLOSURE].level, values["pla-cf", ENCLOSURE].from_type) == ("recommended", "pla")
+    # A base with nothing needed lets the trait type's need stand.
+    stricter = {"pla": {ENCLOSURE: {"value": "not_needed", "source": "https://example.com/pla"}}}
+    stricter["pla-cf"] = {ENCLOSURE: {"value": "required", "source": "https://example.com/cf"}}
+    assert _values([], stricter)["pla-cf", ENCLOSURE].level == "required"
+
+
+def _value(low: float | None = None, *, source: str = CATALOG, count: int | None = 1, **rest: Any) -> TypeValue:
+    fields: dict[str, Any] = {"url": None, "level": None} | rest
+    return TypeValue("pla-cf", "bed", low, low, None, None, "pla-cf", source, count=count, **fields)
+
+
+def test_resolve_keeps_a_well_founded_value_that_takes_nothing_away() -> None:
+    thin, sure, base = _value(60), _value(60, count=OVERRIDE_FROM), _value(55, source=TABLE, count=None)
+    assert _resolve(thin, base) is base
+    assert _resolve(sure, base) is sure
+    assert _resolve(_value(source=TABLE, count=None), base) is base
+    assert _resolve(thin, None) is thin
+    assert _resolve(None, base) is base
+    assert _resolve(None, None) is None
+
+
+def test_a_well_founded_value_overrides_unless_it_takes_away() -> None:
+    sure, base = _value(60, count=OVERRIDE_FROM), _value(55, source=TABLE, count=None)
+    assert _replaces(sure, base)
+    assert not _replaces(_value(60), base)
+    assert not _replaces(_value(source=TABLE, count=None), base)
+    assert _replaces(_value(source=TABLE, count=None), _value())
+    assert _replaces(_value(level="required", count=OVERRIDE_FROM), _value(level="not_needed"))
+    assert _overrides(_value(60), None)
+    assert not _overrides(None, base)
+    assert not _overrides(None, None)
+    assert _overrides(sure, base)
+    assert not _overrides(_value(60), base)
+
+
+def test_a_value_is_well_founded_from_the_table_or_enough_filaments() -> None:
+    assert _well_founded(_value(1, source=TABLE, count=None))
+    assert _well_founded(_value(1, url="https://example.com/cf"))
+    assert _well_founded(_value(1, count=OVERRIDE_FROM))
+    assert not _well_founded(_value(1, count=OVERRIDE_FROM - 1))
+
+
+def test_a_value_is_empty_when_nothing_is_needed() -> None:
+    assert _empty(_value())
+    assert _empty(_value(level="not_needed"))
+    assert not _empty(_value(level="recommended"))
+    assert not _empty(_value(1))
+
+
+def test_a_level_of_a_candidate_is_named_for_the_type() -> None:
+    members = {"pla": [_filament("a", enclosure="required")]}
+    found = _level_of(PLA_CF, PLA, members, {})
+    assert found is not None
+    assert (found.type_id, found.from_type, found.level, found.count) == ("pla-cf", "pla", "required", 1)
+    assert _level_of(PLA_CF, PLA_CF, members, {}) is None
 
 
 def test_a_range_the_table_gives_for_a_single_value_is_its_usual_range() -> None:
@@ -310,12 +393,16 @@ def test_an_enclosure_is_the_level_most_of_the_types_filaments_give() -> None:
         (PLA, _filament("d")),
         (PLA_CF, _filament("e", enclosure="recommended")),
         (PLA_CF, _filament("f", enclosure="required")),
+        (PLA_CF, _filament("g", enclosure="required")),
+        (PLA_CF, _filament("h", enclosure="recommended")),
     ]
     values = _values(placed)
     pla = values["pla", ENCLOSURE]
     assert (pla.level, pla.source, pla.count, pla.low, pla.usual_low) == ("not_needed", CATALOG, 3, None, None)
     # A tie takes the strictest; a type with none of its own takes its base's.
     assert values["pla-cf", ENCLOSURE].level == "required"
+    # From fewer filaments, the base's stands.
+    assert _values(placed[:-2])["pla-cf", ENCLOSURE].level == "not_needed"
     wood = values["pla-wood", ENCLOSURE]
     assert (wood.level, wood.from_type) == ("not_needed", "pla")
 
@@ -326,7 +413,8 @@ def test_the_tables_enclosure_wins_and_reaches_a_type_with_none_of_its_own() -> 
     values = _values(placed, listed)
     pla = values["pla", ENCLOSURE]
     assert (pla.level, pla.source, pla.url, pla.count) == ("recommended", TABLE, "https://example.com/pla", None)
-    assert values["pla-cf", ENCLOSURE].level == "not_needed"
+    # A trait type's filaments do not take away the base's need.
+    assert values["pla-cf", ENCLOSURE].level == "recommended"
     assert (values["pla-wood", ENCLOSURE].level, values["pla-wood", ENCLOSURE].source) == ("recommended", TABLE)
 
 
@@ -375,9 +463,7 @@ def test_a_level_is_looked_for_in_the_table_then_the_filaments() -> None:
     assert _catalog_level(PLA_CF, tied) is None
 
 
-def test_a_trait_type_is_looked_up_then_its_base() -> None:
+def test_a_trait_types_base_is_found_by_id() -> None:
     by_id = {"pla": PLA, "pla-cf": PLA_CF}
     assert _base_of(PLA_CF, by_id) == PLA
     assert _base_of(PLA, by_id) is None
-    assert _candidates(PLA_CF, PLA) == [PLA_CF, PLA]
-    assert _candidates(PLA, None) == [PLA]
