@@ -316,7 +316,19 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         "type_values",
         _TYPE_VALUE_COLUMNS,
         [
-            (v.type_id, v.property, v.low, v.high, v.usual_low, v.usual_high, v.from_type, v.source, v.url, v.count)
+            (
+                v.type_id,
+                v.property,
+                v.low,
+                v.high,
+                v.usual_low,
+                v.usual_high,
+                v.from_type,
+                v.source,
+                v.url,
+                v.count,
+                v.level,
+            )
             for v in merged.type_values
         ],
         today,
