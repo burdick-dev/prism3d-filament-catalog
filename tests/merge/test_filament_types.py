@@ -19,6 +19,8 @@ from catalog.merge.filament_types import (
 )
 from catalog.merge.filament_types.values import (
     CATALOG,
+    ENCLOSURE,
+    LEVELS,
     PROPERTIES,
     TABLE,
     _covering,
@@ -140,7 +142,10 @@ def test_the_lists_hold_together() -> None:
 
 def test_every_table_entry_names_a_type_and_a_property() -> None:
     assert set(table()) <= {t.id for t in placement().types()}
-    assert {property for entries in table().values() for property in entries} <= {p.name for p in PROPERTIES}
+    assert {property for entries in table().values() for property in entries} <= {p.name for p in PROPERTIES} | {
+        ENCLOSURE
+    }
+    assert all(entries[ENCLOSURE]["value"] in LEVELS for entries in table().values() if ENCLOSURE in entries)
 
 
 def test_every_table_entry_names_its_source_and_gives_something() -> None:
@@ -290,3 +295,35 @@ def test_a_range_the_table_gives_for_a_single_value_is_its_usual_range() -> None
     # A trait type with none of its own takes its base's median, with the table's range.
     wood = values["pla-wood", "density"]
     assert (wood.low, wood.usual_high, wood.from_type, wood.source) == (1.25, 1.43, "pla", CATALOG)
+
+
+def test_an_enclosure_is_the_level_most_of_the_types_filaments_give() -> None:
+    placed = [
+        (PLA, _filament("a", enclosure="not_needed")),
+        (PLA, _filament("b", enclosure="not_needed")),
+        (PLA, _filament("c", enclosure="recommended")),
+        (PLA, _filament("d")),
+        (PLA_CF, _filament("e", enclosure="recommended")),
+        (PLA_CF, _filament("f", enclosure="required")),
+    ]
+    values = _values(placed)
+    pla = values["pla", ENCLOSURE]
+    assert (pla.level, pla.source, pla.count, pla.low, pla.usual_low) == ("not_needed", CATALOG, 3, None, None)
+    # A tie takes the strictest; a type with none of its own takes its base's.
+    assert values["pla-cf", ENCLOSURE].level == "required"
+    wood = values["pla-wood", ENCLOSURE]
+    assert (wood.level, wood.from_type) == ("not_needed", "pla")
+
+
+def test_the_tables_enclosure_wins_and_reaches_a_type_with_none_of_its_own() -> None:
+    placed = [(PLA, _filament("a", enclosure="required")), (PLA_CF, _filament("b", enclosure="not_needed"))]
+    listed = {"pla": {ENCLOSURE: {"value": "recommended", "source": "https://example.com/pla"}}}
+    values = _values(placed, listed)
+    pla = values["pla", ENCLOSURE]
+    assert (pla.level, pla.source, pla.url, pla.count) == ("recommended", TABLE, "https://example.com/pla", None)
+    assert values["pla-cf", ENCLOSURE].level == "not_needed"
+    assert (values["pla-wood", ENCLOSURE].level, values["pla-wood", ENCLOSURE].source) == ("recommended", TABLE)
+
+
+def test_a_type_no_one_says_the_enclosure_of_has_none() -> None:
+    assert ("pla", ENCLOSURE) not in _values([(PLA, _filament("a"))])

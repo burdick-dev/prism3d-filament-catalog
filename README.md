@@ -170,13 +170,18 @@ PLA Support.
 
 `type_values` holds each type's default and usual range for `nozzle`, `bed`, `chamber`,
 `print_speed`, `drying_temp`, `drying_hours`, `density`, `glass_transition` and
-`melting_temperature`; never strength or other results. Each comes, first found, from:
+`melting_temperature`, and whether it needs an enclosure (`enclosure`, whose default is a `level`:
+`required`, `recommended` or `not_needed`); never strength or other results. Each comes, first
+found, from:
 
 1. the hand-written table, [values.toml](src/catalog/merge/filament_types/values.toml), for the type,
    each value naming the page that states it (`source` `table`, and `url`);
 2. the type's own filaments: the median of each end as the default, and the middle 95% of their
    values as the usual range (`source` `catalog`, and `count`, how many filaments state it);
 3. the same two for the type's base, so PLA-Wood without a drying value takes PLA's.
+
+An enclosure's catalog default is the level most of the type's filaments that state one give, the
+strictest on a tie.
 
 `from_type` names the type the value was taken for, so it reads "default for PLA". A table entry
 without a usual range takes the catalog's, widened to cover the table's default, so a type's own
@@ -204,7 +209,7 @@ were last listed; its values stay out of the types' defaults.
 | `measurements` | test result of a filament | `filament_id`, `position`, `property`, `direction`, `value`, `plus_minus`, `unit`, `standard`, `source` |
 | `errata` | value a sheet states that the catalog held back, or a whole sheet held back or not fetched or read | `filament_id`, `position`, `source` and `url` (the sheet or store page it came from), `property`, `direction`, `value`, `plus_minus` and `unit` (when the row could be read), `quote` (the sheet's row, word for word), `reason` and `kind` (below) |
 | `types` | filament type | `id` (such as `pla-cf`), `name` (`PLA-CF`), `base` (`PLA`), `trait` (`CF`, or none for the base's own) |
-| `type_values` | type's setting or property | `type_id`, `property`, `low` and `high` (the default: a range's ends, or one value twice), `usual_low`/`usual_high`, `from_type`, `source` (`table` or `catalog`), `url` (the table's), `count` (the catalog's) |
+| `type_values` | type's setting or property | `type_id`, `property`, `low` and `high` (the default: a range's ends, or one value twice), `usual_low`/`usual_high`, `from_type`, `source` (`table` or `catalog`), `url` (the table's), `count` (the catalog's), `level` (`enclosure`'s default) |
 | `sheet_reads` | data sheet record | `filament_id`, the sheet's `sha256` and `url`, and the `record` as JSON |
 | `checks` | source | `checked_at`, the day a committed collect run last fetched it |
 | `sheet_checks` | filament's sheet | `filament_id`, `url`, `checked_at` (the day a committed run last fetched it), the `sha256` it had then, `failure`, why it could not be fetched or read that day, and `held_back`, why it was held back whole when last read |
@@ -307,7 +312,7 @@ so its pages add about a minute and a quarter each, and at that pace a run may m
 ### Publishing
 
 A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog` as an OCI
-artifact of type `application/vnd.burdick-dev.filament-catalog.v7`. Versions are numbered 1, 2, 3…:
+artifact of type `application/vnd.burdick-dev.filament-catalog.v8`. Versions are numbered 1, 2, 3…:
 the next tag is the last one's number plus one. The catalogs before 1 were named for their date,
 such as `2026.12.12.4`; Prism3D's Dependabot ignores those, because they compare as newer than any
 number.
@@ -338,7 +343,8 @@ exactly one schema, so a table added is a new artifact type. A catalog.db made b
 `errata` table until a collect run migrates it, and `catalog-publish` refuses it until then.
 Version 5 adds the filament types: the `types` and `type_values` tables and `filaments.type_id`.
 Version 6 removes FilamentColors.xyz's swatch columns. Version 7 adds `filaments.made_of`, and lists
-breakaway supports by the material they support (PLA-S), not as PVA.
+breakaway supports by the material they support (PLA-S), not as PVA. Version 8 adds
+`type_values.level`, for each type's enclosure.
 
 `uv run catalog-gather dist/datasheets.json` gathers every data sheet record into one file:
 `{version, license, records}`. [schema/record.schema.json](schema/record.schema.json) describes a
