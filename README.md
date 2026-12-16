@@ -303,7 +303,7 @@ its own day for every source and sheet it checked. The sheets a run that committ
 are due again the next day; sheets last checked on the same day are taken in an order that changes
 daily, so those days still spread over the whole set rather than fetching the same sheets again.
 
-`collect.yml` runs it daily on the aurora runners and opens a pull request, with `catalog.db` and ERRATA.md, that merges itself once `check`, `verify` and
+`collect.yml` runs it every six hours on the aurora runners and opens a pull request, with `catalog.db` and ERRATA.md, that merges itself once `check`, `verify` and
 `guard` pass. `guard` compares the rows main's `catalog.db` and the change's hold, by key, not their
 Dolt commits. It fails a change that removes a brand,
 filament or color (unless the color's id is now an alias, the filament's colors all went to other
@@ -425,7 +425,7 @@ is asked again after the wait its `Retry-After` names, at most a minute (10 s, t
 names none), twice; still busy then, it is a failure, and the site is not asked again in that run,
 so a store that turns the runner away costs a run a few minutes rather than a wait per page.
 
-The daily collect run fetches and reads the stale sheets of every brand with a reader (see
+The scheduled collect run fetches and reads the stale sheets of every brand with a reader (see
 Collecting), so a changed reader reaches each sheet the next time it is checked. `catalog-scrape` fetches and reads
 every sheet of one brand now: run it for a new reader's first run, or to apply a reader's change at once.
 
