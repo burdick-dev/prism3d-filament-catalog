@@ -23,6 +23,7 @@ catalog-guard = "catalog.guard:main"
 catalog-publish = "catalog.publish:main"
 catalog-errata = "catalog.errata:main"
 catalog-rebuild = "catalog.rebuild:main"
+catalog-quotes = "catalog.quotes:main"
 
 [dependency-groups]
 dev = [
