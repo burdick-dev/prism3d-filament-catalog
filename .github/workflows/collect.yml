@@ -8,9 +8,12 @@ name: collect
 # COLLECT_APP_PRIVATE_KEY secret; it needs Contents and Pull requests, read and write, on this
 # repository only.
 on:
-  # Daily, at an hour that isn't on the hour, when GitHub's scheduler is busiest.
+  # Every six hours, off the hour, when GitHub's scheduler is busiest. GitHub has started the daily
+  # run 15–20 hours late (December 2026), so several chances a day keep one landing each day. A run
+  # while the last collect pull request is still open stops at once (below). Each run keeps its
+  # sheet budget, so a day may fetch up to four runs' worth of stale sheets.
   schedule:
-    - cron: "17 6 * * *"
+    - cron: "17 */6 * * *"
   # Run by hand, a run can check every sheet at once, e.g. after a reader or a matching rule
   # changed: stale-days 0 makes every sheet due, and the budgets bound how many are fetched.
   workflow_dispatch:
