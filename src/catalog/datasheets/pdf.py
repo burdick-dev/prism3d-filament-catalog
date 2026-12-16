@@ -116,23 +116,26 @@ def fingerprint(data: bytes) -> str:
 
 
 def _copy(known: str) -> bytes | None:
-    """The cached PDF with this fingerprint. A store page is never taken from the cache: its copy
-    holds the specifications it had, and only fetching it again shows whether they changed."""
+    """The cached sheet with this fingerprint, a PDF or a store page, when its bytes still have it.
+
+    A store page's copy is kept by its specifications' fingerprint, so it is the page as it was
+    read: what catalog-verify checks a record against. Whether the store has changed the page since
+    is collect's to find, when it checks the sheet again (catalog.datasheets.refresh), not each
+    pull request's."""
     path = CACHE / f"{known}.pdf"
     if not path.exists():
         return None
     data = path.read_bytes()
-    return None if is_page(data) else data
+    return data if fingerprint(data) == known else None
 
 
 def cached(known: str) -> bool:
-    """Whether the sheet with this fingerprint is a PDF already in the cache."""
+    """Whether the sheet with this fingerprint is already in the cache."""
     return _copy(known) is not None
 
 
 def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True, slow: bool = False) -> bytes | str:
-    """A sheet's bytes, from the cache when ``known`` names a PDF there; a store page is always
-    fetched again. A string says why not.
+    """A sheet's bytes, from the cache when ``known`` names a sheet there. A string says why not.
 
     A sheet the maker does not serve is unavailable, and that is a string; so is one that redirects
     off its site (:func:`same_site`), or more than ``MOST_REDIRECTS`` times, and one larger than

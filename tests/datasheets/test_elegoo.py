@@ -104,17 +104,28 @@ class TestAStorePagesFingerprint:
         sheet = make_pdf("BT /F1 9 Tf 20 100 Td (ABS) Tj ET")
         assert fingerprint(sheet) == sha256(sheet)
 
-    def test_keeps_a_fetched_page_by_it_but_always_fetches_a_page_again(
+    def test_keeps_a_fetched_page_by_it_and_hands_that_copy_back(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
         served = [page("elegoo-abs.html")]
-        serve(monkeypatch, tmp_path, served)
+        asked = serve(monkeypatch, tmp_path, served)
         first = fetch_sheet(TARGET.url)
         assert (tmp_path / f"{fingerprint(served[0])}.pdf").read_bytes() == first
-        assert not cached(fingerprint(served[0]))
-        # Its specifications changed: the copy under the old fingerprint is not handed back.
+        assert cached(fingerprint(first))
+        # The store changed the page since: the copy as it was read is what a record is checked against.
         served[0] = changed()
-        assert fetch_sheet(TARGET.url, fingerprint(first)) == served[0]
+        assert fetch_sheet(TARGET.url, fingerprint(first)) == first
+        assert len(asked) == 1
+        # Without a fingerprint, as collect asks, the page is fetched again.
+        assert fetch_sheet(TARGET.url) == served[0]
+
+    def test_a_copy_whose_bytes_lost_their_fingerprint_is_not_handed_back(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        serve(monkeypatch, tmp_path, [page("elegoo-abs.html")])
+        known = fingerprint(page("elegoo-abs.html"))
+        (tmp_path / f"{known}.pdf").write_bytes(changed())
+        assert not cached(known)
 
 
 def changed() -> bytes:
