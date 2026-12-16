@@ -165,6 +165,8 @@ print_speed = { low = 40, high = 80, source = "https://cdn.shopify.com/s/files/1
 # Wikipedia: atactic polystyrene's random positioning "prevents the chains from aligning with sufficient
 # regularity to achieve any crystallinity".
 melting_temperature = { none = true, source = "https://en.wikipedia.org/wiki/Polystyrene" }
+# Wikipedia (High_impact_polystyrene redirects here): "Glass transition temperature 100 °C".
+glass_transition = { value = 100, source = "https://en.wikipedia.org/wiki/Polystyrene" }
 # Simplify3D: "Enclosure Recomended".
 enclosure = { value = "recommended", source = "https://www.simplify3d.com/resources/materials-guide/hips/" }
 
@@ -251,6 +253,8 @@ drying_hours = { value = 4, source = "https://help.prusa3d.com/article/drying-fi
 # Prusa basic info 85–100 °C bed; its tips section says 80–105 °C.
 nozzle = { low = 220, high = 270, source = "https://help.prusa3d.com/article/polypropylene-pp_167126" }
 bed = { low = 85, high = 100, usual = [80, 105], source = "https://help.prusa3d.com/article/polypropylene-pp_167126" }
+# Simplify3D: "Temperatures of 45-60 °C for a heated chamber will usually work well."
+chamber = { low = 45, high = 60, source = "https://www.simplify3d.com/resources/materials-guide/polypropylene/" }
 print_speed = { low = 30, high = 50, source = "https://wiki.polymaker.com/the-basics/3d-printing-materials/pp" }
 drying_temp = { value = 70, source = "https://wiki.polymaker.com/the-basics/3d-printing-materials/pp" }
 drying_hours = { low = 4, high = 6, source = "https://wiki.polymaker.com/the-basics/3d-printing-materials/pp" }
@@ -315,6 +319,8 @@ glass_transition = { value = 85, source = "https://www.aon3d.com/pps-printing-gu
 melting_temperature = { low = 280, high = 290, source = "https://wiki.polymaker.com/the-basics/3d-printing-materials/pps" }
 # AON3D parameters table, chamber: "60 °C or higher may be recommended".
 chamber = { value = 60, source = "https://www.aon3d.com/pps-printing-guide/" }
+# Polymaker: "Requires high-temperature printers and enclosed chambers."
+enclosure = { value = "required", source = "https://wiki.polymaker.com/the-basics/3d-printing-materials/pps" }
 
 [pps-cf]
 # UltiMaker drying table row "PPS CF", dedicated dryer.
@@ -356,6 +362,8 @@ print_speed = { low = 20, high = 40, source = "https://www.aon3d.com/application
 drying_temp = { low = 110, high = 120, source = "https://www.aon3d.com/applications/pekk-3d-printing-guide/" }
 drying_hours = { low = 4, high = 6, source = "https://www.aon3d.com/applications/pekk-3d-printing-guide/" }
 density = { value = 1.278, source = "https://en.wikipedia.org/wiki/Polyetherketoneketone" }
+# AON3D: "Melting temperature (T m ) 300 °C–340 °C".
+melting_temperature = { low = 300, high = 340, source = "https://www.aon3d.com/pekk-material-properties-and-applications/" }
 
 [ppsu]
 nozzle = { low = 380, high = 400, source = "https://www.aon3d.com/ppsu-polyphenylsulfone-material-properties-and-applications/" }
