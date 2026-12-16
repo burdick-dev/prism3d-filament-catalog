@@ -7,6 +7,8 @@
 #   drying_temp = { value = 50, source = "https://…" }
 #   chamber = { none = true, source = "https://…" }
 #
+#   enclosure = { value = "recommended", source = "https://…" }   # required, recommended or not_needed
+#
 # `usual` is optional: without it, the usual range is worked out from the catalog. Every entry
 # names the page that states it.
 #
@@ -23,12 +25,16 @@ drying_hours = { value = 6, source = "https://help.prusa3d.com/article/drying-fi
 density = { low = 1.21, high = 1.43, source = "https://en.wikipedia.org/wiki/Polylactic_acid" }
 glass_transition = { low = 60, high = 65, source = "https://en.wikipedia.org/wiki/Polylactic_acid" }
 melting_temperature = { low = 150, high = 160, usual = [130, 180], source = "https://en.wikipedia.org/wiki/Polylactic_acid" }
+# Simplify3D: "Enclosure not required".
+enclosure = { value = "not_needed", source = "https://www.simplify3d.com/resources/materials-guide/pla/" }
 
 [pla-cf]
 # Simplify3D: "The hardware requirements listed below are for carbon fiber filled PLA filament."
 nozzle = { low = 200, high = 230, source = "https://www.simplify3d.com/resources/materials-guide/carbon-fiber-filled/" }
 bed = { low = 45, high = 60, source = "https://www.simplify3d.com/resources/materials-guide/carbon-fiber-filled/" }
 chamber = { none = true, source = "https://www.simplify3d.com/resources/materials-guide/carbon-fiber-filled/" }
+# Simplify3D: "Enclosure not required".
+enclosure = { value = "not_needed", source = "https://www.simplify3d.com/resources/materials-guide/carbon-fiber-filled/" }
 
 [pla-wood]
 # Simplify3D: wood filaments "combine a PLA base material with cork, wood dust, or other derivatives".
@@ -38,6 +44,8 @@ chamber = { none = true, source = "https://www.simplify3d.com/resources/material
 # Prusa drying table row "Woodfill": 45 °C, 6 hours.
 drying_temp = { value = 45, source = "https://help.prusa3d.com/article/drying-filament_332086" }
 drying_hours = { value = 6, source = "https://help.prusa3d.com/article/drying-filament_332086" }
+# Simplify3D: "Enclosure Not Required".
+enclosure = { value = "not_needed", source = "https://www.simplify3d.com/resources/materials-guide/wood-filled/" }
 
 [lw-pla]
 # Prusa: max expansion "around 240 - 250 ºC"; flow 1 - 0.35.
@@ -51,6 +59,8 @@ bed = { low = 75, high = 90, source = "https://www.simplify3d.com/resources/mate
 chamber = { none = true, source = "https://www.simplify3d.com/resources/materials-guide/petg/" }
 drying_temp = { value = 55, source = "https://help.prusa3d.com/article/drying-filament_332086" }
 drying_hours = { value = 6, source = "https://help.prusa3d.com/article/drying-filament_332086" }
+# Simplify3D: "Enclosure Not Required".
+enclosure = { value = "not_needed", source = "https://www.simplify3d.com/resources/materials-guide/petg/" }
 
 [pet]
 nozzle = { low = 230, high = 245, source = "https://wiki.polymaker.com/the-basics/3d-printing-materials/pet" }
@@ -58,6 +68,8 @@ bed = { low = 80, high = 90, source = "https://wiki.polymaker.com/the-basics/3d-
 density = { value = 1.38, usual = [1.370, 1.455], source = "https://en.wikipedia.org/wiki/Polyethylene_terephthalate" }
 glass_transition = { low = 67, high = 81, source = "https://en.wikipedia.org/wiki/Polyethylene_terephthalate" }
 melting_temperature = { value = 250, usual = [250, 260], source = "https://en.wikipedia.org/wiki/Polyethylene_terephthalate" }
+# Polymaker: "Amorphous structure minimizes shrinkage, enabling large, detailed prints without an enclosure".
+enclosure = { value = "not_needed", source = "https://wiki.polymaker.com/the-basics/3d-printing-materials/pet" }
 
 [pet-cf]
 # UltiMaker drying table row "PET CF", dedicated dryer.
@@ -72,11 +84,15 @@ drying_hours = { low = 4, high = 8, source = "https://support.ultimaker.com/arti
 # UltiMaker CPE TDS: "Glass transition ... 80.0 °C"; "Melting temperature ... - (amorphous)".
 glass_transition = { value = 80, source = "https://um-support-files.ultimaker.com/materials/2.85mm/tds/CPE/Ultimaker-CPE-TDS-v5.00.pdf" }
 melting_temperature = { none = true, source = "https://um-support-files.ultimaker.com/materials/2.85mm/tds/CPE/Ultimaker-CPE-TDS-v5.00.pdf" }
+# Prusa's material guide: CPE, enclosure "NO".
+enclosure = { value = "not_needed", source = "https://help.prusa3d.com/filament-material-guide" }
 
 [pctg]
 # MatterHackers PRO Series PCTG: "Heated Chamber: Not required"; "PCTG’s amorphous structure".
 chamber = { none = true, source = "https://www.matterhackers.com/store/l/matterhackers-pro-series-pctg-filament/sk/MTR4HXZN" }
 melting_temperature = { none = true, source = "https://www.matterhackers.com/store/l/matterhackers-pro-series-pctg-filament/sk/MTR4HXZN" }
+# MatterHackers: "Heated Chamber: Not required"; "without the need for an enclosed chamber".
+enclosure = { value = "not_needed", source = "https://www.matterhackers.com/store/l/matterhackers-pro-series-pctg-filament/sk/MTR4HXZN" }
 
 # ---------------------------------------------------------------- Flexibles
 [tpu]
@@ -89,6 +105,8 @@ drying_temp = { value = 60, source = "https://help.prusa3d.com/article/drying-fi
 drying_hours = { low = 4, high = 6, source = "https://help.prusa3d.com/article/drying-filament_332086" }
 # Forward AM (BASF) Ultrafuse TPU 95A TDS: "Glass Transition Temperature -25 °C".
 glass_transition = { value = -25, source = "https://cdn.shopify.com/s/files/1/0264/8791/4555/files/Ultrafuse_TPU_95A_TDS_EN_v1.0.pdf" }
+# Simplify3D "Flexible": "Enclosure Not Required".
+enclosure = { value = "not_needed", source = "https://www.simplify3d.com/resources/materials-guide/flexible/" }
 
 [tpe]
 # Prusa "Flexible materials": "Flexible filaments are TPE"; typical speed 20 mm/s, max 30-40 mm/s.
@@ -96,6 +114,8 @@ nozzle = { low = 230, high = 245, source = "https://help.prusa3d.com/article/fle
 bed = { low = 60, high = 75, source = "https://help.prusa3d.com/article/flexible-materials_2057" }
 print_speed = { value = 20, usual = [20, 40], source = "https://help.prusa3d.com/article/flexible-materials_2057" }
 chamber = { none = true, source = "https://www.simplify3d.com/resources/materials-guide/flexible/" }
+# Simplify3D "Flexible": "Enclosure Not Required".
+enclosure = { value = "not_needed", source = "https://www.simplify3d.com/resources/materials-guide/flexible/" }
 
 [tpc]
 # Prusa "Flexible materials" names TPEE (= TPC) among the flexible filaments its range covers.
@@ -107,6 +127,8 @@ bed = { low = 60, high = 75, source = "https://help.prusa3d.com/article/flexible
 melting_temperature = { low = 134, high = 174, source = "https://en.wikipedia.org/wiki/Polyether_block_amide" }
 # Siraya Tech Rebound PEBA 85A TDS: "Print Speed 30-120 mm/s".
 print_speed = { low = 30, high = 120, source = "https://siraya.tech/pages/rebound-peba-85a-filament-tds" }
+# Siraya Tech Rebound PEBA 85A TDS: "Enclosure Recommended".
+enclosure = { value = "recommended", source = "https://siraya.tech/pages/rebound-peba-85a-filament-tds" }
 
 # ---------------------------------------------------------------- ABS / ASA / HIPS
 [abs]
@@ -118,6 +140,8 @@ density = { low = 1.06, high = 1.08, source = "https://en.wikipedia.org/wiki/Acr
 glass_transition = { value = 105, source = "https://en.wikipedia.org/wiki/Acrylonitrile_butadiene_styrene" }
 # Polymaker: "Its amorphous structure allows it to soften gradually when heated rather than melting abruptly".
 melting_temperature = { none = true, source = "https://wiki.polymaker.com/the-basics/3d-printing-materials/abs" }
+# Simplify3D: "Enclosure Recommended".
+enclosure = { value = "recommended", source = "https://www.simplify3d.com/resources/materials-guide/abs/" }
 
 [asa]
 nozzle = { low = 240, high = 280, source = "https://wiki.polymaker.com/the-basics/3d-printing-materials/asa" }
@@ -130,6 +154,8 @@ drying_hours = { value = 4, source = "https://help.prusa3d.com/article/drying-fi
 glass_transition = { value = 100, source = "https://en.wikipedia.org/wiki/Acrylonitrile_styrene_acrylate" }
 # Wikipedia: "an amorphous thermoplastic".
 melting_temperature = { none = true, source = "https://en.wikipedia.org/wiki/Acrylonitrile_styrene_acrylate" }
+# Simplify3D: "Enclosure Required".
+enclosure = { value = "required", source = "https://www.simplify3d.com/resources/materials-guide/asa/" }
 
 [hips]
 nozzle = { low = 225, high = 255, source = "https://help.prusa3d.com/article/hips_167118" }
@@ -139,6 +165,8 @@ print_speed = { low = 40, high = 80, source = "https://cdn.shopify.com/s/files/1
 # Wikipedia: atactic polystyrene's random positioning "prevents the chains from aligning with sufficient
 # regularity to achieve any crystallinity".
 melting_temperature = { none = true, source = "https://en.wikipedia.org/wiki/Polystyrene" }
+# Simplify3D: "Enclosure Recomended".
+enclosure = { value = "recommended", source = "https://www.simplify3d.com/resources/materials-guide/hips/" }
 
 # ---------------------------------------------------------------- Nylons
 [pa]
@@ -151,6 +179,8 @@ drying_temp = { low = 50, high = 70, source = "https://wiki.polymaker.com/the-ba
 drying_hours = { low = 6, high = 8, source = "https://wiki.polymaker.com/the-basics/3d-printing-materials/pa" }
 # Wikipedia "Glass transition", polymer table: "Polyamide (PA) | 47–60".
 glass_transition = { low = 47, high = 60, source = "https://en.wikipedia.org/wiki/Glass_transition" }
+# Simplify3D "Nylon": "Enclosure Recommended".
+enclosure = { value = "recommended", source = "https://www.simplify3d.com/resources/materials-guide/nylon/" }
 
 [pa-cf]
 # Polymaker CF page: "Nylon-CF and PC-CF require drying (70–80°C for 4–6 hours)".
@@ -163,6 +193,8 @@ nozzle = { low = 250, high = 270, source = "https://wiki.polymaker.com/the-basic
 density = { low = 1.13, high = 1.16, source = "https://en.wikipedia.org/wiki/Nylon_11" }
 glass_transition = { low = 48, high = 60, source = "https://en.wikipedia.org/wiki/Nylon_11" }
 melting_temperature = { low = 210, high = 220, source = "https://en.wikipedia.org/wiki/Nylon_11" }
+# Simplify3D "Nylon": "Enclosure Recommended".
+enclosure = { value = "recommended", source = "https://www.simplify3d.com/resources/materials-guide/nylon/" }
 
 [pa6-cf]
 # Polymaker CF page: Nylon-CF base "Nylon (PA6/PA12)".
@@ -174,6 +206,8 @@ drying_hours = { low = 4, high = 6, source = "https://wiki.polymaker.com/the-bas
 nozzle = { low = 240, high = 260, source = "https://wiki.polymaker.com/the-basics/fun-3d-printing-facts/types-of-nylon-used-in-fdm-3d-printing" }
 density = { value = 1.01, source = "https://en.wikipedia.org/wiki/Nylon_12" }
 melting_temperature = { low = 178, high = 180, source = "https://en.wikipedia.org/wiki/Nylon_12" }
+# Simplify3D "Nylon": "Enclosure Recommended".
+enclosure = { value = "recommended", source = "https://www.simplify3d.com/resources/materials-guide/nylon/" }
 
 [pa12-cf]
 drying_temp = { low = 70, high = 80, source = "https://wiki.polymaker.com/the-basics/3d-printing-materials/carbon-fiber-reinforced-filaments" }
@@ -183,6 +217,8 @@ drying_hours = { low = 4, high = 6, source = "https://wiki.polymaker.com/the-bas
 density = { low = 1.03, high = 1.05, source = "https://en.wikipedia.org/wiki/Nylon_11" }
 glass_transition = { value = 42, source = "https://en.wikipedia.org/wiki/Nylon_11" }
 melting_temperature = { low = 180, high = 190, source = "https://en.wikipedia.org/wiki/Nylon_11" }
+# Simplify3D "Nylon": "Enclosure Recommended".
+enclosure = { value = "recommended", source = "https://www.simplify3d.com/resources/materials-guide/nylon/" }
 
 [pa11-cf]
 drying_temp = { value = 90, source = "https://help.prusa3d.com/article/drying-filament_332086" }
@@ -200,6 +236,8 @@ drying_temp = { value = 85, source = "https://help.prusa3d.com/article/drying-fi
 drying_hours = { value = 5, source = "https://help.prusa3d.com/article/drying-filament_332086" }
 density = { low = 1.20, high = 1.22, source = "https://en.wikipedia.org/wiki/Polycarbonate" }
 glass_transition = { value = 147, source = "https://en.wikipedia.org/wiki/Polycarbonate" }
+# Simplify3D "Polycarbonate": "Enclosure Required".
+enclosure = { value = "required", source = "https://www.simplify3d.com/resources/materials-guide/polycarbonate/" }
 
 [pc-cf]
 # Polymaker CF page: PC-CF "Demands high nozzle temperatures (300–330°C) and enclosed printers".
@@ -218,6 +256,8 @@ drying_temp = { value = 70, source = "https://wiki.polymaker.com/the-basics/3d-p
 drying_hours = { low = 4, high = 6, source = "https://wiki.polymaker.com/the-basics/3d-printing-materials/pp" }
 density = { low = 0.895, high = 0.93, source = "https://en.wikipedia.org/wiki/Polypropylene" }
 melting_temperature = { low = 130, high = 171, source = "https://en.wikipedia.org/wiki/Polypropylene" }
+# Simplify3D "Polypropylene": "Enclosure Recommended".
+enclosure = { value = "recommended", source = "https://www.simplify3d.com/resources/materials-guide/polypropylene/" }
 
 [pp-cf]
 # Polymaker PP page: "pure PP: 210–230°C, composites: 250–280°C".
@@ -241,6 +281,8 @@ density = { low = 1.19, high = 1.31, source = "https://en.wikipedia.org/wiki/Pol
 melting_temperature = { value = 200, source = "https://en.wikipedia.org/wiki/Polyvinyl_alcohol" }
 # UltiMaker PVA TDS: "Glass transition ISO 11357 (DSC, 10 °C / min) 58.4 °C".
 glass_transition = { value = 58, source = "https://um-support-files.ultimaker.com/materials/2.85mm/tds/PVA/Ultimaker-PVA-TDS-v5.00.pdf" }
+# Simplify3D: "Enclosure Not Required".
+enclosure = { value = "not_needed", source = "https://www.simplify3d.com/resources/materials-guide/pva/" }
 
 [bvoh]
 nozzle = { value = 215, source = "https://help.prusa3d.com/article/water-soluble-bvoh-pva_167012" }
@@ -249,6 +291,8 @@ bed = { value = 60, source = "https://help.prusa3d.com/article/water-soluble-bvo
 glass_transition = { value = 68, source = "https://www.verbatim-europe.com/en/product/55903?country=ES" }
 melting_temperature = { value = 176, source = "https://www.verbatim-europe.com/en/product/55903?country=ES" }
 print_speed = { value = 30, source = "https://www.verbatim-europe.com/en/product/55903?country=ES" }
+# Prusa's material guide: "PVA / BVOH", enclosure "NO".
+enclosure = { value = "not_needed", source = "https://help.prusa3d.com/filament-material-guide" }
 
 [pvb]
 # Prusa: "215±10 °C".
@@ -256,6 +300,8 @@ nozzle = { value = 215, usual = [205, 225], source = "https://help.prusa3d.com/a
 bed = { value = 75, source = "https://help.prusa3d.com/article/pvb_196708" }
 drying_temp = { value = 45, source = "https://help.prusa3d.com/article/drying-filament_332086" }
 drying_hours = { value = 8, source = "https://help.prusa3d.com/article/drying-filament_332086" }
+# Prusa's material guide: PVB, enclosure "NO".
+enclosure = { value = "not_needed", source = "https://help.prusa3d.com/filament-material-guide" }
 
 # ---------------------------------------------------------------- High-temperature
 [pps]
@@ -298,6 +344,8 @@ drying_hours = { low = 3, high = 6, source = "https://www.aon3d.com/peek-3d-prin
 density = { value = 1.32, source = "https://en.wikipedia.org/wiki/Polyether_ether_ketone" }
 glass_transition = { value = 143, source = "https://www.aon3d.com/peek-3d-printing-guide/" }
 melting_temperature = { value = 343, source = "https://www.aon3d.com/peek-3d-printing-guide/" }
+# AON3D: "the build chamber temperature must be in excess of 133°C".
+enclosure = { value = "required", source = "https://www.aon3d.com/peek-3d-printing-guide/" }
 
 [pekk]
 # AON3D values are for PEKK-A (the amorphous-printing grade).
@@ -323,6 +371,8 @@ drying_temp = { value = 110, source = "https://help.prusa3d.com/article/ppsu-pol
 drying_hours = { value = 4, source = "https://help.prusa3d.com/article/ppsu-polyphenylsulfone_789273" }
 # Forward AM (BASF) Ultrafuse PPSU TDS: "Print Speed 25 – 100 mm/s".
 print_speed = { low = 25, high = 100, source = "https://cdn.shopify.com/s/files/1/1339/4265/files/BASF_Ultrafuse_PPSU_TDS_EN_v2.0.pdf" }
+# Prusa: "Printing this material requires an enclosed and heated chamber".
+enclosure = { value = "required", source = "https://help.prusa3d.com/article/ppsu-polyphenylsulfone_789273" }
 
 # ---------------------------------------------------------------- Other base polymers (properties only)
 [pom]
@@ -347,11 +397,18 @@ melting_temperature = { none = true, source = "https://en.wikipedia.org/wiki/Pol
 print_speed = { value = 50, source = "https://cdn.shopify.com/s/files/1/1339/4265/files/3DIAKON-TDS-27-05-2019.pdf" }
 drying_temp = { low = 70, high = 80, source = "https://cdn.shopify.com/s/files/1/1339/4265/files/3DIAKON-TDS-27-05-2019.pdf" }
 drying_hours = { low = 6, high = 12, source = "https://cdn.shopify.com/s/files/1/1339/4265/files/3DIAKON-TDS-27-05-2019.pdf" }
+# Mitsubishi Chemical 3Diakon TDS: "We recommend to print large objects of 3Diakon™ in heated chambers".
+enclosure = { value = "recommended", source = "https://cdn.shopify.com/s/files/1/1339/4265/files/3DIAKON-TDS-27-05-2019.pdf" }
 
 [pvdf]
 density = { value = 1.78, source = "https://en.wikipedia.org/wiki/Polyvinylidene_fluoride" }
 glass_transition = { value = -35, source = "https://en.wikipedia.org/wiki/Polyvinylidene_fluoride" }
 melting_temperature = { value = 177, source = "https://en.wikipedia.org/wiki/Polyvinylidene_fluoride" }
+# 3DXTech FluorX PVDF: "Heated Chamber Recommended".
+enclosure = { value = "recommended", source = "https://www.3dxtech.com/product/fluorx-pvdf/" }
+# Solvay Solef PVDF AM filament TDS: "Filament drying conditions: drying not needed".
+drying_temp = { none = true, source = "https://cdn.shopify.com/s/files/1/0672/7306/4714/files/SOLEF_PVDF_AM_FILAMENT_MSC_NT_1_TDS.pdf" }
+drying_hours = { none = true, source = "https://cdn.shopify.com/s/files/1/0672/7306/4714/files/SOLEF_PVDF_AM_FILAMENT_MSC_NT_1_TDS.pdf" }
 
 [pcl]
 density = { value = 1.145, source = "https://en.wikipedia.org/wiki/Polycaprolactone" }
@@ -387,6 +444,8 @@ drying_hours = { value = 6, source = "https://colorfabb.com/print-support" }
 [ppa]
 # Siraya Tech Fibreheart PPA TDS: print speed "30-120 mm/s".
 print_speed = { low = 30, high = 120, source = "https://siraya.tech/pages/siraya-tech-fibreheart-ppa-filament-tds" }
+# Siraya Tech Fibreheart PPA TDS: "Use an enclosure to maintain consistent temperature and reduce potential warping".
+enclosure = { value = "recommended", source = "https://siraya.tech/pages/siraya-tech-fibreheart-ppa-filament-tds" }
 
 [tpi]
 # Mitsui Chemicals: "AURUM™ has a glass transition temperature (Tg) of 245oC".
