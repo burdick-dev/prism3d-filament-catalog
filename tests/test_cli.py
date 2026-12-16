@@ -2,6 +2,7 @@ import datetime as dt
 import gzip
 import hashlib
 import json
+import re
 import shutil
 from collections.abc import Callable
 from contextlib import closing
@@ -189,16 +190,20 @@ def test_verify_distinguishes_passing_failed_and_unchecked_values(
 
     assert exited.value.code == status
     assert requested == ([SHEET_URL] if case == "changed" else [])
-    output = capsys.readouterr().out
+    output, timing = capsys.readouterr().out.rsplit("\n", 2)[0:2]
     if case == "changed":
+        assert re.search(rf"^ABS: fetched {re.escape(SHEET_URL)} in \d+\.\d s$", output, re.M)
         assert "the sheet has changed since it was read; scrape it again" in output
-        assert "no value failed, but 1 quotes are unchecked" in output
+        assert output.endswith("no value failed, but 1 quotes are unchecked, which is not a pass")
+        assert re.fullmatch(r"0 sheets from the cache, 1 fetched \(\S+ 1 in \d+\.\d s\); .*", timing)
     elif case == "disagrees":
         assert "ABS: melt_flow_rate: the Open Filament Database gives 45 g/10 min" in output
         assert f"\n    {QUOTE}\n" in output
-        assert output.endswith("1 problems\n")
+        assert output.endswith("1 problems")
     else:
-        assert output == "every published value passed\n"
+        assert output == "every published value passed"
+        cached_only = r"1 sheets from the cache, 0 fetched; reading and checking \d+\.\d s; pauses 0\.0 s"
+        assert re.fullmatch(cached_only, timing)
 
 
 @pytest.mark.usefixtures("workspace")
