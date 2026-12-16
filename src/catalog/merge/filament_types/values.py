@@ -268,7 +268,12 @@ def _resolve(own: TypeValue | None, base: TypeValue | None) -> TypeValue | None:
     takes nothing away from the base's; otherwise the base's stands, and ``own`` fills a gap."""
     if own is None or base is None:
         return own or base
-    return own if _well_founded(own) and not (_empty(own) and not _empty(base)) else base
+    return own if _overrides(own, base) else base
+
+
+def _overrides(own: TypeValue, base: TypeValue) -> bool:
+    """Whether a trait type's value replaces its base's: well founded, and taking nothing away."""
+    return _well_founded(own) and (_empty(base) or not _empty(own))
 
 
 def _well_founded(value: TypeValue) -> bool:

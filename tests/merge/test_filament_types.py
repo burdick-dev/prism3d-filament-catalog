@@ -32,6 +32,7 @@ from catalog.merge.filament_types.values import (
     _enclosure,
     _in_order,
     _level_of,
+    _overrides,
     _resolve,
     _stated,
     _table_level,
@@ -314,6 +315,15 @@ def test_resolve_keeps_a_well_founded_value_that_takes_nothing_away() -> None:
     assert _resolve(thin, None) is thin
     assert _resolve(None, base) is base
     assert _resolve(None, None) is None
+
+
+def test_a_well_founded_value_overrides_unless_it_takes_away() -> None:
+    sure, base = _value(60, count=OVERRIDE_FROM), _value(55, source=TABLE, count=None)
+    assert _overrides(sure, base)
+    assert not _overrides(_value(60), base)
+    assert not _overrides(_value(source=TABLE, count=None), base)
+    assert _overrides(_value(source=TABLE, count=None), _value())
+    assert _overrides(_value(level="required", count=OVERRIDE_FROM), _value(level="not_needed"))
 
 
 def test_a_value_is_well_founded_from_the_table_or_enough_filaments() -> None:
