@@ -69,6 +69,14 @@ nozzle = { low = 230, high = 260, source = "https://support.ultimaker.com/articl
 bed = { low = 70, high = 85, source = "https://support.ultimaker.com/articles/Knowledge/1667337602543" }
 drying_temp = { value = 65, source = "https://support.ultimaker.com/articles/Knowledge/1667337602543" }
 drying_hours = { low = 4, high = 8, source = "https://support.ultimaker.com/articles/Knowledge/1667337602543" }
+# UltiMaker CPE TDS: "Glass transition ... 80.0 °C"; "Melting temperature ... - (amorphous)".
+glass_transition = { value = 80, source = "https://um-support-files.ultimaker.com/materials/2.85mm/tds/CPE/Ultimaker-CPE-TDS-v5.00.pdf" }
+melting_temperature = { none = true, source = "https://um-support-files.ultimaker.com/materials/2.85mm/tds/CPE/Ultimaker-CPE-TDS-v5.00.pdf" }
+
+[pctg]
+# MatterHackers PRO Series PCTG: "Heated Chamber: Not required"; "PCTG’s amorphous structure".
+chamber = { none = true, source = "https://www.matterhackers.com/store/l/matterhackers-pro-series-pctg-filament/sk/MTR4HXZN" }
+melting_temperature = { none = true, source = "https://www.matterhackers.com/store/l/matterhackers-pro-series-pctg-filament/sk/MTR4HXZN" }
 
 # ---------------------------------------------------------------- Flexibles
 [tpu]
@@ -79,6 +87,8 @@ print_speed = { low = 15, high = 40, source = "https://wiki.polymaker.com/the-ba
 chamber = { none = true, source = "https://www.simplify3d.com/resources/materials-guide/flexible/" }
 drying_temp = { value = 60, source = "https://help.prusa3d.com/article/drying-filament_332086" }
 drying_hours = { low = 4, high = 6, source = "https://help.prusa3d.com/article/drying-filament_332086" }
+# Forward AM (BASF) Ultrafuse TPU 95A TDS: "Glass Transition Temperature -25 °C".
+glass_transition = { value = -25, source = "https://cdn.shopify.com/s/files/1/0264/8791/4555/files/Ultrafuse_TPU_95A_TDS_EN_v1.0.pdf" }
 
 [tpe]
 # Prusa "Flexible materials": "Flexible filaments are TPE"; typical speed 20 mm/s, max 30-40 mm/s.
@@ -91,6 +101,12 @@ chamber = { none = true, source = "https://www.simplify3d.com/resources/material
 # Prusa "Flexible materials" names TPEE (= TPC) among the flexible filaments its range covers.
 nozzle = { low = 230, high = 245, source = "https://help.prusa3d.com/article/flexible-materials_2057" }
 bed = { low = 60, high = 75, source = "https://help.prusa3d.com/article/flexible-materials_2057" }
+
+[peba]
+# Wikipedia properties table: "Melting Point °C 134–174".
+melting_temperature = { low = 134, high = 174, source = "https://en.wikipedia.org/wiki/Polyether_block_amide" }
+# Siraya Tech Rebound PEBA 85A TDS: "Print Speed 30-120 mm/s".
+print_speed = { low = 30, high = 120, source = "https://siraya.tech/pages/rebound-peba-85a-filament-tds" }
 
 # ---------------------------------------------------------------- ABS / ASA / HIPS
 [abs]
@@ -118,6 +134,11 @@ melting_temperature = { none = true, source = "https://en.wikipedia.org/wiki/Acr
 [hips]
 nozzle = { low = 225, high = 255, source = "https://help.prusa3d.com/article/hips_167118" }
 bed = { low = 100, high = 110, source = "https://help.prusa3d.com/article/hips_167118" }
+# Innofil3D (BASF) HiPS TDS: "Print speed 40 – 80 mm/s".
+print_speed = { low = 40, high = 80, source = "https://cdn.shopify.com/s/files/1/0264/8791/4555/files/TDS-EN-Innofil3D-HiPS-170529.pdf" }
+# Wikipedia: atactic polystyrene's random positioning "prevents the chains from aligning with sufficient
+# regularity to achieve any crystallinity".
+melting_temperature = { none = true, source = "https://en.wikipedia.org/wiki/Polystyrene" }
 
 # ---------------------------------------------------------------- Nylons
 [pa]
@@ -128,6 +149,8 @@ print_speed = { low = 30, high = 60, source = "https://wiki.polymaker.com/the-ba
 chamber = { value = 45, source = "https://www.simplify3d.com/resources/materials-guide/nylon/" }
 drying_temp = { low = 50, high = 70, source = "https://wiki.polymaker.com/the-basics/3d-printing-materials/pa" }
 drying_hours = { low = 6, high = 8, source = "https://wiki.polymaker.com/the-basics/3d-printing-materials/pa" }
+# Wikipedia "Glass transition", polymer table: "Polyamide (PA) | 47–60".
+glass_transition = { low = 47, high = 60, source = "https://en.wikipedia.org/wiki/Glass_transition" }
 
 [pa-cf]
 # Polymaker CF page: "Nylon-CF and PC-CF require drying (70–80°C for 4–6 hours)".
@@ -216,10 +239,16 @@ drying_temp = { value = 50, source = "https://support.ultimaker.com/articles/Kno
 drying_hours = { low = 10, high = 20, source = "https://support.ultimaker.com/articles/Knowledge/1667412438817" }
 density = { low = 1.19, high = 1.31, source = "https://en.wikipedia.org/wiki/Polyvinyl_alcohol" }
 melting_temperature = { value = 200, source = "https://en.wikipedia.org/wiki/Polyvinyl_alcohol" }
+# UltiMaker PVA TDS: "Glass transition ISO 11357 (DSC, 10 °C / min) 58.4 °C".
+glass_transition = { value = 58, source = "https://um-support-files.ultimaker.com/materials/2.85mm/tds/PVA/Ultimaker-PVA-TDS-v5.00.pdf" }
 
 [bvoh]
 nozzle = { value = 215, source = "https://help.prusa3d.com/article/water-soluble-bvoh-pva_167012" }
 bed = { value = 60, source = "https://help.prusa3d.com/article/water-soluble-bvoh-pva_167012" }
+# Verbatim BVOH: "Glass transition temperature: 68 °C", "Melt temperature: 176 °C", "Printing speed: 30 mm/s".
+glass_transition = { value = 68, source = "https://www.verbatim-europe.com/en/product/55903?country=ES" }
+melting_temperature = { value = 176, source = "https://www.verbatim-europe.com/en/product/55903?country=ES" }
+print_speed = { value = 30, source = "https://www.verbatim-europe.com/en/product/55903?country=ES" }
 
 [pvb]
 # Prusa: "215±10 °C".
@@ -238,6 +267,8 @@ drying_temp = { low = 100, high = 140, source = "https://www.aon3d.com/pps-print
 drying_hours = { low = 8, high = 12, source = "https://www.aon3d.com/pps-printing-guide/" }
 glass_transition = { value = 85, source = "https://www.aon3d.com/pps-printing-guide/" }
 melting_temperature = { low = 280, high = 290, source = "https://wiki.polymaker.com/the-basics/3d-printing-materials/pps" }
+# AON3D parameters table, chamber: "60 °C or higher may be recommended".
+chamber = { value = 60, source = "https://www.aon3d.com/pps-printing-guide/" }
 
 [pps-cf]
 # UltiMaker drying table row "PPS CF", dedicated dryer.
@@ -284,19 +315,38 @@ density = { low = 1.28, high = 1.30, source = "https://www.aon3d.com/ppsu-polyph
 glass_transition = { low = 220, high = 225, source = "https://www.aon3d.com/ppsu-polyphenylsulfone-material-properties-and-applications/" }
 # AON3D: "an amorphous high-performance thermoplastic".
 melting_temperature = { none = true, source = "https://www.aon3d.com/ppsu-polyphenylsulfone-material-properties-and-applications/" }
+# Prusa: "Recommended bed temperature: 140 - 155°C"; "an enclosed and heated chamber with a minimum
+# temperature of 65°C"; "drying the filament for at least four hours at 110°C before printing".
+bed = { low = 140, high = 155, source = "https://help.prusa3d.com/article/ppsu-polyphenylsulfone_789273" }
+chamber = { value = 65, source = "https://help.prusa3d.com/article/ppsu-polyphenylsulfone_789273" }
+drying_temp = { value = 110, source = "https://help.prusa3d.com/article/ppsu-polyphenylsulfone_789273" }
+drying_hours = { value = 4, source = "https://help.prusa3d.com/article/ppsu-polyphenylsulfone_789273" }
+# Forward AM (BASF) Ultrafuse PPSU TDS: "Print Speed 25 – 100 mm/s".
+print_speed = { low = 25, high = 100, source = "https://cdn.shopify.com/s/files/1/1339/4265/files/BASF_Ultrafuse_PPSU_TDS_EN_v2.0.pdf" }
 
 # ---------------------------------------------------------------- Other base polymers (properties only)
 [pom]
 density = { low = 1.41, high = 1.42, source = "https://en.wikipedia.org/wiki/Polyoxymethylene" }
 melting_temperature = { value = 175, source = "https://en.wikipedia.org/wiki/Polyoxymethylene" }
+# German Wikipedia's properties table, Glasübergangstemperatur: "−60 °C" (POM-H and POM-C).
+glass_transition = { value = -60, source = "https://de.wikipedia.org/wiki/Polyoxymethylene" }
 
 [pbt]
 melting_temperature = { value = 223, source = "https://en.wikipedia.org/wiki/Polybutylene_terephthalate" }
+# German Wikipedia: "Glastemperatur" 47 °C; density "1,280 g·cm−3 (amorph)" to "1,403 g·cm−3 (kristallin)".
+glass_transition = { value = 47, source = "https://de.wikipedia.org/wiki/Polybutylenterephthalat" }
+density = { low = 1.28, high = 1.403, source = "https://de.wikipedia.org/wiki/Polybutylenterephthalat" }
 
 [pmma]
 density = { value = 1.18, usual = [1.17, 1.20], source = "https://en.wikipedia.org/wiki/Poly(methyl_methacrylate)" }
 # Atactic PMMA 105 °C; commercial grades 85–165 °C.
 glass_transition = { value = 105, usual = [85, 165], source = "https://en.wikipedia.org/wiki/Poly(methyl_methacrylate)" }
+# Wikipedia: "it is a non-crystalline vitreous substance".
+melting_temperature = { none = true, source = "https://en.wikipedia.org/wiki/Poly(methyl_methacrylate)" }
+# Mitsubishi Chemical 3Diakon TDS: "Print Speed 50 mm/s"; "Drying Required 6-12 hours 70-80°C suggested".
+print_speed = { value = 50, source = "https://cdn.shopify.com/s/files/1/1339/4265/files/3DIAKON-TDS-27-05-2019.pdf" }
+drying_temp = { low = 70, high = 80, source = "https://cdn.shopify.com/s/files/1/1339/4265/files/3DIAKON-TDS-27-05-2019.pdf" }
+drying_hours = { low = 6, high = 12, source = "https://cdn.shopify.com/s/files/1/1339/4265/files/3DIAKON-TDS-27-05-2019.pdf" }
 
 [pvdf]
 density = { value = 1.78, source = "https://en.wikipedia.org/wiki/Polyvinylidene_fluoride" }
@@ -307,14 +357,37 @@ melting_temperature = { value = 177, source = "https://en.wikipedia.org/wiki/Pol
 density = { value = 1.145, source = "https://en.wikipedia.org/wiki/Polycaprolactone" }
 glass_transition = { value = -60, source = "https://en.wikipedia.org/wiki/Polycaprolactone" }
 melting_temperature = { value = 60, source = "https://en.wikipedia.org/wiki/Polycaprolactone" }
+# 3D4Makers Facilan PCL100 TDS: "Print Speed 20 - 40 mm/s".
+print_speed = { low = 20, high = 40, source = "https://cdn.shopify.com/s/files/1/0762/2839/files/TDS_Facilan_PCL100_filament_V1.4.pdf" }
 
 [ppe]
 glass_transition = { value = 215, source = "https://en.wikipedia.org/wiki/Poly(p-phenylene_oxide)" }
 # Wikipedia: "PPE is an amorphous high-performance plastic."
 melting_temperature = { none = true, source = "https://en.wikipedia.org/wiki/Poly(p-phenylene_oxide)" }
+# Hotty, XYRON 240Z (modified PPE): "Printing Speed : 20-50mm/sec", "Drying Temperature : 90°C for 3-5 hours".
+print_speed = { low = 20, high = 50, source = "https://www.hotty.co.jp/en/product/hp-filament-xyron/" }
+drying_temp = { value = 90, source = "https://www.hotty.co.jp/en/product/hp-filament-xyron/" }
+drying_hours = { low = 3, high = 5, source = "https://www.hotty.co.jp/en/product/hp-filament-xyron/" }
 
 [pvc]
 # Rigid PVC column of the article's properties table (flexible PVC: 1.1–1.35).
 density = { low = 1.3, high = 1.45, source = "https://en.wikipedia.org/wiki/Polyvinyl_chloride" }
 glass_transition = { value = 82, source = "https://en.wikipedia.org/wiki/Polyvinyl_chloride" }
 melting_temperature = { low = 100, high = 260, source = "https://en.wikipedia.org/wiki/Polyvinyl_chloride" }
+# Fillamentum Vinyl 303: "Printing Speed: 40 – 60 mm/s".
+print_speed = { low = 40, high = 60, source = "https://shop.fillamentum.com/products/vinyl-303-natural" }
+
+[pha]
+# colorFabb allPHA: "Advised 3d print speed 40 - 80 mm/s".
+print_speed = { low = 40, high = 80, source = "https://colorfabb.com/allpha-white" }
+# colorFabb compound allPHA TDS: "Drying advice 70°C for 6-9 hours".
+drying_temp = { value = 70, source = "https://colorfabb.com/media/datasheets/tds/colorfabb/TDS_E%20colorFabb%20compound%20allPHA.pdf" }
+drying_hours = { low = 6, high = 9, source = "https://colorfabb.com/media/datasheets/tds/colorfabb/TDS_E%20colorFabb%20compound%20allPHA.pdf" }
+
+[ppa]
+# Siraya Tech Fibreheart PPA TDS: print speed "30-120 mm/s".
+print_speed = { low = 30, high = 120, source = "https://siraya.tech/pages/siraya-tech-fibreheart-ppa-filament-tds" }
+
+[tpi]
+# Mitsui Chemicals: "AURUM™ has a glass transition temperature (Tg) of 245oC".
+glass_transition = { value = 245, source = "https://us.mitsuichemicals.com/service/product/aurum.htm" }
