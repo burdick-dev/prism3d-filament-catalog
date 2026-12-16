@@ -1,0 +1,65 @@
+name: quotes
+# Checks that every page values.toml names still says what its entry quotes (catalog-quotes), and
+# keeps one issue open while any does not: the entry's value is then to check against the page, or
+# against a new source. The run never changes the table. The issue is closed once every quote is
+# found again.
+on:
+  # Weekly, Monday, at an hour that isn't on the hour, when GitHub's scheduler is busiest.
+  schedule:
+    - cron: "41 7 * * 1"
+  workflow_dispatch:
+concurrency: quotes
+permissions:
+  contents: read
+jobs:
+  quotes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    # About 80 pages, paced as the sheets are: some minutes.
+    timeout-minutes: 30
+    env:
+      TITLE: values.toml quotes no longer found on their pages
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # DoltLite takes the place of the sqlite3 module's library, which needs a Python that links
+      # libsqlite3 dynamically: this one, not one uv downloads.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      # 1: a quote is not on its page; 2: only pages could not be fetched, which is not a pass.
+      - id: check
+        run: |
+          status=0
+          uv run catalog-quotes --report "$RUNNER_TEMP/report.md" || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -gt 2 ]; then exit "$status"; fi
+      - name: Keep the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ steps.check.outputs.status }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # Only the workflow's own issue counts, so an issue someone else titles alike is left alone.
+          number=$(gh issue list --state open --author app/github-actions --search "\"$TITLE\" in:title" \
+            --json number,title -q ".[] | select(.title == env.TITLE) | .number" | head -n 1)
+          if [ "$STATUS" = "0" ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --comment "Every quote was found again: $RUN"
+            fi
+            exit 0
+          fi
+          printf '%s\n\nFound by %s.\n' "$(cat "$RUNNER_TEMP/report.md")" "$RUN" > "$RUNNER_TEMP/body.md"
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          # A quote not on its page fails the run, so it shows in the Actions list too.
+          if [ "$STATUS" = "1" ]; then exit 1; fi
