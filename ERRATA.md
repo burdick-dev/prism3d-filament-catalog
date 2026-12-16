@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a result from molded test pieces, a result that depends on its test piece where neither the sheet nor its row says the piece was printed, or a row that is not one exact result.
 
-679 values held back from 114 filaments' sheets: 8 failed a check, 14 doubted by its reader, 657 excluded by a rule. 32 sheets held back whole, and 28 not fetched or read.
+679 values held back from 114 filaments' sheets: 8 failed a check, 14 doubted by its reader, 657 excluded by a rule. 32 sheets held back whole, and 24 not fetched or read.
 
 ## Values held back
 
@@ -1603,12 +1603,3 @@ From <https://media.sunlu.com/prod/20260330/e8b9c06a-4b93-46cb-9532-d9deb185a7c8
 | Rapid TPU 95A | <https://eu.elegoo.com/products/rapid-tpu-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/rapid-tpu-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
 | Silk PLA | <https://eu.elegoo.com/products/elegoo-silk-pla-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/elegoo-silk-pla-filament-1-75mm-colored-1kg on 2026-12-15 are kept |
 | TPU 95A | <https://eu.elegoo.com/products/tpu-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/tpu-filament-1-75mm-colored-1kg on 2026-12-14 are kept |
-
-### Prusament
-
-| Filament | Sheet | Kind | Why |
-|---|---|---|---|
-| PA11-CF | <https://prusament.com/wp-content/uploads/2022/08/TDS_PA11CFB.pdf> | `not_fetched` | not fetched: \[SSL: UNEXPECTED\_EOF\_WHILE\_READING\] EOF occurred in violation of protocol (\_ssl.c:1087); the values read from https://prusament.com/wp-content/uploads/2022/08/TDS\_PA11CFB.pdf on 2026-12-13 are kept |
-| PC-CF | <https://prusament.com/wp-content/uploads/2023/04/TDS_Prusament-PCCF_2023_EN.pdf> | `not_fetched` | not fetched: \[SSL: UNEXPECTED\_EOF\_WHILE\_READING\] EOF occurred in violation of protocol (\_ssl.c:1087); the values read from https://prusament.com/wp-content/uploads/2023/04/TDS\_Prusament-PCCF\_2023\_EN.pdf on 2026-12-13 are kept |
-| PETG Tungsten | <https://prusament.com/wp-content/uploads/2023/03/TDS_Prusament-PETG-Tungsten-75_EN-1.pdf> | `not_fetched` | not fetched: \[SSL: UNEXPECTED\_EOF\_WHILE\_READING\] EOF occurred in violation of protocol (\_ssl.c:1087); the values read from https://prusament.com/wp-content/uploads/2023/03/TDS\_Prusament-PETG-Tungsten-75\_EN-1.pdf on 2026-12-13 are kept |
-| PETG V0 | <https://prusament.com/wp-content/uploads/2023/07/PETG_V0_ENG.pdf> | `not_fetched` | not fetched: \[SSL: UNEXPECTED\_EOF\_WHILE\_READING\] EOF occurred in violation of protocol (\_ssl.c:1087); the values read from https://prusament.com/wp-content/uploads/2023/07/PETG\_V0\_ENG.pdf on 2026-12-13 are kept |
