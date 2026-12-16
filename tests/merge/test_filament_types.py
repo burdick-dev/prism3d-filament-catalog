@@ -23,10 +23,14 @@ from catalog.merge.filament_types.values import (
     LEVELS,
     PROPERTIES,
     TABLE,
+    _base_of,
+    _candidates,
+    _catalog_level,
     _covering,
     _enclosure,
     _in_order,
     _stated,
+    _table_level,
     table,
     type_values,
 )
@@ -352,3 +356,28 @@ def test_type_values_lists_the_numbers_then_the_enclosures() -> None:
         ("pla-cf", ENCLOSURE),
     ]
     assert type_values([PLA], [], {}) == []
+
+
+def test_a_level_is_looked_for_in_the_table_then_the_filaments() -> None:
+    listed = {"pla": {ENCLOSURE: {"value": "recommended", "source": "https://example.com/pla"}}}
+    found_in_table = _table_level(PLA, listed)
+    assert found_in_table is not None
+    assert (found_in_table[0], found_in_table[1].source, found_in_table[1].url) == (
+        "recommended",
+        TABLE,
+        "https://example.com/pla",
+    )
+    assert _table_level(PLA_CF, listed) is None
+    tied = {"pla": [_filament("a", enclosure="not_needed"), _filament("b", enclosure="required")]}
+    found = _catalog_level(PLA, tied)
+    assert found is not None
+    assert (found[0], found[1].count, found[1].source) == ("required", 2, CATALOG)
+    assert _catalog_level(PLA_CF, tied) is None
+
+
+def test_a_trait_type_is_looked_up_then_its_base() -> None:
+    by_id = {"pla": PLA, "pla-cf": PLA_CF}
+    assert _base_of(PLA_CF, by_id) == PLA
+    assert _base_of(PLA, by_id) is None
+    assert _candidates(PLA_CF, PLA) == [PLA_CF, PLA]
+    assert _candidates(PLA, None) == [PLA]

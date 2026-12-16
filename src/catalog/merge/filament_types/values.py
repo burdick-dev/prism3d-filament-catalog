@@ -235,20 +235,29 @@ def _a_range(entry: dict[str, Any]) -> bool:
 def type_values(
     types: Sequence[Type], placed: Sequence[tuple[Type, Filament]], listed: dict[str, dict[str, dict[str, Any]]]
 ) -> list[TypeValue]:
-    """Every type's value for each property it has one for, by type, then ``PROPERTIES``."""
+    """Every type's value for each property it has one for, by type, then ``PROPERTIES``; then
+    each type's enclosure."""
     members: dict[str, list[Filament]] = {}
     for type, filament in placed:
         members.setdefault(type.id, []).append(filament)
     by_id = {type.id: type for type in types}
     found = [
-        _Lookup(type, by_id.get(type_id(type.base, None)) if type.trait else None, property, members, listed).value()
+        _Lookup(type, _base_of(type, by_id), property, members, listed).value()
         for type in types
         for property in PROPERTIES
     ]
-    enclosures = [
-        _enclosure(type, by_id.get(type_id(type.base, None)) if type.trait else None, members, listed) for type in types
-    ]
-    return [value for value in found if value is not None] + [value for value in enclosures if value]
+    enclosures = [_enclosure(type, _base_of(type, by_id), members, listed) for type in types]
+    return [value for value in [*found, *enclosures] if value is not None]
+
+
+def _base_of(type: Type, by_id: dict[str, Type]) -> Type | None:
+    """The type of ``type``'s base, for a type with a trait."""
+    return by_id.get(type_id(type.base, None)) if type.trait else None
+
+
+def _candidates(type: Type, base: Type | None) -> list[Type]:
+    """Where a type's value is looked for: the type, then its base."""
+    return [type] if base is None else [type, base]
 
 
 def _enclosure(
@@ -256,21 +265,29 @@ def _enclosure(
 ) -> TypeValue | None:
     """A type's enclosure level: the table's for the type, else its filaments', then the same for
     its base."""
-    for candidate in [type] if base is None else [type, base]:
-        entry = listed.get(candidate.id, {}).get(ENCLOSURE)
-        if entry is not None:
-            return _level_row(type, entry["value"], _Origin(candidate.id, TABLE, entry["source"], None))
-        stated = Counter(f.enclosure for f in members.get(candidate.id, []) if f.enclosure in _KNOWN_LEVELS)
-        if stated:
-            level = max(stated, key=lambda level: (stated[level], -LEVELS.index(level)))
-            return _level_row(type, level, _Origin(candidate.id, CATALOG, None, stated.total()))
+    for candidate in _candidates(type, base):
+        origin = _table_level(candidate, listed) or _catalog_level(candidate, members)
+        if origin is not None:
+            level, found = origin
+            return TypeValue(
+                type.id, ENCLOSURE, None, None, None, None, found.from_type, found.source, found.url, found.count, level
+            )
     return None
 
 
-def _level_row(type: Type, level: str, origin: _Origin) -> TypeValue:
-    return TypeValue(
-        type.id, ENCLOSURE, None, None, None, None, origin.from_type, origin.source, origin.url, origin.count, level
-    )
+def _table_level(candidate: Type, listed: dict[str, dict[str, dict[str, Any]]]) -> tuple[str, _Origin] | None:
+    """The table's enclosure level for ``candidate``, if it gives one."""
+    entry = listed.get(candidate.id, {}).get(ENCLOSURE)
+    return None if entry is None else (entry["value"], _Origin(candidate.id, TABLE, entry["source"], None))
+
+
+def _catalog_level(candidate: Type, members: dict[str, list[Filament]]) -> tuple[str, _Origin] | None:
+    """The level most of ``candidate``'s filaments that state one give, the strictest on a tie."""
+    stated = Counter(f.enclosure for f in members.get(candidate.id, []) if f.enclosure in _KNOWN_LEVELS)
+    if not stated:
+        return None
+    level = max(stated, key=lambda level: (stated[level], -LEVELS.index(level)))
+    return level, _Origin(candidate.id, CATALOG, None, stated.total())
 
 
 @dataclass(frozen=True)
@@ -294,7 +311,7 @@ class _Lookup:
     listed: dict[str, dict[str, dict[str, Any]]]
 
     def value(self) -> TypeValue | None:
-        for candidate in [self.type] if self.base is None else [self.type, self.base]:
+        for candidate in _candidates(self.type, self.base):
             found = self._for(candidate)
             if found is not None:
                 return found
