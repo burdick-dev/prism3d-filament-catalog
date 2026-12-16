@@ -180,6 +180,12 @@ found, from:
    values as the usual range (`source` `catalog`, and `count`, how many filaments state it);
 3. the same two for the type's base, so PLA-Wood without a drying value takes PLA's.
 
+A trait type's own value replaces its base's only when it comes from the table, or from at least
+three of its filaments, and never takes away what the base has: PLA-CF's few filaments do not move
+PLA's bed temperature, and an ABS-CF table or catalog saying an enclosure is `not_needed`, or a
+setting none, leaves ABS's `recommended` or value. A trait type's own value from fewer filaments
+still fills a property its base has nothing for.
+
 An enclosure's catalog default is the level most of the type's filaments that state one give, the
 strictest on a tie.
 

@@ -8,6 +8,11 @@ Each comes, in this order, from:
    them as the usual range;
 3. the same two for the type's base material, labelled with the base's type.
 
+A trait type, such as PLA-CF, overrides its base's value only with the table's or with one at least
+``OVERRIDE_FROM`` of its own filaments state, and never by taking away what the base has: a value
+the base has is not overridden by "not needed" or none, nor a needed enclosure by ``not_needed``.
+Otherwise the base's value stands, and the trait type's own only fills a gap the base leaves.
+
 A table entry without a usual range takes the catalog's, worked out as in 2 and 3. A range the
 table gives for a single value, such as a density of 1.21–1.43 g/cm³, widens the catalog's usual
 range to cover it, and its default is the catalog's median, when the catalog has one. The table can
@@ -120,6 +125,9 @@ ENCLOSURE = "enclosure"
 #: Its levels, the strictest first: a tie among the catalog's filaments takes the strictest.
 LEVELS = ["required", "recommended", "not_needed"]
 _KNOWN_LEVELS = frozenset(LEVELS)
+
+#: How many of a trait type's filaments must state a value before it overrides its base's.
+OVERRIDE_FROM = 3
 
 
 @dataclass(frozen=True)
@@ -255,24 +263,44 @@ def _base_of(type: Type, by_id: dict[str, Type]) -> Type | None:
     return by_id.get(type_id(type.base, None)) if type.trait else None
 
 
-def _candidates(type: Type, base: Type | None) -> list[Type]:
-    """Where a type's value is looked for: the type, then its base."""
-    return [type] if base is None else [type, base]
+def _resolve(own: TypeValue | None, base: TypeValue | None) -> TypeValue | None:
+    """A trait type's value, ``own``, against its base's: ``own`` wins when it is well founded and
+    takes nothing away from the base's; otherwise the base's stands, and ``own`` fills a gap."""
+    if own is None or base is None:
+        return own or base
+    return own if _well_founded(own) and not (_empty(own) and not _empty(base)) else base
+
+
+def _well_founded(value: TypeValue) -> bool:
+    """Whether a value is the table's, or one at least ``OVERRIDE_FROM`` filaments state."""
+    return value.source == TABLE or value.url is not None or (value.count or 0) >= OVERRIDE_FROM
+
+
+def _empty(value: TypeValue) -> bool:
+    """Whether a value says nothing is needed: no default, or an enclosure not needed."""
+    return value.low is None and value.high is None and value.level in (None, "not_needed")
 
 
 def _enclosure(
     type: Type, base: Type | None, members: dict[str, list[Filament]], listed: dict[str, dict[str, dict[str, Any]]]
 ) -> TypeValue | None:
-    """A type's enclosure level: the table's for the type, else its filaments', then the same for
-    its base."""
-    for candidate in _candidates(type, base):
-        origin = _table_level(candidate, listed) or _catalog_level(candidate, members)
-        if origin is not None:
-            level, found = origin
-            return TypeValue(
-                type.id, ENCLOSURE, None, None, None, None, found.from_type, found.source, found.url, found.count, level
-            )
-    return None
+    """A type's enclosure level: the table's for the type, else its filaments'; for a trait type,
+    against its base's."""
+    own = _level_of(type, type, members, listed)
+    return own if base is None else _resolve(own, _level_of(type, base, members, listed))
+
+
+def _level_of(
+    type: Type, candidate: Type, members: dict[str, list[Filament]], listed: dict[str, dict[str, dict[str, Any]]]
+) -> TypeValue | None:
+    """``candidate``'s enclosure level, as ``type``'s value."""
+    origin = _table_level(candidate, listed) or _catalog_level(candidate, members)
+    if origin is None:
+        return None
+    level, found = origin
+    return TypeValue(
+        type.id, ENCLOSURE, None, None, None, None, found.from_type, found.source, found.url, found.count, level
+    )
 
 
 def _table_level(candidate: Type, listed: dict[str, dict[str, dict[str, Any]]]) -> tuple[str, _Origin] | None:
@@ -311,11 +339,8 @@ class _Lookup:
     listed: dict[str, dict[str, dict[str, Any]]]
 
     def value(self) -> TypeValue | None:
-        for candidate in _candidates(self.type, self.base):
-            found = self._for(candidate)
-            if found is not None:
-                return found
-        return None
+        own = self._for(self.type)
+        return own if self.base is None else _resolve(own, self._for(self.base))
 
     def _worked(self, candidate: Type) -> _Worked | None:
         return _work_out(self.property, self.members.get(candidate.id, []))
