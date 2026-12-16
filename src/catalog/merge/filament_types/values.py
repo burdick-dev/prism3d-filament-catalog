@@ -13,10 +13,15 @@ table gives for a single value, such as a density of 1.21–1.43 g/cm³, widens 
 range to cover it, and its default is the catalog's median, when the catalog has one. The table can
 say a setting is not needed (PLA needs no heated chamber), which gives a row with no values.
 Strength and other test results are never defaulted.
+
+Whether a type needs an enclosure is a level, not a number: ``required``, ``recommended`` or
+``not_needed``. It comes in the same order, the catalog's being the level most of the type's
+filaments that state one give.
 """
 
 import statistics
 import tomllib
+from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from functools import cache
@@ -105,6 +110,15 @@ class TypeValue:
     url: str | None
     #: How many catalog filaments the default was worked out from; ``None`` for the table's.
     count: int | None
+    #: The default of a property that is a level rather than a number, such as ``recommended`` for
+    #: ``enclosure``; ``None`` for the rest.
+    level: str | None = None
+
+
+#: The property whose default is a level: whether a filament needs an enclosed printer.
+ENCLOSURE = "enclosure"
+#: Its levels, the strictest first: a tie among the catalog's filaments takes the strictest.
+LEVELS = ["required", "recommended", "not_needed"]
 
 
 @dataclass(frozen=True)
@@ -230,7 +244,32 @@ def type_values(
         for type in types
         for property in PROPERTIES
     ]
-    return [value for value in found if value is not None]
+    enclosures = [
+        _enclosure(type, by_id.get(type_id(type.base, None)) if type.trait else None, members, listed) for type in types
+    ]
+    return [value for value in found if value is not None] + [value for value in enclosures if value]
+
+
+def _enclosure(
+    type: Type, base: Type | None, members: dict[str, list[Filament]], listed: dict[str, dict[str, dict[str, Any]]]
+) -> TypeValue | None:
+    """A type's enclosure level: the table's for the type, else its filaments', then the same for
+    its base."""
+    for candidate in [type] if base is None else [type, base]:
+        entry = listed.get(candidate.id, {}).get(ENCLOSURE)
+        if entry is not None:
+            return _level_row(type, entry["value"], _Origin(candidate.id, TABLE, entry["source"], None))
+        stated = Counter(f.enclosure for f in members.get(candidate.id, []) if f.enclosure in LEVELS)
+        if stated:
+            level = max(stated, key=lambda level: (stated[level], -LEVELS.index(level)))
+            return _level_row(type, level, _Origin(candidate.id, CATALOG, None, stated.total()))
+    return None
+
+
+def _level_row(type: Type, level: str, origin: _Origin) -> TypeValue:
+    return TypeValue(
+        type.id, ENCLOSURE, None, None, None, None, origin.from_type, origin.source, origin.url, origin.count, level
+    )
 
 
 @dataclass(frozen=True)

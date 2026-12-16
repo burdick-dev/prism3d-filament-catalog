@@ -216,6 +216,8 @@ TABLES = [
             ("source", "text not null"),
             ("url", "text"),
             ("count", "integer"),
+            # A level's default, such as enclosure's "recommended"; null for a number's.
+            ("level", "text"),
         ],
         ["type_id", "property"],
         kept=False,
