@@ -380,9 +380,9 @@ print_speed = { low = 40, high = 60, source = "https://shop.fillamentum.com/prod
 [pha]
 # colorFabb allPHA: "Advised 3d print speed 40 - 80 mm/s".
 print_speed = { low = 40, high = 80, source = "https://colorfabb.com/allpha-white" }
-# colorFabb compound allPHA TDS: "Drying advice 70°C for 6-9 hours".
-drying_temp = { value = 70, source = "https://colorfabb.com/media/datasheets/tds/colorfabb/TDS_E%20colorFabb%20compound%20allPHA.pdf" }
-drying_hours = { low = 6, high = 9, source = "https://colorfabb.com/media/datasheets/tds/colorfabb/TDS_E%20colorFabb%20compound%20allPHA.pdf" }
+# colorFabb's filament settings table, row allPHA, "Filament drying (before printing)": 70 °C, 6 h.
+drying_temp = { value = 70, source = "https://colorfabb.com/print-support" }
+drying_hours = { value = 6, source = "https://colorfabb.com/print-support" }
 
 [ppa]
 # Siraya Tech Fibreheart PPA TDS: print speed "30-120 mm/s".
