@@ -24,6 +24,7 @@ from catalog.merge.filament_types.values import (
     PROPERTIES,
     TABLE,
     _covering,
+    _enclosure,
     _in_order,
     _stated,
     table,
@@ -327,3 +328,27 @@ def test_the_tables_enclosure_wins_and_reaches_a_type_with_none_of_its_own() -> 
 
 def test_a_type_no_one_says_the_enclosure_of_has_none() -> None:
     assert ("pla", ENCLOSURE) not in _values([(PLA, _filament("a"))])
+
+
+def test_enclosure_looks_at_the_type_then_its_base() -> None:
+    members = {"pla": [_filament("a", enclosure="recommended"), _filament("b", enclosure="unknown")]}
+    found = _enclosure(PLA_CF, PLA, members, {})
+    assert found is not None
+    assert (found.type_id, found.level, found.from_type, found.count) == ("pla-cf", "recommended", "pla", 1)
+    assert _enclosure(PLA, None, {}, {}) is None
+    listed = {"pla-cf": {ENCLOSURE: {"value": "required", "source": "https://example.com/cf"}}}
+    table_found = _enclosure(PLA_CF, PLA, members, listed)
+    assert table_found is not None
+    assert (table_found.level, table_found.source, table_found.from_type) == ("required", TABLE, "pla-cf")
+
+
+def test_type_values_lists_the_numbers_then_the_enclosures() -> None:
+    placed = [(PLA, _filament("a", nozzle=Range(200, 220), enclosure="not_needed"))]
+    found = type_values([PLA, PLA_CF], placed, {})
+    assert [(v.type_id, v.property) for v in found] == [
+        ("pla", "nozzle"),
+        ("pla-cf", "nozzle"),
+        ("pla", ENCLOSURE),
+        ("pla-cf", ENCLOSURE),
+    ]
+    assert type_values([PLA], [], {}) == []

@@ -119,6 +119,7 @@ class TypeValue:
 ENCLOSURE = "enclosure"
 #: Its levels, the strictest first: a tie among the catalog's filaments takes the strictest.
 LEVELS = ["required", "recommended", "not_needed"]
+_KNOWN_LEVELS = frozenset(LEVELS)
 
 
 @dataclass(frozen=True)
@@ -259,7 +260,7 @@ def _enclosure(
         entry = listed.get(candidate.id, {}).get(ENCLOSURE)
         if entry is not None:
             return _level_row(type, entry["value"], _Origin(candidate.id, TABLE, entry["source"], None))
-        stated = Counter(f.enclosure for f in members.get(candidate.id, []) if f.enclosure in LEVELS)
+        stated = Counter(f.enclosure for f in members.get(candidate.id, []) if f.enclosure in _KNOWN_LEVELS)
         if stated:
             level = max(stated, key=lambda level: (stated[level], -LEVELS.index(level)))
             return _level_row(type, level, _Origin(candidate.id, CATALOG, None, stated.total()))
