@@ -5,7 +5,7 @@
 The sheets come from the links in the Open Filament Database snapshot given, and, for filaments it
 links none for, from targets/<brand>.json. Every one is fetched and read again now, one at a time with
 a pause between them: run it for a new reader's first run, or to apply a reader's change at once. The
-daily collect run (catalog-collect) does the same for the stale sheets of every brand. A reading that
+scheduled collect run (catalog-collect) does the same for the stale sheets of every brand. A reading that
 is the filament's record apart from its date leaves the record as it is. Every value passes the checks
 in catalog.datasheets.checks before it is written; one that fails is held back under ``unparsed``,
 with why.
