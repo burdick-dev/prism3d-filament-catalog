@@ -11,7 +11,7 @@ import re
 from catalog.datasheets.record import Reading, reading
 from catalog.datasheets.results import leave_out, take_row
 from catalog.datasheets.specimens import NOT_SAID, keep_printed
-from catalog.datasheets.text import normalize, range_of, rows_of, spread_of
+from catalog.datasheets.text import normalize, range_of, rows_of, setting_of
 
 _title = re.compile(r"^Product name: 3DJAKE (.+)$", re.MULTILINE)
 _version = re.compile(r"^Version: (\S+)$", re.MULTILINE)
@@ -21,7 +21,6 @@ _tables = re.compile(r"^Physical properties\n(.+?)\nPackaging:", re.MULTILINE | 
 _label = re.compile(r"^[A-Z]")
 #: A specific gravity without a unit has none: it is the density over water's.
 _gravity = re.compile(r"Specific gravity (\d),(\d+) (?:ASTM|ISO) .+")
-_nozzle = re.compile(r"^Printing temperature (.+)$", re.MULTILINE)
 _bed = re.compile(r"(?:heat bed temperature to print .+?:|recommended temperature is) ± (.+)")
 
 
@@ -36,8 +35,8 @@ def read_3djake(text: str) -> Reading | None:
     if printed is not None:
         read["specimen"] = {"process": "printed", "source_quote": printed[0]}
     _take_results(read, rows_of(tables[1].split("\n"), [_label]))
-    nozzle, bed = _nozzle.search(text), _bed.search(text)
-    read["nozzle"] = None if nozzle is None else spread_of(nozzle[1])
+    bed = _bed.search(text)
+    read["nozzle"] = setting_of(text, "Printing temperature")
     read["bed"] = None if bed is None else range_of(bed[1])
     return read
 

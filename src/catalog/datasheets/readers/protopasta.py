@@ -12,9 +12,9 @@ No sheet gives a mechanical or thermal result from a test piece.
 
 import re
 
-from catalog.datasheets.record import Drying, Range, Reading, reading
+from catalog.datasheets.record import Drying, Reading, reading
 from catalog.datasheets.results import pass_over
-from catalog.datasheets.text import normalize, range_of
+from catalog.datasheets.text import normalize, setting_of
 
 #: Why a property is not taken from the first template.
 APPROXIMATE = "the sheet gives it as approximate"
@@ -43,8 +43,8 @@ def _parameters(text: str) -> Reading | None:
     if named is None:
         return None
     read = reading(named[1], None)
-    read["nozzle"] = _setting(text, "Print Temperature")
-    read["bed"] = _setting(text, "Build Plate temperature")
+    read["nozzle"] = setting_of(text, "Print Temperature")
+    read["bed"] = setting_of(text, "Build Plate temperature")
     read["drying"] = _drying_of(text)
     size = _nozzle_size.search(text)
     read["min_nozzle"] = None if size is None else float(size[1])
@@ -58,17 +58,12 @@ def _profile(text: str) -> Reading | None:
         return None
     named = _sentence.search(text)
     read = reading(max(heading[1], "" if named is None else named[1], key=len), "Rev. 1")
-    read["nozzle"] = _setting(text, r"Nozzle Temperature \[°C\]")
-    read["bed"] = _setting(text, r"Heated Bed Temperature \[°C\]")
-    read["print_speed"] = _setting(text, r"Print Speed \[mm/s\]")
+    read["nozzle"] = setting_of(text, r"Nozzle Temperature \[°C\]")
+    read["bed"] = setting_of(text, r"Heated Bed Temperature \[°C\]")
+    read["print_speed"] = setting_of(text, r"Print Speed \[mm/s\]")
     for row in _approximate.findall(text):
         pass_over(read, row, APPROXIMATE, values=False)
     return read
-
-
-def _setting(text: str, label: str) -> Range | None:
-    found = re.search(rf"^{label} (.+)$", text, re.MULTILINE)
-    return None if found is None else range_of(found[1])
 
 
 def _drying_of(text: str) -> Drying | None:

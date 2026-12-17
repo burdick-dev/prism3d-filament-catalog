@@ -253,18 +253,21 @@ def plain(row: str) -> str:
 _thousands = re.compile(
     r"(?P<whole>\d+),(?P<rest>\d{3})(?!\d)(?P<unit>\s*(?:MPa|%|[kK][jJ]\s*/\s*m|g\s*/\s*(?:cc|cm|10\s*min)))?"
 )
-_strength = re.compile(r"\bstrength\b", re.IGNORECASE)
-#: More than any plastic's result in a unit, by the unit's first letters.
-_most = {"mpa": 100_000, "%": 5000, "kj/m": 1000, "g/cc": 100, "g/cm": 100, "g/10": 1000}
+#: A row of a strength, or of a strain at yield: neither is ever in the thousands.
+_never_thousands = re.compile(r"\bstrength\b|(?:strain|elongation)\b.*\byield\b", re.IGNORECASE)
+#: More than any plastic's result in a unit, by the unit's first letters. Only a modulus in MPa and an
+#: elastomer's elongation are ever in the thousands.
+_most = {"mpa": 100_000, "%": 1500, "kj/m": 1000, "g/cc": 1000, "g/cm": 1000, "g/10": 1000}
 
 
 def _comma(found: re.Match[str]) -> str:
-    """The number with its comma as the point it must be where, read as thousands, it is more than any
-    plastic's result, or than any's strength, which its row names; else with no comma."""
+    """The number with its comma as the point it must be where no thousands are written so, "0,455",
+    or they would be more than any plastic's result; else with no comma."""
     whole, rest, unit = found["whole"], found["rest"], found["unit"] or ""
     key = re.sub(r"\s", "", unit).lower()[:4]
-    most = 1000 if key == "mpa" and _strength.search(found.string) else _most.get(key, math.inf)
-    return f"{whole}{'.' if int(whole + rest) >= most else ''}{rest}{unit}"
+    most = 1000 if key and _never_thousands.search(found.string) else _most.get(key, math.inf)
+    point = whole == "0" or int(whole + rest) >= most
+    return f"{whole}{'.' if point else ''}{rest}{unit}"
 
 
 def _blank(row: str, start: int, end: int) -> str:

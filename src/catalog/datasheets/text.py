@@ -72,6 +72,13 @@ def spread_of(row: str) -> Range | None:
     return {"min": num(middle - around), "max": num(middle + around)}
 
 
+def setting_of(text: str, label: str) -> Range | None:
+    """The setting on the line of ``text`` that ``label``, a pattern, starts (:func:`spread_of`);
+    ``None`` when no line does."""
+    found = re.search(rf"^{label} (.+)$", text, re.MULTILINE)
+    return None if found is None else spread_of(found[1])
+
+
 def span_of(ranges: Sequence[Range | None]) -> Range | None:
     """One range over every one given, such as a setting's for standard and for high speed. An end
     that one of them leaves open stays open."""
