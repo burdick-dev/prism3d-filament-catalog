@@ -28,7 +28,8 @@ _date = re.compile(r"^\d{1,2}\. ?\d{2}\. ?\d{4}$")
 def read_extrudr(text: str) -> Reading | None:
     """The sheet's text as read from the PDF, or ``None`` when it is not extrudr's template."""
     lines = [line.strip() for line in normalize(text).split("\n")]
-    if not {_TITLE, _TABLE, _SETTINGS} <= set(lines):
+    # The title is the line after its heading, so a text that ends at the heading has none.
+    if not {_TITLE, _TABLE, _SETTINGS} <= set(lines) or _TITLE not in lines[:-1]:
         return None
     read = reading(lines[lines.index(_TITLE) + 1], next(filter(_date.match, lines), None))
     _take_settings(read, lines[lines.index(_SETTINGS) + 1 :])
