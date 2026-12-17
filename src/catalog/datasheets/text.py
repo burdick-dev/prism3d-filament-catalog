@@ -57,6 +57,13 @@ _number = r"(\d+(?:\.\d+)?)"
 _range = re.compile(rf"(<|>|≤|≥|\b[Uu]p to\b)?\s*{_number}(?:\s*°\s*C)?(?:\s*[-~]\s*{_number})?")
 
 
+def group_of(pattern: re.Pattern[str], text: str) -> str | None:
+    """The first group of ``pattern``'s first match in ``text``, such as a sheet's version; ``None``
+    when it does not match."""
+    found = pattern.search(text)
+    return None if found is None else found[1]
+
+
 def range_of(row: str) -> Range | None:
     """The first range in a row: "240 - 270 °C" is both ends, "< 300 mm/s" or "Up to 300 mm/s" only the highest, and
     "140 mm/s" one value for both. ``None`` when the row has no number, such as "Turn on"."""
