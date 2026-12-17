@@ -1,0 +1,66 @@
+TECHNICAL DATA SHEET
+FLEX MEDIUM
+Page 1/2
+19. 06. 2026
+TECHNICAL DATA SHEET
+FLEX MEDIUM
+TPU FLEX Medium was specially developed for the FDM/FFF process. Based on Polycaprolactone-Polyester, it offers an
+extensibility of up to 470%, high material quality, high chemical resistance, and a heat distortion resistance of up to 115°C, making
+the material suitable for numerous industrial applications. Due to its low evaporation rate, FLEX Medium is particularly well-
+suited for automotive interior applications. The raw material is compliant with REACH and RoHS standards.
+TEST METHOD UNIT VALUE
+Tensile modulus (E-Modulus) ISO 527-2/5A/500 MPa 40
+Ultimate elongation ISO 527-2/5A/500 % 475
+Stress at break ISO 527-2/5A/500 MPa - (50%)
+ISO 527-2/5A/500 MPa 17 (100%)
+ISO 527-2/5A/500 MPa 30 (300%)
+VICAT A (VST) ISO 306 °C 110*
+Melting temperature ISO 3146-C °C 190-220
+Density ISO 2781 g/cm³ 1.19
+Abrasion resistance ISO 4649-A mm³ 25
+Shore hardness ISO 868 Shore 98A
+Tear strength ISO 34-1B kN/m 170
+Glass transition temperature oC -30
+Compressive strength DIN 53452 MPa 40
+Permeability AIR DIN 53380 25°/60°C 450/-
+Permeability N2 DIN 53380 25°/60°C 330/1800
+Permeability O2 DIN 53380 25°/60°C 840/4500
+Permeability CO2 DIN 53380 25°/60°C 6500/19000
+Permeability N2O DIN 53380 25°/60°C 12400/-
+Poisson-ratio acc. to Hencky 0.47
+Fogging value DIN 75201 MB mg <1.0
+*Temperature resistance tested at a minimum wall thickness of 4 mm.
+PRINT SETTINGS
+Nozzle 230-250°C
+Heatbed 50-90°C
+Adhesive not required
+Speed 20-100mm/s
+Cooling 0-30%
+Enclosed Space no
+Hardened Nozzle no
+Max. Volumetric Speed 3,2 mm³/s
+Recommended settings for printers with a 0.4mm Nozzle.
+Max. 50% layerheight. Optimal print settings may vary
+between different printers and also depend on environmental
+factors.
+• Very impact and breakage resistant
+• Halogen-free
+• Free of silicone, plasticisers and oils
+• Shore hardness A98
+• UV-resistant
+• Extreme layer adhesion
+1. DESCRIPTION
+2. FEATURES
+3. PROPERTIES
+4. CERTIFICATIONS & ADDITIONAL INFORMATION
+Certifications depend on colors in final product. More info in the additional information sheet.
+SHORE
+A98
+TECHNICAL DATA SHEET
+FLEX MEDIUM
+Page 2/2
+19. 06. 2026
+5. STORAGE AND SHELF LIFE
+Store in a dry room at room temperature (18-27°C / 65-80°F). Keep out of direct heat and sunlight.
+When stored correctly, this material has a shelf life of 2 years.
+Additional info in our regulatory, additional information and chemical resistance data sheets.
