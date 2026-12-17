@@ -1,0 +1,32 @@
+Web: www.3djake.com Niceshops GmbH
+Mail: office@3djake.com Saaz 99, Paldau
+Austria
+Technical Data Sheet
+Product name: 3DJAKE PCTG
+Version: 2.0
+Date: 01.03.2024
+Dimensions
+Size Ø tolerance Roundness
+1,75 mm ± 0,05 mm ≥ 95%
+2,85 mm ± 0,10 mm ≥ 95%
+Physical properties
+Description Typical value Test method
+Specific gravity 1,23 ASTM D792
+Tensile strength at yield 44 MPa ISO 527
+Tensile strength at break 46 MPa ISO 527
+Elongation at yield 4,4 % ISO 527
+Elongation at break 220 % ISO 527
+Flexural Strength 60 MPa ISO 178
+Flexural Modulus 1600 MPa ISO 178
+Heat Distortion Temp
+@0,455 MPa/@ 1,820 MPa
+76 / 64 °C ISO 75
+Thermal properties
+Description Typical value Test method
+Printing temperature 250 – 270 °C -
+Packaging:
+All spools are sealed and packed with silica gel to avoid humidity.
+Additional info:
+Recommended heat bed temperature to print 3DJAKE PCTG: ± 90 – 110 ˚C
+Storage: Cool and dry (15-25˚C) and away from UV light. This enhances the shelf life
+significantly.
