@@ -96,65 +96,65 @@ class _Index:
         shelf = self.brands.get(key)
         if shelf is None:
             return None
+        colors = self._colors_for(shelf, offer)
+        best = _same(colors, offer) or _near(colors, offer)
+        return None if best is None else (best.filament, best.color)
 
-        def distance(known: _Known) -> int | None:
-            if known.hex is None or offer.hex is None:
-                return None
-            return matching.distance(known.hex, offer.hex)
-
-        far = 2**32 - 1
-        # A support's colors are only those of the support its name names, and no other filament's.
+    def _colors_for(self, shelf: _Shelf, offer: Offer) -> list[_Known]:
+        """The brand's colors the offer can be: a support's are only those of the support its name
+        names, and no other filament's."""
         home = self.support_of(shelf, offer) if supports.is_support(offer.material) else None
-        colors = [
+        return [
             known
             for known in shelf.colors
             if supports.holds(known.filament, home, self.materials[known.filament], offer.material)
         ]
-        same = [known for known in colors if known.words == offer.words]
-        if same:
-            best = min(same, key=lambda known: d if (d := distance(known)) is not None else far)
-            return best.filament, best.color
-        near = [
-            (d, known)
-            for known in colors
-            if known.words <= offer.words or offer.words <= known.words
-            if (d := distance(known)) is not None and d < matching.CLOSE
-        ]
-        if near:
-            _, best = min(near, key=lambda pair: pair[0])
-            return best.filament, best.color
-        return None
 
     def add(self, filaments: list[Filament], key: str, offer: Offer) -> tuple[int, int] | None:
         """Adds the offer as a new color: to the brand's filament whose name's words it has the most of,
         or to a new filament named for its product. One that names no product and fits no filament is
         left out."""
         shelf = self.brands.get(key)
-        home: int | None = None
-        if shelf is not None and supports.is_support(offer.material):
-            home = self.support_of(shelf, offer)
-        elif shelf is not None:
-            fits = [
-                (at, words)
-                for at, words in shelf.filaments
-                if words and words <= offer.words and supports.kin(self.materials[at], offer.material)
-            ]
-            if fits:
-                # The last of the longest, as Rust's max_by_key picks it.
-                most = max(len(words) for _, words in fits)
-                home = [at for at, words in fits if len(words) == most][-1]
-        product = matching.words([offer.product, offer.material], offer.brand)
-        if home is None and not product:
-            return None
+        home = None if shelf is None else self._home(shelf, offer)
         if home is None:
-            # Ids are made from the brand's whole name, so a brand compared another way keeps them.
-            named = matching.id_key(offer.brand)
-            brand = shelf.brand if shelf is not None else Brand(id(f"brand:{named}"), offer.brand, offer.source)
-            name = " ".join(sorted(product))
-            filament = Filament(id(f"filament:{named}:{name}"), offer.source, brand, offer.product, offer.material)
-            filaments.append(filament)
-            home = len(filaments) - 1
-            self.shelve(home, filament)
+            home = self._new_filament(filaments, shelf, offer)
+        if home is None:
+            return None
+        return home, self._new_color(filaments, home, offer)
+
+    def _home(self, shelf: _Shelf, offer: Offer) -> int | None:
+        """The brand's filament a new color of the offer joins: the support its name names, or the
+        filament whose name's words it has the most of."""
+        if supports.is_support(offer.material):
+            return self.support_of(shelf, offer)
+        fits = [
+            (at, words)
+            for at, words in shelf.filaments
+            if words and words <= offer.words and supports.kin(self.materials[at], offer.material)
+        ]
+        if not fits:
+            return None
+        # The last of the longest, as Rust's max_by_key picks it.
+        most = max(len(words) for _, words in fits)
+        return [at for at, words in fits if len(words) == most][-1]
+
+    def _new_filament(self, filaments: list[Filament], shelf: _Shelf | None, offer: Offer) -> int | None:
+        """A new filament named for the offer's product, by its place; ``None`` when it names none."""
+        product = matching.words([offer.product, offer.material], offer.brand)
+        if not product:
+            return None
+        # Ids are made from the brand's whole name, so a brand compared another way keeps them.
+        named = matching.id_key(offer.brand)
+        brand = shelf.brand if shelf is not None else Brand(id(f"brand:{named}"), offer.brand, offer.source)
+        name = " ".join(sorted(product))
+        filament = Filament(id(f"filament:{named}:{name}"), offer.source, brand, offer.product, offer.material)
+        filaments.append(filament)
+        at = len(filaments) - 1
+        self.shelve(at, filament)
+        return at
+
+    def _new_color(self, filaments: list[Filament], home: int, offer: Offer) -> int:
+        """The offer as a new color of the filament at ``home``, by its place."""
         filament = filaments[home]
         own = matching.words([filament.name, filament.material], filament.brand.name)
         color = Color(offer.id, offer.source, color_name(offer.name, own))
@@ -164,7 +164,41 @@ class _Index:
         filament.colors.append(color)
         color_at = len(filament.colors) - 1
         self.know(filaments, home, color_at)
-        return home, color_at
+        return color_at
+
+
+#: Farther than any two hexes are, so a color without one is matched last.
+_FAR = 2**32 - 1
+
+
+def _distance(known: _Known, offer: Offer) -> int | None:
+    """How far a known color's hex is from the offer's; ``None`` when either has none."""
+    if known.hex is None or offer.hex is None:
+        return None
+    return matching.distance(known.hex, offer.hex)
+
+
+def _same(colors: list[_Known], offer: Offer) -> _Known | None:
+    """Of the colors with the offer's very words, the closest by hex; the first listed among equals."""
+    same = [known for known in colors if known.words == offer.words]
+    if not same:
+        return None
+    return min(same, key=lambda known: d if (d := _distance(known, offer)) is not None else _FAR)
+
+
+def _near(colors: list[_Known], offer: Offer) -> _Known | None:
+    """Of the colors whose words are within the offer's, or the offer's within theirs, the closest
+    whose hex is close; the first listed among equals."""
+    near = [
+        (d, known)
+        for known in colors
+        if known.words <= offer.words or offer.words <= known.words
+        if (d := _distance(known, offer)) is not None and d < matching.CLOSE
+    ]
+    if not near:
+        return None
+    _, best = min(near, key=lambda pair: pair[0])
+    return best
 
 
 def merge(filaments: list[Filament], offers: list[Offer], brands: list[Brand]) -> set[str]:
