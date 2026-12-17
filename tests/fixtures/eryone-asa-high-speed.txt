@@ -1,0 +1,61 @@
+aasdadsd
+1
+Shenzhen Eryone Technology Co,.Ltd
+version 1.0
+08/2024
+Technical Data Sheet (TDS)
+H y p e r - S p e e d A S A
+Eryone High-speed ASA filament is a specially developed ASA material designed
+for high-speed printing. By enhancing the material's flow properties, it significantly
+increases printing speed, allowing for the production of more products. Additionally, this
+material effectively relieves stress and reduces shrinkage, ensuring stability during the
+printing process. ASA shares many characteristics with ABS, including impact resistance,
+high-temperature tolerance, and good toughness. However, ASA excels in weather
+resistance, making it more suitable for outdoor applications.
+Part I: Suggests Printing Parameters
+Parameter Set up
+Nozzle temperature
+230℃-260℃
+Bed temperature
+75-90℃
+Bed material glass, PEI, spring steel plate
+Bottom printing temperature 240℃-290℃
+Sealed printing enclosed printing
+Printing speed 30-200mm/s
+Drying conditions 90-100℃，12H
+Part II: Physical Properties of Materials
+Property Testing Method Unit Typical Value
+Density(g/cm³ at 21.5 ° C） ASTM D792 (ISO 1183, GB/T 1033) g/cm³ 1.05
+Vicat Softening Temperature(° C) ASTM D1525 (ISO 306 GB/T 1633) ℃ 106
+Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa ℃ 82
+Glass transition temperature (° C) DSC, 10 ° C/min ℃ /
+Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 7
+aasdadsd
+2
+Shenzhen Eryone Technology Co,.Ltd
+Part III: Mechanical Properties of Printed Samples
+Property Test conditions Test standards unit Typical Value
+Tensile strength X-Y 50mm/min GB/T 1040.4 MPa 34.8
+Elastic modulus X-Y 50mm/min GB/T 1040.1-2006 MPa 1345.3
+Elongation at break X-Y 50mm/min GB/T 1040.4 % 1.9
+Tensile strength X-Z 50mm/min GB/T 1843 MPa 19
+Elastic modulus X-Z 50mm/min GB/T 1040.1-2006 MPa 1233.5
+Elongation at break X-Z 50mm/min GB/T 1040.4 % 1.7
+Bending strength 2mm/min GB/T 9341 MPa 52.7
+Bending modulus 2mm/min GB/T 9341 MPa 1884.5
+Charpy Impact strenght 2.75J GB/T 1843 kJ/m2 30.5
+Note: All splines are printed under the following conditions: printing temperature=265℃, printing
+speed=100mm/s, base plate 90 ° C, filling=100%, nozzle diameter=0.4mm
+aasdadsd
+3
+Shenzhen Eryone Technology Co,.Ltd
+aasdadsd
+4
+Shenzhen Eryone Technology Co,.Ltd
+Disclaimers
+The values given in this data table are for reference and comparison only. They
+should not be used for design specifications or quality control. The actual value may
+vary depending on the printing conditions. The final performance of printed
+components depends not only on the material, but also on the component design,
+environmental conditions, printing conditions, and so on. Product specifications are
+subject to change without prior notice.
