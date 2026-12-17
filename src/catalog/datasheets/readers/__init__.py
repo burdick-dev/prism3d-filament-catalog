@@ -10,6 +10,7 @@ from collections.abc import Callable
 
 from catalog.datasheets.checks import Doubts
 from catalog.datasheets.layout import Item
+from catalog.datasheets.readers.add_north import read_add_north
 from catalog.datasheets.readers.anycubic import read_anycubic
 from catalog.datasheets.readers.bambu import read_bambu
 from catalog.datasheets.readers.bambu_tds import read_bambu_tds
@@ -18,8 +19,10 @@ from catalog.datasheets.readers.eryone import read_eryone
 from catalog.datasheets.readers.esun import read_esun
 from catalog.datasheets.readers.extrudr import read_extrudr
 from catalog.datasheets.readers.fiberlogy import read_fiberlogy
+from catalog.datasheets.readers.fiberthree import read_fiberthree
 from catalog.datasheets.readers.formfutura import read_formfutura
 from catalog.datasheets.readers.inslogic import read_inslogic
+from catalog.datasheets.readers.nebula import read_nebula
 from catalog.datasheets.readers.overture import doubts as overture_doubts
 from catalog.datasheets.readers.overture import read_overture
 from catalog.datasheets.readers.polymaker import read_cospla, read_polymaker
@@ -58,9 +61,12 @@ READERS: dict[str, Reader] = {
     "Overture": lambda text, _: read_overture(text),
     "extrudr": lambda text, _: read_extrudr(text),
     "Eryone": lambda text, _: read_eryone(text),
+    "FiberThree": lambda text, _: read_fiberthree(text),
     "FormFutura": read_formfutura,
+    "Add-North": read_add_north,
     "Anycubic": lambda text, _: read_anycubic(text),
     "Inslogic": lambda text, _: read_inslogic(text),
+    "Nebula": lambda text, _: read_nebula(text),
     "Siddament": lambda text, _: read_siddament(text),
     "Polymaker": _read_polymaker,
     # The brands Polymaker sells under, which the database lists apart from it.

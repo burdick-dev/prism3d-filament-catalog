@@ -284,3 +284,22 @@ class TestTakingARowApart:
         assert isinstance(impact, list)
         assert (density[0]["value"], density[0]["unit"]) == (1.12, "g/cm³")
         assert (impact[0]["value"], impact[0]["direction"]) == (11.2, "XY")
+
+    @pytest.mark.parametrize(
+        ("row", "value", "standard"),
+        [
+            ("Modulus of Elasticity x-y (0°) * DIN EN ISO 527-2 Typ 1A * MPa (N/mm²) 12.200", 12200, "ISO 527-2"),
+            ("Tensile strength x-y (+ 45°/-45°) * DIN EN ISO 527-2 Typ 1A * MPa (N/mm²) 32,68", 32.68, "ISO 527-2"),
+            ("Water absorption (after 24h) DIN ISO 62 % 0,3", 0.3, "ISO 62"),
+            ("MFR, G/10 MIN 6 D1238", 6, "D1238"),
+        ],
+    )
+    def test_a_number_that_is_no_result_and_thousands_written_the_german_way(
+        self, row: str, value: float, standard: str
+    ) -> None:
+        taken = read_row(row)
+        assert isinstance(taken, list)
+        (result,) = taken
+        assert result["value"] == value
+        assert standard in str(result["standard"])
+        assert result["direction"] == ("XY" if "x-y" in row else None)
