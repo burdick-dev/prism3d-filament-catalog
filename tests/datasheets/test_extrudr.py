@@ -35,6 +35,9 @@ class TestWhatTheSheetIs:
     def test_a_sheet_without_one_of_the_templates_headings_is_not_read(self, missing: str) -> None:
         assert read_extrudr(fixture("extrudr-petg.txt").replace(missing, "")) is None
 
+    def test_a_text_that_ends_at_its_heading_is_not_read(self) -> None:
+        assert read_extrudr("TEST METHOD UNIT VALUE\nPRINT SETTINGS\nTECHNICAL DATA SHEET") is None
+
 
 class TestItsPrintSettings:
     def test_ranges(self) -> None:

@@ -213,6 +213,8 @@ def plain(row: str) -> str:
     row = re.sub(r"[　-鿿]+", " ", row)
     row = re.sub(r"[’`´]", "'", row)
     row = re.sub(r"[˚º]\s*C|°\s+C|℃|\boC\b", "°C", row)
+    # "Elongation at breakX-Y": a direction run into the label.
+    row = re.sub(r"(?<=[a-z])(?=X-[YZ]\b)", " ", row)
     row = re.sub(r"(\d)\*+", r"\1", row)
     row = re.sub(r"\(\d\)", " ", row)
     row = re.sub(r"(\d),(\d{1,2})(?!\d)", r"\1.\2", row)
