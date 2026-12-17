@@ -1,0 +1,41 @@
+PCTG TDS · Rev 2 · 2 Dec 2026 · Page 1 of 2 SIDDAMENT PTY LTD · ABN 55 685 446 351 · siddament.com.au · support@siddament.com.au
+V2 RANGE TECHNICAL DATA SHEET
+PCTG
+PCTG filament · 1.75 mm
+SD-V2-PCTG-TDS · Rev 2 · Issued 2 Dec 2026
+NOZZLE 245–270 °C BED 60–80 °C DRY 60–68 °C · 3–4 h HDT 60–80 °C
+C O M P O S I T I O N
+PCTG copolyester 95–100% Antioxidant 1010 1–2.5%
+Antioxidant 168 1–2.5%
+Ranges as stated in SDS section 3. Bar drawn at the mid-point of each range.
+D E S C R I P T I O N
+Copolyester filament. Amorphous and from the same family as PETG, with better toughness, impact strength and
+clarity. Resists stress cracking and holds up well to oils, greases and weak acids and alkalis. Suited to clear inspection
+parts, instrument panels, jigs and fixtures, and clear structural parts in consumer electronics.
+P H Y S I C A L A N D P R I N T I N G
+PROPERTY VALUE UNIT M E T H O D
+Diameter 1.75 ± 0.03 mm
+Moisture content < 0.1 % GB/T 45128-2025
+Melt flow index 15 ± 2 g/10 min GB/T 3682.1-2018
+Heat deflection temperature 60–80 °C
+Melting point None (amorphous)
+Nozzle temperature 245–270 °C
+Bed temperature 60–80 °C
+PCTG TDS · Rev 2 · 2 Dec 2026 · Page 2 of 2 SIDDAMENT PTY LTD · ABN 55 685 446 351 · siddament.com.au · support@siddament.com.au
+M E C H A N I C A L
+PROPERTY XY Z UNIT M E T H O D
+Tensile strength 45.5 ± 2 21 ± 2 MPa GB/T 1040
+Elongation at break 8.5 ± 1 4.5 ± 1 % GB/T 1040
+Flexural strength 73 ± 2 46.5 ± 2 MPa GB/T 9341
+Flexural modulus 1850 ± 100 1550 ± 100 MPa GB/T 9341
+Impact strength 36 ± 2.5 4.5 ± 1.2 kJ/m² GB/T 1043
+XY: printed flat on the bed. Z: tested across the layers.
+D R Y I N G A N D S T O R A G E
+Keep sealed and dry when not in use, so the moisture content is below 0.1% when printing. After opening, dry at 60–68
+°C for 3–4 h before use.
+D I S C L A I M E R
+The values in this sheet are based on current technical knowledge and practical experience and are for reference only. Users should judge suitability
+for their own needs; guaranteed values are those in the quality certificate or supply agreement. Buyers are responsible for testing the product to
+confirm it suits their process and purpose. Further application and processing is beyond our control, so our liability is limited to the product we
+supplied and you used. We accept no liability for indirect loss arising from using this product as a raw material in production. Questions:
+support@siddament.com.au

@@ -16,10 +16,10 @@ is left out. "Room Temp." is not read as the chamber, since the sheets do not sa
 
 import re
 
-from catalog.datasheets.record import Range, Reading, Specimen, num, reading
+from catalog.datasheets.record import Range, Reading, Specimen, reading
 from catalog.datasheets.results import take_row
 from catalog.datasheets.specimens import keep_printed
-from catalog.datasheets.text import normalize, range_of
+from catalog.datasheets.text import normalize, range_of, span_of
 from catalog.datasheets.vocabulary import term_of
 
 #: The sheet's document number, which only SUNLU's sheets carry.
@@ -115,8 +115,8 @@ def _settings(read: Reading, lines: list[str]) -> None:
             nozzles.append(nozzle)
         if speed is not None:
             speeds.append(speed)
-    read["nozzle"] = _span(nozzles)
-    read["print_speed"] = _span(speeds)
+    read["nozzle"] = span_of(nozzles)
+    read["print_speed"] = span_of(speeds)
     read["bed"] = _setting(lines, r"Plate Temp\.")
     drying = _setting(lines, r"Drying Temp\.")
     if drying is not None and drying["min"] is not None and drying["min"] == drying["max"]:
@@ -127,18 +127,6 @@ def _setting(lines: list[str], label: str) -> Range | None:
     """The first range after ``label`` on its line, such as "Plate Temp. 50-60℃"."""
     found = next((match for line in lines if (match := re.search(rf"{label}(.*)$", line))), None)
     return None if found is None else range_of(found[1])
-
-
-def _span(ranges: list[Range]) -> Range | None:
-    """From the lowest of ``ranges`` to the highest. An end that one of them leaves open stays open."""
-    if not ranges:
-        return None
-    lows = [each["min"] for each in ranges]
-    highs = [each["max"] for each in ranges]
-    return {
-        "min": None if None in lows else num(min(low for low in lows if low is not None)),
-        "max": None if None in highs else num(max(high for high in highs if high is not None)),
-    }
 
 
 def _rows_of(lines: list[str]) -> list[str]:

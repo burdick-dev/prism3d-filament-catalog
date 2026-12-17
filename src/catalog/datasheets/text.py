@@ -1,6 +1,7 @@
 """Helpers for tables that a PDF's text layer has flattened to lines."""
 
 import re
+from collections.abc import Sequence
 
 from catalog.datasheets.record import Range, num
 
@@ -56,6 +57,20 @@ def range_of(row: str) -> Range | None:
     if match[1] in (">", "≥"):
         return {"min": low, "max": None}
     return {"min": low, "max": low if high is None else high}
+
+
+def span_of(ranges: Sequence[Range | None]) -> Range | None:
+    """One range over every one given, such as a setting's for standard and for high speed. An end
+    that one of them leaves open stays open."""
+    given = [each for each in ranges if each is not None]
+    if not given:
+        return None
+    lows = [each["min"] for each in given if each["min"] is not None]
+    highs = [each["max"] for each in given if each["max"] is not None]
+    return {
+        "min": min(lows) if len(lows) == len(given) else None,
+        "max": max(highs) if len(highs) == len(given) else None,
+    }
 
 
 _folds = str.maketrans(
