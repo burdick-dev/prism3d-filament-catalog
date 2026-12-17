@@ -13,7 +13,7 @@ hours are always ranges, so neither is kept, and no sheet lists a smallest nozzl
 
 import re
 
-from catalog.datasheets.record import Reading, Specimen, reading
+from catalog.datasheets.record import Range, Reading, Specimen, reading
 from catalog.datasheets.results import take_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize, range_of, rows_of, span_of
@@ -48,11 +48,20 @@ def read_anycubic(text: str) -> Reading | None:
         take_row(read, row, seen)
     keep_printed(read)
     for name, label in _settings.items():
-        value = next((line.removeprefix(label) for line in lines if line.startswith(label)), None)
-        read[name] = None if value is None else range_of(value)  # type: ignore[literal-required]
+        read[name] = _setting(lines, label)  # type: ignore[literal-required]
     if read["print_speed"] is None:
-        read["print_speed"] = span_of([range_of(found[1]) for line in lines if (found := _speed_for.fullmatch(line))])
+        read["print_speed"] = _speeds(lines)
     return read
+
+
+def _setting(lines: list[str], label: str) -> Range | None:
+    """The range after a setting's label on its line."""
+    return next((range_of(line.removeprefix(label)) for line in lines if line.startswith(label)), None)
+
+
+def _speeds(lines: list[str]) -> Range | None:
+    """One range over the print speeds given for each range of nozzle temperatures."""
+    return span_of([range_of(found[1]) for line in lines if (found := _speed_for.fullmatch(line))])
 
 
 def _specimen_of(text: str) -> Specimen | None:
