@@ -30,24 +30,36 @@ vocabulary: list[Term] = [
     # Where the force peaks, before the piece breaks: neither yield nor break.
     _term(r"elongation\s*at\s*max", None),
     _term(r"melt\s*(mass[- ]?flow|flow|volume)?\s*(rate|index)|\bMF[RI]\b", "melt_flow_rate"),
-    _term(r"glass\s*transition|\bTg\b", "glass_transition", "thermal"),
+    # Nebula's sheets are in Polish.
+    _term(r"glass\s*transition|\bTg\b|temperatura\s*zeszklenia", "glass_transition", "thermal"),
     # Polymaker writes "Crystalization temp." and "Melting temp.".
     _term(r"crystall?i[sz]ation", "crystallization_temperature", "thermal"),
-    _term(r"melt(ing)?\s*(temp(erature)?\b|point)|\bTm\b", "melting_temperature", "thermal"),
-    _term(r"vica[tr]|\bVST\b", "vicat_softening", "thermal"),
-    _term(r"heat\s*(deflection|distortion)|\bHDT\b|deflection\s*temperature", "heat_deflection", "thermal"),
+    _term(r"melt(ing)?\s*(temp(erature)?\b|point)|\bTm\b|temperatura\s*topnienia", "melting_temperature", "thermal"),
+    _term(r"vica[tr]|\bVST\b|temperatura\s*mięknięcia", "vicat_softening", "thermal"),
+    _term(
+        r"heat\s*(deflection|distortion)|\bHDT\b|deflection\s*temperature|temperatura\s*(od|znie)kształcenia",
+        "heat_deflection",
+        "thermal",
+    ),
     # Spectrum writes "Absortpion" on two sheets.
     _term(r"(water|moisture)\s*absor(ption|tpion)", "water_absorption"),
-    _term(r"density|specific\s*gravity", "density"),
+    # Not "gęstość nasypowa", the density of a heap of pellets.
+    _term(r"density|specific\s*gravity|ciężar\s*właściwy|gęstość(?!\s*nasypowa)", "density"),
     _term(r"(flexural|flexular|bending)\s*modulus", "flexural_modulus"),
-    _term(r"(flexural|flexular|bending)\s*strength", "flexural_strength"),
-    _term(r"(young'?s|tensile|elastic|e-)\s*modulus|modulus\s*of\s*elasticity", "tensile_modulus"),
+    _term(r"(flexural|flexular|bending)\s*strength|wytrzymałość\s*na\s*zginanie", "flexural_strength"),
+    _term(
+        r"(young'?s|tensile|elastic|e-)\s*modulus|modulus\s*of\s*elasticity|moduł\s*(sprężystości\s*przy\s*)?rozciągani[au]",
+        "tensile_modulus",
+    ),
     # 3DXTech writes "Tensile Strength, Yield" and "Tensile Elongation, Yield" beside their ", Break" rows.
     _term(r"yield\s*strength|strength\s*[,(]?\s*(@|at)?\s*yield|tensile\s*yield", "tensile_strength_yield"),
     # Siraya Tech writes "Tensile Stress at Break" and "Tensile Breaking Strength".
-    _term(r"tensile\s*(breaking\s*)?strength|tensile\s*stress\s*at\s*break", "tensile_strength"),
+    _term(
+        r"tensile\s*(breaking\s*)?strength|tensile\s*stress\s*at\s*break|wytrzymałość\s*na\s*rozciąganie",
+        "tensile_strength",
+    ),
     _term(r"elongation\s*[,(]?\s*(@|at)?\s*yield", "elongation_at_yield"),
-    _term(r"elongation", "elongation_at_break"),
+    _term(r"elongation|wydłużenie", "elongation_at_break"),
     _term(r"izod", "izod_impact_strength"),
     _term(r"charpy|impact\s*stre(ngth|nght)", "impact_strength"),
 ]

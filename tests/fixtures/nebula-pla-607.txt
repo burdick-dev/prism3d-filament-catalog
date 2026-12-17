@@ -1,0 +1,48 @@
+NEBULA FILAMENTS
+Stare Bystre 356
+34-407 Stare Bystre
+Poland
+www.nebulafilaments.com
+email: sales@nebulafilaments.com Tel. + 48 600 227 702
+© 2023 Nebula Filaments. All Right Reserved.
+KARTA TECHNICZNA TECH PLA 607
+TECH PLA 60
+7
+Materiał PLA poliaktyd, polikwas mlekowy
+Kolor Dostępny w 11 kolorach
+Właściwości Przyjazny dla środowiska, odporny na uderzenia
+Średnica 1.75mm / 2.85mm
+Tolerancja średnicy
+Tolerancja krągłości
++/- 0.03mm
+98%
+Temperatura druku 190-240 °C
+Temperatura stołu 60-80 °C
+Waga netto 0.5kg / 1 kg / 3kg / 9kg
+Waga brutto 0.85kg / 1.4kg / 3.95kg / 10.4kg
+Wymiary szpuli 200x52x43mm / 200x52x80mm / 200x52x100mm / 355x35x165mm
+Pakowanie Opakowanie próżniowe, karton, pochłaniacz wilgoci
+NEBULA FILAMENTS
+Stare Bystre 356
+34-407 Stare Bystre
+Poland
+www.nebulafilaments.com
+email: sales@nebulafilaments.com Tel. + 48 600 227 702
+© 2023 Nebula Filaments. All Right Reserved.
+KARTA TECHNICZNA TECH PLA 607
+Właściwości materiału PLA 607
+WŁAŚCIWOŚCI JEDNOSTKI METODA ASTM
+1.22 D792
+5-7 D1238
+CIĘŻAR WŁAŚCIWY, G / CM3
+MFR, G/10 MIN
+LEPKOŚĆ WZGLĘDNA 4.0 D5225
+TEMPERATURA ZESZKLENIA, °C 55-60 D3418
+WŁAŚCIWOŚCI MECHANICZNE
+WYTRZYMAŁOŚĆ NA ROZCIĄGANIE, PSI (MPA) 5802 (40) D638
+MODUŁ SPRĘŻYSTOŚCI PRZY ROZCIĄGANIU, KPSI (MPA) 416 (2,865) D638
+MODUŁ ROZCIĄGANIA, PSI (MPA) 348,440(2402) D638
+2,3 D256 WYDŁUŻENIE PRZY ROZCIĄGANIU, %
+UDERZENIE Z KARBEM IZOD, FT-LB/IN (J/M) 6,05 (323) D256
+80-90 E2092 TEMPERATURA ZNIEKSZTAŁCENIA CIEPLNEGO, °C 66
+PSI (0,45 PA)

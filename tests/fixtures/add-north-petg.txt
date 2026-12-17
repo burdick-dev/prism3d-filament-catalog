@@ -1,0 +1,57 @@
+TECHNICAL DATA SHEET
+PETG
+PHYSICAL PROPERTIES
+MONTH
+1 2 3 4 5 6 7 8 9 10 11 12
+DAY
+1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17
+18 19 20 21 22 23 24 25 26 27 28 29 30 31
+YEAR
+2017 2018 2019
+1.1
+Ulricehamnsvägen 11
+514 62, Ölsremma
+Revision Product +46 73 400 38 78
+info@addnorth.com
+www.addnor th.com
+STANDARD UNIT TYPICAL VALUE
+DATE ISSUED
+Density ISO 527 g/cc 1.27
+ISO 527
+ISO 527
+ISO 527
+ISO 178
+ISO178
+MPa
+MPa
+%
+MPa
+MPa
+Tensile Strength, Break
+Tensile Modulus
+Tensile Elongation, Break
+Flexural Strength
+Flexural Modulus
+The technical data contained on this data sheet should not be used to
+establish specifications limits or used alone as the basis of design. The
+data provided is not intended to substitute any testing that may
+be required to determine fitness for any specific use.
+MECHANICAL PROPERTIES
+DSC
+ISO 75
+°C
+°C
+80
+78
+Glass Transition Temperature (Tg)
+Deflection Temperature at 0.45
+MPa (66psi)
+THERMAL PROPERTIES
+DISCLAIMER
+add:north's PETG combines the properties from both PLA
+and ABS.
+1600
+72
+24
+1651
+45
