@@ -541,6 +541,7 @@ what each row states the same way for every maker.
 | Bambu Lab | `src/catalog/datasheets/readers/bambu.py`, `src/catalog/datasheets/readers/bambu_tds.py` | Technical Data Sheet V1.0 to V4.0; the newer "TDS of Bambu …" sheets |
 | Eryone | `src/catalog/datasheets/readers/eryone.py` | "Technical Data Sheet (TDS)" version 1.0, whose note says how its pieces were printed; no melt index from a row that states two test conditions, and no heat deflection from one that states two loads; ABS's older sheet, whose results are from injection-moulded pieces, so only density is kept |
 | extrudr | `src/catalog/datasheets/readers/extrudr.py` | Technical Data Sheet, 2024 to 2026; no sheet says its pieces were printed, so only density, melt flow rate, glass transition and water absorption are kept; the drying temperature, not its range of hours |
+| FormFutura | `src/catalog/datasheets/readers/formfutura.py` | its technical data sheets of 2022 to 2026; those of 2016 and 2017, whose table is rebuilt from where its text sits; LEHVOSS's for the LUVOCOM filaments; no sheet says its pieces were printed, so only density, melt flow rate, glass transition, melting temperature and water absorption are kept; drying from the settings or the sentence below the table, "≥12 hours" as 12, and not LUVOCOM's, which is for granulate |
 | Fiberlogy | `src/catalog/datasheets/readers/fiberlogy.py` | Technical Data Sheet with a text layer; results only from its "3D printed" page |
 | 3DXTech | `src/catalog/datasheets/readers/threedxtech.py` | TDS Rev 1.0 to 3.1; results from pieces only with "Printed Specimen Conditions", and keep no direction. Newer sheets, such as ESD-PLA's Rev 1.0, give each result's orientation, Vertical (Z), Flat or Edge (X-Y), which their results keep (a qualified one, as "Vertical xz", gives none), and how their pieces were printed in a "Printer Nozzle Temp …" table |
 | Prusament | `src/catalog/datasheets/readers/prusament.py` | "Technical datasheet … by Prusa Polymers" (2021 to 2025); results from pieces only from its "3D printed testing specimens" table, whose footnote says how they were printed; its Horizontal column kept as X-Y, quoted with the table's header, its Vertical xz column excluded |
@@ -554,9 +555,9 @@ what each row states the same way for every maker.
 | ELEGOO | `src/catalog/datasheets/readers/elegoo.py` | its store pages' "Specifications" (no data sheets); results that name their direction, X-Y or Z, as printed, so no Vicat or heat deflection; drying "50 ± 5 °C for 8h" as 50 °C for 8 hours; the smallest nozzle from "≥ 0.2 mm" |
 
 Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 31,
-the ones it updated in May and June 2025, in the same template as the rest. No reader can take
-values from those, since no quote could be checked against them; they are held back as having no
-text layer.
+the ones it updated in May and June 2025, in the same template as the rest, and 13 of the 49 the
+database links for FormFutura. No reader can take values from those, since no quote could be checked
+against them; they are held back as having no text layer.
 
 Brands with many sheets get a reader of their own. The long tail, makers with a handful of sheets
 each, will be read by Claude, and kept only where each value's `source_quote` appears word for word
