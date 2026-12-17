@@ -1,4 +1,5 @@
 from catalog.datasheets.checks import check
+from catalog.datasheets.readers import READERS
 from catalog.datasheets.readers.sunlu import read_sunlu
 from catalog.datasheets.record import Reading
 from tests.helpers import fixture, record_of
@@ -178,3 +179,14 @@ def test_another_makers_sheet_is_not_sunlus() -> None:
     assert read_sunlu(fixture("fiberlogy-abs.txt")) is None
     assert read_sunlu(fixture("3dxtech-abs-cf.txt")) is None
     assert read_sunlu(fixture("bambu-v3.txt")) is None
+
+
+def test_jayos_sheets_are_sunlus() -> None:
+    text = fixture("jayo-pla-plus-2.txt")
+    reading = READERS["JAYO"](text, [])
+    assert isinstance(reading, dict)
+    assert (reading["title"], reading["density"]) == ("PLA+2.0", 1.21)
+    assert (reading["measurements"][0]["property"], reading["measurements"][0]["value"]) == ("tensile_strength", 46)
+    assert reading["nozzle"] == {"min": 205, "max": 245}
+    assert reading["drying"] == {"temperature": 50, "hours": None}
+    assert check(record_of(reading, "JAYO"), text) == []
