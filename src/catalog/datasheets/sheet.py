@@ -10,7 +10,7 @@ from catalog.datasheets.page import is_page, page_text
 from catalog.datasheets.pdf import fetch_sheet, fingerprint, text_of
 from catalog.datasheets.readers import DOUBTS, Reader
 from catalog.datasheets.record import Columns, DatasheetRecord, Reading, as_record
-from catalog.datasheets.targets import STORE_PAGES, Target, for_filament, same_product
+from catalog.datasheets.targets import SHEET_PAGES, STORE_PAGES, Target, for_filament, same_product
 
 #: Why a store page with no specifications is held back: its filament's next page is tried, if it has one.
 NO_SPECIFICATIONS = "the page lists no specifications; held back"
@@ -44,7 +44,7 @@ def _text_and_items(target: Target, data: bytes, store_page: bool) -> tuple[str,
     """A sheet's text and its pieces of text with where they sit, or a store page's specifications;
     else why it was held back."""
     if store_page:
-        if target.brand not in STORE_PAGES:
+        if target.brand not in STORE_PAGES | SHEET_PAGES:
             return f"a web page, not a sheet, and {target.brand}'s store pages are not read; held back"
         page = page_text(data)
         return NO_SPECIFICATIONS if page is None else (page, [])
@@ -120,6 +120,8 @@ def page_names(target: Target, title: str) -> bool:
     A sheet's file name may say what a PDF is for, but a page's address is not a name the maker gave
     the product, so it proves nothing. And a sheet's title may leave out the filament's own material,
     as Fiberlogy's "FiberSilk" does, but a store page's title always names its product's: a page
-    whose title names none, such as "Filament 1.75mm", is not taken for the filament's.
+    whose title names none, such as "Filament 1.75mm", is not taken for the filament's. A page we
+    found may be the filament's by the name the maker's other page gives it (``Found``).
     """
-    return same_product(target.name, title, target.brand)
+    names = [title, *([target.named] if target.named else [])]
+    return any(same_product(target.name, each, target.brand) for each in names)
