@@ -1,0 +1,80 @@
+FRANCOFIL – 87 route Guy de Maupassant, 76110 Manneville-la-Goupil, France – www.francofil.fr
+PLA
+FRANCOFIL
+DONNÉES TECHNIQUES - TECHNICAL DATA SHEET
+Le PLA (acide polylactique) est un bioplastique issu de la
+polymérisation de l’amidon de maïs. Il est très facile à imprimer
+et utilisable sur la plupart des imprimantes avec filament non
+propriétaire. Nos filaments PLA sont garantis sans perturbateurs
+endocriniens. Ils présentent des taux de pigmentation plus élevés
+pour des couleurs plus intenses.
+PLA (polylactic acid) is a bioplastic made from corn starch
+polymerization. It is very easy to print and suitable with most
+printers using non-proprietary filaments. Our PLA filaments are
+guaranteed without endocrine disruptors. They present higher
+pigmentation rates for deeper colours.
+RoHS
+Règlement UE n°10/2011
+FDA
+REACH
+Température d’impression – printing temperature : 190 - 230° C
+Température du plateau – printing surface temperature : 40 - 60° C
+Vitesse d’extrusion – extrusion speed : 30 - 100 mm/s
+Buse laiton – brass nozzle
+* en conditions industrielles de compostage – in industrial compost conditions
+CERTIFICATIONS
+Certifications
+PARAMÈTRES D’IMPRESSION CONSEILLÉS
+Recommended printing settings
+Présentation - Presentation
+AVANTAGES - BENEFITS
+plastique biosourcé – biobased plastic
+large choix couleurs – wide colours range
+impressions faciles– easy prints
+sans perturbateurs endocriniens -
+no endocrine disruptors
+conditionnements multiples –
+multiple packagings
+biosourcé – biobased ✔
+recyclable – recyclable ✔
+biodégradable – biodegradable* ✔
+FRANCOFIL – 87 route Guy de Maupassant, 76110 Manneville-la-Goupil, France – www.francofil.fr
+FRANCOFIL
+DONNÉES TECHNIQUES - TECHNICAL DATA SHEET
+Méthode d’essai
+Test Method
+Valeur type
+Typical value
+Propriétés mécaniques
+Mechanical properties
+ISO 527 2612 MPA Module en traction - tensile modulus
+ISO 527 53 MPA Contrainte d’élasticité à la traction - tensile yield strength
+ISO 527 51 MPA Contrainte de rupture à la traction - tensile strenght
+ISO 527 2,1 % Allongement à la limite d’élasticité - elongation at yield strength
+ISO 527 2,5 % Allongement à la rupture - elongation at break
+ISO 178 100 MPA Contrainte à la flexion - flexural strength @23°C
+ISO 178 4960 MPA Module de flexion – flexural modulus
+ISO 179-1 2,6 KJ/m² Choc Charpy (entaillé) - Charpy Impact Strength (notched) @23°C
+Paramètres d’impression des éprouvettes - specimen printing settings
+- température d’impression / printing temperature : 205°C
+- vitesse d’extrusion / extrusion speed : 50 mm/s
+- épaisseur de couche / layer thickness : 0,1 mm
+Méthode d’essai
+Test Method
+Valeur type
+Typical value
+Propriétés physiques
+Physical properties
+ASTM D1505 1,24 g/cm3 Densité – Density
+Méthode d’essai
+Test Method
+Valeur type
+Typical value
+Propriétés thermiques
+Thermal properties
+ISO 1133 (190°C, 1,8 kg) 7,2 g / 10 min Indice de fluidité à chaud – melt mass flow rate
+ISO 11357 57,5°C Transition vitreuse – glass transition
+ISO 11357 139°C Température de fusion – melting point
+- remplissage / infill : 100 %
+- orientation : 0° - 90° à plat (flat)
+- diamètre de buse / nozzle diameter : 0,4 mm
