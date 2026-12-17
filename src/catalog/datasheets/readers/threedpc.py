@@ -11,7 +11,7 @@ from catalog.datasheets.record import Reading, reading
 from catalog.datasheets.results import keep, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.specimens import keep_printed
-from catalog.datasheets.text import normalize, setting_of
+from catalog.datasheets.text import group_of, normalize, setting_of
 
 _title = re.compile(r"^3D Printing Canada (.+?) Filament - [\d.]+ mm$", re.MULTILINE)
 _version = re.compile(r"^TECHNICAL DATA SHEET\n\S+ · Rev (\S+) ·", re.MULTILINE)
@@ -26,19 +26,23 @@ def read_3d_printing_canada(text: str) -> Reading | None:
     title, rows = _title.search(text), _rows.search(text)
     if title is None or rows is None:
         return None
-    version = _version.search(text)
-    read = reading(title[1], None if version is None else version[1])
+    read = reading(title[1], group_of(_version, text))
+    _take_rows(read, rows[1].splitlines(), _z_note in text)
+    read["nozzle"] = setting_of(text, "Nozzle Temperature")
+    read["bed"] = setting_of(text, "Bed Temperature")
+    read["fan"] = setting_of(text, "Cooling Fan")
+    read["print_speed"] = setting_of(text, "Print Speed")
+    return read
+
+
+def _take_rows(read: Reading, rows: list[str], z_said: bool) -> None:
+    """Each row; the layer adhesion row's result as Z, where the footnote says it was printed so."""
     seen: set[str] = set()
-    for row in rows[1].splitlines():
-        results = read_row(row) if _z_row.search(row) and _z_note in text else None
+    for row in rows:
+        results = read_row(row) if z_said and _z_row.search(row) else None
         if isinstance(results, list):
             for result in results:
                 keep(read, {**result, "direction": "Z"}, seen)
         else:
             take_row(read, row, seen)
     keep_printed(read)
-    read["nozzle"] = setting_of(text, "Nozzle Temperature")
-    read["bed"] = setting_of(text, "Bed Temperature")
-    read["fan"] = setting_of(text, "Cooling Fan")
-    read["print_speed"] = setting_of(text, "Print Speed")
-    return read

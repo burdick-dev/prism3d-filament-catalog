@@ -13,7 +13,7 @@ import re
 from catalog.datasheets.record import Drying, Reading, reading
 from catalog.datasheets.results import take_row
 from catalog.datasheets.specimens import keep_printed
-from catalog.datasheets.text import columns_of, normalize, range_of, setting_of
+from catalog.datasheets.text import columns_of, group_of, normalize, range_of, setting_of
 
 _title = re.compile(r"^TECHNICAL DATA SHEET - (.+)$", re.MULTILINE)
 _version = re.compile(r"^Last Updated:? (\S+)$", re.MULTILINE)
@@ -33,27 +33,31 @@ _drying = re.compile(r"drying temperature (\d+)°C(?: for (\d+) hours)?", re.IGN
 def read_matterhackers(text: str) -> Reading | None:
     """The sheet's text as read from the PDF, or ``None`` when it is neither template."""
     text = normalize(text)
-    title = _title.search(text)
-    rows, columns = _rows.search(text), _columns.search(text)
-    if title is None or (rows is None and columns is None):
+    title, rows = _title.search(text), _rows_of(text)
+    if title is None or rows is None:
         return None
-    version = _version.search(text)
-    read = reading(title[1], None if version is None else version[1])
+    read = reading(title[1], group_of(_version, text))
     seen: set[str] = set()
-    if rows is not None:
-        found = rows[1].splitlines()
-    elif columns is not None:
-        found = columns_of(columns[1].splitlines(), _value)
-    for row in found:
+    for row in rows:
         if density := _density.fullmatch(row):
             read["density"] = float(density[1])
         else:
             take_row(read, row, seen)
     keep_printed(read)
-    if read["density"] is None and (specified := _specified_density.search(text)):
-        read["density"] = float(specified[1])
+    if read["density"] is None:
+        specified = group_of(_specified_density, text)
+        read["density"] = None if specified is None else float(specified)
     _take_settings(read, text)
     return read
+
+
+def _rows_of(text: str) -> list[str] | None:
+    """The rows of either template's table; ``None`` when the sheet has neither."""
+    if rows := _rows.search(text):
+        return rows[1].splitlines()
+    if columns := _columns.search(text):
+        return columns_of(columns[1].splitlines(), _value)
+    return None
 
 
 def _take_settings(read: Reading, text: str) -> None:

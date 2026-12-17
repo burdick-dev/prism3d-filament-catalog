@@ -4,6 +4,8 @@ A reader finds its sheet's rows; these take each row through the shared row read
 (catalog.datasheets.rows) into the reading, so every maker's results are kept the same way.
 """
 
+from collections.abc import Iterable
+
 from catalog.datasheets.record import DatasheetRecord, HeldBack, Kind, Measurement, Reading, held
 from catalog.datasheets.rows import label_of, read_row
 
@@ -45,6 +47,13 @@ def take_row(read: Reading, row: str, seen: set[str], conditioning: str | None =
         return
     for result in taken:
         keep(read, result, seen)
+
+
+def take_rows(read: Reading, rows: Iterable[str]) -> None:
+    """Every row of a results table into ``read`` (:func:`take_row`)."""
+    seen: set[str] = set()
+    for row in rows:
+        take_row(read, row, seen)
 
 
 def stated(
