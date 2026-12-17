@@ -125,6 +125,14 @@ class TestItsSettings:
         reading = read("apollox")
         assert (reading["nozzle"], reading["bed"], reading["min_nozzle"]) == ({"min": 235, "max": 255}, None, None)
 
+    def test_of_2016_may_leave_the_print_temperature_empty(self) -> None:
+        items: list[Item] = [
+            {**item, "text": "-"} if item["text"].startswith("± 235") else item for item in items_of("apollox")
+        ]
+        reading = read_formfutura(fixture("formfutura-apollox.txt"), items)
+        assert reading is not None
+        assert (reading["nozzle"], reading["density"]) == (None, 1.11)
+
     def test_dry_as_a_sentence_says(self) -> None:
         assert read("kratos-pc")["drying"] == {"temperature": 75, "hours": 24}
 
