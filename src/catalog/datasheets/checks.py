@@ -217,7 +217,7 @@ def _direction_problems(direction: str | None, quote: str) -> list[str]:
     # A table whose column says "Horizontal" holds pieces printed flat: X-Y. 3DXTech's newer sheets
     # name their pieces "Flat" or "Edge", loaded along their layers, X-Y, or "Vertical", upright, Z;
     # Prusament's "Vertical xz" pieces stand on edge and are not Z.
-    if direction == "XY" and not re.search(r"X\s*[-/]?\s*Y|\b(?:Horizontal|Flat|Edge)\b", quote):
+    if direction == "XY" and not re.search(r"X\s*[-/]?\s*Y|\bx-y\b|\b(?:Horizontal|Flat|Edge)\b", quote):
         return ["the quote does not say X-Y"]
     if direction == "Z" and not re.search(r"(?<![A-Za-z])Z(?![A-Za-z])|\bVertical\b(?!\s*xz)", quote):
         return ["the quote does not say Z"]
