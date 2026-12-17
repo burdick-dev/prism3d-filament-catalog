@@ -44,7 +44,8 @@ vocabulary: list[Term] = [
     _term(r"(young'?s|tensile|elastic|e-)\s*modulus|modulus\s*of\s*elasticity", "tensile_modulus"),
     # 3DXTech writes "Tensile Strength, Yield" and "Tensile Elongation, Yield" beside their ", Break" rows.
     _term(r"yield\s*strength|strength\s*[,(]?\s*(@|at)?\s*yield|tensile\s*yield", "tensile_strength_yield"),
-    _term(r"tensile\s*strength", "tensile_strength"),
+    # Siraya Tech writes "Tensile Stress at Break" and "Tensile Breaking Strength".
+    _term(r"tensile\s*(breaking\s*)?strength|tensile\s*stress\s*at\s*break", "tensile_strength"),
     _term(r"elongation\s*[,(]?\s*(@|at)?\s*yield", "elongation_at_yield"),
     _term(r"elongation", "elongation_at_break"),
     _term(r"izod", "izod_impact_strength"),
