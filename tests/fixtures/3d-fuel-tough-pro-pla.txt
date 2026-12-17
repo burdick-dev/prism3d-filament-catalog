@@ -1,0 +1,67 @@
+TECHNICAL DATA SHEET
+Tough Pro PLA+
+Rev. October 2026 | supersedes Pro PLA TDS
+General Information
+3D-Fuel™ Tough Pro PLA+ (formerly Pro PLA and
+Advanced PLA+/APLA+) is a high heat, high impact grade
+monofilament developed specifically for 3D printing. It is
+engineered to give printed parts improved heat resistance
+and high impact strength, with 8.8x the impact toughness
+of 3D-Fuel Standard PLA+(5). Tough Pro PLA+ provides
+excellent printing characteristics such as precise detail,
+good adhesion to build plates, less warping or curling, and
+low odor, with no enclosure needed. It is made in Fargo,
+North Dakota, USA from virgin NatureWorks Ingeo™
+3D870.
+Physical Properties (1) Tough Pro PLA+ ASTM method
+Specific Gravity, g/cc 1.22 D792
+MFR, g/10 min (2) 9-15 D1238
+Peak Melt Temperature, °C 165-180 D3418
+Glass Transition Temperature, °C 55-60 D3418
+(1) Typical properties; not to be construed as specifications.
+(2) 210 °C / 2.16 kg.
+Mechanical Properties (3) XY Axis YX Axis ZX Axis ASTM method
+Tensile Strength, psi (MPa) 5,802 (40) 4,641 (32) 3,481 (24) D638
+Tensile Modulus, kpsi (MPa) 416 (2,865) 355 (2,447) 359 (2,477) D638
+Flexural Strength, psi (MPa) 10,588 (73) 7,106 (49) 6,672 (46) D790
+Flexural Modulus, kpsi (MPa) 350 (2,414) 287 (1,979) 341 (2,352) D790
+Notched Izod Impact [amorphous], ft-lb/in (J/m) 2.99 (160) 2.26 (121) 2.04 (109) D256
+Notched Izod Impact [crystalline], ft-lb/in (J/m) 4.37 (233) 3.74 (200) 1.19 (64) D256
+Heat Distortion Temp. (annealed), °C, 66 psi (0.45 MPa) 75-85 E2092
+(3) Typical values; printed specimens at 100% infill. XY, YX, ZX = print orientation. [amorphous] = as printed; [crystalline] = annealed at 110 °C for 20 minutes.
+(5) 3D-Fuel drop test: Bambu Lab X1C, 0.2 mm layers, not annealed, 1 kg standard weight, compared with 3D-Fuel Standard PLA+.
+Annealing Printed Parts
+Ingeo 3D870 is formulated to crystallize when annealed
+after printing. Crystallization is a simple and effective way
+to improve heat resistance (HDT 75-85 °C) and further
+raise the impact strength of Tough Pro PLA+. The
+recommended annealing temperature is 110-120 °C in an
+oven. Follow safety procedures appropriate for working
+around elevated temperatures. Below is a general
+guideline for annealing parts printed with Tough Pro PLA+:
+Recommended Print Settings (4) Metric English
+Nozzle Temperature 230-250 °C 446-482 °F
+Bed Temperature
+0-60 °C
+(45-60 °C on PEI)
+32-140 °F
+(113-140 °F on PEI)
+Print Speed 60-250 mm/s 2.4-9.8 in/s
+Enclosure Not needed Not needed
+Drying 50 °C, 6-8 hours 122 °F, 6-8 hours
+Annealing Temperature 110-120 °C 230-248 °F
+(4) Starting points only; you may need to fine tune for your 3D printer. Use the higher end of the
+nozzle range for faster print speeds.
+1. Measure the part before annealing so you can check shrinkage afterward.
+2. Preheat the oven to 110-120 °C. Check the temperature at several spots in the oven to rule out hot and cold
+spots; uneven heating can cause warping and lower performance.
+3. To hold the part's shape, pack it in plaster or salt flour (a very fine salt powder). Large parts can also be
+supported with fixtures such as aluminum jigs.
+4. Place the part in the oven and start a timer. Parts with 0.125 in (3.2 mm) walls typically need about 20 minutes;
+thicker walls and packed parts take longer.
+5. Remove the part and let it cool at room temperature. Handle it as little as possible, since the inside stays hot
+longer than the outside.
+6. Measure the part again to determine shrinkage. (A water bath is no longer recommended.)
+3DFuel.com
+1-844-333-3616
+sales@3dfuel.com

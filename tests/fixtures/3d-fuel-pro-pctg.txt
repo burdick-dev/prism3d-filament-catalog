@@ -1,0 +1,105 @@
+Product description
+3D-Fuel Pro PCTG is a co-polyester material that is essentially PETG
+“on steroids”. Pro PCTG offers significantly enhanced performance for
+demanding 3D printing applications. It boasts tremendous impact
+toughness and durability, superior chemical and UV resistance, and
+even greater clarity than PETG. Pro PCTG is also less moisture-sensi-
+tive and 3D prints reliably with minimal warping or brittleness.
+Pro PCTG typically doesn’t require an enclosure, making it an ecellent
+choice for functional parts, prototypes, or any project needing robust,
+dependable filament performance.
+Applications
+• Functional parts
+• End-use components
+• Robotics
+• Prosthetics & orthotics
+• Oil & gas
+• Snap-fit assemblies
+Notes
+The information provided here represents preliminary data for this
+product and should not be taken as final specification limits or used
+on its own as a basis for design. This data is offered for reference only
+and does not constitute a warranty of any kind. We encourage cus-
+tomers to run their own representative 3D printed tests to confirm
+suitability for their specific 3D printing application on their 3D printing
+hardware. By using this product, the customer assumes all risks
+associated with its performance. 3D-Fuel makes no guarantees
+regarding results, and all warranties of merchantability or fitness for a
+particular purpose are expressly disclaimed.
+3DFuel.com
+1-844-333-3616
+sales@3dfuel.com
+2222 7th Ave N
+Fargo, ND 58102
+Key Attributes
+• Exceptional impact toughness
+• Great chemical resistance
+• Better UV resistance
+• Lower moisture absorption rate than
+PETG
+• Exceptional clarity
+3D-Fuel Pro PCTG
+3D-Fuel
+Pro PCTG
+TECHNICAL DATA SHEET TECHNICAL DATA SHEET
+Physical Properties ASTM Method
+Property Test Method Unit Result
+Specific Gravity ASTM D792 - 1.23
+Shore Hardness ASTM D2240 Shore D 76D
+Rockwell Hardness ASTM D785 R-scale 105
+Tensile Strength @ Yield ASTM D638 Kgf/cm2 460
+Tensile Strength @ Break ASTM D638 Kgf/cm2 540
+Elongation @ Yield ASTM D638 % 5.0
+Elongation @ Break ASTM D638 % 340
+Flexural Strength ASTM D790 Kgf/cm2 680
+Flexural Modulus ASTM D790 Kgf/cm2 18,300
+Izod Impact Strength
+Notched @ 23 °C ASTM D256 J/m 860
+Heat Distortion Temperature
+@0.455 MPa/@ 1.82 MPa ASTM D648 °C 74/64
+Glass Transition Temperature
+(Tg)
+- °C 84
+Transmittance ASTM D1003 % 90
+ASTM Method
+The information in this data sheet is, to the best of our knowledge, true and accurate. The reprsentations about the
+products are based upon test results achieved under laboratory practices with measurements from injection molded
+and 3D printed parts.
+3D-Fuel
+Pro PCTG
+TECHNICAL DATA SHEET
+3DFuel.com
+1-844-333-3616
+sales@3dfuel.com
+2222 7th Ave N
+Fargo, ND 58102
+Property Test Method Unit Result
+Specific Gravity ASTM D792 - 1.23
+Shore Hardness ASTM D2240 Shore D 76D
+Rockwell Hardness ASTM D785 R-scale 105
+Tensile Strength @ Yield ISO 527 MPa 44
+Tensile Strength @ Break ISO 527 MPa 46
+Elongation @ Yield ISO 527 % 4.4
+Elongation @ Break ISO 527 % 220
+Flexural Strength ISO 178 MPA 60
+Flexural Modulus ISO 178 MPa 1,600
+Izod Impact Strength
+Notched @ 23 °C ISO 180 KJ/m2 93
+Heat Distortion Temperature
+@0.455 MPa/@ 1.82 MPa ISO 75 °C 76/64
+Glass Transition Temperature
+(Tg)
+- °C 84
+Transmittance ASTM D1003 % 90
+Physical Properties ISO Method
+The information in this data sheet is, to the best of our knowledge, true and accurate. The reprsentations about the
+products are based upon test results achieved under laboratory practices with measurements from injection molded
+and 3D printed parts.
+3D-Fuel
+Pro PCTG
+TECHNICAL DATA SHEET
+3DFuel.com
+1-844-333-3616
+sales@3dfuel.com
+2222 7th Ave N
+Fargo, ND 58102

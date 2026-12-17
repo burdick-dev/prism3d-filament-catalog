@@ -344,3 +344,29 @@ class TestTakingARowApart:
         taken = read_row(row)
         assert isinstance(taken, list)
         assert [(each["property"], each["standard"]) for each in taken] == [(property, standard)]
+
+
+@pytest.mark.parametrize(
+    ("row", "property", "value"),
+    [
+        # A load in psi beside its MPa, and a test temperature without its degree sign, are conditions.
+        ("Heat Deflection Temperature (HDT) @ 66psi/ 0.45 MPa | ASTM D648 | 49° C", "heat_deflection_045", 49),
+        ("Impact Strength (notched Izod, 23C) | ASTM D256 | 19.1 kJ/m2", "izod_impact_strength_notched", 19.1),
+        ("Moisture Absorption - 24 hours | ASTM D570 | 0.18 %", "water_absorption", 0.18),
+        # Francofil's strain at yield, and its spelling of strength.
+        (
+            "ISO 527 2,1 % Allongement à la limite d'élasticité - elongation at yield strength",
+            "elongation_at_yield",
+            2.1,
+        ),
+        ("ISO 527 51 MPa Contrainte de rupture à la traction - tensile strenght", "tensile_strength", 51),
+    ],
+)
+def test_ninjateks_and_francofils_rows(row: str, property: str, value: float) -> None:
+    taken = read_row(row)
+    assert isinstance(taken, list)
+    assert [(each["property"], each["value"]) for each in taken] == [(property, value)]
+
+
+def test_a_heat_deflection_at_neither_load_is_not_taken() -> None:
+    assert read_row("Heat Deflection Temperature (HDT) @ 10.75psi/ 0.07 MPa | ASTM D648 | 74° C") is None

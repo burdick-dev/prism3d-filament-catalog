@@ -42,13 +42,18 @@ _conditions = [
     re.compile(rf"(?:@|\bat)\s{{0,2}}{_number}\s*°C"),
     # A test piece's size, as in "sample 80x10x4 mm".
     re.compile(rf"{_number}\s*x\s*{_number}\s*x\s*{_number}\s*mm\b"),
-    # A load restated in imperial units, as in "0.45 MPa (66psi)".
-    re.compile(rf"\(\s*{_number}\s*psi\s*\)"),
+    # A load restated in imperial units, as in "0.45 MPa (66psi)" or NinjaTek's "@ 66psi/ 0.45 MPa".
+    re.compile(rf"\(\s*{_number}\s*psi\s*\)|{_number}\s*psi\b"),
+    # NinjaTek's test temperature, as in "(notched Izod, 23C)".
+    re.compile(rf",\s*{_number}\s*C\)"),
     # Siraya Tech writes a test's temperature as "Notched 72F", and a standard's own method as "ISO 62 Method 1".
     re.compile(rf"\b{_number}\s*°?F\b"),
     re.compile(r"\bMethod\s*\d\b"),
     # How long a piece was soaked, as in "Water Absorption (24h)" or FiberThree's "(after 24h)".
     re.compile(rf"\(\s*(?:after\s+)?{_number}\s*h\s*\)"),
+    # NinjaTek's "Moisture Absorption - 24 hours". Not Prusament's "in 24 hours", a moisture uptake it
+    # leaves unread.
+    re.compile(rf"(?<=-\s){_number}\s*hours\b"),
     # FiberThree's test piece, ISO 527's "Typ 1A", and the angle its lines were printed at, "(+ 45°/-45°)".
     re.compile(r"\bTyp\s*\d[A-Z]\b"),
     re.compile(r"\(\s*\+?\s*\d+°(?:\s*/\s*-\d+°)?\s*\)"),

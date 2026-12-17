@@ -1,0 +1,88 @@
+FRANCOFIL – 87 route Guy de Maupassant, 76110 Manneville-la-Goupil, France – www.francofil.fr
+ASA
+ASA
+FRANCOFIL
+DONNÉES TECHNIQUES - TECHNICAL DATA SHEET
+Très utilisé par l’industrie automobile, l’ASA (acrylonitrile styrène
+acrylate) est un terpolymère faisant également partie des
+polymères styréniques.
+Il possède des propriétés mécaniques similaires à l’ABS, mais
+contrairement à ce dernier, il présente une bonne résistance aux
+UV et aux diverses conditions climatiques, ce qui en fait un
+excellent candidat aux usages extérieurs.
+Utilisable sur la plupart des imprimantes avec filament non
+propriétaire, munies d’un plateau chauffant et d’une enceinte
+fermée. Pour la fabrication de ce filament, Francofil utilise un ASA
+garanti sans perturbateur endocrinien.
+Used by the car industry, ASA (acrylonitrile styrene acrylate) is a
+terpolymer that is also part of the styrenic polymers.
+It has mechanical properties similar to ABS, but unlike it, it has
+good resistance to UV and various climatic conditions, which
+makes it an excellent candidate for outdoor use.
+It can be used on most enclosed printers with non-proprietary
+filament, equiped with a heating bed.
+For the manufacture of this filament, Francofil uses an ASA
+guaranteed without endocrine disruptor.
+RoHS
+FDA
+REACH
+Sans phtalates – phtalates free
+Température d’impression – printing temperature : 240-270°C
+Température du plateau – printing surface temperature : 90-110°C
+Vitesse d’extrusion – extrusion speed : 30 - 100 mm/s
+Buse acier – steel nozzle
+CERTIFICATIONS
+Certifications
+PARAMÈTRES D’IMPRESSION CONSEILLÉS
+Recommended printing settings
+Présentation - Presentation
+AVANTAGES - BENEFITS
+Résistant aux UV – UV resistant
+Propriétés similaires à l’ABS – properties
+similar to ABS
+Bonne tenue thermique (80°C) – good
+thermal resistance (80°C)
+Bonne résistance aux chocs – good impact
+resistance
+Bonne rigidité – good rigidity
+Peu sensible à l’humidité – not sensitive to
+humidity
+FRANCOFIL – 87 route Guy de Maupassant, 76110 Manneville-la-Goupil, France – www.francofil.fr
+FRANCOFIL
+DONNÉES TECHNIQUES - TECHNICAL DATA SHEET
+Propriétés mécaniques
+Mechanical properties
+Valeur type
+Typical value
+Méthode d’essai
+Test Method
+Module en traction - tensile modulus 1502 MPA ISO 527
+Limite d’élasticité à la traction - tensile yield strength 15,4 MPA ISO 527
+Limite de rupture à la traction - tensile strenght 30,8 MPA ISO 527
+Allongement à la limite d’élasticité - elongation at yield strength 1,6 % ISO 527
+Allongement à la rupture - elongation at break 4,9 % ISO 527
+Module de flexion – flexural modulus 1514 MPA ISO 178
+Choc Charpy entaillé (t° ambiante) - Notched Charpy Impact (room t°) 19,2 kJ/m² ISO 179-1
+Paramètres d’impression des éprouvettes - specimen printing settings
+- température d’impression / printing temperature : 240°C
+- température de plateau / printing surface temperature : 100°C
+- vitesse d’extrusion / extrusion speed : 50 mm/s
+Propriétés physiques
+Physical properties
+Valeur type
+Typical value
+Méthode d’essai
+Test Method
+Masse volumique – Density 1,06 g/cm3 ASTM D1505
+Propriétés thermiques
+Thermal properties
+Valeur type
+Typical value
+Méthode d’essai
+Test Method
+Indice de fluidité à chaud – melt flow index 6,2 g / 10 min ISO 1133 (220°C, 2,16 kg)
+Transition vitreuse – glass transition 100°C DSC (10°C/min)
+HDT – HDT (1,80 MPa) 87,3°C ISO 75
+- remplissage / infill : 100 %
+- orientation : 0°/90°
+- diamètre de buse / nozzle diameter : 0,4 mm
