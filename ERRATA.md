@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a result from molded test pieces, a result that depends on its test piece where neither the sheet nor its row says the piece was printed, or a row that is not one exact result.
 
-1708 values held back from 257 filaments' sheets: 19 failed a check, 14 doubted by its reader, 1675 excluded by a rule. 46 sheets held back whole, and 24 not fetched or read.
+1884 values held back from 276 filaments' sheets: 19 failed a check, 14 doubted by its reader, 1851 excluded by a rule. 46 sheets held back whole, and 24 not fetched or read.
 
 ## Values held back
 
@@ -2362,6 +2362,317 @@ From <https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusame
 | elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Modulus at 100 % Elongation \[MPa\] 8.9 ± 0.2 ISO 37 |
 | elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Modulus at 200 % Elongation \[MPa\] 14.7 ± 0.2 ISO 37 |
 | elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Modulus at 300 % Elongation \[MPa\] 21.3 ± 0.4 ISO 37 |
+
+### Siraya Tech
+
+#### Fibreheart ABS HT HF
+
+From <https://siraya.tech/pages/fibreheart-abs-ht-hf-high-temp-filament-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection\_18 | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | HDT Method A \| 99 \| 1.80 MPa |
+| heat\_deflection\_045 | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | HDT Method B \| 101 \| 0.45 MPa |
+| tensile\_strength | — | 39 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Stress at Break (MPa) \| 39 \| ASTM D638 |
+| tensile\_modulus | — | 2400 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Young’s Modulus (MPa) \| 2400 \| ASTM D638 |
+| elongation\_at\_break | — | 6.5 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at Break(%) \| 6.5 \| ASTM D638 |
+| impact\_strength | — | 21.5 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy impact strength (KJ/m^2) \| 21.5 \| ISO 179 |
+| flexural\_strength | — | 68 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Strength (MPa) \| 68 \| ISO 179 |
+| flexural\_modulus | — | 2490 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Modulus (MPa) \| 2490 \| ISO 179 |
+| vicat\_softening | — | 103 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature °C \| 103 \| ISO 306 |
+
+#### Fibreheart ABS-CF Core
+
+From <https://siraya.tech/pages/siraya-tech-fibreheart-abs-cf-core-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| vicat\_softening | — | 99 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature (°C) \| 99 \| ISO 306 |
+| heat\_deflection\_18 | — | 84 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT (°C) \| 84 \| Method A \| 1.80 MPa |
+| heat\_deflection\_045 | — | 91 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT (°C) \| 91 \| Method B \| 0.45 MPa |
+
+#### Fibreheart ABS-GF
+
+From <https://siraya.tech/pages/fibreheart-abs-gf-filament-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| glass\_transition | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Glass Transition Temperature \| 101 |
+| heat\_deflection\_18 | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | HDT (°C) \| 93°C / 97°C \| Method A/B |
+| tensile\_modulus | — | 2350 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Young’s Modulus (MPa) \| 2350 \| ASTM D638 |
+| impact\_strength | — | 8.5 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy impact strength (KJ/m^2) \| 8.5 |
+| flexural\_strength | — | 66.4 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Strength (MPa) \| 66.4 |
+| flexural\_modulus | — | 2705 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Modulus (MPa) \| 2705 |
+| vicat\_softening | — | 106 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature °C \| 106 \| ISO 306 |
+
+#### Fibreheart ASA-GF
+
+From <https://siraya.tech/pages/siraya-tech-fibreheart-asa-gf-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection\_18 | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | HDT (°C) \| 94°C / 98°C \| Method A/B |
+| tensile\_modulus | — | 2993 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Young’s Modulus (MPa) \| 2993 \| ASTM D638 |
+| impact\_strength | — | 8 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy impact strength (KJ/m^2) \| 8 |
+| flexural\_strength | — | 81 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Strength (MPa) \| 81 |
+| flexural\_modulus | — | 2810 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Modulus (MPa) \| 2810 |
+| vicat\_softening | — | 105 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature (°C) \| 105 \| ISO 306 |
+
+#### Fibreheart PET-CF
+
+From <https://siraya.tech/pages/siraya-tech-fibreheart-pet-cf-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | X-Y | 73 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile Stress at Break X-Y \| 73 MPa \| ASTM D638 |
+| tensile\_modulus | X-Y | 6700 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s Modulus X-Y \| 6700 MPa \| ASTM D638 |
+| elongation\_at\_break | X-Y | 1.5 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at Break X-Y \| 1.5 % \| ASTM D638 |
+| impact\_strength | — | 4.8 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (KJ/m^2) \| 4.8 \| ISO 179 |
+| flexural\_strength | — | 115 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending Strength (MPa) \| 115 \| ISO 178 |
+| flexural\_modulus | — | 5900 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending Modulus (MPa) \| 5900 \| ISO 178 |
+| glass\_transition | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Glass Transition Temperature \| 80 \| ASTM D3418 |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | IZOD Impact (Notched 72F) kJ/m \| 36 \| ASTM D256 |
+| heat\_deflection\_18 | — | 118 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | HDT @ 1.80 MPa (°C) \| 118 \| Method A |
+| heat\_deflection\_045 | — | 176 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | HDT @ 0.45 MPa °C \| 176 \| Method B |
+| water\_absorption | — | 0.5 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Water Absorption Rate (%) \| 0.5 \| ISO 62 |
+| impact\_strength | — | 9 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy impact strength (KJ/m^2) \| 9 \| ISO 179 |
+| flexural\_strength | — | 116 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Strength (MPa) \| 116 \| ISO 178 |
+| flexural\_modulus | — | 5600 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Modulus (MPa) \| 5600 \| ISO 178 |
+| vicat\_softening | — | 220 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature °C \| 220 \| ISO 306 |
+| heat\_deflection\_18 | — | 76.6 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT @ 1.80 MPa (°C) \| 76.6 \| Method A |
+| heat\_deflection\_045 | — | 86.7 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT @ 0.45 MPa °C \| 86.7 \| Method B |
+
+#### Fibreheart PET-GF
+
+From <https://siraya.tech/pages/fibreheart-pet-gf-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | X-Y | 71 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile Stress at Break (X-Y) \| 71 MPa \| ASTM D638 |
+| tensile\_modulus | X-Y | 4200 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s Modulus (X-Y) \| 4200 MPa \| ASTM D638 |
+| elongation\_at\_break | X-Y | 2.85 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at Break (X-Y) \| 2.85 % \| ASTM D638 |
+| tensile\_strength | Z | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile Stress at Break (Z) \| 36 \| ASTM D638 |
+| tensile\_modulus | Z | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Young’s Modulus (Z) \| 3500 \| ASTM D638 |
+| elongation\_at\_break | Z | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at Break (Z) \| 1.2 \| ASTM D638 |
+| impact\_strength | — | 7.5 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength \| 7.5 KJ/m^2 \| ISO 179 |
+| flexural\_strength | — | 119 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending Strength \| 119 MPa \| ISO 178 |
+| flexural\_modulus | — | 3810 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending Modulus \| 3810 MPa \| ISO 178 |
+| heat\_deflection\_18 | — | 105 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | HDT Method A (1.80 MPa) \| 105 °C \| ISO 75 |
+| heat\_deflection\_045 | — | 134.1 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | HDT Method B (0.45 MPa) \| 134.1 °C \| ISO 75 |
+| impact\_strength | — | 14 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy impact strength \| 14 KJ/m^2 \| ISO 179 |
+| flexural\_strength | — | 100 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Strength \| 100 MPa \| ISO 178 |
+| flexural\_modulus | — | 3280 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Modulus \| 3280 MPa \| ISO 178 |
+| heat\_deflection\_18 | — | 74 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT Method A (1.80 MPa) \| 74 °C \| ISO 75 |
+| heat\_deflection\_045 | — | 78 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT Method B (0.45 MPa) \| 78 °C \| ISO 75 |
+| vicat\_softening | — | 150 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature \| 150 °C \| ISO 306 |
+
+#### Fibreheart PETG-CF Pro
+
+From <https://siraya.tech/pages/fibreheart-petg-cf-pro-filament-technical-data-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| impact\_strength | — | 4.5 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy impact strength (KJ/m^2) \| 4.5 \| ISO 179 |
+| flexural\_strength | — | 85 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Strength (MPa) \| 85 \| ISO 178 |
+| flexural\_modulus | — | 3450 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Modulus (MPa) \| 3450 \| ISO 178 |
+| vicat\_softening | — | 85 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature (°C) \| 85 \| ISO 306 |
+| izod\_impact\_strength\_notched | — | 15 J/m | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | IZOD Impact (Notched 72F) (J/m) \| 15 \| ASTM D256 |
+| heat\_deflection\_18 | — | 69 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT @ 1.80 MPa (°C) \| 69 \| Method A |
+| heat\_deflection\_045 | — | 75 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT @ 0.45 MPa (°C) \| 75 \| Method B |
+
+#### Fibreheart PPA
+
+From <https://siraya.tech/pages/siraya-tech-fibreheart-ppa-filament-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | HDT (°C) (Dry) \| 73.5°C/ 81°C \| Method A/B (1.80/ 0.45 MPa) |
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | HDT (°C) (Wet) \| 48.5°C/ 61°C \| Method A/B (1.80/ 0.45 MPa) |
+| tensile\_strength | — | 72 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Stress at Break (MPa) \| 72 \| ASTM D638 |
+| tensile\_modulus | — | 3600 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Young’s Modulus (MPa) \| 3600 \| ASTM D638 |
+| elongation\_at\_break | — | 10.5 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at Break(%) \| 10.5 \| ASTM D638 |
+| impact\_strength | — | 10.1 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy impact strength (KJ/m^2) \| 10.1 \| ISO 179 |
+| flexural\_strength | — | 115 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Strength (MPa) \| 115 \| ISO 178 |
+| flexural\_modulus | — | 3350 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Modulus (MPa) \| 3350 \| ISO 178 |
+| vicat\_softening | — | 230 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature °C \| 230 \| ISO 306 |
+
+#### Fibreheart PPA-CF
+
+From <https://siraya.tech/pages/siraya-tech-fibreheart-paht-cf-ppa-based-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | 98 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile Stress at Break (MPa) \| 98 \| ASTM D638 |
+| tensile\_modulus | — | 8700 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s Modulus (MPa) \| 8700 \| ASTM D638 |
+| elongation\_at\_break | — | 1.6 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at Break(%) \| 1.6 \| ASTM D638 |
+| impact\_strength | — | 6.3 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (KJ/m^2) \| 6.3 \| ISO 179 |
+| flexural\_strength | — | 145 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending Strength (MPa) \| 145 \| ISO 178 |
+| flexural\_modulus | — | 7350 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending Modulus (MPa) \| 7350 \| ISO 178 |
+| vicat\_softening | — | 230 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Vicat softening temperature (°C) \| 230 \| ISO 306 |
+| glass\_transition | — | 80 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Glass Transition Temperature (°C) \| 80 \| ASTM D3418 |
+| melting\_temperature | — | 232 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Melting Point (°C) \| 232 \| ASTM D3418 |
+| heat\_deflection\_18 | — | 119 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | HDT (°C) Method A \| 119 \| @1.80 MPa |
+| heat\_deflection\_045 | — | 192 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | HDT (°C) Method B \| 192 \| @0.45 MPa |
+| water\_absorption | — | 1.37 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Water Absorption Rate (%) \| 1.37 \| ISO 62 |
+| density | — | 1.2 g/cm³ | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Filament Density g/cm³ \| 1.2 \| ISO 1183 |
+| tensile\_strength | — | 95 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Stress at Break (MPa) \| 95 \| ASTM D638 |
+| tensile\_modulus | — | 7800 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Young’s Modulus (MPa) \| 7800 \| ASTM D638 |
+| elongation\_at\_break | — | 2 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at Break(%) \| 2 \| ASTM D638 |
+| impact\_strength | — | 11 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy impact strength (KJ/m^2) \| 11 \| ISO 179 |
+| flexural\_strength | — | 145 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Strength (MPa) \| 145 \| ISO 178 |
+| flexural\_modulus | — | 6800 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Modulus (MPa) \| 6800 \| ISO 178 |
+| vicat\_softening | — | 230 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature (°C) \| 230 \| ISO 306 |
+| heat\_deflection\_18 | — | 82.5 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT (°C) Method A \| 82.5 \| @1.80 MPa |
+| heat\_deflection\_045 | — | 84.5 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT (°C) Method B \| 84.5 \| @0.45 MPa |
+
+#### Fibreheart PPA-CF Core
+
+From <https://siraya.tech/pages/siraya-tech-fibreheart-ppa-cf-core-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | 121 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile Stress at Break (MPa) \| 121 \| ASTM D638 |
+| tensile\_modulus | — | 10220 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s Modulus (MPa) \| 10220 \| ASTM D638 |
+| elongation\_at\_break | — | 1.6 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at Break(%) \| 1.6 \| ASTM D638 |
+| impact\_strength | — | 7.3 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (KJ/m^2) \| 7.3 \| ISO 179 |
+| flexural\_strength | — | 185 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending Strength (MPa) \| 185 \| ISO 178 |
+| flexural\_modulus | — | 9510 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending Modulus (MPa) \| 9510 \| ISO 178 |
+| vicat\_softening | — | 238 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Vicat softening temperature °C \| 238 \| ISO 306 |
+| glass\_transition | — | 80 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Glass Transition Temperature °C \| 80 \| ASTM D3418 |
+| heat\_deflection\_18 | — | 126 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | HDT(°C) \| 126 \| Method A (1.80 MPa) |
+| heat\_deflection\_045 | — | 199 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | HDT(°C) \| 199 \| Method B (0.45 MPa) |
+| melting\_temperature | — | 239 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Melting Point (°C) \| 239 \| ASTM D3418 |
+| water\_absorption | — | 1.09 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Water Absorption Rate (%) \| 1.09 \| ISO 62 |
+| density | — | 1.23 g/cm³ | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Filament Density g/cm³ \| 1.23 g/cm³ \| ISO 1183 |
+| tensile\_strength | — | 112 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Stress at Break (MPa) \| 112 \| ASTM D638 |
+| tensile\_modulus | — | 9300 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Young’s Modulus (MPa) \| 9300 \| ASTM D638 |
+| elongation\_at\_break | — | 2.25 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at Break(%) \| 2.25 \| ASTM D638 |
+| impact\_strength | — | 13.1 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy impact strength (KJ/m^2) \| 13.1 \| ISO 179 |
+| flexural\_strength | — | 178 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Strength (MPa) \| 178 \| ISO 178 |
+| flexural\_modulus | — | 8700 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Modulus (MPa) \| 8700 \| ISO 178 |
+| vicat\_softening | — | 238 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature °C \| 238 \| ISO 306 |
+| heat\_deflection\_18 | — | 84 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT(°C) \| 84 \| Method A (1.80 MPa) |
+| heat\_deflection\_045 | — | 97 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT(°C) \| 97 \| Method B (0.45 MPa) |
+
+#### Fibreheart TPU-GF
+
+From <https://siraya.tech/pages/fibreheart-tpu-gf-filament-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Charpy impact strength (KJ/m^2) \| Did not break \| ISO 179 |
+| flexural\_strength | — | 15 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Strength (MPa) \| 15 \| ISO 178 |
+| flexural\_modulus | — | 450 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Bending Modulus (MPa) \| 450 \| ISO 178 |
+| vicat\_softening | — | 157.3 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature (°C) \| 157.3 \| ISO 306 |
+
+#### Flex TPU 64D
+
+From <https://siraya.tech/pages/flex-tpu-64d-filament-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | 39 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Stress at Break (MPa) \| 39 \| ASTM D638 |
+| tensile\_modulus | — | 392 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Young’s Modulus (MPa) \| 392 \| ASTM D638 |
+| elongation\_at\_break | — | 395 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at Break(%) \| 395 \| ASTM D638 |
+| vicat\_softening | — | 133 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature (°C) \| 133 \| ISO 306 |
+
+#### Flex TPU 85A
+
+From <https://siraya.tech/pages/siraya-tech-fibreheart-flex-tpu-85a-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | IZOD Impact (Notched 72F) kJ/m \| 4.4 \| D256 |
+| tensile\_modulus | — | 13 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Young’s Modulus (MPa) \| 13 \| ASTM D638 |
+| vicat\_softening | — | 76 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature °C \| 76 \| ISO 306 |
+
+#### Flex TPU Air 85A
+
+From <https://siraya.tech/pages/siraya-tech-flex-tpu-air-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Printed Part Density (g/cm³) \| 0.88 \| 0.7 \| ISO 845 |
+| vicat\_softening | — | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Vicat Softening Temp (°C) \| 83 \| 74 \| ISO 306 |
+| tensile\_strength\_yield | X-Y | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Tensile Yield Strength (MPa) \| 6.3 \| 4.4 \| X-Y, ISO 527 |
+| tensile\_strength | X-Y | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Tensile Breaking Strength (MPa) \| 10.3 \| 7.2 \| X-Y, ISO 527 |
+| elongation\_at\_break | X-Y | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Elongation at Break (%) \| 629 \| 605 \| X-Y, ISO 527 |
+| density | — | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Printed Part Density (g/cm³) \| 0.59 \| 0.51 \| ISO 845 |
+| vicat\_softening | — | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Vicat Softening Temp (°C) \| 65 \| 53 \| ISO 306 |
+| tensile\_strength\_yield | X-Y | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Tensile Yield Strength (MPa) \| 3.4 \| 2.8 \| X-Y, ISO 527 |
+| tensile\_strength | X-Y | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Tensile Breaking Strength (MPa) \| 5.0 \| 3.8 \| X-Y, ISO 527 |
+| elongation\_at\_break | X-Y | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Elongation at Break (%) \| 547 \| 475 \| X-Y, ISO 527 |
+
+#### Rebound PEBA 85A
+
+From <https://siraya.tech/pages/rebound-peba-85a-filament-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Filament Density (g/cm3) \| ~1 |
+| tensile\_strength | X-Y | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile Strength (X-Y) \| ~28 MPa \| ASTM D412 |
+| water\_absorption | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Water Absorption \| 1.69 \| ISO 62 Method 1 |
+| vicat\_softening | — | 91.5 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature \| 91.5 °C \| ISO 306 |
+
+#### Rebound PEBA 95A
+
+From <https://siraya.tech/pages/siraya-tech-rebound-peba-95a-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | 22 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Stress at Break \| 22 MPa \| ASTM D638 |
+| tensile\_modulus | — | 85 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Young’s Modulus \| 85 MPa \| ASTM D638 |
+| elongation\_at\_break | — | 780 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at Break \| 780 % \| ASTM D638 |
+| vicat\_softening | — | 92 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature °C \| 92 °C \| ISO 306 |
+
+#### Rebound PEBA Air 95A
+
+From <https://siraya.tech/pages/siraya-tech-rebound-peba-air-70a-95a-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | 0.73 g/cm³ | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Printed Part Density (g/cm³) \| 0.73 \| ISO 845 |
+| vicat\_softening | — | 104.3 °C | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Vicat Softening Temp (°C) \| 104.3 \| ISO 306 |
+| tensile\_strength\_yield | X-Y | 8 MPa | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Tensile Yield Strength (MPa) \| 8 \| X-Y, ISO 1798 |
+| elongation\_at\_break | X-Y | 520 % | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Elongation at Break (%) \| 520 \| X-Y, ISO 1798 |
+| density | — | 0.63 g/cm³ | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Printed Part Density (g/cm³) \| 0.63 \| ISO 845 |
+| vicat\_softening | — | 100.4 °C | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Vicat Softening Temp (°C) \| 100.4 \| ISO 306 |
+| tensile\_strength\_yield | X-Y | 6.5 MPa | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Tensile Yield Strength (MPa) \| 6.5 \| X-Y, ISO 1798 |
+| elongation\_at\_break | X-Y | 460 % | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Elongation at Break (%) \| 460 \| X-Y, ISO 1798 |
+| density | — | 0.6 g/cm³ | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Printed Part Density (g/cm³) \| 0.6 \| ISO 845 |
+| vicat\_softening | — | 93 °C | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Vicat Softening Temp (°C) \| 93 \| ISO 306 |
+| tensile\_strength\_yield | X-Y | 5.75 MPa | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Tensile Yield Strength (MPa) \| 5.75 \| X-Y, ISO 1798 |
+| elongation\_at\_break | X-Y | 420 % | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Elongation at Break (%) \| 420 \| X-Y, ISO 1798 |
+| density | — | 0.55 g/cm³ | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Printed Part Density (g/cm³) \| 0.55 \| ISO 845 |
+| vicat\_softening | — | 88.6 °C | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Vicat Softening Temp (°C) \| 88.6 \| ISO 306 |
+| tensile\_strength\_yield | X-Y | 5 MPa | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Tensile Yield Strength (MPa) \| 5 \| X-Y, ISO 1798 |
+| elongation\_at\_break | X-Y | 375 % | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Elongation at Break (%) \| 375 \| X-Y, ISO 1798 |
+
+#### Roamr TPU Air HR 80A
+
+From <https://siraya.tech/pages/roamr-tpu-air-hr-80a-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Printed Part Density \| 0.92 g/cm³ \| 0.83 g/cm³ \| 0.7 g/cm³ \| 0.6 g/cm³ \| ISO 845 |
+| tensile\_strength\_yield | X-Y | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Tensile Yield Strength (X-Y) \| 9 MPa \| 7.9 MPa \| 6 MPa \| 4 MPa \| ISO 527 |
+| elongation\_at\_break | X-Y | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Elongation at Break (X-Y) \| 760 % \| 750 % \| 630 % \| 540 % \| ISO 527 |
+| density | — | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Printed Part Density \| 0.84 g/cm³ \| 0.74 g/cm³ \| 0.62 g/cm³ \| 0.52 g/cm³ \| ISO 845 |
+| tensile\_strength\_yield | X-Y | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Tensile Yield Strength (X-Y) \| 7.7 MPa \| 7.1 MPa \| 5 MPa \| 3.5 MPa \| ISO 527 |
+| elongation\_at\_break | X-Y | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Elongation at Break (X-Y) \| 770 % \| 730 % \| 610 % \| 500 % \| ISO 527 |
+
+#### Roamr TPU Air HR 85A
+
+From <https://siraya.tech/pages/roamr-tpu-air-hr-85a-tds> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Printed Part Density \| 0.93 g/cm³ \| 0.83 g/cm³ \| 0.72 g/cm³ \| 0.62 g/cm³ \| ISO 845 |
+| tensile\_strength\_yield | X-Y | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Tensile Yield Strength (X-Y) \| 12.5 MPa \| 11 MPa \| 7 MPa \| 5.3 MPa \| ISO 527 |
+| elongation\_at\_break | X-Y | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Elongation at Break (X-Y) \| 750 % \| 680 % \| 620 % \| 550 % \| ISO 527 |
+| density | — | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Printed Part Density \| 0.93 g/cm³ \| 0.83 g/cm³ \| 0.72 g/cm³ \| 0.62 g/cm³ \| ISO 845 |
+| tensile\_strength\_yield | X-Y | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Tensile Yield Strength (X-Y) \| 12.5 MPa \| 11 MPa \| 7 MPa \| 5.3 MPa \| ISO 527 |
+| elongation\_at\_break | X-Y | — | `excluded_by_rule` | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | Elongation at Break (X-Y) \| 750 % \| 680 % \| 620 % \| 550 % \| ISO 527 |
 
 ### Snapmaker
 
