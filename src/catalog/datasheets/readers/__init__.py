@@ -19,7 +19,7 @@ from catalog.datasheets.readers.extrudr import read_extrudr
 from catalog.datasheets.readers.fiberlogy import read_fiberlogy
 from catalog.datasheets.readers.overture import doubts as overture_doubts
 from catalog.datasheets.readers.overture import read_overture
-from catalog.datasheets.readers.polymaker import read_polymaker
+from catalog.datasheets.readers.polymaker import read_cospla, read_polymaker
 from catalog.datasheets.readers.polymaker_layout import read_polymaker_layout
 from catalog.datasheets.readers.polymaker_panchroma import read_panchroma
 from catalog.datasheets.readers.prusament import read_prusament
@@ -32,6 +32,14 @@ from catalog.datasheets.record import Columns, Reading
 #: is not a template the reader knows. A sheet for a product line gives a reading per column.
 Reader = Callable[[str, list[Item]], Reading | Columns | None]
 
+
+def _read_polymaker(text: str, items: list[Item]) -> Reading | Columns | None:
+    """Any of Polymaker's sheets, its own brand's or that of one of the brands it sells under."""
+    return (
+        read_cospla(text) or read_polymaker(text) or read_polymaker_layout(text, items) or read_panchroma(text, items)
+    )
+
+
 #: The reader for each brand's sheets, by the brand's name in the Open Filament Database. A brand in
 #: catalog.datasheets.targets.STORE_PAGES has its store pages read too, as its sheets.
 READERS: dict[str, Reader] = {
@@ -43,9 +51,14 @@ READERS: dict[str, Reader] = {
     "Overture": lambda text, _: read_overture(text),
     "extrudr": lambda text, _: read_extrudr(text),
     "Eryone": lambda text, _: read_eryone(text),
-    "Polymaker": lambda text, items: (
-        read_polymaker(text) or read_polymaker_layout(text, items) or read_panchroma(text, items)
-    ),
+    "Polymaker": _read_polymaker,
+    # The brands Polymaker sells under, which the database lists apart from it.
+    "Fiberon": _read_polymaker,
+    "Panchroma": _read_polymaker,
+    "PolyFlex": _read_polymaker,
+    "PolyLite": _read_polymaker,
+    "PolyMide": _read_polymaker,
+    "PolySonic": _read_polymaker,
     "Snapmaker": lambda text, _: read_snapmaker(text),
     "SUNLU": lambda text, _: read_sunlu(text),
     # Its store pages (catalog.datasheets.page), for ELEGOO has no data sheets.

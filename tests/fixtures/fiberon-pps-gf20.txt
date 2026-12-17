@@ -1,0 +1,256 @@
+T E C H N I C A L
+D A T A S H E E T
+P H Y S I C A L P R O P E R T I E S
+P R O P E R T Y T E S T I N G M E T H O D T Y P I C A L V A L U E
+Density
+Melt index
+Flame retardancy
+M O I S T U R E
+A B S O R P T I O N C U R V E
+T H E R M A L P R O P E R T I E S
+P R O P E R T Y T E S T I N G M E T H O D T Y P I C A L V A L U E
+Glass transition temp.
+Melting temperature
+Crystallization temp.
+Decomposition temp.
+Vicat softening temp.
+Heat deflection temp.
+Heat deflection temp.
+M E C H A N I C A L P R O P E R T I E S
+E L E C T R I C A L P R O P E R T I E S
+P R O P E R T Y T E S T I N G M E T H O D T Y P I C A L V A L U E
+Young’s modulus (Z)
+Tensile strength (Z)
+Elongation at break (Z)
+Bending modulus (Z)
+Bending strength (Z)
+Charpy impact strength (X-Y)un-notched
+Charpy impact strength (Z) un-notched
+Young’s modulus (X-Y)
+Tensile strength (X-Y)
+Elongation at break (X-Y)
+Bending modulus (X-Y)
+Bending strength (X-Y)
+Charpy impact strength (X-Y) notched
+2 0 . 0 0
+4*R25
+10.00
+150.00
+114.00
+80.00
+Z axis
+TENSILE TESTING SPECIMEN FLEXURAL TESTING SPECIMEN
+ASTM D638 (ISO 527, GB/T 1040) ASTM D638 (ISO 527, GB/T 1040)
+60.00
+80.00
+1 0 . 0 0
+Z axis
+IMPACT TESTING SPECIMEN
+ASTM D638 (ISO 179, GB/T 1043)
+45.00°
+80.00
+1 0 . 0 0
+Z axis
+Impact direction
+4.00 4.00
+4.00
+D I S C L A I M E R
+M A T E R I A L S C O M P A R I S O N
+W W W . F I B E R O N 3 D . C O M
+S H R I N K A G E T E S T I N G
+X-Y
+D
+Z
+X-Y
+Z
+Diameter
+A F T E R
+P R I N T I N G
+A F T E R
+A N N E A L I N G
+M O D E L
+S I Z E
+40mm
+40mm
+10mm
+*Model infill 30%
+39.86mm
+39.76mm
+9.95mm
+39.81mm
+39.56mm
+9.89mm
+F I B E R O N T M P P S - G F 2 0
+Fiberon™ PPS-GF20 is a 20% glass fiber-reinforced
+polyphenylene sulfide engineered to deliver enhanced
+mechanical strength and dimensional stability. This advanced
+material maintains electrical insulation properties while
+achieving UL94 V0 FR (1.5mm). Its inherent chemical resistance
+ensures reliable performance in demanding automotive,
+electronics, and industrial environments.
+ISO1183, GB/T1033
+300°C, 5 kg
+UL 94, 1.5mm
+1.36 g/cm3 at 23°C
+27 g/10min
+V0
+DSC, 10°C/min
+DSC, 10°C/min
+DSC, 10°C/min
+TGA, 20°C/min
+95.0 °C
+279.6 °C
+225.8 °C
+440.2 °C
+ISO 306, GB/T 1633 272.5 °C
+ISO 75 1.8MPa 125.8 °C
+ISO 75 0.45MPa 236.3 °C
+2557.2 ± 101.2 MPa
+22.9 ± 0.8 MPa
+1.1 ± 0.1 %
+2605.7 ± 101.8 MPa
+45.7 ± 1.1 MPa
+27.3 ± 1.1 kJ/m2
+4.3 ± 0.3 kJ/m2
+4552.0 ± 54.6 MPa
+64.1 ± 2.1 MPa
+2.0 ± 0.2%
+4110.7 ± 124.9 MPa
+102.3 ± 3.7 MPa
+7.3 ± 0.2 kJ/m2
+ISO 527, GB/T 1040
+ISO 527, GB/T 1040
+ISO 527, GB/T 1040
+ISO 178, GB/T 9341
+ISO 178, GB/T 9341
+ISO 179, GB/T 1043
+The typical values presented in this data sheet are intended for reference and comparison purposes only. They should not be used for design specifications or quality
+control purposes. Actual values may vary significantly with printing conditions. End- use performance of printed parts depends not only on materials, but also on part
+design, environmental conditions, printing conditions, etc.
+Product specifications are subject to change without notice. Each user is responsible for determining the safety, lawfulness, technical suitability, and disposal/
+recycling practices of Polymaker materials for the intended application. Polymaker makes no warranty of any kind, unless announced separately, to the fitness for any
+use or application. Polymaker shall not be made liable for any damage, injury or loss induced from the use of Polymaker materials in any application.
+Heat resistance - Stiffness
+V1.1
+Diagram of test specimen
+Tested surface
+Z
+0°
+Surface Resistivity (Ω) ANSI ESD S11.11 OL, >1012 Ω
+*All specimens were annealed at 130°C for 10h.
+P R O P E R T Y T E S T I N G M E T H O D T Y P I C A L V A L U E
+Dielectric Strength
+Dielectric Constant (1kHz)
+Dielectric Constant (1MHz)
+IEC 60243-1:2013
+IEC 60243-1:2013
+IEC 60243-1:2013
+6.05 kV/mm
+2.62
+2.71
+Nozzle temperature
+Build plate temperature
+Chamber temperature
+Cooling fan
+Printing speed
+Drying temp. and time
+Annealing temp. and time
+R E C O M M E N D E D P R I N T I N G C O N D I T I O N S
+Recommended
+support material
+310-350 °C
+80-90 °C
+Room temp.
+OFF
+Up to 250mm/s
+100 °C/10H
+130 °C/10H
+PolySupport™ for PA12
+H O W T O M A K E S P E C I M E N S
+Printing temperature
+Bed temperature
+Top & bottom layer
+Infill
+Shell
+Cooling fan
+330-350 °C
+90 °C
+3
+2
+100%
+OFF
+N O T E Abrasion of the brass nozzle happens frequently when printing Fiberon™ PPS-GF20. A wear-resistance nozzle,
+such as hardened steel and ruby nozzle, is highly recommended to be used with Fiberon™ PPS-GF20.
+Fiberon™ PPS-GF20 should always be stored and used under dry conditions (relative humidity below 20%).
+*The HDT test specimens were annealed by 130°C. If the annealing temperature is
+increased to 230°C, the HDT (0.45MPa/1.8MPa) is increased to 248.9°C/219.6°C.
+However, this will result in a deeper coloration of the material.
+70% RH, 23°C
+0
+0.02
+0.04
+0.06
+0.08
+0.1
+0.12
+0 5 10 15 20
+W
+at
+er
+A
+b
+s
+or
+p
+�
+o
+n(
+%)
+Days
+Equilibrium water absorp�on (%) = 0.11
+-0.05
+0
+0.05
+0.1
+0.15
+0.2
+0.25
+0.3
+0.35
+0.4
+0 50 100 150 200 250
+D
+ef or
+ma
+�
+o
+n( m
+m)
+Temperature(°C)
+Annealing temp.= 130°C
+1.8 MPa
+0.45 MPa
+1.8 MPa
+0.45 MPa
+H D T C U R V E
+Annealing temp.= 230°C
+-0.05
+0
+0.05
+0.1
+0.15
+0.2
+0.25
+0.3
+0.35
+0.4
+0 50 100 150 200 250
+D
+ef
+or
+ma
+�
+o
+n( m
+m)
+Temperature(°C)

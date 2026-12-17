@@ -1,0 +1,233 @@
+T E C H N I C A L
+D A T A S H E E T
+P H Y S I C A L P R O P E R T I E S
+H D T C U R V E
+P R O P E R T Y T E S T I N G M E T H O D T Y P I C A L V A L U E
+Density
+Melt index
+Flame retardancy
+Surface Resistivity (Ω)
+M O I S T U R E
+A B S O R P T I O N C U R V E
+T H E R M A L P R O P E R T I E S
+P R O P E R T Y T E S T I N G M E T H O D T Y P I C A L V A L U E
+Glass transition temp.
+Melting temperature
+Crystallization temp.
+Decomposition temp.
+Vicat softening temp.
+Heat deflection temp.
+Heat deflection temp.
+M E C H A N I C A L P R O P E R T I E S
+P R O P E R T Y T E S T I N G M E T H O D T Y P I C A L V A L U E
+Young’s modulus (Z)
+Tensile strength (Z)
+Elongation at break (Z)
+Bending modulus (Z)
+Bending strength (Z)
+Charpy impact strength (X-Y)un-notched
+Charpy impact strength (Z) un-notched
+Young’s modulus (X-Y)
+Tensile strength (X-Y)
+Elongation at break (X-Y)
+Bending modulus (X-Y)
+Bending strength (X-Y)
+Charpy impact strength (X-Y) notched
+S H R I N K A G E T E S T I N G
+X-Y
+D
+Z
+X-Y
+Z
+Diameter
+A F T E R
+P R I N T I N G
+A F T E R
+A N N E A L I N G
+M O D E L
+S I Z E
+Nozzle temperature
+Build plate temperature
+Chamber temperature
+Cooling fan
+Printing speed
+Drying temp. and time
+Annealing temp. and time
+R E C O M M E N D E D P R I N T I N G C O N D I T I O N S
+Recommended
+support material
+N O T E
+H O W T O M A K E S P E C I M E N S
+Printing temperature
+Bed temperature
+Top & bottom layer
+Infill
+Shell
+Cooling fan
+2 0 . 0 0
+4*R25
+10.00
+150.00
+114.00
+80.00
+Z axis
+TENSILE TESTING SPECIMEN FLEXURAL TESTING SPECIMEN
+ASTM D638 (ISO 527, GB/T 1040) ASTM D638 (ISO 527, GB/T 1040)
+60.00
+80.00
+1 0 . 0 0
+Z axis
+IMPACT TESTING SPECIMEN
+ASTM D638 (ISO 179, GB/T 1043)
+45.00°
+80.00
+1 0 . 0 0
+Z axis
+Impact direction
+4.00 4.00
+4.00
+D I S C L A I M E R
+M A T E R I A L S C O M P A R I S O N
+W W W . F I B E R O N 3 D . C O M
+1.8 MPa
+0.45 MPa
+F I B E R O N T M P E T - C F 1 7
+Fiberon™ PET-CF17 is a carbon fiber reinforced PET
+(polyethylene terephthalate) filament. It's the preferred
+choice for engineering 3D printing composite
+materials, featuring high modulus, heat resistance,
+moisture insensitivity, and ease of printing.
+ISO1183, GB/T1033
+270°C, 2.16 kg
+UL 94, 1.5mm
+ANSI ESD S11.11
+1.34 g/cm3 at 23°C
+30.7 g/10min
+HB
+OL, >1012 Ω
+DSC, 10°C/min
+DSC, 10°C/min
+DSC, 10°C/min
+TGA, 20°C/min
+79.3 °C
+241.3 °C
+202.9 °C
+434.0 °C
+ISO 306, GB/T 1633 238.4 °C
+ISO 75 1.8MPa 105 °C
+ISO 75 0.45MPa 147.5 °C
+3558.8 ± 260.4 MPa
+27.9 ± 1.3 MPa
+0.8 ± 0.1%
+2768.2 ± 422.6 MPa
+43.4 ± 8.8 MPa
+25.1 ± 2.8 kJ/m2
+3.1 ± 0.7 kJ/m2
+5481.0 ± 223.7 MPa
+65.9 ± 1.0 MPa
+2.4 ± 0.5%
+4744.4± 136.3 MPa
+109.3 ± 2.0 MPa
+5.1 ± 0.2 kJ/m2
+ISO 527, GB/T 1040
+ISO 527, GB/T 1040
+ISO 527, GB/T 1040
+ISO 178, GB/T 9341
+ISO 178, GB/T 9341
+ISO 179, GB/T 1043
+40mm
+40mm
+10mm
+*Model infill 30%
+39.94mm
+40.25mm
+9.80mm
+39.40mm
+40.33mm
+9.60mm
+270-300 °C
+70-80 °C
+Room temp.
+OFF
+Up to 300mm/s
+100 °C/10H
+120 °C/10H
+PolySupport™ for PA12
+We strongly recommend 120°C, 10h annealing to achieve the best performance of the material. To avoid deformation of the prints during annealing, please
+pay attention to the following:
+1. Before returning the prints, please confirm that the prints have been printed for more than 24h, or placed in an 80-degree oven for 2h to eliminate the
+internal stress after printing.
+2. During annealing, do not touch the sample with your hands or apply any additional load to the sample.
+3. During annealing, ensure that the temperature in the oven is uniform and there are no obvious obstructions that cause uneven temperature of the sample.
+4. For prints with a bridge length of more than 3cm, or a thick layer on the upper part of the bridge; prints with large overhangs or small overhangs; all need to
+add supports and anneal in the oven together with the supports.
+5. For thin-walled areas with a wall thickness of less than 4mm, you can try to add reinforcing ribs or increase the wall thickness to avoid possible annealing
+deformation.
+6. In principle, the sample placement method needs to be consistent with that during printing, and it is best to enter the oven directly together with the base
+plate.
+300 °C
+70 °C
+3
+2
+100%
+OFF
+The typical values presented in this data sheet are intended for reference and comparison purposes only. They should not be used for design specifications or quality
+control purposes. Actual values may vary significantly with printing conditions. End- use performance of printed parts depends not only on materials, but also on part
+design, environmental conditions, printing conditions, etc.
+Product specifications are subject to change without notice. Each user is responsible for determining the safety, lawfulness, technical suitability, and disposal/
+recycling practices of Polymaker materials for the intended application. Polymaker makes no warranty of any kind, unless announced separately, to the fitness for any
+use or application. Polymaker shall not be made liable for any damage, injury or loss induced from the use of Polymaker materials in any application.
+Heat resistance - Stiffness
+V1.0
+70% RH, 23°C
+-0.05
+0
+0.05
+0.1
+0.15
+0.2
+0.25
+0.3
+0.35
+0.4
+0 20 40 60 80 100 120 140 160
+D
+ef
+or
+m
+a
+�
+o
+n(
+m
+m)
+Temperature(°C)
+0
+0.05
+0.1
+0.15
+0.2
+0.25
+0.3
+0.35
+0.4
+0.45
+0.5
+0 10 20 30 40 50
+W
+at
+e
+r
+A
+b
+s
+o
+r
+p
+�
+o
+n(
+%)
+Days
+Equilibrium water absorp�on (%) = 0.53
+*All specimens were annealed at 120°C for 10h.
