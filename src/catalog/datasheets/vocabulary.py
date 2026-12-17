@@ -51,11 +51,13 @@ vocabulary: list[Term] = [
         r"(young'?s|tensile|elastic|e-)\s*modulus|modulus\s*of\s*elasticity|moduł\s*(sprężystości\s*przy\s*)?rozciągani[au]",
         "tensile_modulus",
     ),
+    # Francofil writes "elongation at yield strength", the strain where the piece yields.
+    _term(r"elongation\s*at\s*yield\s*strength", "elongation_at_yield"),
     # 3DXTech writes "Tensile Strength, Yield" and "Tensile Elongation, Yield" beside their ", Break" rows.
     _term(r"yield\s*strength|strength\s*[,(]?\s*(@|at)?\s*yield|tensile\s*yield", "tensile_strength_yield"),
-    # Siraya Tech writes "Tensile Stress at Break" and "Tensile Breaking Strength".
+    # Siraya Tech writes "Tensile Stress at Break" and "Tensile Breaking Strength"; Francofil "tensile strenght".
     _term(
-        r"tensile\s*(breaking\s*)?strength|tensile\s*stress\s*at\s*break|wytrzymałość\s*na\s*rozciąganie",
+        r"tensile\s*(breaking\s*)?stre(ngth|nght)|tensile\s*stress\s*at\s*break|wytrzymałość\s*na\s*rozciąganie",
         "tensile_strength",
     ),
     _term(r"elongation\s*[,(]?\s*(@|at)?\s*yield|strain\s*at\s*yield", "elongation_at_yield"),
