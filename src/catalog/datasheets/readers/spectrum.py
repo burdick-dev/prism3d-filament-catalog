@@ -69,17 +69,33 @@ def read_spectrum(text: str, items: list[Item]) -> Reading | None:
     """The sheet as read from the PDF, or ``None`` when it is not Spectrum's template."""
     left = [item for item in items if item["page"] == 1 and item["x"] < _tables_end]
     results, settings = _top_of(left, _RESULTS), _top_of(left, _SETTINGS)
+    read = _titled(text)
+    if read is None or results is None or settings is None:
+        return None
+    _take_settings(read, _between(left, 0, settings))
+    _take_results(read, _between(left, settings, results))
+    return read
+
+
+def _titled(text: str) -> Reading | None:
+    """An empty reading under the product's name and the sheet's date; none when the text is not
+    Spectrum's."""
     lines = text.split("\n")
-    if results is None or settings is None or lines[0].strip() != _SHEET or "spectrumfilaments.com" not in text:
+    if lines[0].strip() != _SHEET or "spectrumfilaments.com" not in text:
         return None
     dated = _date.search(text)
-    read = reading(normalize(lines[1]).strip(), dated[1] if dated else None)
-    _take_settings(read, [item for item in left if item["y"] < settings])
-    table = [item for item in left if settings < item["y"] < results]
+    return reading(normalize(lines[1]).strip(), dated[1] if dated else None)
+
+
+def _between(items: list[Item], bottom: float, top: float) -> list[Item]:
+    """The text between two heights of the page."""
+    return [item for item in items if bottom < item["y"] < top]
+
+
+def _take_results(read: Reading, table: list[Item]) -> None:
     seen: set[str] = set()
     for row in _rows(_lines(table), _footnotes(table)):
         _take_row(read, row, seen)
-    return read
 
 
 def _top_of(items: list[Item], heading: str) -> float | None:
@@ -230,6 +246,6 @@ def _span(ranges: list[Range | None]) -> Range | None:
 
 
 def _drying(footnotes: list[str]) -> Drying | None:
-    """The drying footnote's temperature and its hours, the least it asks for."""
+    """The temperature and hours of the sheet's one drying footnote: "at least 12h" is kept as 12."""
     found = next((found for note in footnotes if (found := _dry.search(note))), None)
     return None if found is None else {"temperature": num(float(found[2])), "hours": num(float(found[1]))}
