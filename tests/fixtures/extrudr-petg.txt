@@ -1,0 +1,58 @@
+TECHNICAL DATA SHEET
+PETG
+Page 1/1
+20. 06. 2024
+TECHNICAL DATA SHEET
+PETG
+• Good mechanical properties
+• High chemical resistance
+• Low warping
+• Low shrinking
+• Recyclable
+• Low-shrinking technology
+Polyethylene terephthalate glycol (PETG) is one of the world‘s best-known thermoplastic polymers. Extrudr PETG has been
+developed for a wide range of applications where the main requirement is a good balance between mechanical and optical
+material properties. The low-shrinking technology ensures that the material can be processed in an energy-saving manner at low
+temperatures and thus with relatively little distortion. The raw material is certified according to FDA, REACH and RoHS standards.
+TEST METHOD UNIT VALUE
+Flexural modulus (E-Modulus) ISO 178 MPa 2100
+Flexural strength ISO 178 MPa 68
+Tensile modulus (E-Modulus) ISO 527 MPa 3100
+Yield stress ISO 527 MPa 51
+Elongation at yield ISO 527-2 % 4
+Strength ISO 527 MPa 61
+Elongation at strength ISO 527 % 4
+Nominal elongation at break ISO 527-2 % 28
+Notched impact strength ISO 180 kj/m² 4,7
+Unnotched impact strength ISO 180 kj/m² no break
+VICAT A (VST) ISO 306 °C 78*
+Melting temperature ISO 3146-C °C 180-200
+MFR ISO 1133 g/10min 6
+Shrinking ISO 294-4 % 0,5
+Density ASTM D792 g/cm³ 1,29
+Flammability UL 94 V-2 3,2 mm
+*Temperature resistance tested at a minimum wall thickness of 4 mm.
+PRINT SETTINGS
+Nozzle 210-230°C
+Heatbed 60-90°C
+Adhesive not required
+Speed 20-200mm/s
+Cooling 20-50%
+Enclosed Space for larger components
+Hardened Nozzle no
+Max. Volumetric
+Speed
+12 mm³/s
+Recommended settings for printers with a 0.4mm Nozzle.
+Max. 50% layerheight. Optimal print settings may vary
+between different printers and also depend on environmental
+factors.
+5. STORAGE AND SHELF LIFE
+Store in a dry room at room temperature (18-27°C / 65-80°F). Keep out of direct heat and sunlight.
+When stored correctly, this material has a shelf life of 2 years.
+Additional info in our regulatory, additional information and chemical resistance data sheets.
+1. DESCRIPTION
+2. FEATURES
+3. PROPERTIES
+4. CERTIFICATIONS & ADDITIONAL INFORMATION
+Certifications depend on colors in final product. More info in the additional information sheet.

@@ -1,0 +1,54 @@
+TECHNICAL DATA SHEET
+DURAPRO ASA GF
+Page 1/1
+28. 10. 2025
+TECHNICAL DATA SHEET
+DURAPRO ASA GF
+1. DESCRIPTION
+2. FEATURES
+• Fiberglass composite material for
+performance applications
+• UV and weather resistant
+• Matte surface
+DuraPro ASA GF is a weather-resistant and UV-resistant copolymer for industrial applications, characterized by high process
+reliability. The material is reinforced with glass fibers, making it ideal for mechanically stressed components. DuraPro ASA GF is
+optimized for good adhesion layer, thermal stability, improved flow properties, and low warping. The raw material complies with
+REACH and RoHS standards.
+3. PROPERTIES
+PRINT SETTINGS
+Nozzle 230-270°C
+Heatbed 110°C
+Adhesive recommended
+Speed <180mm/s
+Cooling 0-30%
+Enclosed space yes
+Hardened nozzle yes
+Max. Volumetric Speed 12 mm³/s
+Recommended settings for printers with a 0.5 mm nozzle.
+Max. 50% layerheight. Optimal print settings may vary
+between different printers and also depend on environmental
+factors.
+4. CERTIFICATIONS & ADDITIONAL INFORMATION
+5. STORAGE AND SHELF LIFE
+Store in a dry room at room temperature (18-27°C / 65-80°F). Keep out of direct heat and sunlight.
+When stored correctly, this material has a shelf life of 2 years.
+Additional info in our regulatory, additional information and chemical resistance data sheets.
+Certifications depend on colors in final product. More info in the additional information sheet.
+• High stiffness
+• Good heat resistance
+• Low distortion
+TEST METHOD UNIT VALUE
+Density ISO 1183 g/cm³ 1,18
+Mold Shrinkage (3.2 mm) ISO 294-4 % 0,25–0,4
+Melt Flow Rate (220 °C/10 kg) ISO 1133 g/10min 13–16
+Tensile Strength at Yield ISO 527 MPa 60–66
+Tensile Elongation at Break ISO 527 %, (Min) 5–8
+Flexural Strength ISO 178 MPa 95–105
+Flexural Modulus ISO 178 MPa 2900–3300
+Izod Impact Strength (23 °C) ISO 180/1A kJ/m2 9–11
+Charpy Impact Strength (23 °C) ISO 179/1eA kJ/m2 8–10
+HDT (4mm, Unannealed) ISO 75 °C 92–100
+Vicat (50 N) ISO 306 °C 100–104
+Flammability UL 94 HB 1,5mm
+Temperature resistance tested at a minimum wall thickness of 4 mm.
+UV RESISTENT

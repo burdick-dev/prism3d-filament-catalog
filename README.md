@@ -531,6 +531,7 @@ what each row states the same way for every maker.
 | Brand | Reader | Templates |
 |---|---|---|
 | Bambu Lab | `src/catalog/datasheets/readers/bambu.py`, `src/catalog/datasheets/readers/bambu_tds.py` | Technical Data Sheet V1.0 to V4.0; the newer "TDS of Bambu …" sheets |
+| extrudr | `src/catalog/datasheets/readers/extrudr.py` | Technical Data Sheet, 2024 to 2026; no sheet says its pieces were printed, so only density, melt flow rate, glass transition and water absorption are kept; the drying temperature, not its range of hours |
 | Fiberlogy | `src/catalog/datasheets/readers/fiberlogy.py` | Technical Data Sheet with a text layer; results only from its "3D printed" page |
 | 3DXTech | `src/catalog/datasheets/readers/threedxtech.py` | TDS Rev 1.0 to 3.1; results from pieces only with "Printed Specimen Conditions", and keep no direction. Newer sheets, such as ESD-PLA's Rev 1.0, give each result's orientation, Vertical (Z), Flat or Edge (X-Y), which their results keep (a qualified one, as "Vertical xz", gives none), and how their pieces were printed in a "Printer Nozzle Temp …" table |
 | Prusament | `src/catalog/datasheets/readers/prusament.py` | "Technical datasheet … by Prusa Polymers" (2021 to 2025); results from pieces only from its "3D printed testing specimens" table, whose footnote says how they were printed; its Horizontal column kept as X-Y, quoted with the table's header, its Vertical xz column excluded |

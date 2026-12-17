@@ -14,6 +14,7 @@ from catalog.datasheets.readers.bambu import read_bambu
 from catalog.datasheets.readers.bambu_tds import read_bambu_tds
 from catalog.datasheets.readers.elegoo import read_elegoo
 from catalog.datasheets.readers.esun import read_esun
+from catalog.datasheets.readers.extrudr import read_extrudr
 from catalog.datasheets.readers.fiberlogy import read_fiberlogy
 from catalog.datasheets.readers.overture import doubts as overture_doubts
 from catalog.datasheets.readers.overture import read_overture
@@ -39,6 +40,7 @@ READERS: dict[str, Reader] = {
     "Prusament": lambda text, _: read_prusament(text),
     "eSUN 3D": read_esun,
     "Overture": lambda text, _: read_overture(text),
+    "extrudr": lambda text, _: read_extrudr(text),
     "Polymaker": lambda text, items: (
         read_polymaker(text) or read_polymaker_layout(text, items) or read_panchroma(text, items)
     ),
