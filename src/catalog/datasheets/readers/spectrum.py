@@ -12,6 +12,9 @@ How a result's test piece was made, a sheet says row by row: in the row's label 
 that depends on its test piece is kept only where that says the piece was printed, as four sheets do
 for some of theirs. PLA Tough's "*3D printed horizontal (XY axis), at 100% infill" stands under a
 table none of whose rows has a star, so it speaks of them all.
+
+The Filament, Spectrum's second brand, has the same tables without the description or the footnotes,
+so none of its results from test pieces is kept.
 """
 
 import re
@@ -26,6 +29,7 @@ from catalog.datasheets.text import normalize, range_of, span_of
 from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
 
 _SHEET = "TECHNICAL DATA SHEET"
+_THE_FILAMENT = "THE FILAMENT "
 _RESULTS = "MATERIAL PROPERTIES"
 _SETTINGS = "GUIDELINE FOR PRINT SETTINGS*"
 #: Where the description beside the tables starts, in points from the left.
@@ -67,9 +71,20 @@ class Row(NamedTuple):
 
 def read_spectrum(text: str, items: list[Item]) -> Reading | None:
     """The sheet as read from the PDF, or ``None`` when it is not Spectrum's template."""
-    left = [item for item in items if item["page"] == 1 and item["x"] < _tables_end]
+    return _read(_titled(text), [item for item in items if item["page"] == 1 and item["x"] < _tables_end])
+
+
+def read_the_filament(text: str, items: list[Item]) -> Reading | None:
+    """A sheet of The Filament, Spectrum's second brand, or ``None`` when it is not its template:
+    Spectrum's tables across the whole page, under the product's name, "THE FILAMENT PLA CF"."""
+    name = next((line.strip() for line in text.split("\n") if line.startswith(_THE_FILAMENT)), None)
+    read = None if name is None else reading(normalize(name), _dated(text))
+    return _read(read, [item for item in items if item["page"] == 1])
+
+
+def _read(read: Reading | None, left: list[Item]) -> Reading | None:
+    """Takes the tables among ``left``, a page's text without its description, into ``read``."""
     results, settings = _top_of(left, _RESULTS), _top_of(left, _SETTINGS)
-    read = _titled(text)
     if read is None or results is None or settings is None:
         return None
     _take_settings(read, _between(left, 0, settings))
@@ -83,8 +98,12 @@ def _titled(text: str) -> Reading | None:
     lines = text.split("\n")
     if lines[0].strip() != _SHEET or "spectrumfilaments.com" not in text:
         return None
+    return reading(normalize(lines[1]).strip(), _dated(text))
+
+
+def _dated(text: str) -> str | None:
     dated = _date.search(text)
-    return reading(normalize(lines[1]).strip(), dated[1] if dated else None)
+    return dated[1] if dated else None
 
 
 def _between(items: list[Item], bottom: float, top: float) -> list[Item]:
