@@ -1,0 +1,56 @@
+TECHNICAL DATA SHEET
+DURAPRO ABS
+Page 1/1
+19. 06. 2024
+TECHNICAL DATA SHEET
+DURAPRO ABS
+• For industrial applications
+• Flame retardant according to UL 94 HB
+• Electrically insulating
+DuraPro ABS has been specially developed for industrial applications and is characterised by its high process reliability. It is ideal
+for the production of mechanically highly stressed components. The material is electrically insulating. DuraPro ABS is optimised
+for good layer adhesion, thermal stability, better flow properties and low warping. The raw material is approved according to
+REACH, RoHS and FDA standards.
+TEST METHOD UNIT VALUE
+Flexural modulus (E-Modulus) ASTM D790 MPa 2550
+Flexural strength ASTM D790 MPa 78
+Tensile modulus (E-Modulus) ASTM D638 MPa 2350
+Tensile strength ASTM D638 MPa 49
+Elongation at yield ASTM D638 % 5
+Nominal elongation at break ASTM D638 % 10
+Notched impact strength ASTM D256 kj/m² 220 / 23°C
+Unnotched impact strength ASTM D256 kj/m² 90 / -30°C
+VICAT A (VST) ASTM D1525 °C 92*
+Melting temperature ISO 3146-C °C 180-200
+MFR ASTM D1238 g/cm³ 21
+HDT/B ASTM D648 °C 85
+Shrinking ASTM D955 % 0,4
+Density ASTM D792 g/cm³ 1.06
+Hardness Rockwell ASTM D785 R-Skala 110
+Flammability UL94 HB 1,5 mm
+*Temperature resistance tested at a minimum wall thickness of 4 mm.
+PRINT SETTINGS
+Nozzle 220-250°C
+Heatbed 100-110°C
+Adhesive recommended
+Speed 20-200mm/s
+Cooling 0-50%
+Enclosed Space yes
+Hardened Nozzle nein
+Max. Volumetric Speed 16 mm³/s
+Recommended settings for printers with a 0.4mm Nozzle.
+Max. 50% layerheight. Optimal print settings may vary
+between different printers and also depend on environmental
+factors.
+5. STORAGE AND SHELF LIFE
+Store in a dry room at room temperature (18-27°C / 65-80°F). Keep out of direct heat and sunlight.
+When stored correctly, this material has a shelf life of 2 years.
+Additional info in our regulatory, additional information and chemical resistance data sheets.
+1. DESCRIPTION
+2. FEATURES
+3. PROPERTIES
+4. CERTIFICATIONS & ADDITIONAL INFORMATION
+Certifications depend on colors in final product. More info in the additional information sheet.
+• High mechanical stability
+• Low shrinking and warping
+• Excellent layer and bed adhesion

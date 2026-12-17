@@ -69,6 +69,7 @@ class TestNumbersThatAreNotTheResult:
         ]
         assert one("Melt Index 260 °C, 2.16 kg 34.2 ± 3.8 g/10 min")["standard"] == "260 °C, 2.16 kg"
         assert one("Melt Mass-flow Rate ISO 1133 220℃/10 kg g/10 min 20±10")["value"] == 20
+        assert brief(one("Glass transition temperature oC -30")) == ["glass_transition", None, -30, None, "°C"]
         assert one("Density ISO 1183, GB/T 1033 1.15 (g/cm3 at 21.4˚C)")["value"] == 1.15
         assert one("Notched impact strength ASTM D256 kj/m² 140 @ 23°C")["value"] == 140
 
