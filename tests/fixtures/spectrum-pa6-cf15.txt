@@ -1,0 +1,111 @@
+TECHNICAL DATA SHEET
+PA6 CF15
+DESCRIPTION
+FEAUTURES
+Spectrum PA6 CF15 is a black, high-temperature
+PA6-based construction material modified to
+achieve better performance. Filling with carbon
+fibres increases significantly the mechanical
+strength of the polyamide the material is based
+on. The filaments specific quality is the moisture
+absorption reduced by half and the water absorption
+time is four times lower than that of the pure PA6.
+Printing does not require a heated chamber and no
+deformation occurs. The material is compatible with
+the HIPS and PVOH support materials.
+• exceptionally low processing (linear) shrinkage
+of 0.1 %
+• abrasion resistance
+• high mechanical strength
+• very robust interlayer lamination
+• high creep resistance
+• high hardness and rigidity of the printed items
+www.spectrumfilaments.com Preparation date: 06-04-2022
+Specific gravity
+Water absorption, 23°C/24h
+Linear mould shrinkage
+Mechanical Properties at 23°C / 50% rh
+Tensile strength (dry, at 50 mm/min)
+Elongation at max. force (dry, at 50 mm/min)
+Modulus of elasticity (dry, at 1 mm/min)
+Charpy impact strength (dry, 80x10x4mm)
+Thermal Properties
+Heat distortion temperature ( HDT A)
+Continous service temperature (20.000h)
+Service temperature (max. 200h)
+Coefficient of thermal expansion
+Thermal conductivity in plane (hot disk)
+Electrical Properties
+Insulation resistance (strip electrode R25)
+Surface resistance (ROB)
+1.25 g/cm3
+<0.3%
+0.00-0.1 %
+170 MPa
+2,00%
+15 GPa
+47 kJ/m2
+200°C
+150°C
+180°C
+0.4 10-5/K
+1 W/mK
+≤ 102 Ω
+< 102 Ω
+ISO 1183-3
+ISO 62
+DIN 16742
+ISO 527
+ISO 527
+ISO 527
+ISO 179 1eU
+ISO 75
+IEC 60216
+ISO 11359
+ISO 22007
+DIN IEC 60167
+DIN IEC 60093
+MATERIAL PROPERTIES
+Nozzle temperature
+Bed temperature
+Active cooling fan
+Layer height**
+Shell thickness**
+Print speed**
+Closed chamber
+Dry box
+Ruby or hardened nozzle
+Recommended nozzle
+Drying (if wet)
+* settings are based on a 0,5 mm nozzle.
+** depending on the geometrical complexity
+*** at least 12h at 80 using a hot dry air oven
+260-290°C
+< 80°C
+0 - 10%
+≥ 0.20mm
+0.50 - 3.00 mm
+30-60 mm/s
+not necessary
+recommended
+recommended
+≥ 0.5 mm
+necessary***
+GUIDELINE FOR PRINT SETTINGS*
+SUPPORT
+If you have any questions or experience any issues,
+please do not hesitate to contact us at
+support@spectrumfilaments.com
+STORAGE AND SHELF LIFE
+Filament should be stored in a dry room at room
+temperature. Recommended storage temperature
+is ca. 18-25°C (64.4 -77.0°F). Keep out of moisture,
+sunlight and direct heat. When stored properly,
+product has a shelf life of 24 months.
+Disclaimer
+The product- and technical data provided in this datasheet is correct to the best of Spectrum Group Sp. z o.o. knowledge and are intend-
+ed for reference and comparison purposes only. They should not be used for design specifications or quality control purposes. Actual
+values may vary according to printing conditions, model complexity, environmental conditions, etc. The user assumes all responsibility
+for the use of all information provided and shall verify quality and other properties or any consequence from the use of all such infor-
+mation. Typical values are indicative only and are not to be construed as being binding specifications. Spectrum Group Sp. z o.o. shall
+not be made liable for any damage, injury or loss induced from the use of Spectum Group Sp. z o.o. materials in any particular application.

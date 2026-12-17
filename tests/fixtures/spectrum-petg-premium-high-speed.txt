@@ -1,0 +1,89 @@
+TECHNICAL DATA SHEET
+PET-G Premium High Speed
+DESCRIPTION
+FEAUTURES
+Spectrum PETG Premium High Speed filament is de-
+signed for fast 3D printing, combining the excellent
+mechanical properties of PETG with the capability
+to print at speeds of up to 800 mm/s. The material
+has been optimized specifically for high speed 3D
+printing technology, ensuring the perfect balance
+between speed and detail quality.
+• printing speeds up to 800 mm/s
+• chemical resistance
+• high dimensional accuracy of printed parts
+• combines the advantages of PLA and ABS
+• fully recyclable
+www.spectrumfilaments.com Preparation date: 05-10-2024
+Specific Gravity
+Mechanical Properties
+Tensile Strength
+Elongation at Break
+Elongation at Yield
+Tensile Modulus
+Flexural Strength
+Flexural Modulus
+Thermal Properties
+Heat Deflection Temperature
+Glass Transition Temperature
+1.29 g/cm3
+35 MPa
+10,00%
+6,00%
+2990 MPa
+64 MPa
+2000 MPa
+70°C
+80°C
+D 792
+D 638
+D 638
+D 790
+D 790
+D 648
+D3418
+MATERIAL PROPERTIES
+SUPPORT
+If you have any questions or experience any issues,
+please do not hesitate to contact us at
+support@spectrumfilaments.com
+STORAGE AND SHELF LIFE
+Filament should be stored in a dry room at room
+temperature. Recommended storage temperature
+is ca. 18-25°C (64.4 -77.0°F). Keep out of moisture,
+sunlight and direct heat. When stored properly,
+product has a shelf life of 24 months.
+Disclaimer
+The product- and technical data provided in this datasheet is correct to the best of Spectrum Group Sp. z o.o. knowledge and are intend-
+ed for reference and comparison purposes only. They should not be used for design specifications or quality control purposes. Actual
+values may vary according to printing conditions, model complexity, environmental conditions, etc. The user assumes all responsibility
+for the use of all information provided and shall verify quality and other properties or any consequence from the use of all such infor-
+mation. Typical values are indicative only and are not to be construed as being binding specifications. Spectrum Group Sp. z o.o. shall
+not be made liable for any damage, injury or loss induced from the use of Spectum Group Sp. z o.o. materials in any particular application.
+Nozzle temperature - standard speed
+Nozzle temperature - high speed
+Bed temperature
+Active cooling fan
+Layer height**
+Shell thickness**
+Closed chamber
+Dry box
+Ruby or hardened nozzle
+Drying (if wet)
+Adhesive
+* settings are based on a 0.4mm nozzle
+** depending on the geometrical complexity
+*** at least 4h at 60°C using a hot dry air oven
+240-265°C
+245-270°C
+60-80°C
+75-100%
+0.4 - 2.7 mm
+0.05-0.3 mm
+not necessary
+No
+No
+recommended***
+not necessary (if increased adhesion needed or to prevent warping:
+glue stick, Dimafix, 3DLac, Magigoo)
+GUIDELINE FOR PRINT SETTINGS*

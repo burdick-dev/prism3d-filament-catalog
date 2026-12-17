@@ -1,0 +1,632 @@
+[
+  {
+    "page": 1,
+    "x": 362.6,
+    "y": 797.4,
+    "h": 23.8,
+    "text": "TECHNICAL DATA SHEET"
+  },
+  {
+    "page": 1,
+    "x": 228.7,
+    "y": 750.9,
+    "h": 30.0,
+    "text": "Huracan PLA"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 709.9,
+    "h": 10.0,
+    "text": "DESCRIPTION"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 582.9,
+    "h": 10.0,
+    "text": "FEAUTURES"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 691.7,
+    "h": 11.2,
+    "text": "Huracan PLA is an innovative filament designed"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 678.7,
+    "h": 11.2,
+    "text": "for high speed 3D printing (up to 350mm/s), which"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 665.7,
+    "h": 11.2,
+    "text": "combines incredible printing speed with unique"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 652.7,
+    "h": 11.2,
+    "text": "mechanical and thermal (post-annealed) properties."
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 639.7,
+    "h": 11.2,
+    "text": "This material is characterized by exceptional effi-"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 626.7,
+    "h": 11.2,
+    "text": "ciency and quality, making it ideal for a wide range"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 613.7,
+    "h": 11.2,
+    "text": "of applications."
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 564.7,
+    "h": 11.2,
+    "text": "• High flow rate enabling fast printing"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 551.7,
+    "h": 11.2,
+    "text": "(up to 350 mm/s)"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 538.7,
+    "h": 11.2,
+    "text": "• Easy to print"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 525.7,
+    "h": 11.2,
+    "text": "• Better mechanical and thermal strength"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 512.7,
+    "h": 11.2,
+    "text": "after annealing"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 499.7,
+    "h": 11.2,
+    "text": "• High strength comparable to ABS"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 486.7,
+    "h": 11.2,
+    "text": "• Increased temperature resistance after annealing"
+  },
+  {
+    "page": 1,
+    "x": 252.7,
+    "y": 31.7,
+    "h": 10.0,
+    "text": "www.spectrumfilaments.com"
+  },
+  {
+    "page": 1,
+    "x": 470.3,
+    "y": 31.7,
+    "h": 10.0,
+    "text": "Preparation date: 01-10-2023"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 691.7,
+    "h": 11.2,
+    "text": "Specific Gravity"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 673.7,
+    "h": 11.2,
+    "text": "MFR"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 655.7,
+    "h": 11.2,
+    "text": "Mechanical Properties*"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 637.7,
+    "h": 11.2,
+    "text": "Tensile Strength"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 619.7,
+    "h": 11.2,
+    "text": "Tensile Modulus"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 601.7,
+    "h": 11.2,
+    "text": "Flexural Strength"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 583.7,
+    "h": 11.2,
+    "text": "Flexural Modulus"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 565.7,
+    "h": 11.2,
+    "text": "Notched Izod Impact [crystaline]"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 547.7,
+    "h": 11.2,
+    "text": "Thermal properties"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 529.7,
+    "h": 11.2,
+    "text": "Heat Distortion Temperature*"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 511.7,
+    "h": 11.3,
+    "text": "Glass Transition Temperature"
+  },
+  {
+    "page": 1,
+    "x": 213.2,
+    "y": 691.7,
+    "h": 11.2,
+    "text": "1.22 g/cm3"
+  },
+  {
+    "page": 1,
+    "x": 211.8,
+    "y": 673.7,
+    "h": 11.2,
+    "text": "15 g/10 min"
+  },
+  {
+    "page": 1,
+    "x": 218.7,
+    "y": 637.7,
+    "h": 11.2,
+    "text": "42 MPa"
+  },
+  {
+    "page": 1,
+    "x": 214.4,
+    "y": 619.7,
+    "h": 11.2,
+    "text": "2950 MPa"
+  },
+  {
+    "page": 1,
+    "x": 219.0,
+    "y": 601.7,
+    "h": 11.2,
+    "text": "75 MPa"
+  },
+  {
+    "page": 1,
+    "x": 214.2,
+    "y": 583.7,
+    "h": 11.2,
+    "text": "2500 MPa"
+  },
+  {
+    "page": 1,
+    "x": 216.5,
+    "y": 565.7,
+    "h": 11.2,
+    "text": "240 J/m"
+  },
+  {
+    "page": 1,
+    "x": 222.6,
+    "y": 529.7,
+    "h": 11.2,
+    "text": "80°C"
+  },
+  {
+    "page": 1,
+    "x": 216.9,
+    "y": 511.7,
+    "h": 11.3,
+    "text": "55-60°C"
+  },
+  {
+    "page": 1,
+    "x": 292.5,
+    "y": 691.7,
+    "h": 11.2,
+    "text": "D 792"
+  },
+  {
+    "page": 1,
+    "x": 290.9,
+    "y": 673.7,
+    "h": 11.2,
+    "text": "D 1238"
+  },
+  {
+    "page": 1,
+    "x": 278.9,
+    "y": 655.7,
+    "h": 11.2,
+    "text": "ASTM Method"
+  },
+  {
+    "page": 1,
+    "x": 292.3,
+    "y": 637.7,
+    "h": 11.2,
+    "text": "D 638"
+  },
+  {
+    "page": 1,
+    "x": 292.3,
+    "y": 619.7,
+    "h": 11.2,
+    "text": "D 638"
+  },
+  {
+    "page": 1,
+    "x": 292.3,
+    "y": 601.7,
+    "h": 11.2,
+    "text": "D 790"
+  },
+  {
+    "page": 1,
+    "x": 292.3,
+    "y": 583.7,
+    "h": 11.2,
+    "text": "D 790"
+  },
+  {
+    "page": 1,
+    "x": 292.3,
+    "y": 565.7,
+    "h": 11.2,
+    "text": "D 256"
+  },
+  {
+    "page": 1,
+    "x": 290.1,
+    "y": 529.7,
+    "h": 11.2,
+    "text": "E 2092"
+  },
+  {
+    "page": 1,
+    "x": 291.1,
+    "y": 511.7,
+    "h": 11.3,
+    "text": "D 3418"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 709.9,
+    "h": 10.0,
+    "text": "MATERIAL PROPERTIES"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 132.5,
+    "h": 10.0,
+    "text": "SUPPORT"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 113.3,
+    "h": 11.2,
+    "text": "If you have any questions or experience any issues,"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 99.3,
+    "h": 11.2,
+    "text": "please do not hesitate to contact us at"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 85.3,
+    "h": 11.2,
+    "text": "support@spectrumfilaments.com"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 456.2,
+    "h": 10.0,
+    "text": "STORAGE AND SHELF LIFE"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 438.0,
+    "h": 11.2,
+    "text": "Filament should be stored in a dry room at room"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 425.0,
+    "h": 11.2,
+    "text": "temperature. Recommended storage temperature"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 412.0,
+    "h": 11.2,
+    "text": "is ca. 18-25°C (64.4 -77.0°F). Keep out of moisture,"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 399.0,
+    "h": 11.2,
+    "text": "sunlight and direct heat. When stored properly,"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 386.0,
+    "h": 11.2,
+    "text": "product has a shelf life of 24 months."
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 122.9,
+    "h": 7.5,
+    "text": "Disclaimer"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 114.4,
+    "h": 7.5,
+    "text": "The product- and technical data provided in this datasheet is correct to the best of Spectrum Group Sp. z o.o. knowledge and are intend-"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 105.9,
+    "h": 7.5,
+    "text": "ed for reference and comparison purposes only. They should not be used for design specifications or quality control purposes. Actual"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 97.4,
+    "h": 7.5,
+    "text": "values may vary according to printing conditions, model complexity, environmental conditions, etc. The user assumes all responsibility"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 88.9,
+    "h": 7.5,
+    "text": "for the use of all information provided and shall verify quality and other properties or any consequence from the use of all such infor-"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 80.4,
+    "h": 7.5,
+    "text": "mation. Typical values are indicative only and are not to be construed as being binding specifications. Spectrum Group Sp. z o.o. shall"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 71.9,
+    "h": 7.5,
+    "text": "not be made liable for any damage, injury or loss induced from the use of Spectum Group Sp. z o.o. materials in any particular application."
+  },
+  {
+    "page": 1,
+    "x": 25.7,
+    "y": 422.2,
+    "h": 11.2,
+    "text": "Nozzle temperature"
+  },
+  {
+    "page": 1,
+    "x": 25.7,
+    "y": 404.2,
+    "h": 11.2,
+    "text": "Bed temperature"
+  },
+  {
+    "page": 1,
+    "x": 25.7,
+    "y": 386.2,
+    "h": 11.2,
+    "text": "Active cooling fan"
+  },
+  {
+    "page": 1,
+    "x": 25.7,
+    "y": 368.2,
+    "h": 11.2,
+    "text": "Layer height**"
+  },
+  {
+    "page": 1,
+    "x": 25.7,
+    "y": 350.2,
+    "h": 11.2,
+    "text": "Shell thickness**"
+  },
+  {
+    "page": 1,
+    "x": 25.7,
+    "y": 332.2,
+    "h": 11.2,
+    "text": "Print speed**"
+  },
+  {
+    "page": 1,
+    "x": 25.7,
+    "y": 314.2,
+    "h": 11.2,
+    "text": "Closed chamber"
+  },
+  {
+    "page": 1,
+    "x": 25.7,
+    "y": 296.2,
+    "h": 11.2,
+    "text": "Dry box"
+  },
+  {
+    "page": 1,
+    "x": 25.7,
+    "y": 278.2,
+    "h": 11.2,
+    "text": "Ruby or hardened nozzle"
+  },
+  {
+    "page": 1,
+    "x": 25.7,
+    "y": 257.9,
+    "h": 7.5,
+    "text": "* settings are based on a 0,4 mm nozzle."
+  },
+  {
+    "page": 1,
+    "x": 25.7,
+    "y": 248.9,
+    "h": 7.5,
+    "text": "** depending on the geometrical complexity"
+  },
+  {
+    "page": 1,
+    "x": 247.2,
+    "y": 422.2,
+    "h": 11.2,
+    "text": "190 - 230°C"
+  },
+  {
+    "page": 1,
+    "x": 252.8,
+    "y": 404.2,
+    "h": 11.2,
+    "text": "0 - 45°C"
+  },
+  {
+    "page": 1,
+    "x": 237.7,
+    "y": 386.2,
+    "h": 11.2,
+    "text": "YES (up to 100%)"
+  },
+  {
+    "page": 1,
+    "x": 240.6,
+    "y": 368.2,
+    "h": 11.2,
+    "text": "0.05 - 0.30 mm"
+  },
+  {
+    "page": 1,
+    "x": 240.8,
+    "y": 350.2,
+    "h": 11.2,
+    "text": "0.40 - 2.70 mm"
+  },
+  {
+    "page": 1,
+    "x": 241.5,
+    "y": 332.2,
+    "h": 11.2,
+    "text": "40 - 350 mm/s"
+  },
+  {
+    "page": 1,
+    "x": 242.4,
+    "y": 314.2,
+    "h": 11.2,
+    "text": "not necessary"
+  },
+  {
+    "page": 1,
+    "x": 242.4,
+    "y": 296.2,
+    "h": 11.2,
+    "text": "not necessary"
+  },
+  {
+    "page": 1,
+    "x": 242.4,
+    "y": 278.2,
+    "h": 11.2,
+    "text": "not necessary"
+  },
+  {
+    "page": 1,
+    "x": 25.7,
+    "y": 440.4,
+    "h": 10.0,
+    "text": "GUIDELINE FOR PRINT SETTINGS*"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 492.5,
+    "h": 7.5,
+    "text": "* annealed"
+  }
+]

@@ -28,6 +28,8 @@ _standards = re.compile(
     # The standard's year may follow its colon after a space, as in "ISO 306: 2022".
     r"\b(?:ISO|ASTM|GB\s*/\s*T|DIN|EN|IEC|UL)\s*[A-Z]?\s*\d+(?:[.\-/:]\d+|:\s+(?:19|20)\d\d\b)*"
     r"(?:/\d*[A-Z]\b|(?<=\d)[A-Z]\b|-[A-Z]\b)?|\b(?:DSC|TGA)\b"
+    # An ASTM method by its number alone, as Spectrum writes "D 792" and "E 2092".
+    r"|\b[DE]\s?\d{3,4}\b"
 )
 _conditions = [
     re.compile(rf"{_number}\s*°C\s*[,/]\s*{_number}\s*kg"),
@@ -35,6 +37,8 @@ _conditions = [
     re.compile(rf"{_number}\s*(?:mm|°C)\s*/\s*(?:min|h)\b"),
     re.compile(rf"{_number}\s*(?:kg|J|N)\b"),
     re.compile(rf"(?:@|\bat)\s*{_number}\s*°C"),
+    # A test piece's size, as in "sample 80x10x4 mm".
+    re.compile(rf"{_number}\s*x\s*{_number}\s*x\s*{_number}\s*mm\b"),
     # A load restated in imperial units, as in "0.45 MPa (66psi)".
     re.compile(rf"\(\s*{_number}\s*psi\s*\)"),
 ]
@@ -46,13 +50,15 @@ _units: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"[kK][jJ]\s*/\s*(?:[mM]\s*[2²]|㎡)"), "kJ/m2"),
     # Not the "J/m" of a "kJ/m" whose power is set apart.
     (re.compile(r"(?<![kK])J\s*/\s*m\b"), "J/m"),
-    (re.compile(r"GPa"), "GPa"),
-    # eSUN writes "Mpa" as often as "MPa".
+    # eSUN writes "Mpa" as often as "MPa", and Spectrum "Gpa".
+    (re.compile(r"G[Pp]a"), "GPa"),
     (re.compile(r"M[Pp]a"), "MPa"),
     (re.compile(r"°C"), "°C"),
     (re.compile(r"%"), "%"),
 ]
-_result = re.compile(rf"(?P<bound>[<>≤≥~]\s*)?(?P<value>{_number})(?:\s*(?:±|\+/-)\s*(?P<pm>\d+(?:\.\d+)?))?")
+_result = re.compile(
+    rf"(?P<bound>(?:[<>≤≥~]|\b(?:from|up to)\b)\s*)?(?P<value>{_number})(?:\s*(?:±|\+/-)\s*(?P<pm>\d+(?:\.\d+)?))?"
+)
 #: "(X-Y)", "X-Z", or "(XY axis)" as eSUN writes it.
 #: A direction in brackets, alone or before the unit, as Panchroma's "(Z, MPa)", or written out.
 _directions = re.compile(r"\((?:X-?Y|X-?Z|Z-?X|Z)(?:\s*axis)?\)|(?<=\()Z(?=\s*,)|\b(?:X-Y|X-Z|Z-X)\b")
@@ -216,6 +222,9 @@ def plain(row: str) -> str:
     # "Elongation at breakX-Y": a direction run into the label.
     row = re.sub(r"(?<=[a-z])(?=X-[YZ]\b)", " ", row)
     row = re.sub(r"(\d)\*+", r"\1", row)
+    # How a piece was made, whose "3" is no result; and MN/m², which is MPa by another name.
+    row = re.sub(r"\b3D[\s-]print(?:ed|ing)\b", " ", row)
+    row = re.sub(r"(?<![a-z])MN\s*/\s*m\s*[2²]", " MPa", row, flags=re.IGNORECASE)
     row = re.sub(r"\(\d\)", " ", row)
     row = re.sub(r"(\d),(\d{1,2})(?!\d)", r"\1.\2", row)
     return re.sub(r"(\d),(\d{3})(?!\d)", r"\1\2", row)

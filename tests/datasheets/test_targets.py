@@ -276,6 +276,9 @@ class TestASheetsProduct:
         assert same_product("Luminous PETG", "PETG Glow", "SUNLU", "PETG")
         assert not same_product("Luminous PETG", "PETG Silk", "SUNLU", "PETG")
 
+    def test_reads_matte_as_matt(self) -> None:
+        assert same_product("PET G Matt Matte PETG", "PET-G MATT", "Spectrum", "PETG")
+
     def test_reads_high_speed_as_hyper_speed(self) -> None:
         assert same_product("PLA Matte High Speed", "Hyper Speed Matte PLA", "Eryone", "PLA")
         assert same_product("ABS High-Speed", "Hyper -Speed ABS", "Eryone", "ABS")
