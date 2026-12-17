@@ -1,0 +1,320 @@
+Technical Data Sheet
+V5.4
+PolyLite™️ CosPLA Version A
+PolyLite™️ CosPLA
+PolyLite™ CosPLA is a special PLA formula designed for cosplay props application. It
+has been enhanced for ease of sanding, durability and paint-ability.
+Both version of the formula features more durability and ease of sanding compare to
+regular PLA
+PHYSICAL PROPERTIES
+CHEMICAL RESISTANCE DATA
+Note:
+- Good: Material may get minor attack after long periods of storage with chemical at ambient temperature
+- Fair: Material can be used for short time contact with chemical at ambient temperature
+- Poor: Material becomes unstable on contact with chemical at ambient temperature
+MOISTURE ABSORPTION CURVE
+0
+0.1
+0.2
+0.3
+0.4
+0.5
+0 2 4 6 8 10 12 14
+W
+A
+T
+E
+R
+A
+B
+S
+O
+R
+T
+P
+T I
+O
+N
+%
+DAYS
+Equilibrium water absorption (%)= 0.41%
+PolyLiteTM CosPLA version A
+Property Testing Method Typical Value
+Density ISO1183, GB/T1033 1.24 g/cm3 at 21.5°C
+Melt index 210°C, 2.16kg 8 g/10min
+Light transmission N/A N/A
+Flame retardancy N/A N/A
+Property Typical Value
+Effect of weak acids Good
+Effect of strong acids Poor
+Effect of weak alkalis Fair
+Effect of strong alkalis Poor
+Effect of oils and grease Good
+THERMAL PROPERTIES
+HDT CURVE
+-0.1
+0
+0.1
+0.2
+0.3
+0.4
+0 20 40 60 80 100
+D
+E
+F
+L
+E
+C
+T I
+O
+N
+/
+m
+m
+TEMPERATURE / °C
+PolyLiteTM CosPLA Version A
+0.45Mpa-1.8Mpa
+0.45Mpa 1.8Mpa
+5
+6 .
+2
+°
+C
+5
+8 .
+4
+°
+C
+Property Testing Method Typical Value
+Glass transition temperature DSC, 10°C/min 59 °C
+Melting temperature DSC, 10°C/min 161 °C
+Crystallization temperature DSC, 10°C/min N/A
+Decomposition temperature TGA, 20°C/min N/A
+Vicat softening temperature ISO 306, GB/T 1633 62 °C
+Heat deflection temperature ISO 75 1.8MPa 56 °C
+Heat deflection temperature ISO 75 0.45MPa 58 °C
+MECHANICAL PROPERTIES
+RECOMMENDED PRINTING CONDITIONS
+* Based on 0.4 mm nozzle. Printing conditions may vary with different nozzle diameters
+Property Testing Method Typical Value
+Young’s modulus (X-Y)
+ISO 527, GB/T 1040
+2245.9 ± 90.7 MPa
+Young’s modulus (Z) 1781.2 ± 53.2 MPa
+Tensile strength (X-Y)
+ISO 527, GB/T 1040
+31.1 ± 0.8 MPa
+Tensile strength (Z) 16.7 ± 0.4 MPa
+Elongation at break (X-Y)
+ISO 527, GB/T 1040
+13.8 ± 2.9 %
+Elongation at break (Z) 1.1 ± 0.1 MPa
+Bending modulus (X-Y)
+ISO 178, GB/T 9341
+2441.9 ± 77.5 MPa
+Bending modulus (Z) N/A
+Bending strength (X-Y)
+ISO 178, GB/T 9341
+58.7 ± 1.0 MPa
+Bending strength (Z) N/A
+Notched Charpy impact
+strength (X-Y)
+ISO 179, GB/T 1043
+5.9 ± 0.5 kJ/m2
+Notched Charpy impact
+strength (Z)
+N/A
+Parameter
+Nozzle temperature 190 – 230 (℃)
+Build surface treatment PC and Texture PEI (Glue when needed)
+Build plate temperature 25 - 60 (˚C)
+Cooling fan ON
+Printing speed 50 - 300 (mm/s)
+Retraction distance 1 - 3 (mm)
+Retraction speed 20 - 40 (mm/s)
+Closure Chamber No Needed
+Recommended support material PolySupport™ and PolyDissolve™ S1
+Drying setting 55˚C for 6h
+Annealing setting -
+TENSILE TESTING SPECIMEN
+ISO 527, GB/T 1040
+FLEXURAL TESTING SPECIMEN
+ISO 178, GB/T 9341
+IMPACT TESTING SPECIMEN
+ISO 179, GB/T 1043
+HOW TO MAKE SPECIMENS
+Printing temperature 230 °C
+Bed temperature 50 °C
+Shell 2
+Top & bottom layer 3
+Infill 100 %
+Environmental temperature Ambient temperature
+Cooling fan ON
+DISCLAIMER:
+The typical values presented in this data sheet are intended for reference and comparison purposes only. They
+should not be used for design specifications or quality control purposes. Actual values may vary significantly with
+printing conditions. End- use performance of printed parts depends not only on materials, but also on part design,
+environmental conditions, printing conditions, etc. Product specifications are subject to change without notice.
+Each user is responsible for determining the safety, lawfulness, technical suitability, and disposal/ recycling practices
+of Polymaker materials for the intended application. Polymaker makes no warranty of any kind, unless announced
+separately, to the fitness for any use or application. Polymaker shall not be made liable for any damage, injury or loss
+induced from the use of Polymaker materials in any application.
+Technical Data Sheet
+V5.4
+PolyLite™️ CosPLA Version B
+PolyLite™️ CosPLA
+PolyLite™ CosPLA is a special PLA formula designed for cosplay props application. It
+has been enhanced for ease of sanding, durability and paint-ability.
+Both version of the formula features more durability and ease of sanding compare to
+regular PLA
+PHYSICAL PROPERTIES
+CHEMICAL RESISTANCE DATA
+Note:
+- Good: Material may get minor attack after long periods of storage with chemical at ambient temperature
+- Fair: Material can be used for short time contact with chemical at ambient temperature
+- Poor: Material becomes unstable on contact with chemical at ambient temperature
+MOISTURE ABSORPTION CURVE
+0
+0.1
+0.2
+0.3
+-1 4 9 14
+W
+A
+T
+E
+R
+A
+B
+S
+O
+R
+P
+T I
+O
+N
+%
+DAYS
+Equilibrium water absorption (%)= 0.291
+PolyliteTM CosPLA Version B
+70% RH - 23 ̊C
+Property Testing Method Typical Value
+Density ISO1183, GB/T1033 1.22 g/cm3 at 21.5°C
+Melt index 210°C, 2.16 kg 6 g/10min
+Light transmission N/A N/A
+Flame retardancy N/A N/A
+Property Typical Value
+Effect of weak acids Good
+Effect of strong acids Poor
+Effect of weak alkalis Fair
+Effect of strong alkalis Poor
+Effect of oils and grease Good
+THERMAL PROPERTIES
+HDT CURVE
+-0.1
+0
+0.1
+0.2
+0.3
+0.4
+0 20 40 60 80 100
+D
+E
+F
+L
+E
+C
+T I
+O
+N
+/
+m
+m
+TEMPERATURE / °C
+PolyliteTM COSPLA Version B
+0.45Mpa-1.8Mpa
+0.45 Mpa 1.8 Mpa
+5
+7 .
+6
+°
+C
+5
+9 .
+3
+°
+C
+Property Testing Method Typical Value
+Glass transition temperature DSC, 10°C/min 62 °C
+Melting temperature DSC, 10°C/min 150 °C
+Crystallization temperature DSC, 10°C/min N/A
+Decomposition temperature TGA, 20°C/min N/A
+Vicat softening temperature ISO 306, GB/T 1633 63 °C
+Heat deflection temperature ISO 75 1.8MPa 58 °C
+Heat deflection temperature ISO 75 0.45MPa 59 °C
+MECHANICAL PROPERTIES
+RECOMMENDED PRINTING CONDITIONS
+* Based on 0.4 mm nozzle. Printing conditions may vary with different nozzle diameters
+Property Testing Method Typical Value
+Young’s modulus (X-Y)
+ISO 527, GB/T 1040
+2932.2 ± 55.3 MPa
+Young’s modulus (Z) 2633.0 ± 117.4 MPa
+Tensile strength (X-Y)
+ISO 527, GB/T 1040
+49.8 ± 0.4 MPa
+Tensile strength (Z) 36.5 ±0.6 MPa
+Elongation at break (X-Y)
+ISO 527, GB/T 1040
+6.3 ± 0.9 %
+Elongation at break (Z) 2.4 ± 0.3 %
+Bending modulus (X-Y)
+ISO 178, GB/T 9341
+2933.8 ± 78.3 MPa
+Bending modulus (Z) N/A
+Bending strength (X-Y)
+ISO 178, GB/T 9341
+77.9 ± 0.4 MPa
+Bending strength (Z) N/A
+Notched Charpy impact
+strength (X-Y)
+ISO 179, GB/T 1043
+17.1 ±1.2 kJ/m2
+Notched Charpy impact
+strength (Z)
+N/A
+Parameter
+Nozzle temperature 190 – 230 (℃)
+Build surface treatment PC and Texture PEI (Glue when needed)
+Build plate temperature 30 - 60 (˚C)
+Cooling fan ON
+Printing speed 50 - 200 (mm/s)
+Retraction distance 1 - 3 (mm)
+Retraction speed 20 - 40 (mm/s)
+Closure Chamber No Needed
+Recommended support material PolySupport™ and PolyDissolve™ S1
+Drying setting 55˚C for 6h
+Annealing setting -
+TENSILE TESTING SPECIMEN
+ISO 527, GB/T 1040
+FLEXURAL TESTING SPECIMEN
+ISO 178, GB/T 9341
+IMPACT TESTING SPECIMEN
+ISO 179, GB/T 1043
+HOW TO MAKE SPECIMENS
+Printing temperature 230 °C
+Bed temperature 50 °C
+Shell 2
+Top & bottom layer 3
+Infill 100 %
+Environmental temperature Ambient temperature
+Cooling fan ON
+DISCLAIMER:
+The typical values presented in this data sheet are intended for reference and comparison purposes only. They
+should not be used for design specifications or quality control purposes. Actual values may vary significantly with
+printing conditions. End- use performance of printed parts depends not only on materials, but also on part design,
+environmental conditions, printing conditions, etc. Product specifications are subject to change without notice.
+Each user is responsible for determining the safety, lawfulness, technical suitability, and disposal/ recycling practices
+of Polymaker materials for the intended application. Polymaker makes no warranty of any kind, unless announced
+separately, to the fitness for any use or application. Polymaker shall not be made liable for any damage, injury or loss
+induced from the use of Polymaker materials in any application.
