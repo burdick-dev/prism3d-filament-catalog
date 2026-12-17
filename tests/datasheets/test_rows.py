@@ -313,6 +313,10 @@ class TestTakingARowApart:
             ("Strain at yield 10,166% ISO 527", 10.166),
             ("Impact strength 3,309 kJ/ m² ISO 179", 3.309),
             ("Specific gravity 1,224 g/cc ISO 1183", 1.224),
+            ("Strain at yield 2,500% ISO 527", 2.5),
+            ("Strain at break 2,500% ISO 527", 2.5),
+            ("Impact strength 0,512 kJ/ m² ISO 179", 0.512),
+            ("HDT at 0,455 MPa ISO 75 76 °C", 76),
             # Thousands.
             ("E-Modulus 2,650 MPa ISO 527", 2650),
             ("Flexural E-Modulus 12,500 MPa ISO 178", 12500),

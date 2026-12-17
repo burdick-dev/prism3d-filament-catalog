@@ -9,11 +9,11 @@ its "H" stands for, so no direction is taken from it.
 import re
 
 from catalog.datasheets.layout import Item
-from catalog.datasheets.record import Drying, Range, Reading, reading
+from catalog.datasheets.record import Drying, Reading, reading
 from catalog.datasheets.results import leave_out, take_row
 from catalog.datasheets.rows import label_of
 from catalog.datasheets.specimens import MOULDED
-from catalog.datasheets.text import normalize, spread_of
+from catalog.datasheets.text import normalize, setting_of
 from catalog.datasheets.vocabulary import needs_printed_specimen
 
 _PRINTED, _INJECTED = "FDM H", "Injection"
@@ -28,7 +28,8 @@ _drying = re.compile(r"Pre-dry material for \S+ hours at (\d+)°C")
 
 def read_nobufil(text: str, items: list[Item]) -> Reading | None:
     """The sheet as read from the PDF, or ``None`` when it is not this template."""
-    text = normalize(text)
+    # "max. 15%" is only its highest.
+    text = normalize(text).replace("max. ", "< ")
     title = _title.search(text)
     columns = {name: _find(items, name) for name in ("Properties", _PRINTED, _INJECTED, "Print settings")}
     if title is None or None in columns.values():
@@ -39,9 +40,9 @@ def read_nobufil(text: str, items: list[Item]) -> Reading | None:
     seen: set[str] = set()
     for row in _rows(items):
         _take(read, row, {name: at["x"] for name, at in columns.items() if at is not None}, seen)
-    read["nozzle"] = _setting(text, "Print temperature")
-    read["bed"] = _setting(text, "Bed temp")
-    read["fan"] = _setting(text, "Fan Speed")
+    read["nozzle"] = setting_of(text, "Print temperature")
+    read["bed"] = setting_of(text, "Bed temp")
+    read["fan"] = setting_of(text, "Fan Speed")
     read["drying"] = _drying_of(text)
     return read
 
@@ -74,12 +75,6 @@ def _take(read: Reading, row: list[Item], columns: dict[str, float], seen: set[s
                 leave_out(read, quote, MOULDED)
             else:
                 take_row(read, quote, seen)
-
-
-def _setting(text: str, label: str) -> Range | None:
-    """A setting's range: "260°C ± 10" is 250 to 270, and "max. 15%" only its highest."""
-    found = re.search(rf"^{label} (.+)$", text, re.MULTILINE)
-    return None if found is None else spread_of(found[1].replace("max. ", "< "))
 
 
 def _drying_of(text: str) -> Drying | None:
