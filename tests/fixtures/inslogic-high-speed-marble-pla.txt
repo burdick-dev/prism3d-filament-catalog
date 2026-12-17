@@ -1,0 +1,69 @@
+Date / Revised: 1.20.2024
+TECHNICAL DATA SHEET
+Inslogic High-Speed Marble PLA Filament
+Inslogic High-Speed Marble PLA replicates natural marble using fine particles, adding
+sophistication to 3D prints with vivid tones for a realistic stone-like finish. Its matte surface
+minimizes layer lines, enhancing both elegance and visual appeal. Made from biobased
+materials, it supports high-speed printing up to 600 mm/s.
+Key Features
+● Hides layer lines
+● Natural stone-like texture
+● Realistic stone appearance
+● Delicate matte surface finish
+● Effortless support removal
+● High-speed compatibility up to 600 mm/s
+Applications
+● Statues
+● Architectural models
+● Artistic designs
+● Decorative objects
+Keep Creating With Inslogic 3D www.inslogic3d.com
+Specifications
+Material Name Inslogic High-Speed Marble PLA
+Diameter 1.75 ± 0.03 mm
+Net Filament Weight 1 kg
+Recommended Print Settings
+Drying Settings 50 °C, 4h
+Nozzle Size 0.4, 0.6 mm
+Nozzle Temperature & Printing Speed 190-210 °C at 50-150 mm/s
+200-230 °C at 150-300 mm/s
+230-260 °C at 300-600 mm/s
+Bed Temperature 50 - 60 °C
+Cooling Fan Speed 100%
+Bed Type Textured PEI Sheet, Cool Plate
+Physical Properties
+Property Method Metric
+Density ISO1183 1.25 g/cm3
+Melting Temperature, 10 °C/min ISO11357-3 165 °C
+Glass Transition Temperature, 10 °C/min ISO11357-3 63 °C
+Heat Deflection Temperature at 0.45 MPa ISO75 55.8 °C
+Shore D Hardness ISO868 82D
+Keep Creating With Inslogic 3D www.inslogic3d.com
+Mechanical Properties
+Property Method Metric
+Tensile Strength ISO527/2 42 MPa
+Elongation at Break ISO527/2 8%
+Flexural Strength ISO178 72 MPa
+Flexural Modulus ISO178 3426 MPa
+Izod Impact, Notched (X - Y, 23 °C) ISO180 11.2 KJ/m²
+3, 13/F, Grand City Plaza
+1-17 Sai Lau Kok Road
+Tsuen Wan, New Territories
+Hong Kong
+Contact
+WhatsApp: (852) 6268 5255
+Sales: sales@inslogic3d.com
+Support: support@inslogic3d.com
+Disclaimer:
+To the best of our knowledge, the information contained herein is accurate. However, Inslogic, Inc. makes no
+warranty, expressed or implied, regarding the accuracy of these results to be obtained from the use thereof. The
+results presented in this data sheet are just for your information and comparison. They should not be used for project
+specifications or its quality evaluation. In view of the many factors that may affect the processing and application of
+our product, these data do not relieve processors from carrying out their own investigations and tests; neither do
+these data imply any guarantee of certain properties, nor the suitability of the product for a specific purpose.
+Each user is responsible for determining the safety, lawfulness, technical suitability, and disposal/recycling practices
+of Inslogic materials for the intended application. Inslogic makes no warranty of any kind unless announced
+separately, to the fitness for any particular use or application. Inslogic shall not be made liable for any damage, injury,
+or loss induced from the use of Inslogic materials in any particular application. Before using Inslogic material read
+properly all the details in the available safety data sheet (SDS).
+Keep Creating With Inslogic 3D www.inslogic3d.com

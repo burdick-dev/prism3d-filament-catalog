@@ -1,0 +1,86 @@
+SIDDAMENT
+Technical Data Sheet
+PETG
+PETG
+3D Printing Filament · Technical Data Sheet
+DESCRIPTION
+PETG combines the strength of PET with the printability of PLA. Excellent impact strength,
+good toughness, and chemical resistance make it ideal for functional parts, mechanical
+components, and applications requiring moderate flexibility.
+STORAGE & SAFETY
+Storage
+Store in a sealed, moisture-proof container. Damp environments may cause moisture
+absorption, leading to printing bubbles or reduced strength. If damp, dry at 50°C for 2-4
+hours. Seal unused filament properly after use.
+Safety
+While typically odourless, ensure proper ventilation during printing to avoid inhaling
+ultrafine particles. Avoid contact with hot nozzle and bed.
+QUICK REFERENCE
+Nozzle temperature 240–260°C
+Bed temperature 70°C
+Print speed 50–200mm/s
+Layer height 0.12–0.3mm
+Siddament Pty Ltd · ABN: 55 685 446 351 · siddament.com.au
+90 Victoria Rd, North Parramatta NSW 2151, Australia
+PETG
+Page 1 of 4
+SIDDAMENT
+Technical Data Sheet
+PETG
+MATERIAL PARAMETERS
+PHYSICAL PROPERTIES
+Property Test Method Unit Typical Value
+Density ISO 1183 g/cm3 1.23
+Water absorption (23°C / 24h) ISO 62 % <0.4
+MECHANICAL PROPERTIES
+Property Test Method Unit Typical Value
+Tensile strength ISO 527 MPa 55
+Elongation at break ISO 527 % 17.3
+Flexural modulus ISO 178 MPa 2226
+Bending strength ISO 178 MPa 77
+Notched impact strength ISO 180 kJ/m2 17
+Heat deflection temp. (HDT) ISO 75 °C 68
+Values are typical for the listed test method and conditions. Measured on injection-moulded specimens
+conforming to the relevant ISO standard. 3D-printed part performance varies with print parameters, geometry,
+and orientation.
+Siddament Pty Ltd · ABN: 55 685 446 351 · siddament.com.au
+90 Victoria Rd, North Parramatta NSW 2151, Australia
+PETG
+Page 2 of 4
+SIDDAMENT
+Technical Data Sheet
+PETG
+RECOMMENDED PRINT PARAMETERS
+Parameter Value
+Nozzle temperature 240–260°C
+Bed temperature 70°C
+Build platform Tempered glass; PEI board; Carbon fiber board
+Nozzle diameter 0.2–0.6mm
+Cooling fan 50–100%
+Layer height 0.12–0.3mm
+Print speed 50–200mm/s
+Retraction length 0.8-1.2mm
+Retraction speed 30–40mm/s
+Support material Self-supporting; PVA
+Enclosed chamber Recommended for ABS, ASA, PC, PA. Optional otherwise.
+NOTES & TIPS
+(cid:127) Dry the filament at 50°C for 2-4 hours if it has absorbed moisture. Carbon-fibre and wood-fill
+filaments require a hardened nozzle. Higher print speeds may require corresponding increases in
+nozzle temperature. Lower the cooling fan when bridging or printing overhangs in stiffer materials.
+Siddament Pty Ltd · ABN: 55 685 446 351 · siddament.com.au
+90 Victoria Rd, North Parramatta NSW 2151, Australia
+PETG
+Page 3 of 4
+SIDDAMENT
+Technical Data Sheet
+PETG
+ANNEX 1 — TEST SPECIMEN GEOMETRY & PRINT DIRECTION
+Specimens used for the mechanical property tests on Page 2. Geometries follow the relevant ASTM and ISO
+standards.
+Tensile testing specimen — ASTM D638 (ISO 527, GB/T 1040)
+Flexural testing specimen — ASTM D790 (ISO 178, GB/T 9341)
+Impact testing specimen — ASTM D256 (ISO 179, GB/T 1043)
+Siddament Pty Ltd · ABN: 55 685 446 351 · siddament.com.au
+90 Victoria Rd, North Parramatta NSW 2151, Australia
+PETG
+Page 4 of 4

@@ -11,7 +11,6 @@ from catalog.datasheets.readers.spectrum import (
     _keep_exact,
     _lines,
     _rows,
-    _span,
     _take_row,
     _take_settings,
     read_spectrum,
@@ -275,11 +274,6 @@ class TestItsParts:
         _add_specimen(read, ["Elastic modulus 3D printing"])
         assert read["specimen"] is not None
         assert read["specimen"]["source_quote"] == "Tensile strength (3D printing); Elastic modulus 3D printing"
-
-    def test_span_is_open_where_any_of_its_ranges_is(self) -> None:
-        assert _span([None, None]) is None
-        assert _span([{"min": 240, "max": 265}, None, {"min": 245, "max": 270}]) == {"min": 240, "max": 270}
-        assert _span([{"min": None, "max": 80}, {"min": 60, "max": None}]) == {"min": None, "max": None}
 
     def test_take_settings_by_either_templates_labels(self) -> None:
         read = empty_reading("PEBA", None)

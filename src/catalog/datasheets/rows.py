@@ -37,7 +37,8 @@ _conditions = [
     re.compile(rf"{_number}\s*°C\s*,\s*{_number}\s*%\s*RH"),
     re.compile(rf"{_number}\s*(?:mm|°C)\s*/\s*(?:min|h)\b"),
     re.compile(rf"{_number}\s*(?:kg|J|N)\b"),
-    re.compile(rf"(?:@|\bat)\s*{_number}\s*°C"),
+    # Not across the gap a piece already taken out leaves, as in "at 0.45 MPa ISO75 55.8 °C".
+    re.compile(rf"(?:@|\bat)\s{{0,2}}{_number}\s*°C"),
     # A test piece's size, as in "sample 80x10x4 mm".
     re.compile(rf"{_number}\s*x\s*{_number}\s*x\s*{_number}\s*mm\b"),
     # A load restated in imperial units, as in "0.45 MPa (66psi)".
@@ -52,7 +53,7 @@ _temperature = re.compile(r"-?\d+(?:\.\d+)?\s*°C")
 #: Units as makers write them, and as the records write them.
 _units: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"g\s*/\s*10\s*min"), "g/10 min"),
-    (re.compile(r"g\s*/\s*(?:cm\s*[3³]?|cc)(?![a-z])"), "g/cm³"),
+    (re.compile(r"g\s*/\s*(?:cm\s*\^?\s*[3³]?|cc)(?![a-z])"), "g/cm³"),
     (re.compile(r"[kK][jJ]\s*/\s*(?:[mM]\s*\^?\s*[2²]|㎡)"), "kJ/m2"),
     # Not the "J/m" of a "kJ/m" whose power is set apart.
     (re.compile(r"(?<![kK])J\s*/\s*m\b"), "J/m"),
@@ -228,6 +229,8 @@ def plain(row: str) -> str:
     row = re.sub(r"[˚º]\s*C|°\s+C|℃|\boC\b|(?<=\()C(?=\))", "°C", row)
     # "Elongation at breakX-Y": a direction run into the label.
     row = re.sub(r"(?<=[a-z])(?=X-[YZ]\b)", " ", row)
+    # Inslogic writes "(X - Y, 23 °C)".
+    row = re.sub(r"\bX\s+-\s+Y\b", "X-Y", row)
     row = re.sub(r"(\d)\*+", r"\1", row)
     # How a piece was made, whose "3" is no result; and MN/m², which is MPa by another name.
     row = re.sub(r"\b3D[\s-]print(?:ed|ing)\b", " ", row)
