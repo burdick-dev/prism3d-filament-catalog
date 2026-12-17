@@ -44,6 +44,9 @@ class TestWhatTheSheetIs:
     def test_another_makers_sheet_is_not_read(self) -> None:
         assert read_eryone(fixture("overture-abs.txt")) is None
 
+    def test_a_text_that_ends_at_its_heading_is_not_read(self) -> None:
+        assert read_eryone("version 1.0\nTechnical Data Sheet (TDS)") is None
+
 
 class TestItsPrintSettings:
     def test_ranges(self) -> None:

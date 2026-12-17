@@ -69,7 +69,7 @@ def read_eryone(text: str) -> Reading | None:
 def _title_of(lines: list[str]) -> str | None:
     """The line after "Technical Data Sheet (TDS)", or what follows "ERYONE Technical Data Sheet - "."""
     old = next((found[1] for line in lines if (found := _old_title.match(line))), None)
-    if old is not None or _TITLE not in lines:
+    if old is not None or _TITLE not in lines[:-1]:
         return old
     title = lines[lines.index(_TITLE) + 1]
     if not re.fullmatch(r"\S(?: \S)+", title):
