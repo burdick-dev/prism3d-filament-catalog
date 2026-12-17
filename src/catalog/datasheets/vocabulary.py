@@ -27,6 +27,8 @@ vocabulary: list[Term] = [
     _term(r"deflection at|hardness|rockwell|shore|\bodou?r\b|composition|\bcolou?r\b|resistivity|conductivity", None),
     # An elastomer's stress at a set elongation, as in "Stress at 100% elongation": neither result.
     _term(r"stress\s*at\s*\d+\s*%", None),
+    # Where the force peaks, before the piece breaks: neither yield nor break.
+    _term(r"elongation\s*at\s*max", None),
     _term(r"melt\s*(mass[- ]?flow|flow|volume)?\s*(rate|index)|\bMF[RI]\b", "melt_flow_rate"),
     _term(r"glass\s*transition|\bTg\b", "glass_transition", "thermal"),
     # Polymaker writes "Crystalization temp." and "Melting temp.".
@@ -34,8 +36,9 @@ vocabulary: list[Term] = [
     _term(r"melt(ing)?\s*(temp(erature)?\b|point)|\bTm\b", "melting_temperature", "thermal"),
     _term(r"vica[tr]|\bVST\b", "vicat_softening", "thermal"),
     _term(r"heat\s*(deflection|distortion)|\bHDT\b|deflection\s*temperature", "heat_deflection", "thermal"),
-    _term(r"(water|moisture)\s*absorption", "water_absorption"),
-    _term(r"density", "density"),
+    # Spectrum writes "Absortpion" on two sheets.
+    _term(r"(water|moisture)\s*absor(ption|tpion)", "water_absorption"),
+    _term(r"density|specific\s*gravity", "density"),
     _term(r"(flexural|flexular|bending)\s*modulus", "flexural_modulus"),
     _term(r"(flexural|flexular|bending)\s*strength", "flexural_strength"),
     _term(r"(young'?s|tensile|elastic|e-)\s*modulus|modulus\s*of\s*elasticity", "tensile_modulus"),

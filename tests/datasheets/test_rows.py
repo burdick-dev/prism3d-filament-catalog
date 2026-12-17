@@ -56,6 +56,26 @@ class TestWhateverOrderARowsColumnsComeIn:
 
 
 class TestNumbersThatAreNotTheResult:
+    def test_an_astm_method_by_its_number_alone(self) -> None:
+        assert brief(one("Specific Gravity 1.24 g/cm3 D 792")) == ["density", None, 1.24, None, "g/cm³"]
+        assert one("Glass Transition Temperature 80°C D3418")["standard"] == "D3418"
+
+    def test_a_test_pieces_size_and_how_it_was_made(self) -> None:
+        row = "Charpy impact strength (sample 80x10x4 mm) Notched, 3D printing 3.5 kJ/m2 ISO 179-1eA"
+        assert brief(one(row)) == ["impact_strength_notched", None, 3.5, None, "kJ/m2"]
+
+    def test_a_load_in_meganewtons(self) -> None:
+        assert brief(one("Heat Deflection Temperature 0.45mn/m2* 84°C ISO 75")) == [
+            "heat_deflection_045",
+            None,
+            84,
+            None,
+            "°C",
+        ]
+
+    def test_gpa_written_gpa(self) -> None:
+        assert brief(one("Tensile Modulus 3.5 Gpa D 882")) == ["tensile_modulus", None, 3500, None, "MPa"]
+
     def test_a_test_conditions_temperature_rate_load_or_energy_is_part_of_the_method(self) -> None:
         assert brief(one("Density ISO 1183 23℃ g/cm3 1.02")) == ["density", None, 1.02, None, "g/cm³"]
         assert brief(one("Vicat Softening Temp. ISO 306 5kg, 50℃/h ℃ 86")) == [
@@ -179,6 +199,7 @@ class TestRowsWithMoreThanOneValue:
         ),
         pytest.param("Breaking Elongation Rate (Z) ISO 527, GB/T 1040 > 350%", id="a bound"),
         pytest.param("Melting temperature ISO 3146-C °C 180-200", id="a range"),
+        pytest.param("Melting temperature from 160 °C", id="a bound in words"),
         pytest.param("Melt Index 210 °C, 2.16 kg 39.4 ± 3.2 g/min", id="a unit it does not know"),
         pytest.param("Bending Modulus (Z) ISO 178, GB/T 9341 2150 ± 110", id="no unit"),
         pytest.param("Notched charpy impact strength (X-Y) ISO 179 10.1±1.3 kJ/m", id="kJ/m without its power"),
@@ -197,6 +218,7 @@ def test_rows_left_for_a_person(row: str) -> None:
         pytest.param(
             "Deflection at Flexural Strength [mm] 9.0 ± 0.1 9.0 ± 1.0 ISO 178", id="a result the catalog does not keep"
         ),
+        pytest.param("Elongation at max. force 14,50% D638", id="elongation where the force peaks"),
         pytest.param("Hardness Rockwell ASTM D785 R-Skala 105", id="hardness"),
         pytest.param("Odor Odorless", id="not a result"),
     ],
