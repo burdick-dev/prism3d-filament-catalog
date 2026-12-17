@@ -116,21 +116,24 @@ def _standard(text: str, title: str) -> Reading | None:
 
 def _pro(text: str, title: str) -> Reading:
     read = reading(title, None)
-    mixed = re.search(r"injection molded\s+and 3D printed parts", text) is not None
+    reason = MIXED if re.search(r"injection molded\s+and 3D printed parts", text) else NOT_SAID
     seen: set[str] = set()
     for table in _pro_tables.finditer(text):
         for row in rows_of(table[1].split("\n"), [re.compile(r"^[A-Z]")]):
-            if gravity := _gravity.fullmatch(row):
-                read["density"] = float(gravity[1])
-                continue
-            named = term_of(row)
-            property = None if named is None else named.term.property
-            if property is not None and needs_printed_specimen(property):
-                # Its units, "Kgf/cm2", are none the row reader knows; it is never kept either way.
-                leave_out(read, row, MIXED if mixed else NOT_SAID, values=False)
-            else:
-                take_row(read, row, seen)
+            _take_pro_row(read, row, reason, seen)
     return read
+
+
+def _take_pro_row(read: Reading, row: str, reason: str, seen: set[str]) -> None:
+    if gravity := _gravity.fullmatch(row):
+        read["density"] = float(gravity[1])
+        return
+    named = term_of(row)
+    if named is not None and named.term.property is not None and needs_printed_specimen(named.term.property):
+        # Its units, "Kgf/cm2", are none the row reader knows; it is never kept either way.
+        leave_out(read, row, reason, values=False)
+    else:
+        take_row(read, row, seen)
 
 
 def _range(text: str, pattern: str) -> Range | None:

@@ -30,9 +30,16 @@ def read_fillamentum(text: str) -> Reading | None:
     if title is None or tables is None or "fillamentum.com" not in text:
         return None
     read = reading(title[1].strip(), None)
+    _take_tables(read, tables[1])
+    _take_settings(read, text)
+    return read
+
+
+def _take_tables(read: Reading, tables: str) -> None:
+    """Each row of the tables: a label with its value, or a label's own line and its results' lines."""
     seen: set[str] = set()
     label = ""
-    for line in tables[1].splitlines():
+    for line in tables.splitlines():
         if _result_line.search(line) and label:
             _take(read, f"{label} | {line}", seen)
         elif line[:1].isupper():
@@ -40,11 +47,13 @@ def read_fillamentum(text: str) -> Reading | None:
             if re.search(r"\d", line):
                 _take(read, line, seen)
     keep_printed(read)
+
+
+def _take_settings(read: Reading, text: str) -> None:
     nozzle, bed, drying = _nozzle.search(text), _bed.search(text), _drying.search(text)
     read["nozzle"] = None if nozzle is None else range_of(nozzle[1])
     read["bed"] = None if bed is None else range_of(bed[1])
     read["drying"] = None if drying is None else {"temperature": int(drying[1]), "hours": None}
-    return read
 
 
 def _take(read: Reading, row: str, seen: set[str]) -> None:
