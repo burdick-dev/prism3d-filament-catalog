@@ -180,6 +180,18 @@ class TestWhatAResultIsCalled:
         izod = one("IZOD Impact (Notched 72F) (J/m) | 15 | ASTM D256")
         assert (izod["property"], izod["value"]) == ("izod_impact_strength_notched", 15)
         assert one("Water Absorption | 0.5% | ISO 62 Method 1")["value"] == 0.5
+
+    def test_how_long_a_piece_was_soaked_is_a_condition(self) -> None:
+        # FormFutura's PPSU.
+        assert one("Water Absorption (24h) 0.37% ASTM D570")["value"] == 0.37
+
+    def test_a_load_in_capital_kg_is_a_condition(self) -> None:
+        # FormFutura's ApolloX.
+        assert one("Melt flow rate | 45 g/10min | ISO 1133 | 260° C/5Kg")["value"] == 45
+
+    def test_a_method_keeps_no_bracket_it_does_not_open(self) -> None:
+        assert one("Melting temperature (DSC), 10°C/min 185°C ISO 3146")["standard"] == "DSC, 10°C/min, ISO 3146"
+        assert one("Melt Flow Index (220°C, 10kg) 5 g/10min ASTM D1238")["standard"] == "220°C, 10kg, ASTM D1238"
         assert one("Melting Point (C) | 250 | ASTM D3418")["unit"] == "°C"
 
     def test_the_upright_specimen_is_z_however_the_maker_writes_it(self) -> None:
