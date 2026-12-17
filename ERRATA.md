@@ -8,11 +8,77 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a result from molded test pieces, a result that depends on its test piece where neither the sheet nor its row says the piece was printed, or a row that is not one exact result.
 
-2063 values held back from 303 filaments' sheets: 21 failed a check, 14 doubted by its reader, 2028 excluded by a rule. 54 sheets held back whole, and 24 not fetched or read.
+2517 values held back from 370 filaments' sheets: 24 failed a check, 14 doubted by its reader, 2479 excluded by a rule. 72 sheets held back whole, and 27 not fetched or read.
 
 ## Values held back
 
+### 3D Fuel
+
+#### Pro PETG
+
+From <https://cdn.shopify.com/s/files/1/0027/5339/6848/files/3D_Fuel_Pro_PETG_9-22-25.pdf?v=1758582495> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength\_yield | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength @ Yield ASTM D638 Kgf/cm2 455 |
+| tensile\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength @ Break ASTM D638 Kgf/cm2 300 |
+| elongation\_at\_yield | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation @ Yield ASTM D638 % 4.5 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation @ Break ASTM D638 % 250 |
+| flexural\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength ASTM D790 Kgf/cm2 755 |
+| flexural\_modulus | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus ASTM D790 Kgf/cm2 22,000 |
+| izod\_impact\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Izod Impact Strength |
+| heat\_deflection | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Distortion Temperature @0.455 MPa/@ 1.82 MPa ASTM D648 °C 70 / 62 |
+| tensile\_strength\_yield | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength @ Yield ISO 527 MPa 49 |
+| tensile\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength @ Break ISO 527 MPa 30 |
+| elongation\_at\_yield | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation @ Yield ISO 527 % 4.1 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation @ Break ISO 527 % 240 |
+| flexural\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength ISO 178 MPa 64 |
+| flexural\_modulus | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus ISO 178 MPa 1,800 |
+| izod\_impact\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Izod Impact Strength |
+| heat\_deflection | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Distortion Temperature @0.455 MPa/@ 1.82 MPa ISO 75 °C 72 / 62 |
+
+#### Tough Pro PLA+
+
+From <https://cdn.shopify.com/s/files/1/0027/5339/6848/files/TDS-3DFuel-Pro-PLA.pdf?v=1600971750> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | MFR, g/10 min (2) 9-15 D1238 |
+| melting\_temperature | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Peak Melt Temperature, °C 165-180 D3418 |
+| glass\_transition | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Glass Transition Temperature, °C 55-60 D3418 |
+| tensile\_strength | — | — | `excluded_by_rule` | a second flat orientation: the catalog keeps XY's | Tensile Strength, psi (MPa) \| YX Axis \| (32) \| D638 |
+| tensile\_modulus | — | — | `excluded_by_rule` | a second flat orientation: the catalog keeps XY's | Tensile Modulus, kpsi (MPa) \| YX Axis \| (2,447) \| D638 |
+| flexural\_strength | — | — | `excluded_by_rule` | a second flat orientation: the catalog keeps XY's | Flexural Strength, psi (MPa) \| YX Axis \| (49) \| D790 |
+| flexural\_modulus | — | — | `excluded_by_rule` | a second flat orientation: the catalog keeps XY's | Flexural Modulus, kpsi (MPa) \| YX Axis \| (1,979) \| D790 |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | a second flat orientation: the catalog keeps XY's | Notched Izod Impact \[amorphous\], ft-lb/in (J/m) \| YX Axis \| (121) \| D256 |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Notched Izod Impact \[crystalline\], ft-lb/in (J/m) 4.37 (233) 3.74 (200) 1.19 (64) D256 |
+| izod\_impact\_strength\_notched | X-Y | 160 J/m | `failed_check` | izod\_impact\_strength\_notched should be in kJ/m2, not J/m | Notched Izod Impact \[amorphous\], ft-lb/in (J/m) \| XY Axis \| (160) \| D256 |
+| izod\_impact\_strength\_notched | Z | 109 J/m | `failed_check` | izod\_impact\_strength\_notched should be in kJ/m2, not J/m | Notched Izod Impact \[amorphous\], ft-lb/in (J/m) \| ZX Axis \| (109) \| D256 |
+
 ### 3DJAKE
+
+#### ASA
+
+From <https://3d.nice-cdn.com/upload/file/Technical_Data_Sheet_ASA_V2.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength 800 kg / cm² ASTM D790 |
+| tensile\_modulus | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile modulus 22100 kg / cm² ASTM D790 |
+| vicat\_softening | — | 95 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | VICAT A 95 °C ISO 306 |
+
+#### easy PETG
+
+From <https://3d.nice-cdn.com/upload/file/3DJake_easyPETG.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | 53 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength 53 MPa ISO 527-2 |
+| elongation\_at\_yield | — | 4 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at yield 4 % ISO 527-2 |
+| elongation\_at\_break | — | 31 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at break 31 % ISO 527-2 |
+| flexural\_strength | — | 71 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength 71 MPa ISO 178 |
+| flexural\_modulus | — | 2190 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural E-Modulus 2190 MPa ISO 178 |
+| vicat\_softening | — | 78 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | VICAT A (VST) 78 °C\* ISO 306 |
 
 #### eco PLA
 
@@ -23,6 +89,33 @@ From <https://3d.nice-cdn.com/upload/file/TDS_ecoPLA_v1.4.pdf> (`maker`).
 | elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at break ≤ 5% IS527-1 |
 | tensile\_modulus | — | 3500 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile modulus 3500 MPa ISO 527-1 |
 | tensile\_strength | — | 45 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength 45 MPa ISO 527-1 |
+
+#### Matte PLA
+
+From <https://3d.nice-cdn.com/upload/file/3DJake_mattePLA.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | 47 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength 47 MPa ISO 527 |
+| tensile\_modulus | — | 2600 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile E-Modulus 2600 MPa ISO 527 |
+| elongation\_at\_yield | — | 4 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at yield 4 % ISO 527 |
+| elongation\_at\_break | — | 19 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at break 19 % ISO 527-2 |
+| flexural\_modulus | — | 2650 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural E-Modulus 2650 MPa ISO 178 |
+| vicat\_softening | — | 60 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | VICAT A (VST) 60 °C\* ISO 306 |
+
+#### PCTG
+
+From <https://3d.nice-cdn.com/upload/file/Technical_Data_Sheet_PCTG_V2.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Heat Distortion Temp @0,455 MPa/@ 1,820 MPa 76 / 64 °C ISO 75 |
+| tensile\_strength\_yield | — | 44 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength at yield 44 MPa ISO 527 |
+| tensile\_strength | — | 46 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength at break 46 MPa ISO 527 |
+| elongation\_at\_yield | — | 4.4 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at yield 4,4 % ISO 527 |
+| elongation\_at\_break | — | 220 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at break 220 % ISO 527 |
+| flexural\_strength | — | 60 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength 60 MPa ISO 178 |
+| flexural\_modulus | — | 1600 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus 1600 MPa ISO 178 |
 
 #### TPU A95
 
@@ -87,6 +180,45 @@ From <https://cdn.shopify.com/s/files/1/0625/4185/6821/files/wearx_tds_FW_PA6_Co
 
 ### Add-North
 
+#### E PLA
+
+From <https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/production/epla_tds_rev21_XTkw2P.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| glass\_transition | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Glass Transition Temperature (Tg) \| DSC \| °C \| 55-60 |
+| tensile\_strength | — | 58 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength, Break \| ISO 527 \| MPa \| 58 |
+| tensile\_modulus | — | 2870 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Modulus \| ISO 527 \| MPa \| 2870 |
+| elongation\_at\_break | — | 8 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Elongation, Break \| ISO 527 \| % \| 8 |
+| flexural\_strength | — | 120 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength \| ISO 178 \| MPa \| 120 |
+| flexural\_modulus | — | 3155 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus \| ISO178 \| MPa \| 3155 |
+| heat\_deflection\_045 | — | 55 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Deflection Temperature at 0.45 MPa (66psi) \| ISO 75 \| °C \| 55 |
+
+#### PA12 Addbor N25
+
+From <https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/production/AddborN25_TDS_8H-Ujd.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile Strength, Break \| ISO 527 \| MPa \| 50-58 |
+| tensile\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile Modulus \| ISO 527 \| MPa \| 1460-1720 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile Elongation, Break \| ISO 527 \| % \| 25-46 |
+| flexural\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural Strength \| ISO 178 \| MPa \| 52-81 |
+| flexural\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural Modulus \| ISO178 \| MPa \| 1425-3650 |
+
+#### PA12 Adura FDA
+
+From <https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/production/adura_fda_tds_krynwK.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | 50 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength, Break \| ISO 527 \| MPa \| 50 |
+| tensile\_modulus | — | 1720 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Modulus \| ISO 527 \| MPa \| 1720 |
+| elongation\_at\_break | — | 46 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Elongation, Break \| ISO 527 \| % \| 46 |
+| flexural\_strength | — | 52 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength \| ISO 178 \| MPa \| 52 |
+| flexural\_modulus | — | 1425 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus \| ISO178 \| MPa \| 1425 |
+| heat\_deflection\_045 | — | 105 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Deflection Temperature at 0.45 MPa (66psi) \| ISO 75 \| °C \| 105 |
+
 #### PA12 Adura X
 
 From <https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/production/AduraX_TDS_mZ8KLl.pdf> (`maker`).
@@ -112,6 +244,32 @@ From <https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/produ
 | tensile\_modulus | — | 562 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Modulus \| ISO 527 \| MPa \| 562 |
 | flexural\_strength | — | 89 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength \| ISO 178 \| MPa \| 89 |
 | flexural\_modulus | — | 2645 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus \| ISO178 \| MPa \| 2645 |
+
+#### PETG Rigid X
+
+From <https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/production/TDS_rigidX_10waLr.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | 52 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength, Break \| ISO 527 \| MPa \| 52 |
+| tensile\_modulus | — | 5120 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Modulus \| ISO 527 \| MPa \| 5120 |
+| elongation\_at\_break | — | 8 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Elongation, Break \| ISO 527 \| % \| 8 |
+| flexural\_strength | — | 89 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength \| ISO 178 \| MPa \| 89 |
+| flexural\_modulus | — | 4930 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus \| ISO178 \| MPa \| 4930 |
+| heat\_deflection\_045 | — | 82 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Deflection Temperature at 0.45 MPa (66psi) \| ISO 75 \| °C \| 82 |
+
+#### PLA Wood
+
+From <https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/production/TDS_plawood_X4tWT1.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| glass\_transition | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Glass Transition Temperature (Tg) \| DSC \| °C \| 55-60 |
+| tensile\_strength | — | 46 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength, Break \| ISO 527 \| MPa \| 46 |
+| tensile\_modulus | — | 2950 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Modulus \| ISO 527 \| MPa \| 2950 |
+| elongation\_at\_break | — | 10 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Elongation, Break \| ISO 527 \| % \| 10 |
+| flexural\_strength | — | 3008 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength \| ISO 178 \| MPa \| 3008 |
+| heat\_deflection\_045 | — | 55 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Deflection Temperature at 0.45 MPa (66psi) \| ISO 75 \| °C \| 55 |
 
 #### X-PLA
 
@@ -1689,6 +1847,40 @@ From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/TDS_FIBERON_PPS-GF2
 
 ### FiberThree
 
+#### F3 PA ESD
+
+From <https://www.fiberthree.de/downloads/F3-PA-ESD_TDB_EN_v12-2024.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | X-Y | 4800 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Modulus of Elasticity printed specimen x-y (90°) \* DIN EN ISO 527-2 Typ 1A \* MPa (N/mm²) 4.800 |
+| tensile\_strength | X-Y | 95 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Tensile strength printed specimen x-y (+ 45°/-45°) \* DIN EN ISO 527-2 Typ 1A \* MPa (N/mm²) 95 |
+| tensile\_strength | X-Y | 79 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Tensile strength printed specimen x-y (90°) \* DIN EN ISO 527-2 Typ 1A \* MPa (N/mm²) 79 |
+| heat\_deflection\_18 | — | 120 °C | `excluded_by_rule` | the sheet says a value is the base material's unless it says otherwise, and its row does not | Heat distortion temp. (HDT A@1,8 MPa) ISO 75 °C 120 |
+| water\_absorption | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Water absorption (after 24h) DIN ISO 62 % \>0,3 |
+
+#### F3 PA GF
+
+From <https://www.fiberthree.de/downloads/F3-PA-GF-Pro_TDB_EN_v12-2024.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | X-Y | 3500 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Modulus of Elasticity printed specimen x-y (90°) \* DIN EN ISO 527-2 Typ 1A \* MPa (N/mm²) 3.500 |
+| tensile\_strength | X-Y | 80 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Tensile strength printed specimen x-y (+ 45°/-45°) \* DIN EN ISO 527-2 Typ 1A \* MPa (N/mm²) 80 |
+| tensile\_strength | X-Y | 70 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Tensile strength printed specimen x-y (90°) \* DIN EN ISO 527-2 Typ 1A \* MPa (N/mm²) 70 |
+| heat\_deflection\_18 | — | 90 °C | `excluded_by_rule` | the sheet says a value is the base material's unless it says otherwise, and its row does not | Heat distortion temp. (HDT A@1,8 MPa) DIN ISO 75 °C 90 °C |
+
+#### F3 PA Pure
+
+From <https://www.fiberthree.de/downloads/F3-PA-Pure-Pro_TDB_EN_v12-2024.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | X-Y | 80 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Tensile strength printed specimen x-y (+ 45°/-45°) \* DIN EN ISO 527-2 Typ 1A \* MPa (N/mm²) 80 |
+| tensile\_strength | X-Y | 35 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Tensile strength printed specimen x-y (90°) \* DIN EN ISO 527-2 Typ 1A \* MPa (N/mm²) 35 |
+| heat\_deflection\_18 | — | 90 °C | `excluded_by_rule` | the sheet says a value is the base material's unless it says otherwise, and its row does not | Heat distortion temp. (HDT A@1,8 MPa) DIN ISO 75 °C 90 °C |
+| water\_absorption | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Water absorption (after 24h) DIN ISO 62 % \>0,3 |
+
 #### TPU F3 80A
 
 From <https://www.fiberthree.de/downloads/F3-TPU-80A_TDB_EN_v12-2024.pdf> (`maker`).
@@ -1700,7 +1892,148 @@ From <https://www.fiberthree.de/downloads/F3-TPU-80A_TDB_EN_v12-2024.pdf> (`make
 | heat\_deflection | — | — | `excluded_by_rule` | the sheet says a value is the base material's unless it says otherwise, and its row does not | Heat deflection temperature Fiberthree GmbH °C 100 |
 | water\_absorption | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Water absorption (after 24h) DIN ISO 62 % \>0,2 |
 
+### Fillamentum
+
+#### CPE HG100
+
+From <https://fillamentum.com/wp-content/uploads/2020/10/Technical-Data-Sheet_CPE-HG100_03012019.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melt\_flow\_rate | — | 5.9 g/10 min | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Melt flow index \| 5,9 g/10 min ASTM D1238 230 °C, 3,8 kg |
+| tensile\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength \| 47 MPa ASTM D638 at yield, 50 mm/min |
+| tensile\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength \| 48 MPa ASTM D638 at break, 50 mm/min |
+| elongation\_at\_break | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at break 150 % ASTM D638 50 mm/min |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Izod impact strength no break ASTM D256 23 °C, notched |
+| flexural\_strength | — | 71 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural strength 71 MPa ASTM D790 1,27 mm/min |
+| flexural\_modulus | — | 1860 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural modulus 1860 MPa ASTM D790 1,27 mm/min |
+| heat\_deflection\_045 | — | 80 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat distortion temperature 80 °C ASTM D648 0,455 MPa |
+
+#### PLA Crystal Clear
+
+From <https://fillamentum.com/wp-content/uploads/2020/10/Technical-Data-Sheet_PLA-Crystal-Clear_03012019.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melt\_flow\_rate | — | 8 g/10 min | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Melt flow index \| 8 g/10 min ISO 1133-A 210 °C, 2,16 kg |
+| elongation\_at\_break | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at break ≤ 5 % ISO 527-1 |
+| impact\_strength\_notched | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Charpy impact strength ≤ 5 kJ/m2 ISO 179-1eA 23 °C, notched |
+| glass\_transition | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Glass transition temperature 55-60 °C DSC |
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Heat deflection temperature \| 55-60 °C ISO 75-1 |
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Heat deflection temperature \| 100-110 °C ISO 75-1 |
+| tensile\_strength | — | 50 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength 50 MPa ISO 527-1 |
+| tensile\_modulus | — | 3500 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile modulus 3500 MPa ISO 527-1 |
+
 ### FormFutura
+
+#### ASA ApolloX CF10
+
+From <https://www.formfutura.com/web/content/256467?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Charpy unnotched impact strength, 23°C 8 ft.lb/in2 ISO 179/1eU |
+| impact\_strength\_notched | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Charpy notched impact strength, 23°C 2.57 ft.lb/in2 ISO 179/1eU |
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Heat deflection temperature (HDT) @ 66 psi 100.5°C ISO 75 |
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Heat deflection temperature (HDT) @ 264psi 95°C ISO 75 |
+| tensile\_modulus | — | 7580 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elastic tensile modulus 7580 MPa ISO 527 |
+| tensile\_strength | — | 79 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength (23°C, 50mm/min) 79 MPa ISO 527 |
+| elongation\_at\_break | — | 1.8 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at break (23°C, 50mm/min) 1,8% ISO 527 |
+| vicat\_softening | — | 101.6 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | VICAT softening point 101.6°C ISO 306 |
+
+#### ASA ApolloX Flame Retardant
+
+From <https://www.formfutura.com/web/content/256472?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength\_yield | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile strength at yield (23°C, 50mm/min, 3.2mm) 42 MPa ASTM D638 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile elongation at break, (23°C, 50mm/min, 3.2mm) 35% (Min) ASTM D638 |
+| tensile\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile modulus (23°C, 50mm/min, 3.2mm) 1800 MPa ASTM D638 |
+| flexural\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural strength (23°C, 15mm/min, 3.2mm) 64 MPa ASTM D790 |
+| flexural\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural modulus (23°C, 15mm/min, 3.2mm) 1900 MPa ASTM D790 |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Notched Izod impact strength (3.2mm, 23°C) 435 J/m ASTM D256 |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Notched Izod impact strength (3.2mm, -30°C) 60 J/m ASTM D256 |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Notched Izod impact strength (6.4mm, 23°C) 340 J/m ASTM D256 |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Notched Izod impact strength (6.4mm, -30°C) 60 J/m ASTM D256 |
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | HDT 86°C ASTM D648 |
+| vicat\_softening | — | 90 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | VICAT (50N, 50°C/h) 90°C ASTM D1525 |
+
+#### ASA ApolloX Foaming
+
+From <https://www.formfutura.com/web/content/266229?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength\_yield | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile Strength @ Yield (23°C, 50mm/min, 3.2mm) 42 MPa ASTM D638 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile Elongation at Break (23°C, 50mm/min, |
+| tensile\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile Modulus (23°C, 50mm/min, 3.2mm) 1800 MPa ASTM D638 |
+| flexural\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural Strength (23°C, 15mm/min, 3.2mm) 64 MPa ASTM D638 |
+| flexural\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural Modulus (23°C, 15mm/min, 3.2mm) 1900 MPa ASTM D638 |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Izod Impact Strength (Notched, 3.2mm, 23°C) 435 J/m ASTM D256 |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Izod Impact Strength (Notched, 3.2mm, -30°C) 60 J/m ASTM D256 |
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | HDT 86°C ASTM D648 |
+| vicat\_softening | — | 94 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | VICAT (50N, 50°C/h) 94°C ASTM D1525 |
+
+#### ASA ApolloX Kevlar
+
+From <https://www.formfutura.com/web/content/256474?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength\_yield | — | 40 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength at yield 40 MPa ISO 527-1 |
+| tensile\_strength | — | 35 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength at break 35 MPa ISO 527-1 |
+| tensile\_modulus | — | 2200 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elastic tensile modulus 2200 MPa ISO 527-1 |
+| elongation\_at\_yield | — | 2.8 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at yield 2,8% ISO 527-1 |
+| elongation\_at\_break | — | 6 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at break 6% ISO 527-1 |
+| impact\_strength | — | 25 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy unnotched impact strength, 23°C 25 KJ/m2 ISO 179/1eU |
+| impact\_strength\_notched | — | 7.5 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy notched impact strength, 23°C 7,5 KJ/m2 ISO 179/1eU |
+| vicat\_softening | — | 94 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | VICAT softening point 94°C ISO 306 |
+| heat\_deflection\_045 | — | 89 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat deflection temperature (HDT) @ 0.45mn/ m2 89°C ISO 75 |
+| heat\_deflection\_18 | — | 95 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat deflection temperature (HDT) @ 1.81mn/ m2 95°C ISO 75 |
+
+#### AthenaX CF10
+
+From <https://www.formfutura.com/web/content/256481?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Izod Notched Impact Strength (23°C) 4kJ/m2 SO 179-1eU |
+| izod\_impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Izod Unnotched Impact Strength (23°C) 45kJ/m2 SO 179-1eU |
+| tensile\_strength\_yield | — | 70 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength at yield 70 MPa ISO 527 |
+| tensile\_strength | — | 65 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength at break 65 MPa ISO 527 |
+| elongation\_at\_break | — | 5 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at Break 5% ISO 527 |
+| heat\_deflection\_045 | — | 78 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT (@0.455MPa) 78°C ISO 75 |
+| heat\_deflection\_18 | — | 68 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT (@ 1.820 Mpa) 68°C ISO 75 |
+| vicat\_softening | — | 89 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature 89°C DSC |
+
+#### BioFil - PCL
+
+From <https://www.formfutura.com/web/content/256489?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Heat deflection temperature 57°C ISO 75 B |
+| tensile\_modulus | — | 350 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile modulus 350 MPa ISO 527 |
+| tensile\_strength | — | 45 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength 45 MPa ISO 527 |
+| elongation\_at\_yield | — | 15 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation @Yield 15% ISO 527 |
+| flexural\_modulus | — | 380 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus 380 MPa ISO 178 |
+| flexural\_strength | — | 18 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength 18 MPa ISO 178 |
+| izod\_impact\_strength\_notched | — | 8 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Notched Izod Impact Strength 8 kJ/m² ISO 180-1 |
+
+#### BioFil - Wood
+
+From <https://www.formfutura.com/web/content/256491?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile modulus (23°C, 1mm/min) 3195 MPa ISO 527-1/-2 |
+| tensile\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile strength at break (23°C, 5mm/min) 34 MPa ISO 527-1/-2 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at break (23°C, 5mm/min) 3% ISO 527-1/-2 |
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | HDT 55°C - |
+| impact\_strength | — | 15 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy unnotched impact strength, 23°C 15 kJ/m2 ISO 179/1eU |
+| impact\_strength\_notched | — | 3 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy notched impact strength, 23°C 3 kJ/m2 ISO 179/1eU |
+| vicat\_softening | — | 50 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature 50°C - |
 
 #### Bulk PETG
 
@@ -1715,6 +2048,26 @@ From <https://www.formfutura.com/web/content/273965?download=true> (`maker`).
 | elongation\_at\_yield | — | 6 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at yield (23°C, 50mm/min) 6% ASTM D638 |
 | elongation\_at\_break | — | 160 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at break (23°C, 50mm/min) 160% ASTM D638 |
 
+#### BVOH
+
+From <https://www.formfutura.com/web/content/256487?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt flow rate \| 6-9 gr/10 min \| ISO 1133 |
+
+#### CarbonFil CF03
+
+From <https://www.formfutura.com/web/content/256494?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | HDT 77°C ISO 306 |
+| tensile\_modulus | — | 3515 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile modulus 3515 MPa ISO 527-2 |
+| tensile\_strength | — | 44 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength at break 44 MPa ISO 527-2 |
+| elongation\_at\_break | — | 5.5 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile elongation 5.5% - |
+| izod\_impact\_strength\_notched | — | 4.6 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Izod impact strength (notched) 4.6 kJ/m2 ISO 180 |
+
 #### EasyFil ePETG
 
 From <https://www.formfutura.com/web/content/281456?download=true> (`maker`).
@@ -1725,6 +2078,21 @@ From <https://www.formfutura.com/web/content/281456?download=true> (`maker`).
 | tensile\_modulus | — | 2980 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Modulus 2980 Mpa ASTM D638 |
 | izod\_impact\_strength\_notched | — | 4.7 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Notched Izod Impact 4.7 kJ/m2 |
 | vicat\_softening | — | 78 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature 78°C |
+
+#### Kratos PC
+
+From <https://www.formfutura.com/web/content/256573?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength\_yield | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile strength at yield (50mm/min) 630 kg/cm2 ASTM D 638 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile elongation at break (50mm/min) \>100% ASTM D 638 |
+| flexural\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural Strength (15mm/min) 920 kg/cm2 ASTM D 790 |
+| flexural\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural Modulus (15mm/min) 24.000 kg/cm2 ASTM D 790 |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Izod Notched Impact Strength (23°C) 70 kg∙cm/cm ASTM D 256 |
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | HDT B (1.81mn/m2) 128°C ASTM D 648 |
+| heat\_deflection\_045 | — | 139 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT B (0.45mn/m2) 139°C ASTM D 648 |
+| vicat\_softening | — | 150 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature 150°C ASTM D 1525 |
 
 #### Kratos PC CF10
 
@@ -1762,6 +2130,45 @@ From <https://www.formfutura.com/web/content/256549?download=true> (`maker`).
 | flexural\_modulus | — | 3000 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus E3B ISO 178 MPTS ISO 3167 A GPa |
 | impact\_strength | — | 1 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy Impact Strength ISO 179 1eU MPTS ISO 3167 A kJ/m² NB |
 | heat\_deflection\_18 | — | 90 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Distortion Temp. HDT A ISO 75 MPTS ISO 3167 A °C 90 |
+
+#### LUVOCOM 3F PAHT 9936
+
+From <https://www.formfutura.com/web/content/256551?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| water\_absorption | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Water absorption 23°C / 24h ISO 62 MPTS ISO 3167 A % \<0,3 |
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt volume rate (MVR) 250°C / 2,16kg ISO 1133 pellet cm³/10 min 5 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Charpy impact strength dry ISO 179 1eU 80x10x4mm kJ/m² 90 |
+| tensile\_strength | — | 78 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength dry, @50 mm/min ISO 527 MPTS ISO 3167 A MPa 78 |
+| tensile\_modulus | — | 3400 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Modulus of elasticity dry, @1 mm/min ISO 527 MPTS ISO 3167 A GPa 3,4 |
+| heat\_deflection\_18 | — | 90 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat distortion temperature HDT A ISO 75 molded sample °C 90 |
+
+#### LUVOCOM 3F PAHT CF 9742
+
+From <https://www.formfutura.com/web/content/256553?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| water\_absorption | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Water absorption 23°C / 24h ISO 62 ISO 3167 A % \<0,3 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Impact strength dry ISO 179 1eU 80x10x4mm kJ/m² 47 |
+| tensile\_strength | — | 170 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength dry, @50 mm/min ISO 527 ISO 3167 A MPa 170 |
+| elongation\_at\_break | — | 1 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation @Fmax. dry, @50 mm/min ISO 527 ISO 3167 A % 1 |
+| tensile\_modulus | — | 15000 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile modulus dry, @1 mm/min ISO 527 ISO 3167 A GPa 15 |
+| heat\_deflection\_18 | — | 200 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat distortion temp. HDT A ISO 75 80x10x4mm °C 200 |
+
+#### LUVOCOM 3F PAHT CF 9891
+
+From <https://www.formfutura.com/web/content/256555?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| water\_absorption | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Water absorption 23°C / 24h ISO 62 MPTS ISO 3167 A % \<0,3 |
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt volume rate (MVR) 250°C / 2,16kg ISO 1133 pellet cm³/10 min 3 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Charpy impact strength dry ISO 179 1eU 80x10x4mm kJ/m² 35 |
+| tensile\_strength | — | 120 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength dry, @50 mm/min ISO 527 MPTS ISO 3167 A MPa 120 |
+| tensile\_modulus | — | 10500 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Modulus of elasticity dry, @1 mm/min ISO 527 MPTS ISO 3167 A GPa 10,5 |
+| heat\_deflection\_18 | — | 90 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat distortion temperature HDT A ISO 75 molded sample °C 90 |
 
 #### LUVOCOM 3F PEEK CF 9676
 
@@ -1810,6 +2217,35 @@ From <https://www.formfutura.com/web/content/256481?download=true> (`maker`).
 | heat\_deflection\_18 | — | 68 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | HDT (@ 1.820 Mpa) 68°C ISO 75 |
 | vicat\_softening | — | 89 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature 89°C DSC |
 
+#### PPS CF
+
+From <https://www.formfutura.com/web/content/256586?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| water\_absorption | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Water absorption 23°C / 24h ISO 62 MPTS ISO 3167 A % \<0,05 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Charpy impact strength dry ISO 179 1eU 80x10x4mm kJ/m² 22 |
+| tensile\_strength | — | 120 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength dry, @50 mm/min ISO 527 MPTS ISO 3167 A MPa 120 |
+| tensile\_modulus | — | 11000 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Modulus of elasticity dry, @1 mm/min ISO 527 MPTS ISO 3167 A GPa 11 |
+| flexural\_strength | — | 170 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural strength dry, @10 mm/min ISO 178 MPTS ISO 3167 A MPa 170 |
+| flexural\_modulus | — | 9000 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural modulus dry, @2 mm/min ISO 178 MPTS ISO 3167 A GPa 9 |
+
+#### PPSU
+
+From <https://www.formfutura.com/web/content/256605?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile modulus (3.18mm) 2340 MPa ASTM D638 |
+| tensile\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile strength (3.18mm) 69.6 MPa ASTM D638 |
+| elongation\_at\_yield | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile Elongation @Yield (3.18mm) 7.2% ASTM D638 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile Elongation @Break (3.18mm) 60 to 120% ASTM D638 |
+| flexural\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural Modulus (3.18mm) 2410 MPa ASTM D790 |
+| flexural\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural Strength (5.0 % Strain, 3.18 mm) 91 MPa ASTM D790 |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Notched Izod Impact Strength (3.18mm) 690 J/m ASTM D256 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile Impact Strength (3.18mm) 399 kJ/m2 ASTM D1822 |
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Heat Deflection Temperature 207°C ASTM D648 |
+
 #### Premium ABS Medical
 
 From <https://www.formfutura.com/web/content/306558?download=true> (`maker`).
@@ -1824,6 +2260,29 @@ From <https://www.formfutura.com/web/content/306558?download=true> (`maker`).
 | flexural\_modulus | — | 2524 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus 2524 MPa ISO 178 |
 | izod\_impact\_strength\_notched | — | 14 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Izod notched impact strength (at 23°C) 14 KJ/m2 ISO 180 |
 | vicat\_softening | — | 96 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature 96°C ISO 306 |
+
+#### Python Flex TPU 90A
+
+From <https://www.formfutura.com/web/content/256619?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | HDT-B 74°C - |
+| tensile\_strength | — | 35 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength (MD) 35 MPa DIN 53504 |
+| elongation\_at\_break | — | 500 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at break (MD) 500% DIN 53515 |
+
+#### ReForm - rTitan
+
+From <https://www.formfutura.com/web/content/256633?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile strength \| 43.6 Mpa \| ISO 527 \| @Yield 50mm/min (2 inch/min) |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at break \| 34% \| ISO 527 \| @ Break 50mm/min (2 inch/min) |
+| vicat\_softening | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Viscat softening temp. \| ± 97° C \| ISO 306 \| VST/A/50 (50° C/h, 10N) |
+| impact\_strength | — | 58 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Impact strength \| 58 KJ/m² \| ISO 179 \| Charpy Notched @23° C (73° F) |
+| impact\_strength\_notched | — | 73 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Impact strength \| 58 KJ/m² \| ISO 179 \| Charpy Notched @23° C (73° F) |
+| tensile\_modulus | — | 2030 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile modulus \| 2030 Mpa \| ISO 527 \| 1mm/min |
 
 #### STYX PA6
 
@@ -1842,7 +2301,76 @@ From <https://www.formfutura.com/web/content/281451?download=true> (`maker`).
 | impact\_strength | — | 139 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy unnotched impact strength, 23°C 139 NB kJ/m2 ISO 179/1eU |
 | impact\_strength\_notched | — | 6.8 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy notched impact strength, 23°C 6,8 kJ/m2 ISO 179/1eU |
 
+#### STYX PA6-CF15
+
+From <https://www.formfutura.com/web/content/256638?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| water\_absorption | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Moisture Absortpion (23 ºC / 50% r.h.) 2,5% ISO 62 |
+| tensile\_strength | — | 120 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength (23°C, 50mm/min) 120 MPa ISO 527-1 |
+| tensile\_modulus | — | 9000 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile modulus (23 ºC, 50 mm/min) 9000 MPa ISO 527-1 |
+| elongation\_at\_break | — | 4 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at break (23°C, 50mm/min) 4% ISO 527-1 |
+| flexural\_modulus | — | 8000 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus (23 ºC, 2 mm/min) 8000 MPa ISO 178 |
+| flexural\_strength | — | 180 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength (23 ºC, 2 mm/min) 180 MPa ISO 178 |
+| impact\_strength | — | 60 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy unnotched impact strength, 23°C 60 KJ/m2 ISO 179/1eU |
+| impact\_strength\_notched | — | 4 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy notched impact strength, 23°C 4 KJ/m2 ISO 179/1eU |
+| heat\_deflection\_18 | — | 65 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat deflection temperature (HDT) @ 1.8MPa 65°C ISO 75 |
+| heat\_deflection\_045 | — | 180 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat deflection temperature (HDT) @ 0.45MPa 180°C ISO 75 |
+
+#### Styx PA6-GF30
+
+From <https://www.formfutura.com/web/content/256639?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| water\_absorption | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Moisture Absortpion (23 ºC / 50% r.h.) 2% ISO 62 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at break (23°C, 50mm/min) 3-4% ISO 527-1 |
+| tensile\_strength | — | 80 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength (23°C, 50mm/min) 80 MPa ISO 527-1 |
+| tensile\_modulus | — | 5500 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile modulus (23 ºC, 50 mm/min) 5500 MPa ISO 527-1 |
+| flexural\_modulus | — | 4500 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus (23 ºC, 2 mm/min) 4500 MPa ISO 178 |
+| flexural\_strength | — | 125 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength (23 ºC, 2 mm/min) 125 MPa ISO 178 |
+| impact\_strength | — | 25 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy unnotched impact strength, 23°C 25 KJ/m2 ISO 179/1eU |
+| impact\_strength\_notched | — | 4 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy notched impact strength, 23°C 4 KJ/m2 ISO 179/1eU |
+| heat\_deflection\_18 | — | 65 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat deflection temperature (HDT) @ 1.8MPa 65°C ISO 75 |
+| heat\_deflection\_045 | — | 180 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat deflection temperature (HDT) @ 0.45MPa 180°C ISO 75 |
+
+### Francofil
+
+#### 88A TPE
+
+From <https://francofil.fr/wp-content/uploads/2025/10/Fiche-technique-TPE-88A.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| elongation\_at\_yield | — | 330 % | `failed_check` | 330 % is outside 0.1 to 100 | ISO 527-2/1B 330 % Allongement à la limite d’élasticité - elongation at yield strength |
+
 ### Inslogic
+
+#### ABS FR V0
+
+From <https://cdn.shopify.com/s/files/1/0822/8611/7163/files/Inslogic_ABS_FR_V0_Filament_Technical_Data_Sheet_TDS.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection\_045 | — | 86 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature at 0.45 MPa ISO75 86 °C |
+| tensile\_strength | — | 35 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength ISO527/2 35 MPa |
+| elongation\_at\_break | — | 108 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at Break ISO527/2 108% |
+| flexural\_strength | — | 55 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength ISO178 55 MPa |
+| flexural\_modulus | — | 2460 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus ISO178 2460 MPa |
+
+#### ASA
+
+From <https://cdn.shopify.com/s/files/1/0822/8611/7163/files/Inslogic_ASA_Filament_Technical_Data_Sheet_TDS.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection\_045 | — | 98 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature at 0.45 MPa ISO 75 98°C |
+| tensile\_strength | — | 52.4 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength ISO 527/2 52.40 MPa |
+| elongation\_at\_break | — | 21.4 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at Break ISO 527/2 21.40% |
+| flexural\_strength | — | 75.2 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength ISO 178 75.20 MPa |
+| flexural\_modulus | — | 2162 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus ISO 178 2162 MPa |
+| izod\_impact\_strength\_notched | — | 18.33 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Izod Impact, Notched ISO 180 18.33 KJ/m² |
 
 #### High Speed PLA Pro
 
@@ -1855,6 +2383,19 @@ From <https://cdn.shopify.com/s/files/1/0822/8611/7163/files/Inslogic_High_Speed
 | elongation\_at\_break | — | 7.6 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at Break ISO527/2 7.6% |
 | flexural\_strength | — | 75 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength ISO178 75 MPa |
 | flexural\_modulus | — | 3500 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus ISO178 3500 MPa |
+
+#### Nylon PA6/66
+
+From <https://cdn.shopify.com/s/files/1/0822/8611/7163/files/Inslogic_Nylon_PA6_66_Filament_Technical_Data_Sheet_TDS.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection\_045 | — | 123 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature at 0.45 MPa ISO75 123°C |
+| tensile\_strength | — | 79 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength ISO527/2 79 MPa |
+| elongation\_at\_break | — | 32 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at Break ISO527/2 32% |
+| tensile\_modulus | — | 1825 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Young’s Modulus ISO527/2 1825 MPa |
+| flexural\_strength | — | 103 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength ISO178 103 MPa |
+| flexural\_modulus | — | 2397 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus ISO178 2397 MPa |
 
 #### PA12-CF
 
@@ -1882,6 +2423,19 @@ From <https://cdn.shopify.com/s/files/1/0822/8611/7163/files/Inslogic_PA6-CF_Fil
 | flexural\_modulus | — | 10202 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus ISO 178 10202 MPa |
 | izod\_impact\_strength\_notched | — | 9.9 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Izod Impact, Notched ISO 180 9.9 KJ/m² |
 
+#### PEEK
+
+From <https://cdn.shopify.com/s/files/1/0822/8611/7163/files/Inslogic_PEEK_Filament_Technical_Data_Sheet_TDS.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection\_045 | — | 149 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature at 0.45 MPa ISO 75 149 °C |
+| tensile\_strength | — | 80 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength ISO 527/2 80 MPa |
+| elongation\_at\_break | — | 25 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at Break ISO 527/2 25% |
+| flexural\_strength | — | 130 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength ISO 178 130 MPa |
+| flexural\_modulus | — | 3170 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus ISO 178 3170 MPa |
+| izod\_impact\_strength\_notched | — | 140 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Izod Impact, Notched ISO 180 140 KJ/m² |
+
 #### PETG Pro
 
 From <https://cdn.shopify.com/s/files/1/0822/8611/7163/files/Inslogic_PETG_Pro_Filament_Technical_Data_Sheet_TDS.pdf> (`maker`).
@@ -1894,7 +2448,60 @@ From <https://cdn.shopify.com/s/files/1/0822/8611/7163/files/Inslogic_PETG_Pro_F
 | flexural\_strength | — | 81.9 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength ISO178 81.90 MPa |
 | flexural\_modulus | — | 2750 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus ISO178 2750 MPa |
 
+#### WoodFill PLA
+
+From <https://cdn.shopify.com/s/files/1/0822/8611/7163/files/Inslogic_WoodFill_PLA_Filament_Technical_Data_Sheet_TDS.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection\_045 | — | 55 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature at 0.45 MPa ISO306 55 °C |
+| tensile\_strength | — | 38.9 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength ISO527/2 38.90 MPa |
+| elongation\_at\_break | — | 3.1 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at Break ISO527/2 3.10% |
+| flexural\_strength | — | 68.3 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength ISO178 68.30 MPa |
+| flexural\_modulus | — | 3217 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus ISO178 3217 MPa |
+
 ### Nebula
+
+#### ABS Art Thermo
+
+From <https://api.nebulafilaments.com/wp-content/uploads/2025/02/TDS-ABS-THERMO.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| vicat\_softening | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | TEMPERATURA MIĘKNIĘCIA VICAT ASTM D1525 5Kg /cm 1Kg /cm 94 103 OC OC |
+| tensile\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | WYTRZYMAŁOŚĆ NA ROZCIĄGANIE ASTM D638 5mm/min 44 (6,260) MPa (PSI) |
+| elongation\_at\_break | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | WYDŁUŻENIE PO ZERWANIU ASTM D638 5mm/min 13 % |
+| flexural\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | WYTRZYMAŁOŚĆ NA ZGINANIE ASTM D790 2.8mm/min 64 (9,100) MPa (PSI) |
+| heat\_deflection | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | TEMPERATURA ODKSZTAŁCENIA (UNANNEALED),1/4" ASTM D648 18.56Kg /cm 4.6Kg /cm 81 94 81 94 |
+| vicat\_softening | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | TEMPERATURA MIĘKNIĘCIA (UNANNEALED) ASTM D1525 5Kg /cm 1Kg /cm 94 103 94 103 |
+
+#### ABS Tech 702
+
+From <https://api.nebulafilaments.com/wp-content/uploads/2024/12/TDS-ABS-702.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| vicat\_softening | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | TEMPERATURA MIĘKNIĘCIA VICAT ASTM D1525 5Kg /cm 1Kg /cm 94 103 OC OC |
+| tensile\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | WYTRZYMAŁOŚĆ NA ROZCIĄGANIE ASTM D638 5mm/min 44 (6,260) MPa (PSI) |
+| elongation\_at\_break | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | WYDŁUŻENIE PO ZERWANIU ASTM D638 5mm/min 13 % |
+| flexural\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | WYTRZYMAŁOŚĆ NA ZGINANIE ASTM D790 2.8mm/min 64 (9,100) MPa (PSI) |
+| heat\_deflection | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | TEMPERATURA ODKSZTAŁCENIA (UNANNEALED),1/4" ASTM D648 18.56Kg /cm 4.6Kg /cm 81 94 81 94 |
+| vicat\_softening | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | TEMPERATURA MIĘKNIĘCIA (UNANNEALED) ASTM D1525 5Kg /cm 1Kg /cm 94 103 94 103 |
+
+#### PLA Art Marble
+
+From <https://api.nebulafilaments.com/wp-content/uploads/2025/02/TDS-PLA-MARBLE-GRAY.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| glass\_transition | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | TEMPERATURA ZESZKLENIA, °C 55-60 D3418 |
+| tensile\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | WYTRZYMAŁOŚĆ NA ROZCIĄGANIE, PSI (MPa) 8700 (60) D882 |
+| tensile\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | WYTRZYMAŁOŚĆ NA ROZCIĄGANIE PRZY ZERWANIU, PSI (MPa) 7700 (53) D882 |
+| tensile\_modulus | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | MODUŁ SPRĘŻYSTOŚCI PRZY ROZCIĄGANIU, PSI (MPa) 524,000 (3.6) D882 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | WYDŁUŻENIE PRZY ROZCIĄGANIU, % 6 D882 |
+| izod\_impact\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | UDERZENIE IZODA, FT-LB/IN (J/M) 0.3 (16) D256 |
+| flexural\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | WYTRZYMAŁOŚĆ NA ZGINANIE, PSI (MPa) 12,000 (83) D790 |
+| heat\_deflection | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | TEMPERATURA ODKSZTAŁCENIA CIEPLNEGO, °C 66 PSI (0.45 PA) |
 
 #### PLA Art Mystic Green
 
@@ -1910,6 +2517,86 @@ From <https://api.nebulafilaments.com/wp-content/uploads/2025/02/TDS-PLA-MYSTIC-
 | izod\_impact\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | UDERZENIE IZODA, FT-LB/IN (J/M) 0.3 (16) D256 |
 | flexural\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | WYTRZYMAŁOŚĆ NA ZGINANIE, PSI (MPa) 12,000 (83) D790 |
 | heat\_deflection | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | TEMPERATURA ODKSZTAŁCENIA CIEPLNEGO, °C 66 PSI (0.45 PA) |
+
+#### PLA Premium Silk
+
+From <https://api.nebulafilaments.com/wp-content/uploads/2025/07/TDS-PLA-SILK-POL.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | WYTRZYMAŁOŚĆ NA ROZCIĄGANIE 59 MPa ISO 527 |
+| tensile\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | WYTRZYMAŁOŚĆ NA ROZCIĄGANIE PRZY ZERWANIU 47 MPa ISO527 |
+| tensile\_modulus | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | MODUŁ SPRĘŻYSTOŚCI PRZY ROZCIĄGANIU 2700 MPa ISO527 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | WYDŁUŻENIE PRZY ROZCIĄGANIU 9% D882 |
+| izod\_impact\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | UDARNOŚĆ IZODA, FT-LB/IN 6 J/M D256 |
+| flexural\_strength | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | WYTRZYMAŁOŚĆ NA ZGINANIE 72 MPa D790 |
+| heat\_deflection | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | TEMPERATURA ODKSZTAŁCENIA CIEPLNEGO 51 ISO 75 |
+| glass\_transition | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | TEMPERATURA ZESZKLENIA 55-60 °C DSC |
+
+### NinjaTek
+
+#### Cheetah TPU
+
+From <https://ninjatek.com/wp-content/uploads/Cheetah-TDS.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Heat Deflection Temperature (HDT) @ 10.75psi/ 0.07 MPa \| ASTM D648 \| 74° C |
+
+#### Chinchilla TPU
+
+From <https://ninjatek.com/wp-content/uploads/Chinchilla-TDS.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength\_yield | — | 5 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength, Yield \| ASTM D638 \| 5 Mpa |
+| tensile\_strength | — | 22 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength, Ultimate \| ASTM D638 \| 22 Mpa |
+| tensile\_modulus | — | 34 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Modulus \| ASTM D638 \| 34 Mpa |
+| elongation\_at\_yield | — | 20 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at Yield \| ASTM D638 \| 20% |
+| elongation\_at\_break | — | 600 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at Break \| ASTM D638 \| 600% |
+
+### Nobufil
+
+#### PCTG CF
+
+From <https://0c750ed7-d5ea-47bd-8313-4b5f8e3e53da.filesusr.com/ugd/c9047f_ae59d177a296497591e3a5f29d851ad2.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | 60 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Tensile strength \| 60 \| MPa \| ISO 527 |
+| elongation\_at\_break | — | 7 % | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Elongation at break \| 7 \| % \| ISO 527 |
+| flexural\_strength | — | 62 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Flexural strength \| 62 \| MPa \| ISO 178 |
+| flexural\_modulus | — | 3100 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Flexural modulus \| 3100 \| MPa \| ISO 178 |
+| izod\_impact\_strength\_notched | — | 1.3 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Izod Impact strength notched \| 1,3 \| kJ/m² \| ISO 180 |
+| izod\_impact\_strength | — | 33 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Izod Impact strength unnotched \| 33 \| kJ/m² \| ISO 180 |
+
+#### PETG
+
+From <https://0c750ed7-d5ea-47bd-8313-4b5f8e3e53da.filesusr.com/ugd/c9047f_bfc04fd990cb4d21a3805af1e1a2dd78.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | 50 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Tensile strength \| 50 \| MPa \| ISO 527 |
+| elongation\_at\_break | — | 4.5 % | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Elongation at break \| 4,5 \| % \| ISO 527 |
+| flexural\_strength | — | 44 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Flexural strength \| 44 \| MPa \| ISO 178 |
+| flexural\_modulus | — | 2150 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Flexural modulus \| 2150 \| MPa \| ISO 178 |
+| izod\_impact\_strength\_notched | — | 3.5 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Izod Impact strength notched \| 3,5 \| kJ/m² \| ISO 180 |
+| izod\_impact\_strength | — | 134 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Izod Impact strength unnotched \| 134 \| kJ/m² \| ISO 180 |
+| heat\_deflection\_18 | — | 61 °C | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | HDT A \| 61 \| °C \| ISO 75 |
+
+#### X CF CF ASA
+
+From <https://0c750ed7-d5ea-47bd-8313-4b5f8e3e53da.filesusr.com/ugd/c9047f_22a5c59ac7074e9aabf43961b15a4566.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | 36 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Tensile strength \| 36 \| MPa \| ISO 527 |
+| elongation\_at\_break | — | 18 % | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Elongation at break \| 18 \| % \| ISO 527 |
+| flexural\_strength | — | 38 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Flexural strength \| 38 \| MPa \| ISO 178 |
+| flexural\_modulus | — | 2900 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Flexural modulus \| 2900 \| MPa \| ISO 178 |
+| izod\_impact\_strength\_notched | — | 7.1 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Izod Impact strength notched \| 7,1 \| kJ/m² \| ISO 180 |
+| izod\_impact\_strength | — | 33 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Izod Impact strength unnotched \| 33 \| kJ/m² \| ISO 180 |
+| heat\_deflection\_18 | — | 104 °C | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | HDT A \| 104 \| °C \| ISO 75 |
 
 ### Overture
 
@@ -2367,6 +3054,24 @@ From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolySonic_PLA_Pro_T
 
 ### PrimaCreator
 
+#### Flame Retardant PrimaSelect PLA
+
+From <https://cdn.shopify.com/s/files/1/2424/8853/files/TDS_2025_Select_PLA_Flame_Retardant.pdf?v=1744205199> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melting\_temperature | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt temperature ~160°C ISO 11357 |
+| glass\_transition | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Glass transition temperature ~60°C ISO 11357 |
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt flow rate (MFR) 1 7~10 g/10min ISO 1133 |
+| heat\_deflection\_045 | — | 55 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat deflection temperature(HDT)2 55°C ISO 75 |
+| vicat\_softening | — | 57 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature(VST)3 57°C ISO 306 |
+| density | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Density 1.28~1.30g/cm3 ISO 1183 |
+| tensile\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile strength(Mpa) 35~40 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at break(%) 2~4 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Impact strength(KJ/m2) 34~40 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Notch impact strength1(KJ/m2) 6~8 |
+| flexural\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural modulus(Mpa) 1800~2000 |
+
 #### Gradient PrimaSelect PLA
 
 From <https://cdn.shopify.com/s/files/1/2424/8853/files/TDS_2025_Select_PLA_Gradient.pdf?v=1744205199> (`maker`).
@@ -2383,6 +3088,22 @@ From <https://cdn.shopify.com/s/files/1/2424/8853/files/TDS_2025_Select_PLA_Grad
 | impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Impact strength(KJ/m2) 17~22 |
 | impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Notch impact strength1(KJ/m2) 4~6 |
 | flexural\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural modulus(Mpa) 2000~2200 |
+
+#### Marble PrimaSelect PLA
+
+From <https://cdn.shopify.com/s/files/1/2424/8853/files/TDS_2025_Select_PLA_Marble.pdf?v=1744205199> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melting\_temperature | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt temperature ~160°C ISO 11357 |
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt flow rate (MFR) 1 5~6g/10min ISO 1133 |
+| heat\_deflection\_045 | — | 59 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat deflection temperature(HDT)2 59°C ISO 75 |
+| vicat\_softening | — | 59 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature(VST)3 59°C ISO 306 |
+| tensile\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile strength(Mpa) 36~40 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at break(%) 2~4 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Impact strength(KJ/m2) 29~33 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Notch impact strength1(KJ/m2) 12~14 |
+| flexural\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural modulus(Mpa) 2300~2500 |
 
 #### Metal Shine PrimaSelect PLA
 
@@ -2402,7 +3123,92 @@ From <https://cdn.shopify.com/s/files/1/2424/8853/files/TDS_2025_Select_PLA_Meta
 | impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Notch impact strength1(KJ/m2) 9~12 |
 | flexural\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural modulus(Mpa) 2200~2400 |
 
+#### Primaselect ABS
+
+From <https://cdn.shopify.com/s/files/1/2424/8853/files/TDS_2025_Select_ABS.pdf?v=1744205199> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melting\_temperature | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt temperature ~180°C ISO 11357 |
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt flow rate (MFR) 1 30~35g/10min ISO 1133 |
+| heat\_deflection\_045 | — | 85 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat deflection temperature(HDT)2 85°C ISO 75 |
+| vicat\_softening | — | 95 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature(VST)3 95°C ISO 306 |
+| tensile\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile strength(Mpa) 40~42 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at break(%) 10~12 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Impact strength(KJ/m2) 38~42 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Notch impact strength1(KJ/m2) 18~22 |
+| flexural\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural modulus(Mpa) 2600~2800 |
+
+#### Satin PrimaSelect PLA
+
+From <https://cdn.shopify.com/s/files/1/2424/8853/files/TDS_2025_Select_PLA_Satin.pdf?v=1744205199> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melting\_temperature | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt temperature ~160°C ISO 11357 |
+| glass\_transition | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Glass transition temperature ~60°C ISO 11357 |
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt flow rate (MFR) 1 5~10g/10min ISO 1133 |
+| heat\_deflection\_045 | — | 53 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat deflection temperature(HDT)2 53°C ISO 75 |
+| vicat\_softening | — | 60 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature(VST)3 60°C ISO 306 |
+| tensile\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile strength(Mpa) 31~33 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at break(%) \>30 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Impact strength(KJ/m2) 17~22 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Notch impact strength1(KJ/m2) 4~6 |
+| flexural\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural modulus(Mpa) 2000~2200 |
+
 ### PrimaSelect
+
+#### ABS
+
+From <https://cdn.shopify.com/s/files/1/2424/8853/files/TDS_2025_Select_ABS.pdf?v=1744205199> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melting\_temperature | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt temperature ~180°C ISO 11357 |
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt flow rate (MFR) 1 30~35g/10min ISO 1133 |
+| heat\_deflection\_045 | — | 85 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat deflection temperature(HDT)2 85°C ISO 75 |
+| vicat\_softening | — | 95 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature(VST)3 95°C ISO 306 |
+| tensile\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile strength(Mpa) 40~42 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at break(%) 10~12 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Impact strength(KJ/m2) 38~42 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Notch impact strength1(KJ/m2) 18~22 |
+| flexural\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural modulus(Mpa) 2600~2800 |
+
+#### PLA
+
+From <https://cdn.shopify.com/s/files/1/2424/8853/files/TDS_2025_Select_PLA.pdf?v=1744205199> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melting\_temperature | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt temperature ~160°C ISO 11357 |
+| glass\_transition | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Glass transition temperature ~60°C ISO 11357 |
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt flow rate (MFR) 1 6~12g/10min ISO 1133 |
+| heat\_deflection\_045 | — | 57 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat deflection temperature(HDT)2 57°C ISO 75 |
+| vicat\_softening | — | 57 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature(VST)3 57°C ISO 306 |
+| density | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Density 1.23~1.25g/cm3 ISO 1183 |
+| tensile\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile strength(Mpa) 36~42 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at break(%) 10~15 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Impact strength(KJ/m2) 25~30 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Notch impact strength1(KJ/m2) 4~8 |
+| flexural\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural modulus(Mpa) 2700~3000 |
+
+#### PLA Matt
+
+From <https://cdn.shopify.com/s/files/1/2424/8853/files/TDS_2025_Select_PLA_Matt.pdf?v=1744205199> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melting\_temperature | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt temperature ~160°C ISO 11357 |
+| glass\_transition | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Glass transition temperature ~60°C ISO 11357 |
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt flow rate (MFR) 1 3~5g/10min ISO 1133 |
+| heat\_deflection\_045 | — | 58 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat deflection temperature(HDT)2 58°C ISO 75 |
+| vicat\_softening | — | 57 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature(VST)3 57°C ISO 306 |
+| density | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Density 1.40~1.45g/cm3 ISO 1183 |
+| tensile\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Tensile strength(Mpa) 36~42 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at break(%) 2~4 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Impact strength(KJ/m2) 38~42 |
+| impact\_strength | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Notch impact strength1(KJ/m2) 6~9 |
+| flexural\_modulus | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Flexural modulus(Mpa) 2000~2400 |
 
 #### PLA Satin
 
@@ -2423,6 +3229,16 @@ From <https://cdn.shopify.com/s/files/1/2424/8853/files/TDS_2025_Select_PLA_Sati
 
 ### Protopasta
 
+#### PLA
+
+From <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__Translucent_Sparkly_HTPLA_1.0.0.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | the sheet gives it as approximate | Density approx. 1.24 g/cc |
+| glass\_transition | — | — | `excluded_by_rule` | the sheet gives it as approximate | Glass transition (Tg) onset approx. 60 deg C (140 deg F) |
+| melting\_temperature | — | — | `excluded_by_rule` | the sheet gives it as approximate | Melt point (Tm) onset approx. 155 deg C (310 deg F) |
+
 #### PLA CF
 
 From <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__CarbonFiber_HTPLA_1.0.1.pdf> (`maker`).
@@ -2430,6 +3246,16 @@ From <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__CarbonFiber_HTPLA_1
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | density | — | — | `excluded_by_rule` | the sheet gives it as approximate | Density approx. 1.3 g/cc |
+| glass\_transition | — | — | `excluded_by_rule` | the sheet gives it as approximate | Glass transition (Tg) onset approx. 60 deg C (140 deg F) |
+| melting\_temperature | — | — | `excluded_by_rule` | the sheet gives it as approximate | Melt point (Tm) onset approx. 155 deg C (310 deg F) |
+
+#### Translucent PLA
+
+From <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__Translucent_Sparkly_HTPLA_1.0.0.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | the sheet gives it as approximate | Density approx. 1.24 g/cc |
 | glass\_transition | — | — | `excluded_by_rule` | the sheet gives it as approximate | Glass transition (Tg) onset approx. 60 deg C (140 deg F) |
 | melting\_temperature | — | — | `excluded_by_rule` | the sheet gives it as approximate | Melt point (Tm) onset approx. 155 deg C (310 deg F) |
 
@@ -2740,6 +3566,62 @@ From <https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusame
 | elongation\_at\_break | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Modulus at 300 % Elongation \[MPa\] 21.3 ± 0.4 ISO 37 |
 
 ### Siddament
+
+#### ABS
+
+From <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_ABS_Datasheet_a8510213-d60b-4d0e-8ae1-48c76183c473.pdf?v=1777571390> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| water\_absorption | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Water absorption (23°C / 24h) ISO 62 % \<0.4 |
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Heat deflection temp. (HDT) ISO 75 °C 95 |
+| tensile\_strength | — | 42 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Tensile strength ISO 527 MPa 42 |
+| elongation\_at\_break | — | 7.8 % | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Elongation at break ISO 527 % 7.8 |
+| flexural\_modulus | — | 1829 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Flexural modulus ISO 178 MPa 1829 |
+| flexural\_strength | — | 55 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Bending strength ISO 178 MPa 55 |
+| impact\_strength\_notched | — | 25 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Notched impact strength ISO 180 kJ/m2 25 |
+
+#### ASA
+
+From <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_ASA_Datasheet_bc8ed3cf-8f6d-400c-af26-d80b46dfacad.pdf?v=1777571377> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| water\_absorption | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Water absorption (23°C / 24h) ISO 62 % \<0.4 |
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Heat deflection temp. (HDT) ISO 75 °C 96 |
+| tensile\_strength | — | 52 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Tensile strength ISO 527 MPa 52 |
+| elongation\_at\_break | — | 20 % | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Elongation at break ISO 527 % 20 |
+| flexural\_modulus | — | 2144 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Flexural modulus ISO 178 MPa 2144 |
+| flexural\_strength | — | 73 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Bending strength ISO 178 MPa 73 |
+| impact\_strength\_notched | — | 18 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Notched impact strength ISO 180 kJ/m2 18 |
+
+#### PLA
+
+From <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_PLA_Datasheet_a648ea82-cfd4-4a84-b071-e15356a46dbf.pdf?v=1777571417> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| water\_absorption | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Water absorption (23°C / 24h) ISO 62 % \<0.3 |
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Heat deflection temp. (HDT) ISO 75 °C 53 |
+| tensile\_strength | — | 61 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Tensile strength ISO 527 MPa 61 |
+| elongation\_at\_break | — | 3.1 % | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Elongation at break ISO 527 % 3.1 |
+| flexural\_modulus | — | 2240 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Flexural modulus ISO 178 MPa 2240 |
+| flexural\_strength | — | 83 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Bending strength ISO 178 MPa 83 |
+| impact\_strength\_notched | — | 3.9 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Notched impact strength ISO 180 kJ/m2 3.9 |
+
+#### Silk PLA
+
+From <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_PLA_Silk_Datasheet_42b95502-9a49-4b6f-a996-349ecab6c78c.pdf?v=1777571386> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| water\_absorption | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Water absorption (23°C / 24h) ISO 62 % \<0.3 |
+| heat\_deflection | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Heat deflection temp. (HDT) ISO 75 °C 53 |
+| tensile\_strength | — | 60.6 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Tensile strength ISO 527 MPa 60.6 |
+| elongation\_at\_break | — | 6.3 % | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Elongation at break ISO 527 % 6.3 |
+| flexural\_modulus | — | 1895 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Flexural modulus ISO 178 MPa 1895 |
+| flexural\_strength | — | 65 MPa | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Bending strength ISO 178 MPa 65 |
+| impact\_strength\_notched | — | 4.2 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and the sheet says the pieces were injection moulded | Notched impact strength ISO 180 kJ/m2 4.2 |
 
 #### Wood PLA
 
@@ -4258,13 +5140,79 @@ From <https://media.sunlu.com/prod/20260330/e8b9c06a-4b93-46cb-9532-d9deb185a7c8
 |---|---|---|---|---|---|
 | elongation\_at\_break | X-Y | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | (X-Y) Elongation at break ISO 527/2 50 mm/min % \>900 |
 
+### The Filament
+
+#### ASA
+
+From <https://spectrumfilaments.com/wp-content/uploads/2025/09/en_tds_the_filament_asa.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength\_yield | — | 46 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength at Yield \| 46 MPa \| D 638 |
+| elongation\_at\_break | — | 34 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Elongation \| 34% \| D 638 |
+| tensile\_modulus | — | 1870 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Modulus \| 1870 MPa \| D 638 |
+| flexural\_strength | — | 63 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Strength \| 63 MPa \| D 790 |
+| heat\_deflection | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature \| 86°C \| D 648 |
+| vicat\_softening | — | 92 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | VICAT \| 92°C \| D 1525 |
+
+#### HT-PLA
+
+From <https://spectrumfilaments.com/wp-content/uploads/2025/09/en_tds_the_filament_ht_pla.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | 44 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength \| 44 MPa \| ISO 527 |
+| tensile\_strength | — | 27.5 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile strength at break \| 27,5 MPa \| ISO 527 |
+| elongation\_at\_break | — | 12 % | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at break \| 12 % \| ISO 527 |
+| tensile\_modulus | — | 2620 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile modulus \| 2620 MPa \| ISO 527 |
+| flexural\_modulus | — | 3350 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus \| 3350 MPa \| ISO 178 |
+| impact\_strength\_notched | — | 2.1 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Charpy impact strength notched, 23°C \| 2,1 kJ/m2 \| ISO 179 |
+| heat\_deflection | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature \| 108°C \| DSC |
+| vicat\_softening | — | 140 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | VICAT \| 140°C \| DSC |
+
+#### PETG CF
+
+From <https://spectrumfilaments.com/wp-content/uploads/2024/11/eng_tds_the_filament_petg_cf.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength\_yield | — | 57.6 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength at Yield \| 57.6 MPa \| ISO 527 |
+| tensile\_strength | — | 20.4 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength at Break \| 20.4 MPa \| ISO 527 |
+| impact\_strength | — | 3.2 kJ/m2 | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Impact Strength - Charpy method \| 3.2 kJ/m2 \| ISO 179 |
+| heat\_deflection | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature \| 70°C \| D 648 |
+
+#### PLA Matte
+
+From <https://spectrumfilaments.com/wp-content/uploads/2025/09/en_tds_the_filament_pla_matte.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength\_yield | — | 37 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Tensile Strength at Yield \| 37 MPa \| D 638 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Elongation at break \| \>9 % \| D 638 |
+| flexural\_modulus | — | 2200 MPa | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Flexural Modulus \| 2.2 Gpa \| D 790 |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Izod Notched \| 51,2 J/m \| D 256 |
+| heat\_deflection | — | — | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature \| 60°C \| D 648 |
+
 ## Sheets held back whole
+
+### 3D Fuel
+
+| Filament | Sheet | Why |
+|---|---|---|
+| Standard PLA+ | <https://cdn.shopify.com/s/files/1/0027/5339/6848/files/TDS-3DFuel-Standard-PLA.pdf> | the sheet is for "Standard PLA"; held back |
+
+### Add-North
+
+| Filament | Sheet | Why |
+|---|---|---|
+| PLA Matte Textura | <https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/production/Textura_TDS_aqYE3N.pdf> | the sheet is for "TEXTURA"; held back |
 
 ### Anycubic
 
 | Filament | Sheet | Why |
 |---|---|---|
 | PLA Silk Dual-Tricolor | <https://cdn.shopify.com/s/files/1/0685/7578/9245/files/ANYCUBIC_TDS_PLA_silk_V3.0.pdf?v=1757561075> | the sheet is for "Anycubic PLA Silk"; held back |
+| Translucent PETG | <https://cdn.shopify.com/s/files/1/0698/1235/5357/files/ANYCUBIC_TDS_PETG_V3.0.pdf?v=1757584046> | the sheet is for "Anycubic PETG"; held back |
 
 ### Bambu Lab
 
@@ -4272,6 +5220,12 @@ From <https://media.sunlu.com/prod/20260330/e8b9c06a-4b93-46cb-9532-d9deb185a7c8
 |---|---|---|
 | PLA Lite | <https://www.bigdipper.com.ar/File/hojas-de-datos/BL-A18-D0-1.75-1000-SPL.pdf> | not a template this reader knows; held back |
 | PLA Silk Multi-Color | <https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_PLA_Silk_Dual_Color_Technical_Data_Sheet.pdf> | the sheet is for "PLA Silk"; held back |
+
+### Devil Design
+
+| Filament | Sheet | Why |
+|---|---|---|
+| Galaxy PETG | <https://devildesign.com/download/PET-G_-_product_card.pdf> | the sheet is for "PET-G"; held back |
 
 ### ELEGOO
 
@@ -4329,8 +5283,18 @@ From <https://media.sunlu.com/prod/20260330/e8b9c06a-4b93-46cb-9532-d9deb185a7c8
 
 | Filament | Sheet | Why |
 |---|---|---|
+| CarbonFil | <https://www.formfutura.com/web/content/256493?download=true> | no text layer (its text is an image); held back |
 | EasyFil ABS - Glow in the Dark | <https://www.formfutura.com/web/content/256509?download=true> | no text layer (its text is an image); held back |
 | EasyFil ePLA | <https://www.formfutura.com/web/content/256521?download=true> | no text layer (its text is an image); held back |
+| EasyFil HIPS | <https://www.formfutura.com/web/content/256512?download=true> | no text layer (its text is an image); held back |
+| ReFill PETG | <https://www.formfutura.com/web/content/256624?download=true> | no text layer (its text is an image); held back |
+| ReForm - rPET | <https://www.formfutura.com/web/content/256630?download=true> | no text layer (its text is an image); held back |
+
+### NinjaTek
+
+| Filament | Sheet | Why |
+|---|---|---|
+| TPU | <https://ninjatek.com/wp-content/uploads/TDS_EEL-Revision1_26-06_V1.pdf> | not a template this reader knows; held back |
 
 ### Overture
 
@@ -4357,15 +5321,24 @@ From <https://media.sunlu.com/prod/20260330/e8b9c06a-4b93-46cb-9532-d9deb185a7c8
 
 | Filament | Sheet | Why |
 |---|---|---|
+| Glitter PLA | <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__Translucent_Sparkly_HTPLA_1.0.0.pdf> | the sheet is for "Translucent / Sparkly (HTPLA)"; held back |
+| Metal Composite PLA | <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__BrassBronzeCopper_HTPLA_1.0.0.pdf> | the sheet is for "Brass Fill, Bronze Fill, Copper Fill HTPLA"; held back |
 | Metallic PLA | <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__Translucent_Sparkly_HTPLA_1.0.0.pdf> | the sheet is for "Translucent / Sparkly (HTPLA)"; held back |
 | Multicolor PLA | <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__Translucent_Sparkly_HTPLA_1.0.0.pdf> | the sheet is for "Translucent / Sparkly (HTPLA)"; held back |
+| Nebula PLA | <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__Translucent_Sparkly_HTPLA_1.0.0.pdf> | the sheet is for "Translucent / Sparkly (HTPLA)"; held back |
 | PLA Green Glow-in-the-Dark | <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__Translucent_Sparkly_HTPLA_1.0.0.pdf> | the sheet is for "Translucent / Sparkly (HTPLA)"; held back |
+| Silk PLA | <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__Translucent_Sparkly_HTPLA_1.0.0.pdf> | the sheet is for "Translucent / Sparkly (HTPLA)"; held back |
+| Stainless Steel Metal Composite PLA | <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__Stainless_Steel_PLA_1.0.1.pdf> | the sheet is for "Stainless Steel PLA"; held back |
+| Steel Metal Composite PLA | <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__Stainless_Steel_PLA_1.0.1.pdf> | the sheet is for "Stainless Steel PLA"; held back |
 
 ### Siddament
 
 | Filament | Sheet | Why |
 |---|---|---|
 | Matte PETG V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_PLUS__TDS.pdf?v=1779204062> | the sheet is for "PETG+"; held back |
+| Matte PLA | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_PLA_Datasheet_a648ea82-cfd4-4a84-b071-e15356a46dbf.pdf?v=1777571417> | the sheet is for "PLA"; held back |
+| PLA+ V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PLA_PLUS__MSDS.pdf?v=1779204018> | not a template this reader knows; held back |
+| TPU 95A HF V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_TPU95A_TDS.pdf?v=1779204094> | the sheet is for "TPU95A"; held back |
 | Translucent PETG V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_PLUS__TDS.pdf?v=1779204062> | the sheet is for "PETG+"; held back |
 
 ### SUNLU
@@ -4404,3 +5377,16 @@ From <https://media.sunlu.com/prod/20260330/e8b9c06a-4b93-46cb-9532-d9deb185a7c8
 | Rapid TPU 95A | <https://eu.elegoo.com/products/rapid-tpu-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/rapid-tpu-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
 | Silk PLA | <https://eu.elegoo.com/products/elegoo-silk-pla-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/elegoo-silk-pla-filament-1-75mm-colored-1kg on 2026-12-15 are kept |
 | TPU 95A | <https://eu.elegoo.com/products/tpu-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/tpu-filament-1-75mm-colored-1kg on 2026-12-14 are kept |
+
+### FiberThree
+
+| Filament | Sheet | Kind | Why |
+|---|---|---|---|
+| F3 GF | <http://fiberthree.com/downloads/tdb/filaments/TDS_F3_PLA_GF_English_vers12_2024.pdf> | `not_fetched` | not fetched: timed out |
+
+### Nobufil
+
+| Filament | Sheet | Kind | Why |
+|---|---|---|---|
+| Glow PETG | <https://www.nobufil.com/_files/ugd/c9047f_bfc04fd990cb4d21a3805af1e1a2dd78.pdf> | `not_fetched` | not fetched: HTTP 301, a redirect to \<https://0c750ed7-d5ea-47bd-8313-4b5f8e3e53da.filesusr.com/ugd/c9047f\_bfc04fd990cb4d21a3805af1e1a2dd78.pdf\>, another site; not followed |
+| X Matt Matte ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | `not_fetched` | not fetched: HTTP 301, a redirect to \<https://0c750ed7-d5ea-47bd-8313-4b5f8e3e53da.filesusr.com/ugd/c9047f\_2108dd4236f84f0c867d0881177428ec.pdf\>, another site; not followed |
