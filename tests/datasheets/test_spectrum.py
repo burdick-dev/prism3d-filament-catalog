@@ -36,27 +36,23 @@ def read(name: str) -> Reading:
     return reading
 
 
-def sheet(results: list[list[str]], settings: list[list[str]] | None = None, notes: list[str] | None = None) -> Reading:
-    """A sheet of these rows of cells, with ``notes`` the results table's footnotes."""
-    items: list[Item] = []
-    y = 710.0
+def item(x: float, y: float, text: str, height: float = 11.2) -> Item:
+    return {"page": 1, "x": x, "y": y, "h": height, "text": text}
 
-    def add(cells: list[str], height: float = 11.2) -> None:
-        nonlocal y
-        items.extend(
-            {"page": 1, "x": 26.0 + 130 * at, "y": y, "h": height, "text": cell} for at, cell in enumerate(cells)
-        )
-        y -= 18
 
-    add(["MATERIAL PROPERTIES"])
-    for row in results:
-        add(row)
-    for note in notes or []:
-        add([note], 7.5)
-    add(["GUIDELINE FOR PRINT SETTINGS*"])
-    for row in settings or []:
-        add(row, 7.5 if row[0].startswith("*") else 11.2)
-    reading = read_spectrum(TOP, items)
+def drawn(rows: list[list[str]]) -> list[Item]:
+    """Rows of cells as a page draws them, from the top, those starting with a star in small type."""
+    return [
+        item(26 + 130 * column, 710 - 18 * line, cell, 7.5 if cells[0].startswith("*") else 11.2)
+        for line, cells in enumerate(rows)
+        for column, cell in enumerate(cells)
+    ]
+
+
+def sheet(results: list[list[str]], settings: list[list[str]]) -> Reading:
+    """A sheet of these rows of cells."""
+    rows = [["MATERIAL PROPERTIES"], *results, ["GUIDELINE FOR PRINT SETTINGS*"], *settings]
+    reading = read_spectrum(TOP, drawn(rows))
     assert reading is not None
     return reading
 
@@ -202,18 +198,21 @@ class TestItsResults:
                 ["0.45mn/m2", "70°C", "ISO 75"],
                 ["Flammability 1.5mm", "HB", "UL94"],
                 ["1.81mn/m2", "60°C", "ISO 75"],
-            ]
+            ],
+            [],
         )
         assert [(held["property"], held["source_quote"]) for held in reading["held_back"]] == [
             ("heat_deflection_045", "Heat Deflection Temperature | 0.45mn/m2 | 70°C | ISO 75"),
         ]
 
     def test_a_heading_ends_the_label_above(self) -> None:
-        reading = sheet([["Charpy impact strength"], ["Thermal Properties", "(dry)"], ["Notched @ 23°C", "4 kJ/m2"]])
+        reading = sheet(
+            [["Charpy impact strength"], ["Thermal Properties", "(dry)"], ["Notched @ 23°C", "4 kJ/m2"]], []
+        )
         assert reading["held_back"] == []
 
     def test_a_property_the_row_gives_no_value_for_is_passed_over(self) -> None:
-        assert sheet([["Melting temperature", "N/A"]])["held_back"] == []
+        assert sheet([["Melting temperature", "N/A"]], [])["held_back"] == []
 
     @pytest.mark.parametrize(
         ("name", "reading"),
@@ -230,10 +229,6 @@ class TestItsResults:
     )
     def test_passes_every_check(self, name: str, reading: Reading) -> None:
         assert check(record_of(reading, "Spectrum"), fixture(f"{name}.txt")) == []
-
-
-def item(x: float, y: float, text: str, height: float = 11.2) -> Item:
-    return {"page": 1, "x": x, "y": y, "h": height, "text": text}
 
 
 class TestItsParts:
