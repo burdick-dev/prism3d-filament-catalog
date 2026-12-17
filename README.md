@@ -448,10 +448,18 @@ text is made from the page's bytes alone, so `catalog-verify` makes it again fro
 and the record's `sha256` is the text's, not the page's. Its record is a `maker` record like a
 sheet's, with no version.
 
+**Data sheets that are web pages.** Siraya Tech publishes its data sheets as pages of its website. For
+a brand in `SHEET_PAGES` (`src/catalog/datasheets/targets.py`), a page whose own heading says it is a
+data sheet ("TDS") is read as one. `src/catalog/datasheets/page.py` turns it into text: its heading,
+then each paragraph of its main content a line and each table's row a line, its cells apart by " | ".
+As with a store page, the record's `sha256` is that text's, so a change to the menus or prices around
+it is not a change to the sheet, and the page is taken only by its own title, or by the `named` of an
+entry in `targets/`.
+
 A sheet is held back, and reported, when:
 - it has no text layer: its words are drawn as pictures, so no quote could be checked against it,
 - it is a web page that lists no specifications, or a web page of a brand whose store pages are
-  not read,
+  not read and whose data sheets are not web pages,
 - its template is not one a reader knows,
 - its title is not the filament it is linked from (the database sometimes links a sibling's
   sheet, such as PLA Basic's for PLA Basic Gradient).
@@ -541,6 +549,7 @@ what each row states the same way for every maker.
 | Polymaker, and the brands it sells under: Fiberon, Panchroma, PolyFlex, PolyLite, PolyMide and PolySonic | `src/catalog/datasheets/readers/polymaker.py`, `src/catalog/datasheets/readers/polymaker_layout.py`, `src/catalog/datasheets/readers/polymaker_panchroma.py` | Technical Data Sheet V5.x; and the one-page sheets (ASA and PLA Pro V6.0, LW-PLA V7.0, HT-PLA Pro V1.0, PETG V3.0, PolyLite ABS V5.6, and all of Fiberon's), whose tables are rebuilt from where their text sits. Results from pieces only with "HOW TO MAKE SPECIMENS"; results keep X-Y and Z apart; dry results over wet; annealed results are excluded: HT-PLA Pro's rows marked so, and every table whose note says "All specimens were annealed", as CoPA's and most of Fiberon's mechanical tables do; PolySonic's classic-speed results over its high-speed ones, and its settings for both as one range; CosPLA's one file, a sheet for each of its Versions A and B, read as each; a ± drawn as "+" over "_" apart from its numbers (ASA, PETG) is not read. Not the HT-PLA, HT-PLA-GF or PA12-CF sheets, which draw their product's name and headings as pictures. Panchroma's V2 sheet, for the whole line, gives a column per finish (Basic, CoPE, Matte, Satin, Silk, Others): a filament takes the column its name holds, as "Dual Panchroma Matte PLA" takes Matte, and plain "Panchroma PLA" takes Basic; a filament the maker puts in "Others", by the list on Polymaker's wiki for its "Panchroma™ Others" printer profile (Glow, Neon, Starlight, Galaxy, Translucent, Luminous, Celestial, Metallic, UV Shift, "and others", taken to be Marble and Dual Special), takes Others; a name with a word no column has, as plain Gradient, is held back |
 | Snapmaker | `src/catalog/datasheets/readers/snapmaker.py` | Technical Data Sheet V1.0.0 to V1.0.2; results from pieces only where the row cites a method its Specimen Test page shows a printed piece for (ISO 527, 178, 179), so no heat deflection or Vicat; impact only when marked "(Notched)" |
 | Spectrum | `src/catalog/datasheets/readers/spectrum.py` | "TECHNICAL DATA SHEET" prepared 2022 to 2025, whose tables are rebuilt from where their text sits; results from pieces only where the row's label, or the footnote its stars point to, says the piece was printed: some of PLA Matt's, PLA Carbon's and PET-G Carbon's, and PLA Tough's, whose one footnote says its pieces were printed flat, X-Y; annealed and injection-moulded results are excluded; standard-speed and high-speed nozzle temperatures as one range; drying from its footnote, "at least 12h at 80", as 12 hours |
+| Siraya Tech | `src/catalog/datasheets/readers/siraya.py` | the "… TDS" pages of its website; results from pieces only where the row names its direction, X-Y or Z, so no heat deflection or Vicat; annealed results are excluded, and so is every result of a foaming filament (Flex TPU Air, Rebound PEBA Air, Roamr), given for each temperature it was printed at; settings from the page's table, or its sentences where it has none; the drying temperature only when it is one number; a fan that is "Off" as 0% |
 | SUNLU | `src/catalog/datasheets/readers/sunlu.py` | "SL-TE-WI" sheets, in English or in Chinese and English; results from pieces only with note [1], which says how they were printed; the drying temperature only when it is one number |
 | ELEGOO | `src/catalog/datasheets/readers/elegoo.py` | its store pages' "Specifications" (no data sheets); results that name their direction, X-Y or Z, as printed, so no Vicat or heat deflection; drying "50 ± 5 °C for 8h" as 50 °C for 8 hours; the smallest nozzle from "≥ 0.2 mm" |
 
