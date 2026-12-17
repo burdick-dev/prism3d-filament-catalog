@@ -27,14 +27,19 @@ PRODUCT = "Panchroma"
 PLAIN = "basic"
 #: The line's material: Panchroma is Polymaker's PLA line, so "Panchroma PLA" is its plain product.
 MATERIAL = "PLA"
+#: CoPE is a co-polyester, which the Open Filament Database files as PET.
+MATERIALS = {"cope": "PET"}
 #: The products the sheet's "Others" column holds, as Polymaker's wiki lists them for its "Panchroma™
 #: Others" printer profile: "all other unique Panchroma™ PLA options - including Starlight, Galaxy,
 #: Translucent, Neon, Luminous, Celestial, Metallic, Glow, UV Shift, and others"
 #: (https://wiki.polymaker.com/polymaker-products/printer-profiles/legacy-profiles-by-material/pla/panchroma-tm-others).
+#: Marble and Dual Special are Panchroma PLA products of their own on the wiki with no column or
+#: profile, so they are among its "others".
 #: The wiki's Matte and Silk profiles hold their own Gradient products, so a plain "Gradient" is in
 #: no column.
 _others = ("starlight", "galaxy", "translucent", "neon", "luminous", "celestial", "metallic", "glow", "uv shift")
-OTHERS = dict.fromkeys(_others, "others")
+_unlisted = ("marble", "dual special")
+OTHERS = dict.fromkeys((*_others, *_unlisted), "others")
 #: Pieces of text this close in height are one line.
 _line_slack = 3
 #: How far right of a label a value starts, at least, in points.
@@ -68,7 +73,7 @@ def read_panchroma(text: str, items: list[Item]) -> Columns | None:
         return None
     specimen = _specimen_of(page)
     readings = {name: _read_column(name, rows, version, specimen) for name in columns}
-    return Columns(PRODUCT, PLAIN, MATERIAL, readings, OTHERS)
+    return Columns(PRODUCT, PLAIN, MATERIAL, readings, OTHERS, MATERIALS)
 
 
 def _is_panchroma(text: str, items: list[Item]) -> bool:

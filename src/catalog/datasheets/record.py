@@ -156,8 +156,9 @@ class Columns(NamedTuple):
 
     #: The product line, as the filaments' names give it: "Panchroma".
     product: str
-    #: The column for the plain product, which no word of a name picks: "basic".
-    plain: str
+    #: The column for the plain product, which no word of a name picks: "basic"; ``None`` when no
+    #: column is, as for a product sold only as "Version A" and "Version B".
+    plain: str | None
     #: The line's material, which a plain product's name may give: "PLA", as in "Panchroma PLA".
     material: str
     #: Each column's reading, by the column's name in lower case: "matte".
@@ -165,6 +166,8 @@ class Columns(NamedTuple):
     #: Products the maker puts in a column whose name theirs does not hold, by the words naming them:
     #: Polymaker's "Others" holds "Glow" and "Neon".
     members: Mapping[str, str] = MappingProxyType({})
+    #: The material of each column whose own is not the line's: Panchroma's CoPE is no PLA.
+    materials: Mapping[str, str] = MappingProxyType({})
 
 
 def reading(title: str, version: str | None, specimen: Specimen | None = None) -> Reading:

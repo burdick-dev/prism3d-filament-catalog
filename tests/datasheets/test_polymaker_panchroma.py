@@ -196,6 +196,24 @@ class TestAFilamentsColumn:
         assert column_for(target("Panchroma Silk Matte PLA"), SHEET) is None
         assert column_for(target("Panchroma Glow Matte PLA"), SHEET) is None
 
+    def test_of_the_panchroma_brand_is_found_though_its_name_leaves_the_line_out(self) -> None:
+        def column(name: str, material: str = "PLA") -> Reading | None:
+            return column_for(Target("f", "Panchroma", name, material, "https://example.test/a.pdf"), SHEET)
+
+        assert column("Basic PLA") is SHEET.readings["basic"]
+        assert column("Gradient Matte PLA") is SHEET.readings["matte"]
+        assert column("Marble PLA") is SHEET.readings["others"]
+        assert column("Dual Special PLA") is SHEET.readings["others"]
+        assert column("Temp Shift PLA") is None
+
+    def test_is_cope_only_for_a_filament_of_its_own_material(self) -> None:
+        def cope(material: str | None) -> Reading | None:
+            return column_for(Target("f", "Panchroma", "PET CoPE", material, "https://example.test/a.pdf"), SHEET)
+
+        assert cope("PET") is SHEET.readings["cope"]
+        assert cope(None) is SHEET.readings["cope"]
+        assert cope("PLA") is None
+
     def test_is_none_for_another_product_line(self) -> None:
         assert column_for(target("PolyTerra Matte PLA"), SHEET) is None
 

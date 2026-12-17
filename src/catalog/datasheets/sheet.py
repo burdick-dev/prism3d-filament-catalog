@@ -76,15 +76,20 @@ def column_for(target: Target, columns: Columns) -> Reading | None:
     in it, as "Panchroma Glow PLA" is in "Others"; the plain column is the filament's when its name
     says nothing beyond the line and its material, as "Panchroma PLA". A name with a word no column
     has, as "Gradient Panchroma PLA", has no column. Nor does a filament whose recorded material is
-    not the line's, as a "Panchroma PLA" the database files as PETG: the sheet is not for it.
+    not the column's, as a "Panchroma PLA" the database files as PETG: the sheet is not for it. A
+    brand that is the product line itself, as "Panchroma", need not be in its filaments' names.
     """
-    words = _words(target.name)
-    if columns.product.lower() not in words or not _of_material(target, columns):
+    words = _words(target.name) | (_words(target.brand) & {columns.product.lower()})
+    if columns.product.lower() not in words:
         return None
     named = _named(words, columns)
+    if len(named) > 1 or not _of_material(target, columns, next(iter(named), None)):
+        return None
     if named:
         # A column the maker puts a product in may be missing from the sheet as read.
-        return columns.readings.get(named.pop()) if len(named) == 1 else None
+        return columns.readings.get(named.pop())
+    if columns.plain is None:
+        return None
     plain = {columns.product.lower(), columns.plain, *_words(columns.material)}
     return columns.readings[columns.plain] if words <= plain else None
 
@@ -94,9 +99,11 @@ def _words(name: str) -> set[str]:
     return set(re.findall(r"[a-z0-9]+", name.lower()))
 
 
-def _of_material(target: Target, columns: Columns) -> bool:
-    """Whether ``target``'s filament is of the line's material, or of none the database records."""
-    return target.material is None or _words(target.material) == _words(columns.material)
+def _of_material(target: Target, columns: Columns, column: str | None) -> bool:
+    """Whether ``target``'s filament is of the material of ``column``, the line's unless the column has
+    its own, or of none the database records."""
+    material = columns.material if column is None else columns.materials.get(column, columns.material)
+    return target.material is None or _words(target.material) == _words(material)
 
 
 def _named(words: set[str], columns: Columns) -> set[str]:
