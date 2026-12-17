@@ -13,7 +13,7 @@ import re
 from catalog.datasheets.record import DatasheetRecord, HeldBack, Measurement, Reading, held
 from catalog.datasheets.vocabulary import needs_printed_specimen
 
-_moulded = re.compile(r"injection[\s-]*mou?ld", re.IGNORECASE)
+_moulded = re.compile(r"(?<!non-)injection[\s-]*mou?ld", re.IGNORECASE)
 
 
 def says_moulded(text: str) -> bool:
