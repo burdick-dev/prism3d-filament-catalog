@@ -32,7 +32,8 @@ _standards = re.compile(
     r"|\b[DE]\s?\d{3,4}\b"
 )
 _conditions = [
-    re.compile(rf"{_number}\s*°C\s*[,/]\s*{_number}\s*kg"),
+    # FormFutura writes "260° C/5Kg".
+    re.compile(rf"{_number}\s*°C\s*[,/]\s*{_number}\s*[Kk]g"),
     re.compile(rf"{_number}\s*°C\s*,\s*{_number}\s*%\s*RH"),
     re.compile(rf"{_number}\s*(?:mm|°C)\s*/\s*(?:min|h)\b"),
     re.compile(rf"{_number}\s*(?:kg|J|N)\b"),
@@ -44,6 +45,8 @@ _conditions = [
     # Siraya Tech writes a test's temperature as "Notched 72F", and a standard's own method as "ISO 62 Method 1".
     re.compile(rf"\b{_number}\s*°?F\b"),
     re.compile(r"\bMethod\s*\d\b"),
+    # How long a piece was soaked, as in "Water Absorption (24h)".
+    re.compile(rf"\(\s*{_number}\s*h\s*\)"),
 ]
 _temperature = re.compile(r"-?\d+(?:\.\d+)?\s*°C")
 #: Units as makers write them, and as the records write them.
@@ -310,7 +313,9 @@ def _method_of(row: str, method: list[Piece]) -> str | None:
             open = piece
     if open is not None:
         parts.append(open.text)
-    return ", ".join(re.sub(r"^[\s,;)]+", "", re.sub(r"[\s,;(]+$", "", part)) for part in parts)
+    trimmed = (re.sub(r"^[\s,;)]+", "", re.sub(r"[\s,;(]+$", "", part)) for part in parts)
+    # A bracket the row closes after a method it does not open before it, as "(DSC), 10°C/min".
+    return ", ".join(part if "(" in part else part.replace(")", "") for part in trimmed)
 
 
 def _round(value: float) -> float:
