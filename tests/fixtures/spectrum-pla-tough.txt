@@ -1,0 +1,107 @@
+TECHNICAL DATA SHEET
+PLA Tough
+DESCRIPTION
+FEAUTURES
+Spectrum PLA Tough is a specially modified PLA-
+based consumable material for 3D printing. Aimed
+at improving the properties of the material at the
+monomer level, the treatment has brought about
+an enormous range of applications. It is a perfect
+solution for printing functional components with
+mechanical properties close to those of ABS, while
+retaining the simple printing and low shrinkage of
+PLA.
+• excellent alternative for styrene-based materials
+• more reliable than ABS for large prints
+• higher impact resistance of printed items as
+compared to their equivalents manufactured
+of ABS
+• improved layer adhesion
+• more matte surfaces as compared to the
+unmodified PLA
+• more elastic than standard PLA
+www.spectrumfilaments.com Preparation date: 06-04-2022
+Specific Gravity
+MFR (210°C, 2.16kg)
+Mechanical Properties
+Tensile Strength
+Force at Break
+Elongation at max. force
+Elongation at Break
+E-modulus
+Impact strength
+Impact energy
+Flexural modulus
+Maximum bending stress
+Deflection
+Thermal Properties
+Heat Distortion Temperature
+Glass Transition Temperature
+1.20 g/cm3
+9,42 g/10min
+53,2 MPa
+43,5 MPa
+14,50%
+15,00%
+432,8 MPa
+2,09 J/cm2
+875 mJ
+2493 MPa
+71,13 MPa
+10 mm
+55°C
+55-60°C
+D 792
+D 1238
+D638
+D638
+D638
+D638
+D638
+ISO 79
+ISO 79
+ISO 178
+ISO 178
+ISO 178
+E 2092
+D3418
+MATERIAL PROPERTIES
+SUPPORT
+If you have any questions or experience any issues,
+please do not hesitate to contact us at
+support@spectrumfilaments.com
+STORAGE AND SHELF LIFE
+Filament should be stored in a dry room at room
+temperature. Recommended storage temperature
+is ca. 18-25°C (64.4 -77.0°F). Keep out of moisture,
+sunlight and direct heat. When stored properly,
+product has a shelf life of 24 months.
+Disclaimer
+The product- and technical data provided in this datasheet is correct to the best of Spectrum Group Sp. z o.o. knowledge and are intend-
+ed for reference and comparison purposes only. They should not be used for design specifications or quality control purposes. Actual
+values may vary according to printing conditions, model complexity, environmental conditions, etc. The user assumes all responsibility
+for the use of all information provided and shall verify quality and other properties or any consequence from the use of all such infor-
+mation. Typical values are indicative only and are not to be construed as being binding specifications. Spectrum Group Sp. z o.o. shall
+not be made liable for any damage, injury or loss induced from the use of Spectum Group Sp. z o.o. materials in any particular application.
+Nozzle temperature
+Bed temperature
+Active cooling fan
+Layer height**
+Shell thickness**
+Print speed**
+Closed chamber
+Dry box
+Ruby or hardened nozzle
+* settings are based on a 0,4 mm nozzle.
+** depending on the geometrical complexity
+*3D printed horizontal (XY axis), at 100% infill
+190-230°C
+0-45°C
+YES (up to 100%)
+0.05 - 0.30 mm
+0.40 – 2.4 mm
+40-130 mm/s
+not necessary
+not necessary
+not necessary
+GUIDELINE FOR PRINT SETTINGS*

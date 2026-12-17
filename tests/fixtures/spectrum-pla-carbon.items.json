@@ -1,0 +1,632 @@
+[
+  {
+    "page": 1,
+    "x": 362.6,
+    "y": 797.4,
+    "h": 23.8,
+    "text": "TECHNICAL DATA SHEET"
+  },
+  {
+    "page": 1,
+    "x": 235.0,
+    "y": 750.9,
+    "h": 30.0,
+    "text": "PLA Carbon"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 709.9,
+    "h": 10.0,
+    "text": "DESCRIPTION"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 548.9,
+    "h": 10.0,
+    "text": "FEAUTURES"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 691.7,
+    "h": 11.2,
+    "text": "Spectrum Carbon PLA is a modified, PLA-based"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 678.7,
+    "h": 11.2,
+    "text": "filament blended with carbon fibers which contrib-"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 665.7,
+    "h": 11.2,
+    "text": "utes to a considerably higher rigidity, hardness and"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 652.7,
+    "h": 11.2,
+    "text": "tensile resistance, while retaining low shrinkage and"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 639.7,
+    "h": 11.2,
+    "text": "very good adhesion to build platforms typical for the"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 626.7,
+    "h": 11.2,
+    "text": "pure PLA. The 10% addition of carbon fibre enables"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 613.7,
+    "h": 11.2,
+    "text": "to obtain matte surfaces of printed items, which"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 600.7,
+    "h": 11.2,
+    "text": "greatly improves the aesthetic properties of printed"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 587.7,
+    "h": 11.2,
+    "text": "items."
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 530.7,
+    "h": 11.2,
+    "text": "• improved hardness and rigidity as compared to"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 517.7,
+    "h": 11.2,
+    "text": "the pure PLA"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 504.7,
+    "h": 11.2,
+    "text": "• improved abrasion resistance"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 491.7,
+    "h": 11.2,
+    "text": "• much higher compression resistance"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 478.7,
+    "h": 11.2,
+    "text": "• good mechanical properties"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 465.7,
+    "h": 11.2,
+    "text": "• high aesthetic, matte surface quality"
+  },
+  {
+    "page": 1,
+    "x": 252.7,
+    "y": 31.7,
+    "h": 10.0,
+    "text": "www.spectrumfilaments.com"
+  },
+  {
+    "page": 1,
+    "x": 467.1,
+    "y": 31.7,
+    "h": 10.0,
+    "text": "Preparation date: 06-04-2022"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 691.8,
+    "h": 11.2,
+    "text": "Density"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 673.8,
+    "h": 11.2,
+    "text": "Mechanical Properties"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 655.8,
+    "h": 11.2,
+    "text": "Charpy impact strength (sample 80x10x4 mm)"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 637.8,
+    "h": 11.2,
+    "text": "Unnotched, at +23°C"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 619.8,
+    "h": 11.2,
+    "text": "Notched, at +23°C"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 601.8,
+    "h": 11.2,
+    "text": "Tensile elongation at break (3D printing) *"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 583.8,
+    "h": 11.2,
+    "text": "Tensile strength at break (3D printing) *"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 565.8,
+    "h": 11.2,
+    "text": "Elastic modulus"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 547.8,
+    "h": 11.2,
+    "text": "Electrical properties"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 529.8,
+    "h": 11.2,
+    "text": "Electrical resistivity"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 511.8,
+    "h": 11.3,
+    "text": "Thermal properties"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 493.8,
+    "h": 11.2,
+    "text": "VICAT softening point"
+  },
+  {
+    "page": 1,
+    "x": 213.2,
+    "y": 691.8,
+    "h": 11.2,
+    "text": "1.30 g/cm"
+  },
+  {
+    "page": 1,
+    "x": 246.4,
+    "y": 694.8,
+    "h": 6.6,
+    "text": "3"
+  },
+  {
+    "page": 1,
+    "x": 215.6,
+    "y": 637.8,
+    "h": 11.2,
+    "text": "55 kJ/m2"
+  },
+  {
+    "page": 1,
+    "x": 217.6,
+    "y": 619.8,
+    "h": 11.2,
+    "text": "8 kJ/m2"
+  },
+  {
+    "page": 1,
+    "x": 222.0,
+    "y": 601.8,
+    "h": 11.2,
+    "text": "0.5%"
+  },
+  {
+    "page": 1,
+    "x": 218.8,
+    "y": 583.8,
+    "h": 11.2,
+    "text": "65 MPa"
+  },
+  {
+    "page": 1,
+    "x": 212.9,
+    "y": 565.8,
+    "h": 11.2,
+    "text": "12500 MPa"
+  },
+  {
+    "page": 1,
+    "x": 216.7,
+    "y": 529.8,
+    "h": 11.2,
+    "text": "6E1 ohm"
+  },
+  {
+    "page": 1,
+    "x": 222.6,
+    "y": 493.8,
+    "h": 11.2,
+    "text": "60°C"
+  },
+  {
+    "page": 1,
+    "x": 288.4,
+    "y": 691.8,
+    "h": 11.2,
+    "text": "ISO 1183"
+  },
+  {
+    "page": 1,
+    "x": 282.3,
+    "y": 637.8,
+    "h": 11.2,
+    "text": "ISO 179-1eU"
+  },
+  {
+    "page": 1,
+    "x": 282.6,
+    "y": 619.8,
+    "h": 11.2,
+    "text": "ISO 179-1eA"
+  },
+  {
+    "page": 1,
+    "x": 284.7,
+    "y": 601.8,
+    "h": 11.2,
+    "text": "ISO 527 (1)"
+  },
+  {
+    "page": 1,
+    "x": 284.7,
+    "y": 583.8,
+    "h": 11.2,
+    "text": "ISO 527 (1)"
+  },
+  {
+    "page": 1,
+    "x": 284.7,
+    "y": 565.8,
+    "h": 11.2,
+    "text": "ISO 527 (1)"
+  },
+  {
+    "page": 1,
+    "x": 292.5,
+    "y": 529.8,
+    "h": 11.2,
+    "text": "D 257"
+  },
+  {
+    "page": 1,
+    "x": 295.6,
+    "y": 493.8,
+    "h": 11.2,
+    "text": "N/A"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 709.9,
+    "h": 10.0,
+    "text": "MATERIAL PROPERTIES"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 405.2,
+    "h": 11.2,
+    "text": "Nozzle temperature"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 387.2,
+    "h": 11.2,
+    "text": "Bed temperature"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 369.2,
+    "h": 11.2,
+    "text": "Active cooling fan"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 351.2,
+    "h": 11.2,
+    "text": "Layer height**"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 333.2,
+    "h": 11.2,
+    "text": "Shell thickness**"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 315.2,
+    "h": 11.2,
+    "text": "Print speed**"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 297.2,
+    "h": 11.2,
+    "text": "Closed chamber"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 279.2,
+    "h": 11.2,
+    "text": "Dry box"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 261.2,
+    "h": 11.2,
+    "text": "Ruby or hardened nozzle"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 240.8,
+    "h": 7.5,
+    "text": "* settings are based on a 0,4 mm nozzle."
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 231.8,
+    "h": 7.5,
+    "text": "** depending on the geometrical complexity"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 474.6,
+    "h": 7.5,
+    "text": "*speed 5mm/min"
+  },
+  {
+    "page": 1,
+    "x": 248.8,
+    "y": 405.2,
+    "h": 11.2,
+    "text": "190-220°C"
+  },
+  {
+    "page": 1,
+    "x": 254.5,
+    "y": 387.2,
+    "h": 11.2,
+    "text": "0-45°C"
+  },
+  {
+    "page": 1,
+    "x": 237.5,
+    "y": 369.2,
+    "h": 11.2,
+    "text": "YES (up to 100%)"
+  },
+  {
+    "page": 1,
+    "x": 240.5,
+    "y": 351.2,
+    "h": 11.2,
+    "text": "0.05 - 0.30 mm"
+  },
+  {
+    "page": 1,
+    "x": 240.7,
+    "y": 333.2,
+    "h": 11.2,
+    "text": "0.40 - 2.70 mm"
+  },
+  {
+    "page": 1,
+    "x": 245.5,
+    "y": 315.2,
+    "h": 11.2,
+    "text": "40-70 mm/s"
+  },
+  {
+    "page": 1,
+    "x": 242.3,
+    "y": 297.2,
+    "h": 11.2,
+    "text": "not necessary"
+  },
+  {
+    "page": 1,
+    "x": 242.3,
+    "y": 279.2,
+    "h": 11.2,
+    "text": "not necessary"
+  },
+  {
+    "page": 1,
+    "x": 241.4,
+    "y": 261.2,
+    "h": 11.2,
+    "text": "recommended"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 423.3,
+    "h": 10.0,
+    "text": "GUIDELINE FOR PRINT SETTINGS*"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 132.5,
+    "h": 10.0,
+    "text": "SUPPORT"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 113.3,
+    "h": 11.2,
+    "text": "If you have any questions or experience any issues,"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 99.3,
+    "h": 11.2,
+    "text": "please do not hesitate to contact us at"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 85.3,
+    "h": 11.2,
+    "text": "support@spectrumfilaments.com"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 427.1,
+    "h": 10.0,
+    "text": "STORAGE AND SHELF LIFE"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 409.0,
+    "h": 11.2,
+    "text": "Filament should be stored in a dry room at room"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 396.0,
+    "h": 11.2,
+    "text": "temperature. Recommended storage temperature"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 383.0,
+    "h": 11.2,
+    "text": "is ca. 18-25°C (64.4 -77.0°F). Keep out of moisture,"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 370.0,
+    "h": 11.2,
+    "text": "sunlight and direct heat. When stored properly,"
+  },
+  {
+    "page": 1,
+    "x": 381.1,
+    "y": 357.0,
+    "h": 11.2,
+    "text": "product has a shelf life of 24 months."
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 122.9,
+    "h": 7.5,
+    "text": "Disclaimer"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 114.4,
+    "h": 7.5,
+    "text": "The product- and technical data provided in this datasheet is correct to the best of Spectrum Group Sp. z o.o. knowledge and are intend-"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 105.9,
+    "h": 7.5,
+    "text": "ed for reference and comparison purposes only. They should not be used for design specifications or quality control purposes. Actual"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 97.4,
+    "h": 7.5,
+    "text": "values may vary according to printing conditions, model complexity, environmental conditions, etc. The user assumes all responsibility"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 88.9,
+    "h": 7.5,
+    "text": "for the use of all information provided and shall verify quality and other properties or any consequence from the use of all such infor-"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 80.4,
+    "h": 7.5,
+    "text": "mation. Typical values are indicative only and are not to be construed as being binding specifications. Spectrum Group Sp. z o.o. shall"
+  },
+  {
+    "page": 1,
+    "x": 25.5,
+    "y": 71.9,
+    "h": 7.5,
+    "text": "not be made liable for any damage, injury or loss induced from the use of Spectum Group Sp. z o.o. materials in any particular application."
+  }
+]
