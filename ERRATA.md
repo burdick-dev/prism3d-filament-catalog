@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a result from molded test pieces, a result that depends on its test piece where neither the sheet nor its row says the piece was printed, or a row that is not one exact result.
 
-931 values held back from 165 filaments' sheets: 17 failed a check, 14 doubted by its reader, 900 excluded by a rule. 45 sheets held back whole, and 24 not fetched or read.
+1191 values held back from 185 filaments' sheets: 19 failed a check, 14 doubted by its reader, 1158 excluded by a rule. 46 sheets held back whole, and 24 not fetched or read.
 
 ## Values held back
 
@@ -1342,6 +1342,267 @@ From <https://fiberlogy.com/app/uploads/2026/07/FIBERLOGY_ABS_TDS.pdf> (`maker`)
 | heat\_deflection\_18 | — | 100 °C | `excluded_by_rule` | it depends on its test piece, from the first page, which does not say how its pieces were made | Heat Distortion Temperature @ 1.8 MPa ISO 75 °C 100\* |
 | vicat\_softening | — | 97 °C | `excluded_by_rule` | it depends on its test piece, from the first page, which does not say how its pieces were made | Vicat Softening Temperature ISO 306 °C 97 |
 
+### Fiberon
+
+#### PA12-CF10
+
+From <https://fiberon.polymaker.com/wp-content/uploads/TDS_FIBERON-PA12-CF10_V1.1_EN.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | X-Y | 3311.2 ± 134.9 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) \| ISO 527, GB/T 1040 \| 3311.2 ± 134.9 MPa |
+| tensile\_modulus | Z | 1806.6 ± 145.7 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) \| ISO 527, GB/T 1040 \| 1806.6 ± 145.7 MPa |
+| tensile\_strength | X-Y | 77.4 ± 1.1 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 77.4 ± 1.1 MPa |
+| tensile\_strength | Z | 52.2 ± 0.8 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) \| ISO 527, GB/T 1040 \| 52.2 ± 0.8 MPa |
+| elongation\_at\_break | X-Y | 4.2 ± 0.4 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) \| ISO 527, GB/T 1040 \| 4.2 ± 0.4 % |
+| elongation\_at\_break | Z | 5 ± 1 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) \| ISO 527, GB/T 1040 \| 5.0 ± 1.0 % |
+| flexural\_modulus | X-Y | 2886.5 ± 144.8 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) \| ISO 178, GB/T 9341 \| 2886.5 ± 144.8 MPa |
+| flexural\_modulus | Z | 1452.8 ± 96.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (Z) \| ISO 178, GB/T 9341 \| 1452.8 ± 96.5 MPa |
+| flexural\_strength | X-Y | 112.4 ± 1 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) \| ISO 178, GB/T 9341 \| 112.4 ± 1.0 MPa |
+| flexural\_strength | Z | 69.8 ± 2.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (Z) \| ISO 178, GB/T 9341 \| 69.8 ± 2.2 MPa |
+| impact\_strength\_notched | X-Y | 9.9 ± 0.7 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y) notched \| 9.9 ± 0.7 kJ/m \| 2 |
+| impact\_strength | X-Y | 33.7 ± 1.4 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y)un-notched \| ISO 179, GB/T 1043 \| 33.7 ± 1.4 kJ/m \| 2 |
+| impact\_strength | Z | 27.6 ± 3.7 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (Z) un-notched \| 27.6 ± 3.7 kJ/m \| 2 |
+| tensile\_modulus | X-Y | 3131.7 ± 124.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) \| ISO 527, GB/T 1040 \| 3131.7 ± 124.2 MPa |
+| tensile\_modulus | Z | 1622 ± 71.7 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) \| ISO 527, GB/T 1040 \| 1622.0 ± 71.7 MPa |
+| tensile\_strength | X-Y | 71.7 ± 0.7 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 71.7 ± 0.7 MPa |
+| tensile\_strength | Z | 42.1 ± 1.8 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) \| ISO 527, GB/T 1040 \| 42.1 ± 1.8 MPa |
+| elongation\_at\_break | X-Y | 5.3 ± 0.3 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) \| ISO 527, GB/T 1040 \| 5.3 ± 0.3 % |
+| elongation\_at\_break | Z | 5.3 ± 1.2 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) \| ISO 527, GB/T 1040 \| 5.3 ± 1.2 % |
+| flexural\_modulus | X-Y | 2652.7 ± 57.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) \| ISO 178, GB/T 9341 \| 2652.7 ± 57.2 MPa |
+| flexural\_modulus | Z | 1145.9 ± 76.9 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (Z) \| ISO 178, GB/T 9341 \| 1145.9 ± 76.9 MPa |
+| flexural\_strength | X-Y | 91.8 ± 1.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) \| ISO 178, GB/T 9341 \| 91.8 ± 1.5 MPa |
+| flexural\_strength | Z | 52.2 ± 1.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (Z) \| ISO 178, GB/T 9341 \| 52.2 ± 1.5 MPa |
+| impact\_strength\_notched | X-Y | 10.2 ± 0.8 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y) notched \| 10.2 ± 0.8 kJ/m \| 2 |
+| impact\_strength | X-Y | 41.2 ± 4.4 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y)un-notched \| ISO 179, GB/T 1043 \| 41.2 ± 4.4 kJ/m \| 2 |
+| impact\_strength | Z | 20.6 ± 4.7 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (Z) un-notched \| 20.6 ± 4.7 kJ/m \| 2 |
+
+#### PA6-CF20
+
+From <https://fiberon.polymaker.com/wp-content/uploads/TDS_FIBERON-PA6-CF20_V1.1_EN.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | X-Y | 8636.5 ± 211.4 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) \| ISO 527, GB/T 1040 \| 8636.5 ± 211.4 MPa |
+| tensile\_modulus | Z | 3759.5 ± 118.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) \| ISO 527, GB/T 1040 \| 3759.5 ± 118.5 MPa |
+| tensile\_strength | X-Y | 109.3 ± 2.4 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 109.3 ± 2.4 MPa |
+| tensile\_strength | Z | 54 ± 5.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) \| ISO 527, GB/T 1040 \| 54.0 ± 5.2 MPa |
+| elongation\_at\_break | X-Y | 2.1 ± 0.2 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) \| ISO 527, GB/T 1040 \| 2.1 ± 0.2% |
+| elongation\_at\_break | Z | 1.9 ± 0.4 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) \| ISO 527, GB/T 1040 \| 1.9 ± 0.4 % |
+| flexural\_modulus | X-Y | 7037.6 ± 205.4 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) \| ISO 178, GB/T 9341 \| 7037.6 ± 205.4 MPa |
+| flexural\_modulus | Z | 2975.3 ± 174.3 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (Z) \| ISO 178, GB/T 9341 \| 2975.3 ± 174.3 MPa |
+| flexural\_strength | X-Y | 161 ± 3.9 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) \| ISO 178, GB/T 9341 \| 161.0 ± 3.9 MPa |
+| flexural\_strength | Z | 71.3 ± 17.7 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (Z) \| ISO 178, GB/T 9341 \| 71.3 ± 17.7 MPa |
+| impact\_strength\_notched | X-Y | 11 ± 0.3 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y) notched \| 11.0 ± 0.3 kJ/m \| 2 |
+| impact\_strength | X-Y | 24 ± 1 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y)un-notched \| ISO 179, GB/T 1043 \| 24.0 ± 1.0 kJ/m \| 2 |
+| impact\_strength | Z | 7.5 ± 2.7 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (Z) un-notched \| 7.5 ± 2.7 kJ/m \| 2 |
+| tensile\_modulus | X-Y | 2508.1 ± 82.6 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) \| ISO 527, GB/T 1040 \| 2508.1 ± 82.6 MPa |
+| tensile\_modulus | Z | 1056.1 ± 127.9 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) \| ISO 527, GB/T 1040 \| 1056.1 ± 127.9 MPa |
+| tensile\_strength | X-Y | 54.7 ± 1.1 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 54.7 ± 1.1 MPa |
+| tensile\_strength | Z | 25.5 ± 1.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) \| ISO 527, GB/T 1040 \| 25.5 ± 1.2 MPa |
+| elongation\_at\_break | X-Y | 7 ± 0.9 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) \| ISO 527, GB/T 1040 \| 7.0 ± 0.9% |
+| elongation\_at\_break | Z | 6.7 ± 1.7 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) \| ISO 527, GB/T 1040 \| 6.7 ± 1.7% |
+| flexural\_modulus | X-Y | 2286.2 ± 185.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) \| ISO 178, GB/T 9341 \| 2286.2 ± 185.2 MPa |
+| flexural\_modulus | Z | 801.1 ± 24.1 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (Z) \| ISO 178, GB/T 9341 \| 801.1 ± 24.1 MPa |
+| flexural\_strength | X-Y | 64.9 ± 4.9 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) \| ISO 178, GB/T 9341 \| 64.9 ± 4.9 MPa |
+| flexural\_strength | Z | 29.2 ± 1 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (Z) \| ISO 178, GB/T 9341 \| 29.2 ± 1.0 MPa |
+| impact\_strength\_notched | X-Y | 35.6 ± 1.2 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y) notched \| 35.6 ± 1.2 kJ/m \| 2 |
+| impact\_strength | X-Y | 73 ± 2 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y)un-notched \| ISO 179, GB/T 1043 \| 73.0 ± 2.0 kJ/m \| 2 |
+| impact\_strength | Z | 25.2 ± 3.2 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (Z) un-notched \| 25.2 ± 3.2 kJ/m \| 2 |
+
+#### PA6-GF25
+
+From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/TDS_FIBERON_PA6-GF25_V1.1_EN.pdf?v=1733846089> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | X-Y | 5356.9 ± 211 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) \| ISO 527, GB/T 1040 \| 5356.9 ± 211.0 MPa |
+| tensile\_modulus | Z | 3375.9 ± 142.1 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) \| ISO 527, GB/T 1040 \| 3375.9 ± 142.1 MPa |
+| tensile\_strength | X-Y | 80.1 ± 1.8 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 80.1 ± 1.8 MPa |
+| tensile\_strength | Z | 60.7 ± 1.1 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) \| ISO 527, GB/T 1040 \| 60.7 ± 1.1 MPa |
+| elongation\_at\_break | X-Y | 2.4 ± 0.2 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) \| ISO 527, GB/T 1040 \| 2.4 ± 0.2 % |
+| elongation\_at\_break | Z | 4 ± 0.4 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) \| ISO 527, GB/T 1040 \| 4.0 ± 0.4 % |
+| flexural\_modulus | X-Y | 4314.2 ± 120.6 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) \| ISO 178, GB/T 9341 \| 4314.2 ± 120.6 MPa |
+| flexural\_modulus | Z | 2849.5 ± 282.1 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (Z) \| ISO 178, GB/T 9341 \| 2849.5 ± 282.1 MPa |
+| flexural\_strength | X-Y | 133.8 ± 4.7 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) \| ISO 178, GB/T 9341 \| 133.8 ± 4.7 MPa |
+| flexural\_strength | Z | 99.9 ± 3.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (Z) \| ISO 178, GB/T 9341 \| 99.9 ± 3.2 MPa |
+| impact\_strength\_notched | X-Y | 10 ± 0.7 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y) notched \| 10.0 ± 0.7 kJ/m \| 2 |
+| impact\_strength | X-Y | 27.4 ± 0.5 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y)un-notched \| ISO 179, GB/T 1043 \| 27.4 ± 0.5 kJ/m \| 2 |
+| impact\_strength | Z | 16.2 ± 4 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (Z) un-notched \| 16.2 ± 4.0 kJ/m \| 2 |
+| tensile\_modulus | X-Y | 1793.6 ± 83.9 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) \| ISO 527, GB/T 1040 \| 1793.6 ± 83.9 MPa |
+| tensile\_modulus | Z | 1164.7 ± 117.7 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) \| ISO 527, GB/T 1040 \| 1164.7 ± 117.7 MPa |
+| tensile\_strength | X-Y | 40.2 ± 2.1 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 40.2 ± 2.1 MPa |
+| tensile\_strength | Z | 26.3 ± 1.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) \| ISO 527, GB/T 1040 \| 26.3 ± 1.5 MPa |
+| elongation\_at\_break | X-Y | 4.2 ± 0.7 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) \| ISO 527, GB/T 1040 \| 4.2 ± 0.7 % |
+| elongation\_at\_break | Z | 7.1 ± 0.9 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) \| ISO 527, GB/T 1040 \| 7.1 ± 0.9 % |
+| flexural\_modulus | X-Y | 1448.1 ± 38.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) \| ISO 178, GB/T 9341 \| 1448.1 ± 38.5 MPa |
+| flexural\_modulus | Z | 836.3 ± 22.6 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (Z) \| ISO 178, GB/T 9341 \| 836.3 ± 22.6 MPa |
+| flexural\_strength | X-Y | 47.8 ± 1.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) \| ISO 178, GB/T 9341 \| 47.8 ± 1.2 MPa |
+| flexural\_strength | Z | 33.8 ± 0.8 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (Z) \| ISO 178, GB/T 9341 \| 33.8 ± 0.8 MPa |
+| impact\_strength\_notched | X-Y | 28 ± 1 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y) notched \| 28.0 ± 1.0 kJ/m \| 2 |
+| impact\_strength | X-Y | 82.1 ± 2.9 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y)un-notched \| ISO 179, GB/T 1043 \| 82.1 ± 2.9 kJ/m \| 2 |
+| impact\_strength | Z | 17.5 ± 2.4 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (Z) un-notched \| 17.5 ± 2.4 kJ/m \| 2 |
+
+#### PA612-CF15
+
+From <https://fiberon.polymaker.com/wp-content/uploads/TDS_FIBERON-PA612-CF15_V1.1_EN.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | X-Y | 5136.7 ± 192.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) \| ISO 527, GB/T 1040 \| 5136.7 ± 192.2 MPa |
+| tensile\_modulus | Z | 2786.4 ± 78.4 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) \| ISO 527, GB/T 1040 \| 2786.4 ± 78.4 MPa |
+| tensile\_strength | X-Y | 91.9 ± 2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 91.9 ± 2.0 MPa |
+| tensile\_strength | Z | 48.3 ± 3.9 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) \| ISO 527, GB/T 1040 \| 48.3 ± 3.9 MPa |
+| elongation\_at\_break | X-Y | 2.6 ± 0.2 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) \| ISO 527, GB/T 1040 \| 2.6 ± 0.2 % |
+| elongation\_at\_break | Z | 2.1 ± 0.2 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) \| ISO 527, GB/T 1040 \| 2.1 ± 0.2 % |
+| flexural\_modulus | X-Y | 4583.5 ± 62.7 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) \| ISO 178, GB/T 9341 \| 4583.5 ± 62.7 MPa |
+| flexural\_modulus | Z | 2264.8 ± 203.8 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (Z) \| ISO 178, GB/T 9341 \| 2264.8 ± 203.8 MPa |
+| flexural\_strength | X-Y | 138 ± 2.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) \| ISO 178, GB/T 9341 \| 138.0 ± 2.2 MPa |
+| flexural\_strength | Z | 73.5 ± 3.9 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (Z) \| ISO 178, GB/T 9341 \| 73.5 ± 3.9 MPa |
+| impact\_strength\_notched | X-Y | 8.1 ± 0.8 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y) notched \| 8.1 ± 0.8 kJ/m \| 2 |
+| impact\_strength | X-Y | 29.9 ± 1.6 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y)un-notched \| ISO 179, GB/T 1043 \| 29.9 ± 1.6 kJ/m \| 2 |
+| impact\_strength | Z | 12.6 ± 1.4 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (Z) un-notched \| 12.6 ± 1.4 kJ/m \| 2 |
+| tensile\_modulus | X-Y | 3990.8 ± 136.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) \| ISO 527, GB/T 1040 \| 3990.8 ± 136.5 MPa |
+| tensile\_modulus | Z | 2386.8 ± 150.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) \| ISO 527, GB/T 1040 \| 2386.8 ± 150.2 MPa |
+| tensile\_strength | X-Y | 83.1 ± 2.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 83.1 ± 2.2 MPa |
+| tensile\_strength | Z | 35.6 ± 3 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) \| ISO 527, GB/T 1040 \| 35.6 ± 3.0 MPa |
+| elongation\_at\_break | X-Y | 4.1 ± 0.3 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) \| ISO 527, GB/T 1040 \| 4.1 ± 0.3 % |
+| elongation\_at\_break | Z | 1.7 ± 0.2 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) \| ISO 527, GB/T 1040 \| 1.7 ± 0.2 % |
+| flexural\_modulus | X-Y | 3888.3 ± 56.3 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) \| ISO 178, GB/T 9341 \| 3888.3 ± 56.3 MPa |
+| flexural\_modulus | Z | 1764.5 ± 98.9 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (Z) \| ISO 178, GB/T 9341 \| 1764.5 ± 98.9 MPa |
+| flexural\_strength | X-Y | 118.1 ± 1.6 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) \| ISO 178, GB/T 9341 \| 118.1 ± 1.6 MPa |
+| flexural\_strength | Z | 64.6 ± 2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (Z) \| ISO 178, GB/T 9341 \| 64.6 ± 2.0 MPa |
+| impact\_strength\_notched | X-Y | 7.7 ± 0.5 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y) notched \| 7.7 ± 0.5 kJ/m \| 2 |
+| impact\_strength | X-Y | 41 ± 1.4 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y)un-notched \| ISO 179, GB/T 1043 \| 41.0 ± 1.4 kJ/m \| 2 |
+| impact\_strength | Z | 17.6 ± 2 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (Z) un-notched \| 17.6 ± 2.0 kJ/m \| 2 |
+
+#### PA612-ESD
+
+From <https://fiberon.polymaker.com/wp-content/uploads/TDS_FIBERON-PA612-ESD_V1.0_EN.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | X-Y | 4293.7 ± 116.4 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) \| ISO 527, GB/T 1040 \| 4293.7 ± 116.4 MPa |
+| tensile\_modulus | Z | 1784.4 ± 102.8 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) \| ISO 527, GB/T 1040 \| 1784.4 ± 102.8 MPa |
+| tensile\_strength | X-Y | 84.3 ± 2.3 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 84.3 ± 2.3 MPa |
+| tensile\_strength | Z | 21.5 ± 2.7 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) \| ISO 527, GB/T 1040 \| 21.5 ± 2.7 MPa |
+| elongation\_at\_break | X-Y | 3 ± 0.1 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) \| ISO 527, GB/T 1040 \| 3.0 ± 0.1 % |
+| elongation\_at\_break | Z | 1.4 ± 0.1 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) \| ISO 527, GB/T 1040 \| 1.4 ± 0.1 % |
+| flexural\_modulus | X-Y | 3745.5 ± 292.6 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) \| ISO 178, GB/T 9341 \| 3745.5 ± 292.6 MPa |
+| flexural\_modulus | Z | 1362.3 ± 111.7 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (Z) \| ISO 178, GB/T 9341 \| 1362.3 ± 111.7 MPa |
+| flexural\_strength | X-Y | 116.2 ± 5.9 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) \| ISO 178, GB/T 9341 \| 116.2 ± 5.9 MPa |
+| flexural\_strength | Z | 39.5 ± 1.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (Z) \| ISO 178, GB/T 9341 \| 39.5 ± 1.5 MPa |
+| impact\_strength\_notched | X-Y | 5.9 ± 0.4 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y) notched \| 5.9 ± 0.4 kJ/m \| 2 |
+| impact\_strength | X-Y | 24.1 ± 2.4 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y)un-notched \| ISO 179, GB/T 1043 \| 24.1 ± 2.4 kJ/m \| 2 |
+| impact\_strength | Z | 4.5 ± 0.2 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (Z) un-notched \| 4.5 ± 0.2 kJ/m \| 2 |
+| tensile\_modulus | X-Y | 3730.8 ± 156.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) \| ISO 527, GB/T 1040 \| 3730.8 ± 156.2 MPa |
+| tensile\_modulus | Z | 1343.9 ± 99.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) \| ISO 527, GB/T 1040 \| 1343.9 ± 99.5 MPa |
+| tensile\_strength | X-Y | 73.6 ± 2.3 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 73.6 ± 2.3 MPa |
+| tensile\_strength | Z | 19.2 ± 1.6 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) \| ISO 527, GB/T 1040 \| 19.2 ± 1.6 MPa |
+| elongation\_at\_break | X-Y | 4.2 ± 0.4 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) \| ISO 527, GB/T 1040 \| 4.2 ± 0.4 % |
+| elongation\_at\_break | Z | 1.9 ± 0.2 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) \| ISO 527, GB/T 1040 \| 1.9 ± 0.2 % |
+| flexural\_modulus | X-Y | 3056.1 ± 175.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) \| ISO 178, GB/T 9341 \| 3056.1 ± 175.5 MPa |
+| flexural\_modulus | Z | 1420.1 ± 114 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (Z) \| ISO 178, GB/T 9341 \| 1420.1 ± 114.0 MPa |
+| flexural\_strength | X-Y | 102.6 ± 4.8 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) \| ISO 178, GB/T 9341 \| 102.6 ± 4.8 MPa |
+| flexural\_strength | Z | 40.5 ± 1.3 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (Z) \| ISO 178, GB/T 9341 \| 40.5 ± 1.3 MPa |
+| impact\_strength\_notched | X-Y | 4.9 ± 0.3 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y) notched \| 4.9 ± 0.3 kJ/m \| 2 |
+| impact\_strength | X-Y | 33.6 ± 2 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y)un-notched \| ISO 179, GB/T 1043 \| 33.6 ± 2.0 kJ/m \| 2 |
+| impact\_strength | Z | 3.6 ± 0.1 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (Z) un-notched \| 3.6 ± 0.1 kJ/m \| 2 |
+
+#### PET-CF17
+
+From <https://fiberon.polymaker.com/wp-content/uploads/TDS_FIBERON-PET-CF17_V1.0_EN-1.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | X-Y | 5481 ± 223.7 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) \| ISO 527, GB/T 1040 \| 5481.0 ± 223.7 MPa |
+| tensile\_modulus | Z | 3558.8 ± 260.4 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) \| ISO 527, GB/T 1040 \| 3558.8 ± 260.4 MPa |
+| tensile\_strength | X-Y | 65.9 ± 1 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 65.9 ± 1.0 MPa |
+| tensile\_strength | Z | 27.9 ± 1.3 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) \| ISO 527, GB/T 1040 \| 27.9 ± 1.3 MPa |
+| elongation\_at\_break | X-Y | 2.4 ± 0.5 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) \| ISO 527, GB/T 1040 \| 2.4 ± 0.5% |
+| elongation\_at\_break | Z | 0.8 ± 0.1 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) \| ISO 527, GB/T 1040 \| 0.8 ± 0.1% |
+| flexural\_modulus | X-Y | 4744.4 ± 136.3 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) \| ISO 178, GB/T 9341 \| 4744.4± 136.3 MPa |
+| flexural\_modulus | Z | 2768.2 ± 422.6 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (Z) \| ISO 178, GB/T 9341 \| 2768.2 ± 422.6 MPa |
+| flexural\_strength | X-Y | 109.3 ± 2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) \| ISO 178, GB/T 9341 \| 109.3 ± 2.0 MPa |
+| flexural\_strength | Z | 43.4 ± 8.8 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (Z) \| ISO 178, GB/T 9341 \| 43.4 ± 8.8 MPa |
+| impact\_strength\_notched | X-Y | 5.1 ± 0.2 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y) notched \| 5.1 ± 0.2 kJ/m \| 2 |
+| impact\_strength | X-Y | 25.1 ± 2.8 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y)un-notched \| ISO 179, GB/T 1043 \| 25.1 ± 2.8 kJ/m \| 2 |
+| impact\_strength | Z | 3.1 ± 0.7 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (Z) un-notched \| 3.1 ± 0.7 kJ/m \| 2 |
+
+#### PET-GF15
+
+From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/TDS_FIBERON_PET-GF15_Compressed-compressed.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection\_18 | — | 87.3 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Heat deflection temp. \| ISO 75 1.8MPa \| 87.3°C (annealed) |
+| heat\_deflection\_045 | — | 133.7 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Heat deflection temp. \| ISO 75 0.45MPa \| 133.7°C (annealed) |
+| heat\_deflection\_18 | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Heat deflection temp. \| ISO 75 1.8MPa \| 71.8 (as printed) |
+| heat\_deflection\_045 | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Heat deflection temp. \| ISO 75 0.45MPa \| 81.6 (as printed) |
+| tensile\_modulus | X-Y | 4144.2 ± 133.3 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) \| ISO 527, GB/T 1040 \| 4144.2 ± 133.3 MPa |
+| tensile\_modulus | Z | 3428.9 ± 257.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) \| ISO 527, GB/T 1040 \| 3428.9 ± 257.2 MPa |
+| tensile\_strength | X-Y | 59.9 ± 0.8 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 59.9 ± 0.8 MPa |
+| tensile\_strength | Z | 48.2 ± 0.3 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) \| ISO 527, GB/T 1040 \| 48.2 ± 0.3 MPa |
+| elongation\_at\_break | X-Y | 4 ± 0.5 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) \| ISO 527, GB/T 1040 \| 4.0 ± 0.5% |
+| elongation\_at\_break | Z | 2.6 ± 0.1 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) \| ISO 527, GB/T 1040 \| 2.6 ± 0.1% |
+| flexural\_modulus | X-Y | 3705.4 ± 84.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) \| ISO 178, GB/T 9341 \| 3705.4 ± 84.5 MPa |
+| flexural\_modulus | Z | 2998.4 ± 92.3 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (Z) \| ISO 178, GB/T 9341 \| 2998.4 ± 92.3 MPa |
+| flexural\_strength | X-Y | 104.2 ± 2.4 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) \| ISO 306, GB/T 1633 \| 104.2 ± 2.4 MPa |
+| flexural\_strength | Z | 80.3 ± 2.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (Z) \| ISO 306, GB/T 1633 \| 80.3 ± 2.5 MPa |
+| impact\_strength\_notched | X-Y | 8.7 ± 0.6 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y) notched \| 8.7 ± 0.6 kJ/m \| 2 |
+| impact\_strength | X-Y | 27.2 ± 2 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y)un-notched \| ISO 179, GB/T 1043 \| 27.2 ± 2.0 kJ/m \| 2 |
+| impact\_strength | Z | 13.9 ± 1.6 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (Z) un-notched \| 13.9 ± 1.6 kJ/m \| 2 |
+
+#### PETG-rCF08
+
+From <https://fiberon.polymaker.com/wp-content/uploads/TDS_FIBERON-PETG-rCF08_V1.0_EN-1.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| impact\_strength | Z | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Charpy impact strength (Z) un-notched |
+
+#### PPS-CF10
+
+From <https://fiberon.polymaker.com/wp-content/uploads/TDS_FIBERON-PPS-CF10_V1.1_EN-1.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | X-Y | 5446.7 ± 149 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) \| ISO 527, GB/T 1040 \| 5446.7 ± 149.0 MPa |
+| tensile\_modulus | Z | 2790 ± 152.6 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) \| ISO 527, GB/T 1040 \| 2790.0 ± 152.6 MPa |
+| tensile\_strength | X-Y | 59.4 ± 1.3 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 59.4 ± 1.3 MPa |
+| tensile\_strength | Z | 32 ± 5.1 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) \| ISO 527, GB/T 1040 \| 32.0 ± 5.1 MPa |
+| elongation\_at\_break | X-Y | 1.4 ± 0.1 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) \| ISO 527, GB/T 1040 \| 1.4 ± 0.1% |
+| elongation\_at\_break | Z | 1.6 ± 0.2 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) \| ISO 527, GB/T 1040 \| 1.6 ± 0.2% |
+| flexural\_modulus | X-Y | 4646.9 ± 136.9 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) \| ISO 178, GB/T 9341 \| 4646.9 ± 136.9 MPa |
+| flexural\_modulus | Z | 2619.3 ± 155.3 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (Z) \| ISO 178, GB/T 9341 \| 2619.3 ± 155.3 MPa |
+| flexural\_strength | X-Y | 94.3 ± 1.9 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) \| ISO 178, GB/T 9341 \| 94.3 ± 1.9 MPa |
+| flexural\_strength | Z | 30 ± 5.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (Z) \| ISO 178, GB/T 9341 \| 30.0 ± 5.2 MPa |
+| impact\_strength\_notched | X-Y | 5.3 ± 0.2 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y) notched \| 5.3 ± 0.2 kJ/m \| 2 |
+| impact\_strength | X-Y | 11.4 ± 0.7 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y)un-notched \| ISO 179, GB/T 1043 \| 11.4 ± 0.7 kJ/m \| 2 |
+| impact\_strength | Z | 4.1 ± 1.3 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (Z) un-notched \| 4.1 ± 1.3 kJ/m \| 2 |
+
+#### PPS-GF20
+
+From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/TDS_FIBERON_PPS-GF20_V1.1.pdf?v=1752777698> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection\_18 | — | 125.8 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Heat deflection temp. \| ISO 75 1.8MPa \| 125.8 °C |
+| heat\_deflection\_045 | — | 236.3 °C | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Heat deflection temp. \| ISO 75 0.45MPa \| 236.3 °C |
+| tensile\_modulus | X-Y | 4552 ± 54.6 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) \| ISO 527, GB/T 1040 \| 4552.0 ± 54.6 MPa |
+| tensile\_modulus | Z | 2557.2 ± 101.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) \| ISO 527, GB/T 1040 \| 2557.2 ± 101.2 MPa |
+| tensile\_strength | X-Y | 64.1 ± 2.1 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 64.1 ± 2.1 MPa |
+| tensile\_strength | Z | 22.9 ± 0.8 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) \| ISO 527, GB/T 1040 \| 22.9 ± 0.8 MPa |
+| elongation\_at\_break | X-Y | 2 ± 0.2 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) \| ISO 527, GB/T 1040 \| 2.0 ± 0.2% |
+| elongation\_at\_break | Z | 1.1 ± 0.1 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) \| ISO 527, GB/T 1040 \| 1.1 ± 0.1 % |
+| flexural\_modulus | X-Y | 4110.7 ± 124.9 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) \| ISO 178, GB/T 9341 \| 4110.7 ± 124.9 MPa |
+| flexural\_modulus | Z | 2605.7 ± 101.8 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (Z) \| ISO 178, GB/T 9341 \| 2605.7 ± 101.8 MPa |
+| flexural\_strength | X-Y | 102.3 ± 3.7 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) \| ISO 178, GB/T 9341 \| 102.3 ± 3.7 MPa |
+| flexural\_strength | Z | 45.7 ± 1.1 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (Z) \| ISO 178, GB/T 9341 \| 45.7 ± 1.1 MPa |
+| impact\_strength\_notched | X-Y | 7.3 ± 0.2 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y) notched \| 7.3 ± 0.2 kJ/m \| 2 |
+| impact\_strength | X-Y | 27.3 ± 1.1 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (X-Y)un-notched \| ISO 179, GB/T 1043 \| 27.3 ± 1.1 kJ/m \| 2 |
+| impact\_strength | Z | 4.3 ± 0.3 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Charpy impact strength (Z) un-notched \| 4.3 ± 0.3 kJ/m \| 2 |
+
 ### Overture
 
 #### ABS
@@ -1464,6 +1725,69 @@ From <https://overture3d.com/cdn/shop/files/OVERTURE_PLA___TDS_EN_5.2.1.pdf> (`m
 | tensile\_strength | X-Y | 46 ± 0.5 MPa | `doubted` | it depends on its test piece, and its reader doubts the sheet's word that they were printed: at 240 °C, outside the 190–230 °C it recommends | Tensile strength (X-Y) ISO 527, GB/T 1040 46.0 ± 0.5 (MPa) |
 | tensile\_strength | Z | 37.3 ± 0.7 MPa | `doubted` | it depends on its test piece, and its reader doubts the sheet's word that they were printed: at 240 °C, outside the 190–230 °C it recommends | Tensile strength (Z) ISO 527, GB/T 1040 37.3 ± 0.7 (MPa) |
 | impact\_strength | Z | 15.4 ± 1.7 kJ/m2 | `doubted` | it depends on its test piece, and its reader doubts the sheet's word that they were printed: at 240 °C, outside the 190–230 °C it recommends | Charpy impact strength (Z) ISO 179, GB/T 1043 15.4± 1.7(kJ/㎡) |
+
+### PolyFlex
+
+#### TPU95
+
+From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolyFlex_TPU95_TDS_EN_V5.4.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Density ISO1183, GB/T1033 1.20-1.24 g/cm3 at 23 °C |
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt index 210°C, 1.2 kg 3-6 g/10min |
+
+### PolyLite
+
+#### ABS
+
+From <https://polymaker.com/wp-content/uploads/lana-downloads/TDS_Polymaker_PolyLite-ABS_V5.6_2025-12-30_EN.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt index \| 220°C, 2.16 kg \| 9-14 g/10min |
+| tensile\_strength | X-Y | 33.4 ± 92.7 MPa | `failed_check` | ± 92.7 is larger than the value | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 33.4 ± 92.7 MPa |
+
+#### ASA
+
+From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolyLite_ASA_TDS_EN_V5.4.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | X-Y | — | `excluded_by_rule` | its ± is drawn as two marks apart from its numbers, so they cannot be told apart | Young’s modulus (X-Y) \| ISO 527, GB/T 1040 \| 2379 157 MPa \| + \| \_ |
+| tensile\_modulus | Z | — | `excluded_by_rule` | its ± is drawn as two marks apart from its numbers, so they cannot be told apart | Young’s modulus (Z) \| ISO 527, GB/T 1040 \| 1965 136 MPa \| + \| \_ |
+| tensile\_strength | X-Y | — | `excluded_by_rule` | its ± is drawn as two marks apart from its numbers, so they cannot be told apart | Tensile strength (X-Y) \| ISO 527, GB/T 1040 \| 43.8 0.8 MPa \| + \| \_ |
+| tensile\_strength | Z | — | `excluded_by_rule` | its ± is drawn as two marks apart from its numbers, so they cannot be told apart | Tensile strength (Z) \| ISO 527, GB/T 1040 \| 32 1.8 MPa \| + \| \_ |
+| elongation\_at\_break | X-Y | — | `excluded_by_rule` | its ± is drawn as two marks apart from its numbers, so they cannot be told apart | Elongation at break (X-Y) \| ISO 527, GB/T 1040 \| 6.7 0.6% \| + \| \_ |
+| elongation\_at\_break | Z | — | `excluded_by_rule` | its ± is drawn as two marks apart from its numbers, so they cannot be told apart | Elongation at break (Z) \| ISO 527, GB/T 1040 \| 1.65 0.2% \| + \| \_ |
+| flexural\_modulus | X-Y | — | `excluded_by_rule` | its ± is drawn as two marks apart from its numbers, so they cannot be told apart | Bending modulus (X-Y) \| ISO 178, GB/T 9341 \| 3206 108 MPa \| + \| \_ |
+| flexural\_strength | X-Y | — | `excluded_by_rule` | its ± is drawn as two marks apart from its numbers, so they cannot be told apart | Bending strength (X-Y) \| ISO 178, GB/T 9341 \| 73.4 2.1 MPa \| + \| \_ |
+| impact\_strength\_notched | X-Y | — | `excluded_by_rule` | its ± is drawn as two marks apart from its numbers, so they cannot be told apart | Notched Charpy impact strength (X-Y) \| ISO 179, GB/T 1043 \| 10.3 0.4 kJ/m \| + \| \_ |
+| impact\_strength\_notched | Z | — | `excluded_by_rule` | its ± is drawn as two marks apart from its numbers, so they cannot be told apart | Notched Charpy impact strength (Z) \| ISO 179, GB/T 1043 \| 6.7 1.4 kJ/m \| + \| \_ |
+
+#### CosPLA Version A
+
+From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/cospla_A_and_B_TDS_5.4.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| elongation\_at\_break | Z | 1.1 ± 0.1 MPa | `failed_check` | elongation\_at\_break should be in %, not MPa | Elongation at break (Z) 1.1 ± 0.1 MPa |
+
+#### PC
+
+From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolyLite_PC_TDS_EN_V5.4.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt index 260°C, 2.16kg 8-11 g/10min |
+
+#### PLA
+
+From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolyLite_PLA_TDS_EN_V5.4.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Melt index 210°C, 2.16kg 7-11 g/10min |
 
 ### Polymaker
 
@@ -1619,15 +1943,40 @@ From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolyMide_CoPA_TDS_V
 
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
-| tensile\_modulus | X-Y | 724 ± 61 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Young’s modulus (X-Y) ISO 527, GB/T 1040 724 ± 61 MPa |
-| tensile\_modulus | Z | 660 ± 29 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Young’s modulus (Z) 660 ± 29 MPa |
-| tensile\_strength | X-Y | 34.3 ± 2.5 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Tensile strength (X-Y) ISO 527, GB/T 1040 34.3 ± 2.5 MPa |
-| tensile\_strength | Z | 13.7 ± 1.2 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Tensile strength (Z) 13.7 ± 1.2 MPa |
-| elongation\_at\_break | X-Y | 13.2 ± 2.3 % | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Elongation at break (X-Y) ISO 527, GB/T 1040 13.2 ± 2.3 % |
-| elongation\_at\_break | Z | 1.7 ± 0.2 % | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Elongation at break (Z) 1.7 ± 0.2 % |
-| flexural\_modulus | X-Y | 636 ± 11 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Bending modulus (X-Y) ISO 178, GB/T 9341 636 ± 11 MPa |
-| flexural\_strength | X-Y | 22.6 ± 0.5 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Bending strength (X-Y) ISO 178, GB/T 9341 22.6 ± 0.5 MPa |
-| impact\_strength\_notched | X-Y | 27.7 ± 1.2 kJ/m2 | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Notched Charpy impact strength (X-Y) ISO 179, GB/T 1043 27.7 ± 1.2 kJ/m2 |
+| tensile\_modulus | X-Y | 2703 ± 259 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) ISO 527, GB/T 1040 2703 ± 259 MPa |
+| tensile\_modulus | Z | 2209 ± 59 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) 2209 ± 59 MPa |
+| tensile\_strength | X-Y | 78 ± 0.7 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) ISO 527, GB/T 1040 78.0 ± 0.7 MPa |
+| tensile\_strength | Z | 45.8 ± 1.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) 45.8 ± 1.5 MPa |
+| elongation\_at\_break | X-Y | 12.7 ± 2.1 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) ISO 527, GB/T 1040 12.7 ± 2.1 % |
+| elongation\_at\_break | Z | 1.3 ± 0.1 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) 1.3 ± 0.1 % |
+| flexural\_modulus | X-Y | 2510 ± 25 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) ISO 178, GB/T 9341 2510 ± 25 MPa |
+| flexural\_strength | X-Y | 109.8 ± 1.3 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) ISO 178, GB/T 9341 109.8 ± 1.3 MPa |
+| impact\_strength\_notched | X-Y | 6.9 ± 1.4 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Notched Charpy impact strength (X-Y) ISO 179, GB/T 1043 6.9 ± 1.4 kJ/m2 |
+| tensile\_modulus | X-Y | 724 ± 61 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) ISO 527, GB/T 1040 724 ± 61 MPa |
+| tensile\_modulus | Z | 660 ± 29 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) 660 ± 29 MPa |
+| tensile\_strength | X-Y | 34.3 ± 2.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) ISO 527, GB/T 1040 34.3 ± 2.5 MPa |
+| tensile\_strength | Z | 13.7 ± 1.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) 13.7 ± 1.2 MPa |
+| elongation\_at\_break | X-Y | 13.2 ± 2.3 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) ISO 527, GB/T 1040 13.2 ± 2.3 % |
+| elongation\_at\_break | Z | 1.7 ± 0.2 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) 1.7 ± 0.2 % |
+| flexural\_modulus | X-Y | 636 ± 11 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) ISO 178, GB/T 9341 636 ± 11 MPa |
+| flexural\_strength | X-Y | 22.6 ± 0.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) ISO 178, GB/T 9341 22.6 ± 0.5 MPa |
+| impact\_strength\_notched | X-Y | 27.7 ± 1.2 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Notched Charpy impact strength (X-Y) ISO 179, GB/T 1043 27.7 ± 1.2 kJ/m2 |
+
+#### Polysonic PLA
+
+From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolySonic_PLA_TDS_EN_V5.4.pdf?v=1731949179> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | X-Y | 2649.7 ± 78.3 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Young’s modulus (X-Y) ISO 527, GB/T 1040 2649.7 ± 78.3 MPa |
+| tensile\_modulus | Z | 2433.4 ± 79.4 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Young’s modulus (Z) 2433.4 ± 79.4 MPa |
+| tensile\_strength | X-Y | 43.9 ± 0.4 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Tensile strength (X-Y) ISO 527, GB/T 1040 43.9 ± 0.4 MPa |
+| tensile\_strength | Z | 32.4 ± 0.4 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Tensile strength (Z) 32.4 ± 0.4 MPa |
+| elongation\_at\_break | X-Y | 15.1 ± 3.9 % | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Elongation at break (X-Y) ISO 527, GB/T 1040 15.1 ± 3.9 % |
+| elongation\_at\_break | Z | 3.3 ± 0.5 % | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Elongation at break (Z) 3.3 ± 0.5 % |
+| flexural\_modulus | X-Y | 2797.9 ± 40.7 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Bending modulus (X-Y) ISO 178, GB/T 9341 2797.9 ± 40.7 MPa |
+| flexural\_strength | X-Y | 71.4 ± 0.6 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Bending strength (X-Y) ISO 178, GB/T 9341 71.4 ± 0.6 MPa |
+| impact\_strength\_notched | X-Y | 5 ± 0.5 kJ/m2 | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Notched Charpy impact strength (X-Y) ISO 179, GB/T 1043 5.0 ± 0.5 kJ/m2 |
 
 #### PolySupport for PLA
 
@@ -1646,6 +1995,67 @@ From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolySupport_for_PA1
 | vicat\_softening | — | 171 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat softening temperature ISO 306, GB/T 1633 171 °C |
 | heat\_deflection\_18 | — | 53 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat deflection temperature ISO 75 1.8MPa 53 °C |
 | heat\_deflection\_045 | — | 43 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat deflection temperature ISO 75 0.45MPa 43 °C |
+
+### PolyMide
+
+#### PA6 CoPa
+
+From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolyMide_CoPA_TDS_V5.4.pdf?v=1731960892> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | X-Y | 2703 ± 259 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) ISO 527, GB/T 1040 2703 ± 259 MPa |
+| tensile\_modulus | Z | 2209 ± 59 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) 2209 ± 59 MPa |
+| tensile\_strength | X-Y | 78 ± 0.7 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) ISO 527, GB/T 1040 78.0 ± 0.7 MPa |
+| tensile\_strength | Z | 45.8 ± 1.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) 45.8 ± 1.5 MPa |
+| elongation\_at\_break | X-Y | 12.7 ± 2.1 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) ISO 527, GB/T 1040 12.7 ± 2.1 % |
+| elongation\_at\_break | Z | 1.3 ± 0.1 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) 1.3 ± 0.1 % |
+| flexural\_modulus | X-Y | 2510 ± 25 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) ISO 178, GB/T 9341 2510 ± 25 MPa |
+| flexural\_strength | X-Y | 109.8 ± 1.3 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) ISO 178, GB/T 9341 109.8 ± 1.3 MPa |
+| impact\_strength\_notched | X-Y | 6.9 ± 1.4 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Notched Charpy impact strength (X-Y) ISO 179, GB/T 1043 6.9 ± 1.4 kJ/m2 |
+| tensile\_modulus | X-Y | 724 ± 61 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (X-Y) ISO 527, GB/T 1040 724 ± 61 MPa |
+| tensile\_modulus | Z | 660 ± 29 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Young’s modulus (Z) 660 ± 29 MPa |
+| tensile\_strength | X-Y | 34.3 ± 2.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (X-Y) ISO 527, GB/T 1040 34.3 ± 2.5 MPa |
+| tensile\_strength | Z | 13.7 ± 1.2 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Tensile strength (Z) 13.7 ± 1.2 MPa |
+| elongation\_at\_break | X-Y | 13.2 ± 2.3 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (X-Y) ISO 527, GB/T 1040 13.2 ± 2.3 % |
+| elongation\_at\_break | Z | 1.7 ± 0.2 % | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Elongation at break (Z) 1.7 ± 0.2 % |
+| flexural\_modulus | X-Y | 636 ± 11 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending modulus (X-Y) ISO 178, GB/T 9341 636 ± 11 MPa |
+| flexural\_strength | X-Y | 22.6 ± 0.5 MPa | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Bending strength (X-Y) ISO 178, GB/T 9341 22.6 ± 0.5 MPa |
+| impact\_strength\_notched | X-Y | 27.7 ± 1.2 kJ/m2 | `excluded_by_rule` | from annealed pieces: the catalog keeps results as printed | Notched Charpy impact strength (X-Y) ISO 179, GB/T 1043 27.7 ± 1.2 kJ/m2 |
+
+### PolySonic
+
+#### PLA
+
+From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolySonic_PLA_TDS_EN_V5.4.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | X-Y | 2649.7 ± 78.3 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Young’s modulus (X-Y) ISO 527, GB/T 1040 2649.7 ± 78.3 MPa |
+| tensile\_modulus | Z | 2433.4 ± 79.4 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Young’s modulus (Z) 2433.4 ± 79.4 MPa |
+| tensile\_strength | X-Y | 43.9 ± 0.4 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Tensile strength (X-Y) ISO 527, GB/T 1040 43.9 ± 0.4 MPa |
+| tensile\_strength | Z | 32.4 ± 0.4 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Tensile strength (Z) 32.4 ± 0.4 MPa |
+| elongation\_at\_break | X-Y | 15.1 ± 3.9 % | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Elongation at break (X-Y) ISO 527, GB/T 1040 15.1 ± 3.9 % |
+| elongation\_at\_break | Z | 3.3 ± 0.5 % | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Elongation at break (Z) 3.3 ± 0.5 % |
+| flexural\_modulus | X-Y | 2797.9 ± 40.7 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Bending modulus (X-Y) ISO 178, GB/T 9341 2797.9 ± 40.7 MPa |
+| flexural\_strength | X-Y | 71.4 ± 0.6 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Bending strength (X-Y) ISO 178, GB/T 9341 71.4 ± 0.6 MPa |
+| impact\_strength\_notched | X-Y | 5 ± 0.5 kJ/m2 | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Notched Charpy impact strength (X-Y) ISO 179, GB/T 1043 5.0 ± 0.5 kJ/m2 |
+
+#### PLA Pro
+
+From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolySonic_PLA_Pro_TDS_EN_V5.4.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | X-Y | 2305.7 ± 42.9 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Young’s modulus (X-Y) ISO 527, GB/T 1040 2305.7 ± 42.9 MPa |
+| tensile\_modulus | Z | 2102.9 ± 74.3 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Young’s modulus (Z) 2102.9 ± 74.3 MPa |
+| tensile\_strength | X-Y | 39.3 ± 0.5 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Tensile strength (X-Y) ISO 527, GB/T 1040 39.3 ± 0.5 MPa |
+| tensile\_strength | Z | 31.9 ± 0.5 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Tensile strength (Z) 31.9 ± 0.5 MPa |
+| elongation\_at\_break | X-Y | 17.9 ± 5.2 % | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Elongation at break (X-Y) ISO 527, GB/T 1040 17.9 ± 5.2 % |
+| elongation\_at\_break | Z | 3.8 ± 0.2 % | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Elongation at break (Z) 3.8 ± 0.2 % |
+| flexural\_modulus | X-Y | 2544.5 ± 27 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Bending modulus (X-Y) ISO 178, GB/T 9341 2544.5 ± 27.0 MPa |
+| flexural\_strength | X-Y | 64.1 ± 0.6 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Bending strength (X-Y) ISO 178, GB/T 9341 64.1 ± 0.6 MPa |
+| impact\_strength\_notched | X-Y | 19.4 ± 3.4 kJ/m2 | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Notched Charpy impact strength (X-Y) ISO 179, GB/T 1043 19.4 ± 3.4 kJ/m2 |
 
 ### Prusament
 
@@ -2188,6 +2598,12 @@ From <https://media.sunlu.com/prod/20260330/e8b9c06a-4b93-46cb-9532-d9deb185a7c8
 | Filament | Sheet | Why |
 |---|---|---|
 | TPU | <https://overture3d.com/cdn/shop/files/OVERTURE_TPU_95A_2.0_TDS_EN.pdf> | not a template this reader knows; held back |
+
+### Panchroma
+
+| Filament | Sheet | Why |
+|---|---|---|
+| Temp Shift PLA | <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/TDS_PANCHROMA_V2.pdf> | the sheet has no column for "Temp Shift PLA"; held back |
 
 ### Polymaker
 
