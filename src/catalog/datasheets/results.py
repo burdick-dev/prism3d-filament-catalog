@@ -10,6 +10,9 @@ from catalog.datasheets.rows import label_of, read_row
 #: Why a row that cannot be read as one exact result is held back.
 NOT_EXACT = "not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together"
 
+#: Why a result from annealed pieces is left out: one from annealed pieces has no place in the catalog.
+ANNEALED = "from annealed pieces: the catalog keeps results as printed"
+
 
 def keep(read: Reading, result: Measurement, seen: set[str]) -> None:
     """A result into ``read``: density as the filament's, and the first of a property and direction.

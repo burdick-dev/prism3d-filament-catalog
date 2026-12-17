@@ -4,21 +4,30 @@ from typing import ClassVar
 from catalog.datasheets.checks import check
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers import READERS
-from catalog.datasheets.readers.polymaker import read_polymaker
+from catalog.datasheets.readers.polymaker import _widest, read_cospla, read_polymaker
 from catalog.datasheets.readers.polymaker_layout import (
     _below,
     _body_under,
     _cells_by_row,
     _column_of,
     _end_of,
+    _footnote_under,
+    _is_annealed,
     _keeps,
+    _product,
     _quote_column,
     _quoted_row,
     _rows_of,
     _rows_under,
+    _starts_of,
+    _tables,
+    _title_of,
     read_polymaker_layout,
 )
 from catalog.datasheets.record import Reading
+from catalog.datasheets.results import ANNEALED
+from catalog.datasheets.sheet import column_for
+from catalog.datasheets.targets import Target, for_filament
 from tests.helpers import FIXTURES, fixture, record_of, values
 
 
@@ -49,6 +58,9 @@ ABS = read("polymaker-polylite-abs.txt")
 PLA_PRO = read_layout("polymaker-pla-pro")
 HT_PLA_PRO = read_layout("polymaker-ht-pla-pro")
 ASA = read_layout("polymaker-asa")
+PA6_CF20 = read_layout("fiberon-pa6-cf20")
+PPS_GF20 = read_layout("fiberon-pps-gf20")
+PET_CF17 = read_layout("fiberon-pet-cf17")
 
 
 class TestAPolymakerDataSheet:
@@ -103,14 +115,71 @@ class TestAPolymakerDataSheet:
 
 class TestANylonSheetWithDryAndWetTables:
     def test_keeps_the_dry_results_and_lists_the_wet_ones_as_repeats(self) -> None:
-        assert by_direction(COPA)[("tensile_strength", "XY")] == 78
-        assert by_direction(COPA)[("tensile_modulus", "Z")] == 2209
-        assert {result["conditioning"] for result in COPA["measurements"] if result["direction"] is not None} == {"dry"}
-        assert "(repeated) Tensile strength (X-Y) ISO 527, GB/T 1040 34.3 ± 2.5 MPa" in COPA["unparsed"]
+        # As CoPA's sheet would read if its pieces were not annealed.
+        copa = read_polymaker(fixture("polymaker-copa.txt").replace("were annealed", "were conditioned"))
+        assert copa is not None
+        assert by_direction(copa)[("tensile_strength", "XY")] == 78
+        assert by_direction(copa)[("tensile_modulus", "Z")] == 2209
+        assert {result["conditioning"] for result in copa["measurements"] if result["direction"] is not None} == {"dry"}
+        assert "(repeated) Tensile strength (X-Y) ISO 527, GB/T 1040 34.3 ± 2.5 MPa" in copa["unparsed"]
+
+    def test_excludes_both_tables_when_their_notes_say_the_pieces_were_annealed(self) -> None:
+        assert {direction for _, direction in by_direction(COPA)} == {None}
+        assert "Tensile strength (X-Y) ISO 527, GB/T 1040 78.0 ± 0.7 MPa" in COPA["excluded"]
+        assert "Tensile strength (X-Y) ISO 527, GB/T 1040 34.3 ± 2.5 MPa" in COPA["excluded"]
+        assert {each["reason"] for each in COPA["held_back"]} == {ANNEALED}
         assert values(COPA)["melt_flow_rate"] == 12
 
     def test_passes_the_checks_against_its_own_text(self) -> None:
         assert check(record_of(COPA, "Polymaker"), fixture("polymaker-copa.txt")) == []
+
+
+class TestPolySonicsTwoSpeeds:
+    def test_settings_cover_both_speeds_and_the_classic_results_are_kept(self) -> None:
+        sonic = read("polymaker-polysonic-pla.txt")
+        assert sonic["nozzle"] == {"min": 190, "max": 230}
+        assert sonic["print_speed"] == {"min": 50, "max": 300}
+        assert sonic["bed"] == {"min": 30, "max": 60}
+        assert by_direction(sonic)[("tensile_strength", "XY")] == 46
+        assert "(repeated) Tensile strength (X-Y) ISO 527, GB/T 1040 43.9 ± 0.4 MPa" in sonic["unparsed"]
+
+    def test_an_end_only_one_speed_gives_is_kept(self) -> None:
+        assert _widest({"min": 50, "max": 100}, None) == {"min": 50, "max": 100}
+        assert _widest({"min": None, "max": 100}, {"min": 100, "max": 300}) == {"min": 100, "max": 300}
+
+
+class TestCosplasTwoVersions:
+    LINE = read_cospla(fixture("polymaker-cospla.txt"))
+
+    def column(self, name: str) -> Reading | None:
+        assert self.LINE is not None
+        return column_for(Target("f", "PolyLite", name, "PLA", "https://example.test/cospla.pdf"), self.LINE)
+
+    def test_each_version_takes_its_own_sheet(self) -> None:
+        a, b = self.column("CosPLA Version A"), self.column("CosPLA Version B")
+        assert a is not None
+        assert b is not None
+        assert (a["title"], a["density"], a["print_speed"]) == (
+            "PolyLite™ CosPLA Version A",
+            1.24,
+            {"min": 50, "max": 300},
+        )
+        assert (b["title"], b["density"], b["print_speed"]) == (
+            "PolyLite™ CosPLA Version B",
+            1.22,
+            {"min": 50, "max": 200},
+        )
+        assert by_direction(a)[("tensile_strength", "XY")] == 31.1
+        assert by_direction(b)[("tensile_strength", "XY")] == 49.8
+        assert not any("(repeated)" in row for row in [*a["unparsed"], *b["unparsed"]])
+
+    def test_a_name_that_gives_no_version_takes_neither(self) -> None:
+        assert self.column("CosPLA") is None
+        assert self.column("CosPLA Version C") is None
+
+    def test_a_sheet_for_one_product_is_not_this_file(self) -> None:
+        assert read_cospla(fixture("polymaker-polylite-pla.txt")) is None
+        assert read_cospla(fixture("bambu-v3.txt")) is None
 
 
 class TestASheetThatDoesNotSayHowItsPiecesWereMade:
@@ -313,6 +382,79 @@ class TestTheOnePageSheets:
         assert (reading["nozzle"], reading["drying"]) == (None, None)
 
 
+class TestFiberonsSheets:
+    def test_name_their_product_without_the_spaces_between_its_letters(self) -> None:
+        assert (PA6_CF20["title"], PA6_CF20["version"]) == ("FIBERON PA6-CF20", "V1.1")
+        assert PPS_GF20["title"] == "FIBERON PPS-GF20"
+        unnamed = "https://example.test/sheet.pdf"
+        assert for_filament(Target("f", "Fiberon", "PA6-CF20", "PA6", unnamed), PA6_CF20["title"])
+        assert not for_filament(Target("f", "Fiberon", "PA6-GF25", "PA6", unnamed), PA6_CF20["title"])
+
+    def test_give_their_settings(self) -> None:
+        assert PA6_CF20["nozzle"] == {"min": 280, "max": 300}
+        assert PA6_CF20["bed"] == {"min": 40, "max": 50}
+        assert PA6_CF20["print_speed"] == {"min": None, "max": 300}
+        assert PA6_CF20["drying"] == {"temperature": 100, "hours": 10}
+        assert PA6_CF20["density"] == 1.17
+
+    def test_exclude_each_table_whose_footnote_says_its_pieces_were_annealed(self) -> None:
+        # The thermal table has no such footnote, so its results are kept.
+        assert by_direction(PA6_CF20) == {
+            ("melt_flow_rate", None): 20.5,
+            ("glass_transition", None): 74.2,
+            ("melting_temperature", None): 218.5,
+            ("crystallization_temperature", None): 184.6,
+            ("vicat_softening", None): 219.2,
+            ("heat_deflection_18", None): 173,
+            ("heat_deflection_045", None): 215,
+        }
+        assert len(PA6_CF20["excluded"]) == 26
+        assert "Tensile strength (X-Y) | ISO 527, GB/T 1040 | 109.3 ± 2.4 MPa" in PA6_CF20["excluded"]
+        assert "Tensile strength (X-Y) | ISO 527, GB/T 1040 | 54.7 ± 1.1 MPa" in PA6_CF20["excluded"]
+        assert {each["reason"] for each in PA6_CF20["held_back"]} == {ANNEALED}
+        # Nothing below the last table is read as a row of it.
+        assert PA6_CF20["unparsed"] == []
+
+    def test_keep_the_same_results_when_no_footnote_says_so(self) -> None:
+        unsaid = [item for item in items("fiberon-pa6-cf20") if not item["text"].startswith("*All specimens")]
+        reading = read_polymaker_layout(fixture("fiberon-pa6-cf20.txt"), unsaid)
+        assert reading is not None
+        assert by_direction(reading)[("tensile_strength", "XY")] == 109.3
+
+    def test_exclude_only_heat_deflection_when_the_footnote_speaks_of_it_alone(self) -> None:
+        assert PPS_GF20["excluded"][:2] == [
+            "Heat deflection temp. | ISO 75 1.8MPa | 125.8 °C",
+            "Heat deflection temp. | ISO 75 0.45MPa | 236.3 °C",
+        ]
+        assert by_direction(PPS_GF20)[("vicat_softening", None)] == 272.5
+        assert PPS_GF20["unparsed"] == []
+
+    def test_leave_a_charts_sideways_axis_title_out_of_the_table_beside_it(self) -> None:
+        assert values(PET_CF17)["melt_flow_rate"] == 30.7
+        assert PET_CF17["unparsed"] == []
+
+    def test_quote_how_their_pieces_were_printed_without_the_drawings(self) -> None:
+        specimen = PA6_CF20["specimen"]
+        assert specimen is not None
+        assert specimen["source_quote"] == (
+            "H O W T O M A K E S P E C I M E N S; Printing temperature | 300 °C | Infill | 100%; "
+            "Bed temperature | 50 °C | Shell | 2; Top & bottom layer | 3 | Cooling fan | OFF"
+        )
+
+    def test_pass_the_checks_against_their_own_text(self) -> None:
+        for name, reading in (
+            ("fiberon-pa6-cf20", PA6_CF20),
+            ("fiberon-pps-gf20", PPS_GF20),
+            ("fiberon-pet-cf17", PET_CF17),
+        ):
+            assert check(record_of(reading, "Fiberon"), fixture(f"{name}.txt"), items=items(name)) == [], name
+
+
+def test_every_brand_polymaker_sells_under_is_read_as_its_own() -> None:
+    for brand in ("Fiberon", "Panchroma", "PolyFlex", "PolyLite", "PolyMide", "PolySonic"):
+        assert READERS[brand](fixture("polymaker-polylite-pla.txt"), []) == PLA
+
+
 def cell(text: str, x: float, y: float, h: float = 10) -> Item:
     return {"text": text, "x": x, "y": y, "h": h, "page": 1}
 
@@ -406,6 +548,47 @@ class TestTheStepsOfRowsUnder:
         assert _end_of([*rows, title, again], self.header, self.starts) == title
         assert _end_of([*rows, again], self.header, self.starts) == again
         assert _end_of(rows, self.header, self.starts) is None
+
+    def test_a_footnote_ends_the_table_and_is_not_one_of_its_rows(self) -> None:
+        rows = [cell("Density", 0, 600), cell("1.2", 200, 600)]
+        page = [*rows, cell("*All specimens were annealed at 100°C for 16h.", 0, 500), cell("Other", 0, 480)]
+        assert _footnote_under(page, self.header, self.starts).startswith("*All specimens were annealed")
+        assert _rows_under(page, self.header, self.starts) == [["Density", "1.2"]]
+        # A section's title ends a table too, and is no footnote.
+        assert _footnote_under([*rows, cell("TITLE", 0, 500, h=14)], self.header, self.starts) == ""
+        assert _footnote_under(rows, self.header, self.starts) == ""
+
+    def test_a_header_lacking_a_column_heads_no_results_table(self) -> None:
+        method, value = cell("TESTING METHOD", 100, 701), cell("TYPICAL VALUE", 200, 700)
+        rows = [cell("Density", 0, 600), cell("1.2", 200, 600)]
+        assert _starts_of([self.header, method, value], self.header) == self.starts
+        assert _starts_of([self.header, value], self.header) is None
+        assert _tables([self.header, method, value, *rows]) == [([["Density", "1.2"]], "")]
+        assert _tables([self.header, value, *rows]) == []
+
+    def test_a_row_is_annealed_when_it_or_its_tables_footnote_says_so(self) -> None:
+        strength, deflection = ["Tensile strength (X-Y)", "40 MPa"], ["Heat deflection temp.", "ISO 75 1.8MPa", "98°C"]
+        every = "*All specimens were annealed at 100°C for 16h."
+        only = "*The HDT test specimens were annealed by 130°C."
+        assert [_is_annealed(strength, note) for note in (every, only, "*Model infill 30%", "")] == [
+            True,
+            False,
+            False,
+            False,
+        ]
+        assert [_is_annealed(deflection, note) for note in (every, only, "")] == [True, True, False]
+        assert _is_annealed([*deflection, "(annealed)"], "")
+
+    def test_the_title_is_the_text_between_the_heading_and_the_section_titles_in_size(self) -> None:
+        heading, section = cell("TECHNICAL", 0, 900, h=40), cell("PHYSICAL", 0, 700, h=15)
+        name = [cell("POLYMAKER", 0, 800, h=25), cell("HT-PLA Pro", 100, 801, h=25)]
+        assert _title_of([heading, *reversed(name), section]) == "POLYMAKER HT-PLA Pro"
+        assert _title_of([heading, section]) is None
+
+    def test_only_fiberons_names_lose_the_spaces_between_their_letters(self) -> None:
+        assert _product("F I B ER ON P E T G -r C F 08") == "FIBERON PETG-rCF08"
+        assert _product("FIBERON™ PET-GF15") == "FIBERON PET-GF15"
+        assert _product("Polymaker™ PLA Pro") == "Polymaker™ PLA Pro"
 
     def test_a_cell_belongs_to_its_nearest_row_to_both_when_between_and_to_none_when_far(self) -> None:
         labels = [cell("A", 0, 600), cell("B", 0, 584)]

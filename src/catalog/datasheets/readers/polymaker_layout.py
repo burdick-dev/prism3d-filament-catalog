@@ -1,5 +1,5 @@
 """Reads Polymaker's newer one-page data sheets: ASA's and PLA Pro's V6.0, LW-PLA's V7.0, HT-PLA Pro's
-V1.0 and PETG's V3.0.
+V1.0, PETG's V3.0, PolyLite ABS's V5.6 and every sheet of its Fiberon brand.
 
 "TECHNICAL DATA SHEET", the version, the product, then sections under titles in spaced capitals,
 such as "P H Y S I C A L P R O P E R T I E S", each a table headed "PROPERTY", "TESTING METHOD" and
@@ -14,6 +14,12 @@ and heat deflection "(as printed)" and "(annealed)": the annealed results are ex
 PETG sheets draw a result's ± as two marks, "+" over "_", apart from its numbers ("2379 157 MPa"):
 those rows cannot be read exactly, and are left out.
 
+A footnote under a table, "*All specimens were annealed at 100°C for 16h.", says its pieces were
+annealed, so the whole table is excluded: most of Fiberon's mechanical tables have one. PPS-GF20's
+"*The HDT test specimens were annealed" speaks of its table's heat deflection rows alone. A footnote
+speaks only of its own table: PET-GF15's thermal table gives results both "(as printed)" and
+"(annealed)" over a mechanical table that was all annealed.
+
 Polymaker's multi-page sheets (HT-PLA's and HT-PLA-GF's V1.1, PA12-CF's V5.1.1) draw their product's
 name and every heading as pictures, so their text cannot say which product a sheet is for, which
 table holds the annealed results, or that the pieces were printed: they are not read.
@@ -21,12 +27,13 @@ table holds the annealed results, or that the pieces were printed: they are not 
 
 import itertools
 import re
+from typing import NamedTuple
 
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers.polymaker import setting_range
 from catalog.datasheets.record import Measurement, Reading, Specimen, num, reading
-from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over, take_row
-from catalog.datasheets.rows import read_row
+from catalog.datasheets.results import ANNEALED, NOT_EXACT, keep, leave_out, pass_over, take_row
+from catalog.datasheets.rows import label_of, read_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize
 
@@ -46,6 +53,15 @@ _cell_line_slack = 6
 _row_reach = 0.9
 #: A cell this much nearer one row than another, in points, is that row's alone; else it spans both.
 _span_slack = 2.5
+#: The footnotes saying a table's pieces, or only its heat deflection pieces, were annealed.
+_all_annealed = re.compile(r"^\*\s*All specimens were annealed\b")
+_hdt_annealed = re.compile(r"^\*\s*The HDT test specimens were annealed\b")
+#: The drawings of the test pieces, under the list of how they were printed.
+_drawing = re.compile(r"(?:FLEXURAL|TENSILE|IMPACT) TESTING SPECIMEN")
+#: A chart's axis title, set on its side, is one letter a piece, one above the other: this many
+#: letters within this reach above and below, in points.
+_axis_letters = 4
+_axis_reach = 45
 #: The settings read, by their label.
 _settings = {
     "nozzle temperature": "nozzle",
@@ -54,11 +70,18 @@ _settings = {
 }
 
 
+class Table(NamedTuple):
+    """A results table: its rows, each its cells, and the first line of its footnote, or nothing."""
+
+    rows: list[list[str]]
+    footnote: str
+
+
 def read_polymaker_layout(text: str, items: list[Item]) -> Reading | None:
     """The sheet as read from the PDF, or ``None`` when it is not this template."""
     if not _is_layout(text, items):
         return None
-    page = sorted(items, key=lambda item: (-item["y"], item["x"]))
+    page = sorted(_without_axis_titles(items), key=lambda item: (-item["y"], item["x"]))
     named = _header_of(page)
     tables = _tables(page)
     if named is None or not tables:
@@ -73,9 +96,32 @@ def read_polymaker_layout(text: str, items: list[Item]) -> Reading | None:
     return read
 
 
-def _read_tables(read: Reading, tables: list[list[list[str]]], seen: set[str]) -> None:
-    for row in (row for table in tables for row in table):
-        _take_row(read, row, seen)
+def _read_tables(read: Reading, tables: list[Table], seen: set[str]) -> None:
+    for table in tables:
+        for row in table.rows:
+            _take_row(read, row, seen, table.footnote)
+
+
+def _is_annealed(row: list[str], footnote: str) -> bool:
+    """Whether a row, or its table's footnote, says its pieces were annealed."""
+    if any("(annealed)" in cell for cell in row):
+        return True
+    heat_deflection = (label_of(row[0])[0] or "").startswith("heat_deflection")
+    return bool(_all_annealed.match(footnote) or (heat_deflection and _hdt_annealed.match(footnote)))
+
+
+def _without_axis_titles(items: list[Item]) -> list[Item]:
+    """``items`` without the charts' axis titles set on their side, whose letters would fall in the
+    rows of a table beside the chart."""
+    single = [item for item in items if len(item["text"]) == 1]
+
+    def in_axis_title(item: Item) -> bool:
+        near = [
+            other for other in single if abs(other["x"] - item["x"]) < 1 and abs(other["y"] - item["y"]) <= _axis_reach
+        ]
+        return sum(other["text"].isalpha() for other in near) >= _axis_letters
+
+    return [item for item in items if len(item["text"]) != 1 or not in_axis_title(item)]
 
 
 def _is_layout(text: str, items: list[Item]) -> bool:
@@ -97,11 +143,11 @@ def _version_of(page: list[Item]) -> str:
     return page[2]["text"] if len(page) > 2 else ""
 
 
-def _take_row(read: Reading, row: list[str], seen: set[str]) -> None:
+def _take_row(read: Reading, row: list[str], seen: set[str], footnote: str) -> None:
     """Keeps a row's results, or leaves them out or lists them."""
     quote = " | ".join(row)
     taken = read_row(" ".join(row))
-    if taken == "skip" or _set_aside(read, row, quote):
+    if taken == "skip" or _set_aside(read, row, quote, footnote):
         return
     if taken is None:
         pass_over(read, quote, NOT_EXACT)
@@ -114,7 +160,7 @@ def _keep_all(read: Reading, taken: list[Measurement], quote: str, seen: set[str
         keep(read, {**result, "source_quote": quote}, seen)
 
 
-def _set_aside(read: Reading, row: list[str], quote: str) -> bool:
+def _set_aside(read: Reading, row: list[str], quote: str, footnote: str) -> bool:
     """Passes over or leaves out a row that cannot be kept as it is read, and says whether it did."""
     if any(cell in ("+", "_") for cell in row):
         # A ± drawn as "+" over "_", apart from the numbers it stands between.
@@ -125,9 +171,8 @@ def _set_aside(read: Reading, row: list[str], quote: str) -> bool:
             values=False,
         )
         return True
-    if re.search(r"\(annealed\)", quote):
-        # The catalog keeps a result as printed; one from annealed pieces has no place in it.
-        leave_out(read, quote, "from annealed pieces: the catalog keeps results as printed")
+    if _is_annealed(row, footnote):
+        leave_out(read, quote, ANNEALED)
         return True
     return False
 
@@ -153,7 +198,14 @@ def _title_of(page: list[Item]) -> str | None:
     if not names:
         return None
     line = [item for item in names if abs(item["y"] - names[0]["y"]) < _line_slack]
-    return " ".join(normalize(item["text"]) for item in sorted(line, key=lambda item: item["x"]))
+    return _product(" ".join(normalize(item["text"]) for item in sorted(line, key=lambda item: item["x"])))
+
+
+def _product(title: str) -> str:
+    """The product's name as a title gives it. Fiberon's sheets space its letters out:
+    "F I B E R O N PA 6 - C F 2 0" is "FIBERON PA6-CF20"."""
+    fiberon = re.fullmatch(r"FIBERON(?:™|TM)?(.+)", _letters(title))
+    return f"FIBERON {fiberon[1]}" if fiberon else title
 
 
 def _lines(items: list[Item], slack: float = _line_slack) -> list[list[Item]]:
@@ -187,7 +239,11 @@ def _section(page: list[Item], title: str) -> list[list[str]]:
 
 def _specimen_of(page: list[Item]) -> Specimen | None:
     """The list under "HOW TO MAKE SPECIMENS", when it gives the print settings of the pieces."""
-    listed = _section(page, "HOWTOMAKESPECIMENS")
+    listed = list(
+        itertools.takewhile(
+            lambda cells: not any(_drawing.fullmatch(cell) for cell in cells), _section(page, "HOWTOMAKESPECIMENS")
+        )
+    )
     if not any(cells[0] == "Printing temperature" for cells in listed):
         return None
     heading = next(item["text"] for item in page if _letters(item["text"]) == "HOWTOMAKESPECIMENS")
@@ -208,17 +264,21 @@ def _read_settings(read: Reading, page: list[Item]) -> None:
                     read["drying"] = {"temperature": num(float(drying[1])), "hours": num(float(drying[2]))}
 
 
-def _tables(page: list[Item]) -> list[list[list[str]]]:
-    """Every results table's rows, each its cells: label, test method, value, and any note beside it."""
-    tables: list[list[list[str]]] = []
+def _tables(page: list[Item]) -> list[Table]:
+    """Every results table: its rows' cells are the label, test method, value, and any note beside it."""
+    tables: list[Table] = []
     for first in (item for item in page if _letters(item["text"]) == _header[0]):
-        line = [item for item in page if abs(item["y"] - first["y"]) < _line_slack]
-        columns = [next((item for item in line if _letters(item["text"]) == name), None) for name in _header]
-        if any(column is None for column in columns):
-            # The chemical resistance table, with no test method, gives no result.
-            continue
-        tables.append(_rows_under(page, first, sorted(column["x"] for column in columns if column is not None)))
+        starts = _starts_of(page, first)
+        if starts is not None:
+            tables.append(Table(_rows_under(page, first, starts), _footnote_under(page, first, starts)))
     return tables
+
+
+def _starts_of(page: list[Item], first: Item) -> list[float] | None:
+    """Where each column starts in the table whose header's first cell is ``first``; none when the
+    header lacks one: the chemical resistance table, with no test method, gives no result."""
+    line = {_letters(item["text"]): item["x"] for item in page if abs(item["y"] - first["y"]) < _line_slack}
+    return sorted(line[name] for name in _header) if line.keys() >= set(_header) else None
 
 
 def _column_of(starts: list[float], item: Item) -> int:
@@ -237,19 +297,28 @@ def _below(page: list[Item], header: Item, starts: list[float]) -> list[Item]:
 
 def _end_of(below: list[Item], header: Item, starts: list[float]) -> Item | None:
     """The first text in the first column that ends the table: a section's title, taller than the
-    header's text, or the header again."""
-    return next(
-        (
-            item
-            for item in below
-            if _column_of(starts, item) == 0 and (item["h"] >= header["h"] * 1.3 or item["text"] == header["text"])
-        ),
-        None,
-    )
+    header's text, a footnote, or the header again."""
+    return next((item for item in below if _column_of(starts, item) == 0 and _ends_table(item, header)), None)
+
+
+def _ends_table(item: Item, header: Item) -> bool:
+    """Whether first-column text is below a table rather than in it."""
+    return item["h"] >= header["h"] * 1.3 or item["text"] == header["text"] or _is_footnote(item)
+
+
+def _is_footnote(item: Item) -> bool:
+    return item["text"].startswith("*")
+
+
+def _footnote_under(page: list[Item], header: Item, starts: list[float]) -> str:
+    """The first line of the footnote that ends the table below its header, or nothing when none does."""
+    end = _end_of(_below(page, header, starts), header, starts)
+    return normalize(end["text"]) if end is not None and _is_footnote(end) else ""
 
 
 def _body_under(page: list[Item], header: Item, starts: list[float]) -> list[Item]:
-    """The table's text below its header, down to the next section's title or a repeat of the header."""
+    """The table's text below its header, down to the next section's title, a footnote or a repeat of
+    the header."""
     below = _below(page, header, starts)
     end = _end_of(below, header, starts)
     return [item for item in below if end is None or item["y"] > end["y"] + 1]
