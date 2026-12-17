@@ -1,0 +1,52 @@
+Protopasta Static Dissipative PETG is a PETG and carbon black composite designed with the electronics
+fabrication and repair industry in mind. With PETG properties like improved flex and heat resistance, this
+material is perfect for more dynamic, higher temperature environments.
+For quality control during production, we measure the resistance of 10 cm of 1.75 mm filament. We use
+a custom tool to apply a constant force where the filament contacts the 3 mm polished pin terminals.
+Below are our QC ranges for this test method for our conductive and dissipative materials.
+Material Under Test Result Range Meter Used
+Protopasta Conductive PLA 2.0 kΩ - 3.5 kΩ Standard DMM
+Protopasta Dissipative Materials 100 kΩ - 100,000 kΩ or (105 Ω - 108 Ω) DESCO 19786
+Formulated and compounded in-house, the electrical performance is within the dissipative range for
+ESD-safe materials as defined by ANSI/ESD S541 and IEC 613400 with surface resistance (resistivity) of 1
+x 104 - 1 x 1011 ohms (1 x 105 - 1 x 1012 ohms/sq). With current processing and ingredients, our dissipative
+materials are typically 1 x 104 - 1 x 107 ohms (1 x 105 - 1 x 108 ohms/sq) surface resistance (resistivity).
+To verify printed part surface resistance (resistivity) and to determine variation from orientation + print
+temperature, we printed 70 mm x 70 mm x 1.25 mm coupons. A Bambu P1S with AMS and .4 mm nozzle
+was used to print these parts at 8 mm3/s with 100% infill. The resistance was measured using certified
+DESCO 19786 meter and DESCO 50005 Concentric Ring Probe.
+Surface Resistance (Ω) of Printed Part (For Reference Only, Batch and Print Parameter Dependent)
+Print Orientation Print Temperature (°C) Surface Resistance (Ω)
+Flat (X-Y) 250 1 x 106
+Flat (X-Y) 290 1 x 105
+Vertical (Z) 250 5 x 105
+Vertical (Z) 290 1 x 105
+Surface Resistivity (Ω/sq) of Printed Part (For Reference Only, Batch and Print Parameter Dependent)
+Print Orientation Print Temperature (°C) Surface Resistivity (Ω/sq)
+Flat (X-Y) 250 1 x 107
+Flat (X-Y) 290 1 x 106
+Vertical (Z) 250 5 x 106
+Vertical (Z) 290 1 x 106
+Please note the above is an example only and results will vary depending on where in our QC range
+the batch tests, what your print and geometry parameters are, and your environmental conditions.
+1
+Recommended Printing Parameters
+Print Temperature 250 - 290 °C
+Build Plate temperature 70 - 80 °C
+Print Speed (Volume Flow) Up to 8 mm3/s
+Build Plate Preparation PEI or similar w/ Magigoo or glue stick for release
+Nozzle .4 mm or larger
+Abrasive Non Abrasive
+Drying Highly Recommended. 65 °C for 6 hrs
+AMS Compatibility Compatible
+Processing Notes
+Carbon black based conductive products are extremely dark and generally require more purge to change
+material than other colors.
+Electrically dissipative polymer composites are sensitive to print orientation, temperature, infill, part
+geometry, and print speed. Users must test suitability for their specific application.
+Disclaimer: The information provided in this TDS is correct to the best of our knowledge, information, and belief at
+the date of its publication. The information given is designed only as a guide for use, processing, and storage. It is
+not to be considered a warranty or quality specification. It is the user’s obligation to evaluate and use this product
+safely, and to determine the compatibility with their specific application. Nothing contained herein shall be
+construed as a license for the use of any product in a manner that would infringe existing patents.
+2

@@ -303,3 +303,40 @@ class TestTakingARowApart:
         assert result["value"] == value
         assert standard in str(result["standard"])
         assert result["direction"] == ("XY" if "x-y" in row else None)
+
+    @pytest.mark.parametrize(
+        ("row", "value"),
+        [
+            # 3DJAKE's decimals, which read as thousands would be more than any plastic's.
+            ("Tensile strength at Yield 39,928 MPa ISO 527", 39.928),
+            ("E-Modulus 411,583 MPa ISO 527", 411.583),
+            ("Strain at yield 10,166% ISO 527", 10.166),
+            ("Impact strength 3,309 kJ/ m² ISO 179", 3.309),
+            ("Specific gravity 1,224 g/cc ISO 1183", 1.224),
+            # Thousands.
+            ("E-Modulus 2,650 MPa ISO 527", 2650),
+            ("Flexural E-Modulus 12,500 MPa ISO 178", 12500),
+            ("Elongation at break 1,020 % ISO 527", 1020),
+        ],
+    )
+    def test_a_comma_before_three_digits_is_a_decimal_point_only_where_it_must_be(self, row: str, value: float) -> None:
+        taken = read_row(row)
+        assert isinstance(taken, list)
+        assert [each["value"] for each in taken] == [value]
+
+    @pytest.mark.parametrize(
+        ("row", "property", "standard"),
+        [
+            ("Flexural E-Modulus 2650 MPa ISO 178", "flexural_modulus", "ISO 178"),
+            ("Strain at break 20,4% ISO 527", "elongation_at_break", "ISO 527"),
+            ("Tensile strength 55 MPa ASTM D-412", "tensile_strength", "ASTM D-412"),
+            ("MFR 9 g/10 min ASTM-D-1238", "melt_flow_rate", "ASTM-D-1238"),
+            ("HDT A 72 °C ISO 75", "heat_deflection_18", "HDT A, ISO 75"),
+        ],
+    )
+    def test_labels_and_standards_as_3djake_and_nobufil_write_them(
+        self, row: str, property: str, standard: str
+    ) -> None:
+        taken = read_row(row)
+        assert isinstance(taken, list)
+        assert [(each["property"], each["standard"]) for each in taken] == [(property, standard)]

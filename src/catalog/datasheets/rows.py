@@ -5,6 +5,7 @@ and what is left, which must be exactly one result (or, where the maker says so,
 Anything else is left out rather than guessed.
 """
 
+import math
 import re
 from dataclasses import dataclass
 from typing import Literal
@@ -26,7 +27,7 @@ class Piece:
 _number = r"-?\d+(?:\.\d+)?"
 _standards = re.compile(
     # The standard's year may follow its colon after a space, as in "ISO 306: 2022".
-    r"\b(?:ISO|ASTM|GB\s*/\s*T|DIN|EN|IEC|UL)\s*[A-Z]?\s*\d+(?:[.\-/:]\d+|:\s+(?:19|20)\d\d\b)*"
+    r"\b(?:ISO|ASTM|GB\s*/\s*T|DIN|EN|IEC|UL)[\s-]*[A-Z]?[\s-]*\d+(?:[.\-/:]\d+|:\s+(?:19|20)\d\d\b)*"
     r"(?:/\d*[A-Z]\b|(?<=\d)[A-Z]\b|-[A-Z]\b)?|\b(?:DSC|TGA)\b"
     # An ASTM method by its number alone, as Spectrum writes "D 792" and "E 2092".
     r"|\b[DE]\s?\d{3,4}\b"
@@ -244,7 +245,26 @@ def plain(row: str) -> str:
     row = re.sub(r"(?<![a-z])MN\s*/\s*m\s*[2²]", " MPa", row, flags=re.IGNORECASE)
     row = re.sub(r"\(\d\)", " ", row)
     row = re.sub(r"(\d),(\d{1,2})(?!\d)", r"\1.\2", row)
-    return re.sub(r"(\d),(\d{3})(?!\d)", r"\1\2", row)
+    return _thousands.sub(_comma, row)
+
+
+#: A number with three digits after its comma, and its unit: thousands, "2,650 MPa", or, as 3DJAKE
+#: writes its decimals, "39,928 MPa".
+_thousands = re.compile(
+    r"(?P<whole>\d+),(?P<rest>\d{3})(?!\d)(?P<unit>\s*(?:MPa|%|[kK][jJ]\s*/\s*m|g\s*/\s*(?:cc|cm|10\s*min)))?"
+)
+_strength = re.compile(r"\bstrength\b", re.IGNORECASE)
+#: More than any plastic's result in a unit, by the unit's first letters.
+_most = {"mpa": 100_000, "%": 5000, "kj/m": 1000, "g/cc": 100, "g/cm": 100, "g/10": 1000}
+
+
+def _comma(found: re.Match[str]) -> str:
+    """The number with its comma as the point it must be where, read as thousands, it is more than any
+    plastic's result, or than any's strength, which its row names; else with no comma."""
+    whole, rest, unit = found["whole"], found["rest"], found["unit"] or ""
+    key = re.sub(r"\s", "", unit).lower()[:4]
+    most = 1000 if key == "mpa" and _strength.search(found.string) else _most.get(key, math.inf)
+    return f"{whole}{'.' if int(whole + rest) >= most else ''}{rest}{unit}"
 
 
 def _blank(row: str, start: int, end: int) -> str:
@@ -265,7 +285,7 @@ def _direction_of(row: str) -> Direction | None:
     return None
 
 
-_loads = re.compile(r"(\d+(?:\.\d+)?)\s*MPa|HDT\s*/\s*[AB]\b|method\s*[AB]\b", re.IGNORECASE)
+_loads = re.compile(r"(\d+(?:\.\d+)?)\s*MPa|HDT\s*/?\s*[AB]\b|method\s*[AB]\b", re.IGNORECASE)
 
 
 def _load_of(row: str) -> tuple[str, list[Piece]] | None:
