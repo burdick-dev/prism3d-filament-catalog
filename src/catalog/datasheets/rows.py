@@ -46,14 +46,18 @@ _conditions = [
     # Siraya Tech writes a test's temperature as "Notched 72F", and a standard's own method as "ISO 62 Method 1".
     re.compile(rf"\b{_number}\s*°?F\b"),
     re.compile(r"\bMethod\s*\d\b"),
-    # How long a piece was soaked, as in "Water Absorption (24h)".
-    re.compile(rf"\(\s*{_number}\s*h\s*\)"),
+    # How long a piece was soaked, as in "Water Absorption (24h)" or FiberThree's "(after 24h)".
+    re.compile(rf"\(\s*(?:after\s+)?{_number}\s*h\s*\)"),
+    # FiberThree's test piece, ISO 527's "Typ 1A", and the angle its lines were printed at, "(+ 45°/-45°)".
+    re.compile(r"\bTyp\s*\d[A-Z]\b"),
+    re.compile(r"\(\s*\+?\s*\d+°(?:\s*/\s*-\d+°)?\s*\)"),
 ]
 _temperature = re.compile(r"-?\d+(?:\.\d+)?\s*°C")
 #: Units as makers write them, and as the records write them.
 _units: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"g\s*/\s*10\s*min"), "g/10 min"),
-    (re.compile(r"g\s*/\s*(?:cm\s*\^?\s*[3³]?|cc)(?![a-z])"), "g/cm³"),
+    # Nebula writes its units in capitals, as in "G / CM3".
+    (re.compile(r"g\s*/\s*10\s*min", re.IGNORECASE), "g/10 min"),
+    (re.compile(r"g\s*/\s*(?:cm\s*\^?\s*[3³]?|cc)(?![a-z])", re.IGNORECASE), "g/cm³"),
     (re.compile(r"[kK][jJ]\s*/\s*(?:[mM]\s*\^?\s*[2²]|㎡)"), "kJ/m2"),
     # Not the "J/m" of a "kJ/m" whose power is set apart.
     (re.compile(r"(?<![kK])J\s*/\s*m\b"), "J/m"),
@@ -231,6 +235,9 @@ def plain(row: str) -> str:
     row = re.sub(r"(?<=[a-z])(?=X-[YZ]\b)", " ", row)
     # Inslogic writes "(X - Y, 23 °C)".
     row = re.sub(r"\bX\s+-\s+Y\b", "X-Y", row)
+    # FiberThree writes "x-y (0°)", and its thousands the German way, "MPa (N/mm²) 12.200".
+    row = re.sub(r"\bx-y\b", "X-Y", row)
+    row = re.sub(r"(?<=MPa \(N/mm²\) )(\d{1,2})\.(\d{3})(?!\d)", r"\1\2", row)
     row = re.sub(r"(\d)\*+", r"\1", row)
     # How a piece was made, whose "3" is no result; and MN/m², which is MPa by another name.
     row = re.sub(r"\b3D[\s-]print(?:ed|ing)\b", " ", row)
