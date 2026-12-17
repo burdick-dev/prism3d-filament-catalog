@@ -99,14 +99,13 @@ def read_polymaker_layout(text: str, items: list[Item]) -> Reading | None:
 def _read_tables(read: Reading, tables: list[Table], seen: set[str]) -> None:
     for table in tables:
         for row in table.rows:
-            if _is_annealed(row, table.footnote) and isinstance(read_row(" ".join(row)), list):
-                leave_out(read, " | ".join(row), ANNEALED)
-            else:
-                _take_row(read, row, seen)
+            _take_row(read, row, seen, table.footnote)
 
 
 def _is_annealed(row: list[str], footnote: str) -> bool:
-    """Whether a table's footnote says the pieces of one of its rows were annealed."""
+    """Whether a row, or its table's footnote, says its pieces were annealed."""
+    if any("(annealed)" in cell for cell in row):
+        return True
     heat_deflection = (label_of(row[0])[0] or "").startswith("heat_deflection")
     return bool(_all_annealed.match(footnote) or (heat_deflection and _hdt_annealed.match(footnote)))
 
@@ -144,11 +143,11 @@ def _version_of(page: list[Item]) -> str:
     return page[2]["text"] if len(page) > 2 else ""
 
 
-def _take_row(read: Reading, row: list[str], seen: set[str]) -> None:
+def _take_row(read: Reading, row: list[str], seen: set[str], footnote: str) -> None:
     """Keeps a row's results, or leaves them out or lists them."""
     quote = " | ".join(row)
     taken = read_row(" ".join(row))
-    if taken == "skip" or _set_aside(read, row, quote):
+    if taken == "skip" or _set_aside(read, row, quote, footnote):
         return
     if taken is None:
         pass_over(read, quote, NOT_EXACT)
@@ -161,7 +160,7 @@ def _keep_all(read: Reading, taken: list[Measurement], quote: str, seen: set[str
         keep(read, {**result, "source_quote": quote}, seen)
 
 
-def _set_aside(read: Reading, row: list[str], quote: str) -> bool:
+def _set_aside(read: Reading, row: list[str], quote: str, footnote: str) -> bool:
     """Passes over or leaves out a row that cannot be kept as it is read, and says whether it did."""
     if any(cell in ("+", "_") for cell in row):
         # A ± drawn as "+" over "_", apart from the numbers it stands between.
@@ -172,7 +171,7 @@ def _set_aside(read: Reading, row: list[str], quote: str) -> bool:
             values=False,
         )
         return True
-    if re.search(r"\(annealed\)", quote):
+    if _is_annealed(row, footnote):
         leave_out(read, quote, ANNEALED)
         return True
     return False
@@ -199,8 +198,12 @@ def _title_of(page: list[Item]) -> str | None:
     if not names:
         return None
     line = [item for item in names if abs(item["y"] - names[0]["y"]) < _line_slack]
-    title = " ".join(normalize(item["text"]) for item in sorted(line, key=lambda item: item["x"]))
-    # Fiberon's sheets space the name's letters out: "F I B E R O N PA 6 - C F 2 0".
+    return _product(" ".join(normalize(item["text"]) for item in sorted(line, key=lambda item: item["x"])))
+
+
+def _product(title: str) -> str:
+    """The product's name as a title gives it. Fiberon's sheets space its letters out:
+    "F I B E R O N PA 6 - C F 2 0" is "FIBERON PA6-CF20"."""
     fiberon = re.fullmatch(r"FIBERON(?:™|TM)?(.+)", _letters(title))
     return f"FIBERON {fiberon[1]}" if fiberon else title
 
@@ -265,14 +268,17 @@ def _tables(page: list[Item]) -> list[Table]:
     """Every results table: its rows' cells are the label, test method, value, and any note beside it."""
     tables: list[Table] = []
     for first in (item for item in page if _letters(item["text"]) == _header[0]):
-        line = [item for item in page if abs(item["y"] - first["y"]) < _line_slack]
-        columns = [next((item for item in line if _letters(item["text"]) == name), None) for name in _header]
-        if any(column is None for column in columns):
-            # The chemical resistance table, with no test method, gives no result.
-            continue
-        starts = sorted(column["x"] for column in columns if column is not None)
-        tables.append(Table(_rows_under(page, first, starts), _footnote_under(page, first, starts)))
+        starts = _starts_of(page, first)
+        if starts is not None:
+            tables.append(Table(_rows_under(page, first, starts), _footnote_under(page, first, starts)))
     return tables
+
+
+def _starts_of(page: list[Item], first: Item) -> list[float] | None:
+    """Where each column starts in the table whose header's first cell is ``first``; none when the
+    header lacks one: the chemical resistance table, with no test method, gives no result."""
+    line = {_letters(item["text"]): item["x"] for item in page if abs(item["y"] - first["y"]) < _line_slack}
+    return sorted(line[name] for name in _header) if line.keys() >= set(_header) else None
 
 
 def _column_of(starts: list[float], item: Item) -> int:
@@ -292,15 +298,12 @@ def _below(page: list[Item], header: Item, starts: list[float]) -> list[Item]:
 def _end_of(below: list[Item], header: Item, starts: list[float]) -> Item | None:
     """The first text in the first column that ends the table: a section's title, taller than the
     header's text, a footnote, or the header again."""
-    return next(
-        (
-            item
-            for item in below
-            if _column_of(starts, item) == 0
-            and (item["h"] >= header["h"] * 1.3 or item["text"] == header["text"] or _is_footnote(item))
-        ),
-        None,
-    )
+    return next((item for item in below if _column_of(starts, item) == 0 and _ends_table(item, header)), None)
+
+
+def _ends_table(item: Item, header: Item) -> bool:
+    """Whether first-column text is below a table rather than in it."""
+    return item["h"] >= header["h"] * 1.3 or item["text"] == header["text"] or _is_footnote(item)
 
 
 def _is_footnote(item: Item) -> bool:

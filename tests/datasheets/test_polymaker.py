@@ -11,11 +11,17 @@ from catalog.datasheets.readers.polymaker_layout import (
     _cells_by_row,
     _column_of,
     _end_of,
+    _footnote_under,
+    _is_annealed,
     _keeps,
+    _product,
     _quote_column,
     _quoted_row,
     _rows_of,
     _rows_under,
+    _starts_of,
+    _tables,
+    _title_of,
     read_polymaker_layout,
 )
 from catalog.datasheets.record import Reading
@@ -542,6 +548,47 @@ class TestTheStepsOfRowsUnder:
         assert _end_of([*rows, title, again], self.header, self.starts) == title
         assert _end_of([*rows, again], self.header, self.starts) == again
         assert _end_of(rows, self.header, self.starts) is None
+
+    def test_a_footnote_ends_the_table_and_is_not_one_of_its_rows(self) -> None:
+        rows = [cell("Density", 0, 600), cell("1.2", 200, 600)]
+        page = [*rows, cell("*All specimens were annealed at 100°C for 16h.", 0, 500), cell("Other", 0, 480)]
+        assert _footnote_under(page, self.header, self.starts).startswith("*All specimens were annealed")
+        assert _rows_under(page, self.header, self.starts) == [["Density", "1.2"]]
+        # A section's title ends a table too, and is no footnote.
+        assert _footnote_under([*rows, cell("TITLE", 0, 500, h=14)], self.header, self.starts) == ""
+        assert _footnote_under(rows, self.header, self.starts) == ""
+
+    def test_a_header_lacking_a_column_heads_no_results_table(self) -> None:
+        method, value = cell("TESTING METHOD", 100, 701), cell("TYPICAL VALUE", 200, 700)
+        rows = [cell("Density", 0, 600), cell("1.2", 200, 600)]
+        assert _starts_of([self.header, method, value], self.header) == self.starts
+        assert _starts_of([self.header, value], self.header) is None
+        assert _tables([self.header, method, value, *rows]) == [([["Density", "1.2"]], "")]
+        assert _tables([self.header, value, *rows]) == []
+
+    def test_a_row_is_annealed_when_it_or_its_tables_footnote_says_so(self) -> None:
+        strength, deflection = ["Tensile strength (X-Y)", "40 MPa"], ["Heat deflection temp.", "ISO 75 1.8MPa", "98°C"]
+        every = "*All specimens were annealed at 100°C for 16h."
+        only = "*The HDT test specimens were annealed by 130°C."
+        assert [_is_annealed(strength, note) for note in (every, only, "*Model infill 30%", "")] == [
+            True,
+            False,
+            False,
+            False,
+        ]
+        assert [_is_annealed(deflection, note) for note in (every, only, "")] == [True, True, False]
+        assert _is_annealed([*deflection, "(annealed)"], "")
+
+    def test_the_title_is_the_text_between_the_heading_and_the_section_titles_in_size(self) -> None:
+        heading, section = cell("TECHNICAL", 0, 900, h=40), cell("PHYSICAL", 0, 700, h=15)
+        name = [cell("POLYMAKER", 0, 800, h=25), cell("HT-PLA Pro", 100, 801, h=25)]
+        assert _title_of([heading, *reversed(name), section]) == "POLYMAKER HT-PLA Pro"
+        assert _title_of([heading, section]) is None
+
+    def test_only_fiberons_names_lose_the_spaces_between_their_letters(self) -> None:
+        assert _product("F I B ER ON P E T G -r C F 08") == "FIBERON PETG-rCF08"
+        assert _product("FIBERON™ PET-GF15") == "FIBERON PET-GF15"
+        assert _product("Polymaker™ PLA Pro") == "Polymaker™ PLA Pro"
 
     def test_a_cell_belongs_to_its_nearest_row_to_both_when_between_and_to_none_when_far(self) -> None:
         labels = [cell("A", 0, 600), cell("B", 0, 584)]
