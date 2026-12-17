@@ -1,0 +1,114 @@
+TECHNICAL DATA SHEET
+PET-G FR V0
+DESCRIPTION
+FEAUTURES
+Spectrum PET-G FR V0 is a new halogen-free,
+flame-resistant 3D printing material based on
+the ever-popular PET-G. The filament is designed
+according to UL 94 V0* flammability rating require-
+ments, meaning that the vertical burning of the
+filament or printed part does not exceed 10 seconds.
+*The filament is not certified by Underwriters Labora-
+tories and does not have a UL number.
+• designed to meet UL 94 V0* standards
+• flame-resistant, self-extinguishing
+• halogen-free
+• excellent dimensional stability
+www.spectrumfilaments.com Preparation date: 06-04-2022
+Density
+Mechanical Properties
+Charpy impact strength, notched*
+Tensile Elongation at Yield**
+Tensile Elongation at Break**
+Tensile Strength at Yield**
+Tensile Strength at Break**
+Elastic modulus***
+Thermal Properties
+VICAT Softening point****
+HDT 0.45 MN/m2, annealed
+HDT 1.81 MN/m2, annealed
+Flammability
+Oxygen index*
+Glow Wire Flammability Index*
+Glow Wire Flammability Index*
+Glow Wire Ignition Test*
+Glow Wire Ignition Test*
+Electrical Properties
+Comparative Tracking Index - solution A
+(without surfactant)
+1.26 g/cm3
+3 kJ/m2
+3,30%
+40,00%
+40 MPa
+25 MPa
+2350 MPa
+70°C
+63°C
+58°C
+35%
+960°C @ 1mm
+960°C @ 2mm
+775°C @ 1mm
+775°C @ 2mm
+600 V
+ISO 1183
+ISO 179-1eA
+ISO 527 (1)
+ISO 527 (1)
+ISO 527 (1)
+ISO 527 (1)
+ISO 527 (1)
+ISO 306
+ISO 75
+ISO 75
+D 2863
+IEC 60695-2-12
+IEC 60695-2-12
+IEC 60695-2-13
+IEC 60695-2-13
+IEC 60114
+MATERIAL PROPERTIES
+SUPPORT
+If you have any questions or experience any issues,
+please do not hesitate to contact us at
+support@spectrumfilaments.com
+STORAGE AND SHELF LIFE
+Filament should be stored in a dry room at room
+temperature. Recommended storage temperature
+is ca. 18-25°C (64.4 -77.0°F). Keep out of moisture,
+sunlight and direct heat. When stored properly,
+product has a shelf life of 24 months.
+*injection moulding
+**(speed 5mm/min), injection moulding
+***(speed 1 mm/min), injection moulding
+****50 N (heating rate 50°C/h), injection moulding
+Nozzle temperature
+Bed temperature
+Active cooling fan
+Layer height**
+Shell thickness**
+Print speed**
+Closed chamber
+Dry box
+Ruby or hardened nozzle
+* settings are based on a 0,4 mm nozzle.
+** depending on the geometrical complexity
+230-255°C
+60-80°C
+YES (up to 100%)
+0.05 - 0.30 mm
+0.40 – 2.70 mm
+30-70 mm/s
+not necessary
+not necessary
+not necessary
+GUIDELINE FOR PRINT SETTINGS*
+TECHNICAL DATA SHEET
+PET-G FR V0
+www.spectrumfilaments.com Preparation date: 06-04-2022
+Disclaimer
+The product- and technical data provided in this datasheet is correct to the best of Spectrum Group Sp. z o.o. knowledge and are intended for reference and comparison purposes only. They should not be used for design specifications or
+quality control purposes. Actual values may vary according to printing conditions, model complexity, environmental conditions, etc. The user assumes all responsibility for the use of all information provided and shall verify quality and other
+properties or any consequence from the use of all such information. Typical values are indicative only and are not to be construed as being binding specifications. Spectrum Group Sp. z o.o. shall not be made liable for any damage, injury or
+loss induced from the use of Spectum Group Sp. z o.o. materials in any particular application.

@@ -24,6 +24,7 @@ from catalog.datasheets.readers.polymaker_layout import read_polymaker_layout
 from catalog.datasheets.readers.polymaker_panchroma import read_panchroma
 from catalog.datasheets.readers.prusament import read_prusament
 from catalog.datasheets.readers.snapmaker import read_snapmaker
+from catalog.datasheets.readers.spectrum import read_spectrum
 from catalog.datasheets.readers.sunlu import read_sunlu
 from catalog.datasheets.readers.threedxtech import read_threedxtech
 from catalog.datasheets.record import Columns, Reading
@@ -60,6 +61,7 @@ READERS: dict[str, Reader] = {
     "PolyMide": _read_polymaker,
     "PolySonic": _read_polymaker,
     "Snapmaker": lambda text, _: read_snapmaker(text),
+    "Spectrum": read_spectrum,
     "SUNLU": lambda text, _: read_sunlu(text),
     # Its store pages (catalog.datasheets.page), for ELEGOO has no data sheets.
     "ELEGOO": lambda text, _: read_elegoo(text),

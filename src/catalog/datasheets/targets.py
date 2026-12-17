@@ -278,8 +278,8 @@ _fillers = {("carbon", "fiber"): "cf", ("glass", "fiber"): "gf"}
 _polyamides = frozenset({"pa", "pa6", "pa12", "pa66", "paht", "nylon"})
 
 #: A name's word, and the title's word that says the same: "Luminous" is "Glow", and Eryone's
-#: "High-Speed" filaments are "Hyper Speed" in its sheets' titles.
-_same_as = {"luminous": "glow", "high": "hyper"}
+#: "High-Speed" filaments are "Hyper Speed" in its sheets' titles. "Matte" is Spectrum's "MATT".
+_same_as = {"luminous": "glow", "high": "hyper", "matte": "matt"}
 
 
 def _words(text: str, brand: str) -> list[str]:
@@ -302,9 +302,10 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     names another material; a material both say the product is "for", as PA12 in "PolySupport for
     PA12", is not its own. "Plus" is "+". "Refill" is packaging, not a product, and "Filament" is
     what every product is. "Nylon" is a polyamide the title names that is the filament's own, and
-    "PA" names the PA6 or PA12 the filament is. "Luminous" is "Glow", and "High" speed is
-    "Hyper". The Open Filament Database sometimes links a sibling's sheet, such as PLA Basic's for
-    PLA Basic Gradient; those are held back. A filler the title spells out, "Carbon Fiber", is the name's "CF".
+    "PA" names the PA6 or PA12 the filament is. "Luminous" is "Glow", "High" speed is
+    "Hyper", and "Matte" is "Matt". The Open Filament Database sometimes links a sibling's sheet, such
+    as PLA Basic's for PLA Basic Gradient; those are held back. A filler the title
+    spells out, "Carbon Fiber", is the name's "CF".
     """
     titled = _words(title, brand)
     own = None if material is None else _squash(material)

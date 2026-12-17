@@ -1,0 +1,93 @@
+TECHNICAL DATA SHEET
+PLA Matt
+DESCRIPTION
+FEAUTURES
+Spectrum PLA MATT is a PLA-based material with a
+chemical composition modified so that it is possible
+to obtain matte surfaces of printed object. The
+matte finish of printed items considerably improves
+their aesthetic properties and also minimises the
+visibility of layers on the side surfaces of printed
+items.
+• high quality matte side surface with hardly visible
+layers
+• increased adhesion between the layers
+• high durability
+• high rigidity of items
+• improved strength properties in terms of impact,
+elasticity and durability compared to elements
+made of classic PLA
+• UV stabilization
+www.spectrumfilaments.com Preparation date: 06-04-2022
+Density
+Mechanical Properties
+Charpy impact strength (sample 80x10x4 mm)
+Unnotched, 3D printing
+Notched, 3D printing
+Tensile elongation at break (3D printing) *
+Tensile strength at break (3D printing) *
+Elastic modulus
+Thermal Properties
+VICAT softening point **
+Heat Deflection Temperature
+0.45 MN/m2, annealed (4h @ 90°C)
+1.81 MN/m2, annealed (4h @ 90°C)
+1.24 g/cm3
+14 kJ/m2
+3.5 kJ/m2
+2.9%
+30 MPa
+2750 MPa
+85°C
+116°C
+66°C
+ISO 1183
+ISO 179-1eU
+ISO 179-1eA
+ISO 527 (1)
+ISO 527 (1)
+ISO 527 (1)
+ISO 306
+ISO 75
+ISO 75
+MATERIAL PROPERTIES
+SUPPORT
+If you have any questions or experience any issues,
+please do not hesitate to contact us at
+support@spectrumfilaments.com
+STORAGE AND SHELF LIFE
+Filament should be stored in a dry room at room
+temperature. Recommended storage temperature
+is ca. 18-25°C (64.4 -77.0°F). Keep out of moisture,
+sunlight and direct heat. When stored properly,
+product has a shelf life of 24 months.
+Disclaimer
+The product- and technical data provided in this datasheet is correct to the best of Spectrum Group Sp. z o.o. knowledge and are intend-
+ed for reference and comparison purposes only. They should not be used for design specifications or quality control purposes. Actual
+values may vary according to printing conditions, model complexity, environmental conditions, etc. The user assumes all responsibility
+for the use of all information provided and shall verify quality and other properties or any consequence from the use of all such infor-
+mation. Typical values are indicative only and are not to be construed as being binding specifications. Spectrum Group Sp. z o.o. shall
+not be made liable for any damage, injury or loss induced from the use of Spectum Group Sp. z o.o. materials in any particular application.
+Nozzle temperature
+Bed temperature
+Active cooling fan
+Layer height**
+Shell thickness**
+Print speed**
+Closed chamber
+Dry box
+Ruby or hardened nozzle
+* settings are based on a 0,4 mm nozzle.
+** depending on the geometrical complexity
+*speed 5mm/min
+** 50 N (heating rate 50°C/h). annealed
+190-230°C
+0-45°C
+YES (up to 100%)
+0.05 - 0.30 mm
+0.40 - 2.70 mm
+40-110 mm/s
+not necessary
+not necessary
+not necessary
+GUIDELINE FOR PRINT SETTINGS*
