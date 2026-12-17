@@ -25,8 +25,9 @@ def _term(pattern: str, property: str | None, kind: Kind = "other") -> Term:
 vocabulary: list[Term] = [
     # Rows that look like results but are not ones the catalog keeps.
     _term(r"deflection at|hardness|rockwell|shore|\bodou?r\b|composition|\bcolou?r\b|resistivity|conductivity", None),
-    # An elastomer's stress at a set elongation, as in "Stress at 100% elongation": neither result.
-    _term(r"stress\s*at\s*\d+\s*%", None),
+    # An elastomer's stress at a set elongation, as in "Stress at 100% elongation" or Mitsubishi's
+    # "Tensile Strength at 100%": neither result.
+    _term(r"(stress|strength)\s*at\s*\d+\s*%", None),
     # Where the force peaks, before the piece breaks: neither yield nor break.
     _term(r"elongation\s*at\s*max", None),
     _term(r"melt\s*(mass[- ]?flow|flow|volume)?\s*(rate|index)|\bMF[RI]\b", "melt_flow_rate"),

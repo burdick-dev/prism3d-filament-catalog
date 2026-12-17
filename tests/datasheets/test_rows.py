@@ -370,3 +370,8 @@ def test_ninjateks_and_francofils_rows(row: str, property: str, value: float) ->
 
 def test_a_heat_deflection_at_neither_load_is_not_taken() -> None:
     assert read_row("Heat Deflection Temperature (HDT) @ 10.75psi/ 0.07 MPa | ASTM D648 | 74° C") is None
+
+
+@pytest.mark.parametrize("row", ["Tensile Strength at 100% | 1600 psi", "Flexural Modulus - 1% Secant | 58000 psi"])
+def test_mitsubishis_strength_at_a_stretch_and_secant_strain_are_no_results(row: str) -> None:
+    assert read_row(row) == "skip"

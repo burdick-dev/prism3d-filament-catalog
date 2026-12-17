@@ -1,0 +1,43 @@
+Technical Data Sheet
+CPX-PP
+CPX-PP is a premium-grade flexible polypropylene
+filament engineered specifically for the orthotics and
+prosthetics O&P industry. Designed with the unique de-
+mands of TLSO bracing in mind, this material delivers
+an optimal balance of flexibility, strength, and comfort.
+It combines impact resistance with a lightweight profile,
+ensuring that finished devices remain comfortable for
+extended wear without sacrificing durability.
+Physical
+Mechanical
+Hardness
+Typical Value
+Typical Value
+Typical Value
+Density
+Melt Mass-Flow Rate
+Ethylene Content
+Tensile Strength at 300%
+Tensile Strength at Yield
+Tensile Strengtth at Break
+Tensile Strength at 100%
+Elongation at Yield
+Elongation at Break
+Flexural Modulus - 1% Secant
+Durometer Hardness (Shore D)
+0.889 g/cm cubed
+8.0 g/10 min
+4 wt%
+1700 psi
+2400 psi
+3800 psi
+1600 psi
+20%
+637%
+58000 psi
+50
+Filament Specs. Typical Value
+Size
+Tolerance
+2.85 mm
++/- 0.10 mm
