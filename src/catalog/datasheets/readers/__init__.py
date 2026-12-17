@@ -21,9 +21,12 @@ from catalog.datasheets.readers.esun import read_esun
 from catalog.datasheets.readers.extrudr import read_extrudr
 from catalog.datasheets.readers.fiberlogy import read_fiberlogy
 from catalog.datasheets.readers.fiberthree import read_fiberthree
+from catalog.datasheets.readers.fillamentum import read_fillamentum
 from catalog.datasheets.readers.formfutura import read_formfutura
+from catalog.datasheets.readers.francofil import read_francofil
 from catalog.datasheets.readers.inslogic import read_inslogic
 from catalog.datasheets.readers.nebula import read_nebula
+from catalog.datasheets.readers.ninjatek import read_ninjatek
 from catalog.datasheets.readers.nobufil import read_nobufil
 from catalog.datasheets.readers.overture import doubts as overture_doubts
 from catalog.datasheets.readers.overture import read_overture
@@ -38,6 +41,7 @@ from catalog.datasheets.readers.siraya import read_siraya
 from catalog.datasheets.readers.snapmaker import read_snapmaker
 from catalog.datasheets.readers.spectrum import read_spectrum, read_the_filament
 from catalog.datasheets.readers.sunlu import read_sunlu
+from catalog.datasheets.readers.threedfuel import read_3d_fuel
 from catalog.datasheets.readers.threedjake import read_3djake
 from catalog.datasheets.readers.threedxtech import read_threedxtech
 from catalog.datasheets.record import Columns, Reading
@@ -76,6 +80,10 @@ READERS: dict[str, Reader] = {
     "Nobufil": read_nobufil,
     "Protopasta": lambda text, _: read_protopasta(text),
     "Siddament": lambda text, _: read_siddament(text),
+    "3D Fuel": lambda text, _: read_3d_fuel(text),
+    "Fillamentum": lambda text, _: read_fillamentum(text),
+    "Francofil": lambda text, _: read_francofil(text),
+    "NinjaTek": lambda text, _: read_ninjatek(text),
     "Polymaker": _read_polymaker,
     # The brands Polymaker sells under, which the database lists apart from it.
     "Fiberon": _read_polymaker,

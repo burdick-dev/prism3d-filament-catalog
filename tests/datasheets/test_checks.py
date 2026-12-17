@@ -356,6 +356,8 @@ class TestTheStepsOfTheChecks:
         assert _direction_problems("Z", "Tensile Strength ASTM D638 Vertical MPa 23") == []
         # Prusament's "Vertical xz" pieces stand on edge: not Z.
         assert _direction_problems("Z", "Vertical xz 45 MPa") == ["the quote does not say Z"]
+        # 3D-Fuel names its orientations as ISO/ASTM 52921 does: "ZX" stands upright.
+        assert _direction_problems("Z", "Tensile Strength, psi (MPa) | ZX Axis | (24) | D638") == []
 
     def test_a_property_is_known_in_its_unit_and_within_its_bounds(self) -> None:
         assert _bound_problems("tensile_strength", 45, "MPa") == []

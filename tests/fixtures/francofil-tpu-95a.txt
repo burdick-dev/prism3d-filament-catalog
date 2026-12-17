@@ -1,0 +1,89 @@
+FRANCOFIL – 87 route Guy de Maupassant, 76110 Manneville-la-Goupil, France – www.francofil.fr
+TPU 95A
+TPU 95A
+FRANCOFIL
+DONNÉES TECHNIQUES - TECHNICAL DATA SHEET
+TPU 95A is a flexible filament that belongs to the elastomer
+family. On the elastomer hardness scale, TPU 95A is similar to
+intermediate rubber. It allows you to print parts that are wear
+and impact resistant.
+RoHS
+REACH
+Température d’impression – printing temperature : 240 - 260° C
+Température du plateau – printing surface temperature : 40 - 60° C
+Vitesse d’extrusion – extrusion speed : 30 – 40 mm/s
+Buse laiton – brass nozzle
+CERTIFICATIONS
+Certifications
+PARAMÈTRES D’IMPRESSION CONSEILLÉS
+Recommended printing settings
+Présentation - Presentation
+AVANTAGES - BENEFITS
+dureté shore 95A – 95A shore hardness
+excellente résistance à l’abrasion et à l’usure
+– excellent wear and abrasion resistance
+flexible – flexible
+excellente résistance aux chocs – excellent
+impact resistance
+étanche à l’eau – waterproof
+résistance aux huiles et graisses – oils and
+greases resistance
+ATTENTION : Pour imprimer des élastomères, nous recommandons l'utilisation d'imprimantes en direct drive
+plutôt qu'en système Bowden. Avec un Bowden, assurez-vous que le système d'entrainement du filament de votre
+machine est compatible avec les filaments flexibles.
+WARNING : To print elastomers, we recommend the use of direct drive printers rather than a Bowden system. With
+a Bowden, make sure that the drive system of your printer is compatible with flexible filaments.
+Le TPU95A est un filament flexible qui appartient à la famille des
+élastomères. Sur l'échelle de dureté des élastomères, le TPU 95A
+s'apparente à du caoutchouc intermédiaire. Il permet d’imprimer
+des pièces résistantes à l’usure et aux chocs.
+FRANCOFIL – 87 route Guy de Maupassant, 76110 Manneville-la-Goupil, France – www.francofil.fr
+FRANCOFIL
+DONNÉES TECHNIQUES - TECHNICAL DATA SHEET
+Méthode d’essai
+Test Method
+Valeur type
+Typical value
+Propriétés mécaniques
+Mechanical properties
+ISO 527-2/1B 134 MPa Module en traction - tensile modulus
+ISO 527-2/1B 1,9 MPa Limite d’élasticité à la traction - tensile yield strength
+ISO 527-2/1B 20,4 MPa Limite de rupture à la traction - tensile strength
+ISO 527-2/1B 1,7 % Allongement à la limite d’élasticité - elongation at yield strength
+ISO 527-2/1B 237 % Allongement à la rupture - elongation at break
+ISO 178 43 MPa Module de flexion – flexural modulus
+ISO 178 /** Résistance à la flexion - flexural strength @23°C
+ISO 179-1/1eA
+Pas de rupture/
+No break
+Choc Charpy (entaillé) - Charpy Impact Strength (notched) @23°C
+ISO 868 95 ShoreA Dureté* - Hardness*
+*Attention, donnée indicative, la dureté de la pièce varie en fonction du taux de remplissage
+** La flexibilité des éprouvettes ne permet pas de réaliser l’essai
+Paramètres d’impression des éprouvettes - specimen printing settings
+- température d’impression / printing temperature : 225°C
+- température de plateau / printing surface temperature : 70°C
+- vitesse d’extrusion / extrusion speed : 30 mm/s
+Méthode d’essai
+Test Method
+Valeur type
+Typical value
+Propriétés physiques
+Physical properties
+ISO 1183-1 1,21 Densité – Density
+Méthode d’essai
+Test Method
+Valeur type
+Typical value
+Propriétés thermiques
+Thermal properties
+ISO 1133-1 4,23 g / 10 min Indice de fluidité - Melt Flow Index (@2,16kg – 200°C)
+-80°C  250°C
+@10°C/min
+-31°C Température de fusion phase souple – melting point soft phase
+-80°C  250°C
+@10°C/min
+181°C-192°C Température de fusion phase rigide – melting point hard phase
+- remplissage / infill : 100 %
+- orientation : 0°/90°
+- diamètre de buse / nozzle diameter : 0,4 mm
