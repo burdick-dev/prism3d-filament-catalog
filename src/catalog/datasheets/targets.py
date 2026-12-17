@@ -98,6 +98,10 @@ FOUND = Path("targets")
 #: knows its pages.
 STORE_PAGES = frozenset({"ELEGOO"})
 
+#: Brands that publish their data sheets themselves as web pages, which are read as a PDF would be
+#: (catalog.datasheets.page).
+SHEET_PAGES = frozenset({"Siraya Tech"})
+
 
 def slug(brand: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", brand.lower())

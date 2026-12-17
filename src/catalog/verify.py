@@ -27,7 +27,7 @@ from catalog.datasheets.layout import Item, items_of
 from catalog.datasheets.page import is_page
 from catalog.datasheets.pdf import cached, fetch_sheet, fingerprint, sheet_text, site_of
 from catalog.datasheets.readers import DOUBTS
-from catalog.datasheets.targets import STORE_PAGES, Snapshot
+from catalog.datasheets.targets import SHEET_PAGES, STORE_PAGES, Snapshot
 
 PAUSE_SECONDS = 2.0
 
@@ -104,7 +104,7 @@ def verify(snapshot: Snapshot, path: str | None = None) -> Outcome:
             print(f"{record['name']}: UNCHECKED: sheet not fetched ({data})")
         elif fingerprint(data) != record["sheet"]["sha256"]:
             print(f"{record['name']}: UNCHECKED: the sheet has changed since it was read; scrape it again")
-        elif is_page(data) and record["brand"] not in STORE_PAGES:
+        elif is_page(data) and record["brand"] not in STORE_PAGES | SHEET_PAGES:
             print(f"{record['name']}: UNCHECKED: a web page, and {record['brand']}'s store pages are not read")
         else:
             # A store page with no specifications has no text: its quotes are unchecked.

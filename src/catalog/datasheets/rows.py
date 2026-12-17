@@ -41,13 +41,16 @@ _conditions = [
     re.compile(rf"{_number}\s*x\s*{_number}\s*x\s*{_number}\s*mm\b"),
     # A load restated in imperial units, as in "0.45 MPa (66psi)".
     re.compile(rf"\(\s*{_number}\s*psi\s*\)"),
+    # Siraya Tech writes a test's temperature as "Notched 72F", and a standard's own method as "ISO 62 Method 1".
+    re.compile(rf"\b{_number}\s*°?F\b"),
+    re.compile(r"\bMethod\s*\d\b"),
 ]
 _temperature = re.compile(r"-?\d+(?:\.\d+)?\s*°C")
 #: Units as makers write them, and as the records write them.
 _units: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"g\s*/\s*10\s*min"), "g/10 min"),
     (re.compile(r"g\s*/\s*(?:cm\s*[3³]?|cc)(?![a-z])"), "g/cm³"),
-    (re.compile(r"[kK][jJ]\s*/\s*(?:[mM]\s*[2²]|㎡)"), "kJ/m2"),
+    (re.compile(r"[kK][jJ]\s*/\s*(?:[mM]\s*\^?\s*[2²]|㎡)"), "kJ/m2"),
     # Not the "J/m" of a "kJ/m" whose power is set apart.
     (re.compile(r"(?<![kK])J\s*/\s*m\b"), "J/m"),
     # eSUN writes "Mpa" as often as "MPa", and Spectrum "Gpa".
@@ -61,7 +64,7 @@ _result = re.compile(
 )
 #: "(X-Y)", "X-Z", or "(XY axis)" as eSUN writes it.
 #: A direction in brackets, alone or before the unit, as Panchroma's "(Z, MPa)", or written out.
-_directions = re.compile(r"\((?:X-?Y|X-?Z|Z-?X|Z)(?:\s*axis)?\)|(?<=\()Z(?=\s*,)|\b(?:X-Y|X-Z|Z-X)\b")
+_directions = re.compile(r"\((?:X-?Y|X-?Z|Z-?X|Z)(?:\s*axis)?\)|(?<=\()Z(?=\s*,)|\b(?:X-Y|X/Y|X-Z|Z-X)\b")
 
 
 @dataclass(frozen=True)
@@ -102,9 +105,10 @@ def _take_apart(source: str) -> _Apart | Literal["skip"] | None:
         load = _load_of(row)
         if load is None:
             return None
-        property, piece = load
-        method.append(piece)
-        rest = _blank(rest, piece.start, piece.end)
+        property, pieces = load
+        method += pieces
+        for piece in pieces:
+            rest = _blank(rest, piece.start, piece.end)
     patterns = [_standards, *_conditions, *([] if named.term.kind == "thermal" else [_temperature])]
     rest, found_method = _without_method(rest, patterns)
     method += found_method
@@ -218,7 +222,7 @@ def plain(row: str) -> str:
     row = normalize(row).replace("㎡", "m²")
     row = re.sub(r"[　-鿿]+", " ", row)
     row = re.sub(r"[’`´]", "'", row)
-    row = re.sub(r"[˚º]\s*C|°\s+C|℃|\boC\b", "°C", row)
+    row = re.sub(r"[˚º]\s*C|°\s+C|℃|\boC\b|(?<=\()C(?=\))", "°C", row)
     # "Elongation at breakX-Y": a direction run into the label.
     row = re.sub(r"(?<=[a-z])(?=X-[YZ]\b)", " ", row)
     row = re.sub(r"(\d)\*+", r"\1", row)
@@ -239,10 +243,11 @@ def _pieces(row: str, pattern: re.Pattern[str]) -> list[Piece]:
 
 
 def _direction_of(row: str) -> Direction | None:
-    if re.search(r"\(X-?Y(?:\s*axis)?\)|\bX-Y\b", row):
+    if re.search(r"\(X-?Y(?:\s*axis)?\)|\bX[-/]Y\b", row):
         return "XY"
-    # Makers write the upright specimen as Z, X-Z or Z-X: loaded across its layers.
-    if re.search(r"\((?:Z|X-?Z|Z-?X)(?:\s*axis)?\)|\(Z\s*,|\b(?:X-Z|Z-X)\b", row):
+    # Makers write the upright specimen as Z, X-Z or Z-X: loaded across its layers. A bare "Z" is one
+    # where it ends the label, before the value: "Tensile Stress at Break Z | 35 MPa".
+    if re.search(r"\((?:Z|X-?Z|Z-?X)(?:\s*axis)?\)|\(Z\s*,|\b(?:X-Z|Z-X)\b|(?<!\S)Z(?=[\s|]+\d)", row):
         return "Z"
     return None
 
@@ -250,17 +255,20 @@ def _direction_of(row: str) -> Direction | None:
 _loads = re.compile(r"(\d+(?:\.\d+)?)\s*MPa|HDT\s*/\s*[AB]\b|method\s*[AB]\b", re.IGNORECASE)
 
 
-def _load_of(row: str) -> tuple[str, Piece] | None:
-    """Heat deflection at 0.45 MPa or 1.8 MPa, as the Open Filament Database names them."""
+def _load_of(row: str) -> tuple[str, list[Piece]] | None:
+    """Heat deflection at 0.45 MPa or 1.8 MPa, as the Open Filament Database names them, and where the
+    row says so: once, or twice alike, as "Method A" beside "1.80 MPa"."""
     loads = _pieces(row, _loads)
-    if len(loads) != 1:
-        return None
-    load = loads[0]
-    low = bool(re.search(r"^0\.4[56]|[/\s]B$", load.text, re.IGNORECASE))
-    high = bool(re.search(r"^1\.8|[/\s]A$", load.text, re.IGNORECASE))
-    if low == high:
-        return None
-    return ("heat_deflection_045" if low else "heat_deflection_18", load)
+    named = {_load_name(load.text) for load in loads}
+    name = named.pop() if len(named) == 1 else None
+    return None if name is None else (name, loads)
+
+
+def _load_name(load: str) -> str | None:
+    """The property one load makes a heat deflection, or ``None`` for a load of neither method."""
+    if re.search(r"^0\.4[56]|[/\s]B$", load, re.IGNORECASE):
+        return "heat_deflection_045"
+    return "heat_deflection_18" if re.search(r"^1\.8|[/\s]A$", load, re.IGNORECASE) else None
 
 
 def _directions_of(

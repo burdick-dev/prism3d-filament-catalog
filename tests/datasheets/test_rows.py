@@ -167,6 +167,20 @@ class TestWhatAResultIsCalled:
         assert one("Heat Deflection Temperature (0.45 MPa) [°C] 93 ISO 75")["property"] == "heat_deflection_045"
         assert one("(X-Y) Heat Distortion (HDT) ISO 75 0.45 MPa ℃ 95±5")["property"] == "heat_deflection_045"
         assert one("HDT/B ASTM D648 °C 96")["property"] == "heat_deflection_045"
+        # Its method and its load, which say the same; but not two loads.
+        assert one("HDT @ 1.80 MPa (℃) | 69 | Method A")["property"] == "heat_deflection_18"
+        assert read_row("HDT (℃) 69 Method A 0.45 MPa") is None
+
+    def test_siraya_techs_way_of_writing_a_row(self) -> None:
+        tensile = one("Tensile Stress at Break (MPa) | 49.9 | ASTM D638 | Tested on X/Y axis")
+        assert (tensile["property"], tensile["direction"], tensile["value"]) == ("tensile_strength", "XY", 49.9)
+        assert one("Tensile Stress at Break Z | 35 MPa | ASTM D638")["direction"] == "Z"
+        assert one("Charpy impact strength (KJ/m^2) | 8.2 | ASTM D6110")["unit"] == "kJ/m2"
+        # The test's temperature and the standard's method are no results.
+        izod = one("IZOD Impact (Notched 72F) (J/m) | 15 | ASTM D256")
+        assert (izod["property"], izod["value"]) == ("izod_impact_strength_notched", 15)
+        assert one("Water Absorption | 0.5% | ISO 62 Method 1")["value"] == 0.5
+        assert one("Melting Point (C) | 250 | ASTM D3418")["unit"] == "°C"
 
     def test_the_upright_specimen_is_z_however_the_maker_writes_it(self) -> None:
         assert one("Tensile strength X-Z 50mm/min GB/T 1843 MPa 22.7")["direction"] == "Z"

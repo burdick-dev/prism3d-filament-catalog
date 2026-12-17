@@ -1,4 +1,4 @@
-"""A maker's store page, read as its sheet: the product's specifications, as text.
+"""A maker's web page, read as its sheet: a store page's specifications, or a data sheet's page, as text.
 
 Some makers publish no data sheet, but list the same values on each product's page in their own
 store. ELEGOO's Shopify pages hold them in a ``<script type="application/json">`` inside the
@@ -16,6 +16,16 @@ It is made from the page's bytes alone, the same every time, so the checks quote
 a PDF's text and ``catalog-verify`` makes it again from the cached page. The rest of the page, its
 prices, reviews and stock, changes daily, so a page is pinned by the sha256 of this text, not of
 its bytes (catalog.datasheets.pdf.fingerprint).
+
+Other makers publish their data sheets themselves as web pages: Siraya Tech's "Fibreheart ABS-GF
+Filament TDS". A page whose own heading says it is a data sheet is read as one: its text is that
+heading, then everything after it in the page's ``<main>``, each paragraph a line and each table's
+row a line, its cells apart by " | ":
+
+    Fibreheart ABS-GF Filament TDS
+    3. Property Data
+    Mechanical Properties | Measure | Method | Processed
+    Elongation at Break(%) | 3 | ASTM D638 | Tested on X/Y axis
 """
 
 import html
@@ -44,8 +54,13 @@ def _plain(text: str) -> str:
 
 
 def page_text(data: bytes) -> str | None:
-    """A store page's specifications as text, or ``None`` when it has none."""
+    """A store page's specifications as text, or a data sheet page's, or ``None`` when it is neither."""
     page = data.decode("utf-8", errors="replace")
+    return _store_text(page) or _sheet_text(page)
+
+
+def _store_text(page: str) -> str | None:
+    """A store page's specifications as text, or ``None`` when it has none."""
     found = _specifications.search(page)
     if found is None:
         return None
@@ -102,3 +117,82 @@ def html_text(data: bytes) -> str:
     reader.feed(data.decode("utf-8", errors="replace"))
     reader.close()
     return _plain("".join(reader.parts))
+
+
+#: What a page's heading calls a data sheet.
+_data_sheet = re.compile(r"\bTDS\b|\btechnical data ?sheet\b", re.IGNORECASE)
+#: Elements that start a line of their own, outside a table's cell.
+_lines = frozenset(
+    {"h1", "h2", "h3", "h4", "h5", "h6", "p", "div", "section", "main", "ul", "ol", "li", "br", "table", "tr"}
+)
+_cells = frozenset({"td", "th"})
+
+
+class _Sheet(HTMLParser):
+    """The text of a page's ``<main>``, a line for each paragraph and each table's row, and which line
+    is its heading."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.lines: list[str] = []
+        #: Where the page's ``<h1>`` is in ``lines``.
+        self.heading: int | None = None
+        self.parts: list[str] = []
+        #: The cells read so far of the row being read; ``None`` outside one.
+        self.row: list[str] | None = None
+        self.inside = False
+        self.in_cell = False
+        self.hidden = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.hidden += tag in _unseen
+        self.inside = self.inside or tag == "main"
+        self._break(tag)
+        if tag == "h1" and self.heading is None and self.inside:
+            self.heading = len(self.lines)
+        if tag == "tr":
+            self.row = []
+        self.in_cell = self.in_cell or (tag in _cells and self.row is not None)
+
+    def handle_endtag(self, tag: str) -> None:
+        self.hidden -= tag in _unseen and self.hidden > 0
+        if tag in _cells and self.in_cell and self.row is not None:
+            self.row.append(self._taken())
+            self.in_cell = False
+        self._break(tag)
+        if tag == "tr":
+            self._end_row()
+        self.inside = self.inside and tag != "main"
+
+    def handle_data(self, data: str) -> None:
+        if self.inside and not self.hidden:
+            self.parts.append(data)
+
+    def _break(self, tag: str) -> None:
+        """What an element that starts a line does: in a cell, only parts two words."""
+        if tag not in _lines:
+            return
+        if self.in_cell:
+            self.parts.append(" ")
+        elif line := self._taken():
+            self.lines.append(line)
+
+    def _end_row(self) -> None:
+        if self.row and any(self.row):
+            self.lines.append(" | ".join(self.row))
+        self.row = None
+
+    def _taken(self) -> str:
+        """The text since the last break."""
+        text = _plain("".join(self.parts))
+        self.parts = []
+        return text
+
+
+def _sheet_text(page: str) -> str | None:
+    """A data sheet page's text from its heading on, or ``None`` when its heading does not say it is one."""
+    reader = _Sheet()
+    reader.feed(page)
+    reader.close()
+    lines = [] if reader.heading is None else reader.lines[reader.heading :]
+    return "\n".join(lines) if lines and _data_sheet.search(lines[0]) else None
