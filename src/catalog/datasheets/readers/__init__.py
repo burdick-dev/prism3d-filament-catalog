@@ -25,11 +25,12 @@ from catalog.datasheets.readers.overture import read_overture
 from catalog.datasheets.readers.polymaker import read_cospla, read_polymaker
 from catalog.datasheets.readers.polymaker_layout import read_polymaker_layout
 from catalog.datasheets.readers.polymaker_panchroma import read_panchroma
+from catalog.datasheets.readers.prima import read_prima
 from catalog.datasheets.readers.prusament import read_prusament
 from catalog.datasheets.readers.siddament import read_siddament
 from catalog.datasheets.readers.siraya import read_siraya
 from catalog.datasheets.readers.snapmaker import read_snapmaker
-from catalog.datasheets.readers.spectrum import read_spectrum
+from catalog.datasheets.readers.spectrum import read_spectrum, read_the_filament
 from catalog.datasheets.readers.sunlu import read_sunlu
 from catalog.datasheets.readers.threedxtech import read_threedxtech
 from catalog.datasheets.record import Columns, Reading
@@ -72,7 +73,15 @@ READERS: dict[str, Reader] = {
     "Siraya Tech": lambda text, _: read_siraya(text),
     "Snapmaker": lambda text, _: read_snapmaker(text),
     "Spectrum": read_spectrum,
+    # Spectrum's second brand, in its own layout of the same template.
+    "The Filament": read_the_filament,
     "SUNLU": lambda text, _: read_sunlu(text),
+    # SUNLU's second brand, on its sheets.
+    "JAYO": lambda text, _: read_sunlu(text),
+    # Prima's three brands share one sheet template.
+    "PrimaCreator": lambda text, _: read_prima(text),
+    "PrimaSelect": lambda text, _: read_prima(text),
+    "PrimaValue": lambda text, _: read_prima(text),
     # Its store pages (catalog.datasheets.page), for ELEGOO has no data sheets.
     "ELEGOO": lambda text, _: read_elegoo(text),
 }

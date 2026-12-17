@@ -1,0 +1,457 @@
+[
+ {
+  "page": 1,
+  "x": 410.6456,
+  "y": 799.5322,
+  "h": 16.25,
+  "text": "TECHNICAL DATA SHEET"
+ },
+ {
+  "page": 1,
+  "x": 161.9217,
+  "y": 751.1713,
+  "h": 30.0,
+  "text": "THE FILAMENT PLA CF"
+ },
+ {
+  "page": 1,
+  "x": 257.0468,
+  "y": 31.8174,
+  "h": 7.499999999999996,
+  "text": "www.spectrumfilaments.com"
+ },
+ {
+  "page": 1,
+  "x": 485.2299,
+  "y": 31.8174,
+  "h": 7.499999999999996,
+  "text": "Preparation date: 23-09-2024"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 693.9432,
+  "h": 8.75,
+  "text": "Physical"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 675.9432,
+  "h": 8.75,
+  "text": "Specific Gravity"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 657.9432,
+  "h": 8.75,
+  "text": "MFR"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 639.9432,
+  "h": 8.75,
+  "text": "Mechanical Properties"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 621.9432,
+  "h": 8.75,
+  "text": "Tensile Strength at Yield"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 603.9432,
+  "h": 8.75,
+  "text": "Tensile Strength at Break"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 585.9432,
+  "h": 8.75,
+  "text": "Impack strength - Charpy method"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 567.9432,
+  "h": 8.75,
+  "text": "Thermal Properties"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 549.9432,
+  "h": 8.75,
+  "text": "Heat Distortion Temperature"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 531.9432,
+  "h": 8.75,
+  "text": "Glass Transition Temperature"
+ },
+ {
+  "page": 1,
+  "x": 380.0071,
+  "y": 675.9432,
+  "h": 8.75,
+  "text": "1.25 g/cm3"
+ },
+ {
+  "page": 1,
+  "x": 354.9505,
+  "y": 657.9432,
+  "h": 8.75,
+  "text": "4 g/10min (190°C, 2.16kg)"
+ },
+ {
+  "page": 1,
+  "x": 382.3934,
+  "y": 621.9432,
+  "h": 8.75,
+  "text": "57.5 MPa"
+ },
+ {
+  "page": 1,
+  "x": 382.289,
+  "y": 603.9432,
+  "h": 8.75,
+  "text": "14.2 MPa"
+ },
+ {
+  "page": 1,
+  "x": 381.9858,
+  "y": 585.9432,
+  "h": 8.75,
+  "text": "3.6 kJ/m2"
+ },
+ {
+  "page": 1,
+  "x": 389.0652,
+  "y": 549.9432,
+  "h": 8.75,
+  "text": "55°C"
+ },
+ {
+  "page": 1,
+  "x": 388.9508,
+  "y": 531.9432,
+  "h": 8.75,
+  "text": "60°C"
+ },
+ {
+  "page": 1,
+  "x": 504.2241,
+  "y": 675.9432,
+  "h": 8.75,
+  "text": "D 792"
+ },
+ {
+  "page": 1,
+  "x": 502.3598,
+  "y": 657.9432,
+  "h": 8.75,
+  "text": "D 1238"
+ },
+ {
+  "page": 1,
+  "x": 500.938,
+  "y": 621.9432,
+  "h": 8.75,
+  "text": "ISO 527"
+ },
+ {
+  "page": 1,
+  "x": 500.938,
+  "y": 603.9432,
+  "h": 8.75,
+  "text": "ISO 527"
+ },
+ {
+  "page": 1,
+  "x": 501.4103,
+  "y": 585.9432,
+  "h": 8.75,
+  "text": "ISO 179"
+ },
+ {
+  "page": 1,
+  "x": 502.3051,
+  "y": 549.9432,
+  "h": 8.75,
+  "text": "E 2092"
+ },
+ {
+  "page": 1,
+  "x": 503.2496,
+  "y": 531.9432,
+  "h": 8.75,
+  "text": "D3418"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 710.124,
+  "h": 10.0,
+  "text": "MATERIAL PROPERTIES"
+ },
+ {
+  "page": 1,
+  "x": 374.0315,
+  "y": 165.677,
+  "h": 10.0,
+  "text": "SUPPORT"
+ },
+ {
+  "page": 1,
+  "x": 374.0315,
+  "y": 149.4962,
+  "h": 8.75,
+  "text": "If you have any questions or experience any issues,"
+ },
+ {
+  "page": 1,
+  "x": 374.0315,
+  "y": 139.4962,
+  "h": 8.75,
+  "text": "please do not hesitate to contact us at"
+ },
+ {
+  "page": 1,
+  "x": 374.0315,
+  "y": 129.4962,
+  "h": 8.75,
+  "text": "support@spectrumfilaments.com"
+ },
+ {
+  "page": 1,
+  "x": 39.685,
+  "y": 165.677,
+  "h": 10.0,
+  "text": "STORAGE AND SHELF LIFE"
+ },
+ {
+  "page": 1,
+  "x": 39.685,
+  "y": 149.4962,
+  "h": 8.75,
+  "text": "Filament should be stored in a dry room at room temperature."
+ },
+ {
+  "page": 1,
+  "x": 39.685,
+  "y": 139.4962,
+  "h": 8.75,
+  "text": "Recommended storage temperature is ca. 18-25°C (64.4"
+ },
+ {
+  "page": 1,
+  "x": 39.685,
+  "y": 129.4962,
+  "h": 8.75,
+  "text": "-77.0°F). Keep out of moisture, sunlight and direct heat. When"
+ },
+ {
+  "page": 1,
+  "x": 39.685,
+  "y": 119.4962,
+  "h": 8.749999999999982,
+  "text": "stored properly, product has a shelf life of 24 months."
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 85.2996,
+  "h": 6.25,
+  "text": "Disclaimer"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 77.2996,
+  "h": 6.25,
+  "text": "The product and technical data provided in this datasheet is correct to the best of Spectrum Group Sp. z o.o. knowledge and are intended for reference and comparison purposes only. They should not be used for design specifica-"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 69.2996,
+  "h": 6.25,
+  "text": "tions or quality control purposes. Actual values may vary according to printing conditions, model complexity, environmental conditions, etc. The user assumes all responsibility for the use of all information provided and shall verify"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 61.2996,
+  "h": 6.25,
+  "text": "quality and other properties or any consequence from the use of all such information. Typical values are indicative only and are not to be construed as being binding specifications. Spectrum Group Sp. z o.o. shall not be made liable"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 53.2996,
+  "h": 6.25,
+  "text": "for any damage, injury or loss induced from the use of Spectum Group Sp. z o.o. materials in any particular application."
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 440.014,
+  "h": 8.75,
+  "text": "Nozzle temperature"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 422.014,
+  "h": 8.75,
+  "text": "Nozzle temperature (High Speed)"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 404.014,
+  "h": 8.75,
+  "text": "Bed temperature"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 386.014,
+  "h": 8.75,
+  "text": "Closed chamber for printing"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 368.014,
+  "h": 8.75,
+  "text": "Dry box recommended"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 350.014,
+  "h": 8.75,
+  "text": "Ruby or hardened nozzle recommended"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 332.014,
+  "h": 8.75,
+  "text": "Adhesive"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 314.014,
+  "h": 8.75,
+  "text": "Cooling"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 296.014,
+  "h": 8.75,
+  "text": "Surface finish"
+ },
+ {
+  "page": 1,
+  "x": 25.5118,
+  "y": 278.014,
+  "h": 8.75,
+  "text": "Features"
+ },
+ {
+  "page": 1,
+  "x": 25.6535,
+  "y": 252.8256,
+  "h": 6.25,
+  "text": "* settings are based on a 0,4 mm nozzle."
+ },
+ {
+  "page": 1,
+  "x": 25.6535,
+  "y": 243.8256,
+  "h": 6.25,
+  "text": "** depending on the geometrical complexity"
+ },
+ {
+  "page": 1,
+  "x": 378.8038,
+  "y": 440.014,
+  "h": 8.75,
+  "text": "200-230°C"
+ },
+ {
+  "page": 1,
+  "x": 382.98,
+  "y": 404.014,
+  "h": 8.75,
+  "text": "35-45°C"
+ },
+ {
+  "page": 1,
+  "x": 374.0014,
+  "y": 386.014,
+  "h": 8.75,
+  "text": "not necessary"
+ },
+ {
+  "page": 1,
+  "x": 392.6944,
+  "y": 368.014,
+  "h": 8.75,
+  "text": "No"
+ },
+ {
+  "page": 1,
+  "x": 391.4912,
+  "y": 350.014,
+  "h": 8.75,
+  "text": "Yes"
+ },
+ {
+  "page": 1,
+  "x": 248.0495,
+  "y": 332.014,
+  "h": 7.5,
+  "text": "not necessary (if increased adhesion nedded or to prevent warping: glue stick, Dimafix, 3DLac, Magigoo)"
+ },
+ {
+  "page": 1,
+  "x": 378.5353,
+  "y": 314.014,
+  "h": 8.75,
+  "text": "Up to 100%"
+ },
+ {
+  "page": 1,
+  "x": 353.7821,
+  "y": 296.014,
+  "h": 8.75,
+  "text": "matte, carbon appearance"
+ },
+ {
+  "page": 1,
+  "x": 279.8752,
+  "y": 278.014,
+  "h": 8.75,
+  "text": "3% CF for durability and flexibility; optimized formula; beginner-friendly"
+ },
+ {
+  "page": 1,
+  "x": 25.6535,
+  "y": 456.1949,
+  "h": 10.0,
+  "text": "GUIDELINE FOR PRINT SETTINGS*"
+ }
+]

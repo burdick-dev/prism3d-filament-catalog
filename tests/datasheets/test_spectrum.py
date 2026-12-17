@@ -14,6 +14,7 @@ from catalog.datasheets.readers.spectrum import (
     _take_row,
     _take_settings,
     read_spectrum,
+    read_the_filament,
 )
 from catalog.datasheets.record import Reading
 from catalog.datasheets.record import reading as empty_reading
@@ -289,3 +290,27 @@ class TestItsParts:
         )
         assert read["print_speed"] == {"min": 15, "max": 70}
         assert read["fan"] == {"min": None, "max": 100}
+
+
+class TestASheetOfTheFilament:
+    def test_keeps_what_does_not_depend_on_a_test_piece(self) -> None:
+        text = fixture("the-filament-pla-cf.txt")
+        reading = read_the_filament(text, items_of("the-filament-pla-cf"))
+        assert reading is not None
+        assert (reading["title"], reading["version"]) == ("THE FILAMENT PLA CF", "23-09-2024")
+        assert reading["density"] == 1.25
+        assert values(reading) == {"melt_flow_rate": 4, "glass_transition": 60}
+        assert why(reading)["Tensile Strength at Yield | 57.5 MPa | ISO 527"] == NOT_SAID
+        assert check(record_of(reading, "The Filament"), text) == []
+
+    def test_gives_its_settings(self) -> None:
+        reading = read_the_filament(fixture("the-filament-pla-cf.txt"), items_of("the-filament-pla-cf"))
+        assert reading is not None
+        assert reading["nozzle"] == {"min": 200, "max": 230}
+        assert reading["bed"] == {"min": 35, "max": 45}
+        assert reading["fan"] == {"min": None, "max": 100}
+
+    def test_is_not_read_without_its_name_or_its_tables(self) -> None:
+        text = fixture("the-filament-pla-cf.txt")
+        assert read_the_filament(TOP, items_of("the-filament-pla-cf")) is None
+        assert read_the_filament(text, []) is None
