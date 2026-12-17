@@ -276,6 +276,13 @@ class TestASheetsProduct:
         assert same_product("Luminous PETG", "PETG Glow", "SUNLU", "PETG")
         assert not same_product("Luminous PETG", "PETG Silk", "SUNLU", "PETG")
 
+    def test_reads_high_speed_as_hyper_speed(self) -> None:
+        assert same_product("PLA Matte High Speed", "Hyper Speed Matte PLA", "Eryone", "PLA")
+        assert same_product("ABS High-Speed", "Hyper -Speed ABS", "Eryone", "ABS")
+        assert not same_product("ABS High-Speed", "ABS+", "Eryone", "ABS")
+        # A sibling's sheet is still not its own.
+        assert not same_product("PLA Matte High Speed Triple-Color", "Hyper Speed Matte PLA", "Eryone", "PLA")
+
     def test_reads_pa_and_nylon_as_the_polyamide_the_filament_is(self) -> None:
         assert same_product("PA6 Easy PA", "Easy PA", "SUNLU", "PA6")
         assert same_product(
