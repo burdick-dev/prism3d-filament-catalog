@@ -1,0 +1,51 @@
+3D Printing Filament
+TECHNICAL DATA SHEET - PRO Series Nylon
+Commercial name: MatterHackers PRO Series Nylon
+Raw material: Nylon
+Designation: 3D printing applications
+Manufacturer: MatterHackers
+Density
+Melting point
+Heat Deflection Temperature
+Tensile Strength
+Tensile Elongation
+Flexural Modulus
+Flexural Peak Stress
+Notched Izod Impact
+1.14
+5 - 15
+102°C
+5260 Yield PSI
+34%
+366 KPSI
+13.3 KPSI
+142 Jm-1
+ASTM D792
+ASTM D1238
+ASTM D648 at 66 PSI
+ASTM D638, Type IV
+ASTM D638, Type IV
+ASTM D790
+ASTM D790
+ASTM D256
+Diameter 1.75mm
+Diameter 2.85mm
+Suggested printing bed material
+Suggested print temperature
+Suggested print speed
+1.75 ± 0.05 mm
+2.85 ± 0.05 mm
+Glass/Glue, Garolite, PEI
+240°C - 260°C
+30 - 150 mm/s
+Suggested bed temperature 65°C
+Suggested drying temperature 75°C for 8 hours
+PROPERTY VALUE TEST METHOD - ISO
+PROPERTY
+NOTES
+VALUE
+www.matterhackers.com
+Nylon materials inherently take up moisture from the surrounding atmosphere due to the nature of their
+chemistry. If moisture is present during extrusion, degradation can occur, resulting in a weaker part. A
+tell-tale sign of your nylon being too wet is popping noises and visible air bubbles escaping the extru-
+date. We recommend drying all nylons prior to printing.

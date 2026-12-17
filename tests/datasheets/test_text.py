@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from catalog.datasheets.text import opening_title, rows_of, setting_of, span_of, spread_of
+from catalog.datasheets.text import columns_of, opening_title, range_of, rows_of, setting_of, span_of, spread_of
 
 
 def test_wrapped_rows_keep_their_fragments_in_order_and_leave_out_the_preamble() -> None:
@@ -42,3 +42,13 @@ def test_a_setting_is_found_by_the_label_its_line_starts_with() -> None:
     text = "The bed\nHeated bed 60 ± 5 °C\nFan 20-50%"
     assert setting_of(text, "Heated bed") == {"min": 55, "max": 65}
     assert setting_of(text, "Hotend") is None
+
+
+def test_a_table_written_a_column_at_a_time_pairs_each_label_with_its_value() -> None:
+    lines = ["Density", "Melt Flow Rate", "0.889 g/cm cubed", "8.0 g/10 min", "Filament Specs."]
+    assert columns_of(lines, re.compile(r"^\d")) == ["Density | 0.889 g/cm cubed", "Melt Flow Rate | 8.0 g/10 min"]
+
+
+def test_a_range_may_give_its_first_ends_unit_and_up_to_is_its_highest() -> None:
+    assert range_of("240°C - 260°C") == {"min": 240, "max": 260}
+    assert range_of("Up to 300 mm/s") == {"min": None, "max": 300}

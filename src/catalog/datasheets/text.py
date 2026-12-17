@@ -40,19 +40,32 @@ def rows_of(lines: list[str], labels: list[re.Pattern[str]]) -> list[str]:
     return [" ".join(row) for row in rows]
 
 
+def columns_of(lines: list[str], value: re.Pattern[str]) -> list[str]:
+    """A table the PDF wrote a column at a time, as rows "label | value": the run of labels that
+    ``lines`` starts with, up to the first line ``value`` matches, then as many values."""
+    labels: list[str] = []
+    for line in lines:
+        if value.search(line):
+            break
+        labels.append(line)
+    values = lines[len(labels) : 2 * len(labels)]
+    return [f"{label} | {cell}" for label, cell in zip(labels, values, strict=False)]
+
+
 _number = r"(\d+(?:\.\d+)?)"
-_range = re.compile(rf"(<|>|≤|≥)?\s*{_number}(?:\s*[-~]\s*{_number})?")
+#: A bound, a number, and a second number after a dash; the first may carry its unit, "240°C - 260°C".
+_range = re.compile(rf"(<|>|≤|≥|\b[Uu]p to\b)?\s*{_number}(?:\s*°\s*C)?(?:\s*[-~]\s*{_number})?")
 
 
 def range_of(row: str) -> Range | None:
-    """The first range in a row: "240 - 270 °C" is both ends, "< 300 mm/s" only the highest, and
+    """The first range in a row: "240 - 270 °C" is both ends, "< 300 mm/s" or "Up to 300 mm/s" only the highest, and
     "140 mm/s" one value for both. ``None`` when the row has no number, such as "Turn on"."""
     match = _range.search(row)
     if match is None:
         return None
     low = num(float(match[2]))
     high = None if match[3] is None else num(float(match[3]))
-    if match[1] in ("<", "≤"):
+    if match[1] in ("<", "≤") or (match[1] or "").lower() == "up to":
         return {"min": None, "max": low}
     if match[1] in (">", "≥"):
         return {"min": low, "max": None}

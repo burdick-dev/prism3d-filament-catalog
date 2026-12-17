@@ -49,6 +49,8 @@ _conditions = [
     # Siraya Tech writes a test's temperature as "Notched 72F", and a standard's own method as "ISO 62 Method 1".
     re.compile(rf"\b{_number}\s*°?F\b"),
     re.compile(r"\bMethod\s*\d\b"),
+    # The strain a secant modulus is taken at, as in Mitsubishi's "Flexural Modulus - 1% Secant".
+    re.compile(rf"{_number}\s*%\s*Secant\b"),
     # How long a piece was soaked, as in "Water Absorption (24h)" or FiberThree's "(after 24h)".
     re.compile(rf"\(\s*(?:after\s+)?{_number}\s*h\s*\)"),
     # NinjaTek's "Moisture Absorption - 24 hours". Not Prusament's "in 24 hours", a moisture uptake it
