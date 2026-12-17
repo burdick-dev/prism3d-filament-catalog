@@ -22,7 +22,7 @@ from catalog.datasheets.record import Drying, Range, Reading, num, reading
 from catalog.datasheets.results import ANNEALED, NOT_EXACT, keep, leave_out, pass_over
 from catalog.datasheets.rows import label_of, read_row
 from catalog.datasheets.specimens import MOULDED, NOT_SAID, says_moulded
-from catalog.datasheets.text import normalize, range_of
+from catalog.datasheets.text import normalize, range_of, span_of
 from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
 
 _SHEET = "TECHNICAL DATA SHEET"
@@ -221,8 +221,8 @@ def _add_specimen(read: Reading, said: list[str]) -> None:
 def _take_settings(read: Reading, items: list[Item]) -> None:
     rows = [cells for cells in _lines(items) if len(cells) > 1]
     for name, label in _settings.items():
-        read[name] = _span([_range(cells[1]) for cells in rows if label.match(cells[0])])  # type: ignore[literal-required]
-    smallest = _span([_range(cells[1]) for cells in rows if cells[0] == "Recommended nozzle"])
+        read[name] = span_of([_range(cells[1]) for cells in rows if label.match(cells[0])])  # type: ignore[literal-required]
+    smallest = span_of([_range(cells[1]) for cells in rows if cells[0] == "Recommended nozzle"])
     read["min_nozzle"] = None if smallest is None else smallest["min"]
     read["drying"] = _drying(list(_footnotes(items).values()))
 
@@ -230,19 +230,6 @@ def _take_settings(read: Reading, items: list[Item]) -> None:
 def _range(value: str) -> Range | None:
     """A setting's range: "YES (up to 100%)" is only its highest, as is "do 100%", "up to" in Polish."""
     return range_of(re.sub(r"\b(?:up to|do)\b", "<", value, flags=re.IGNORECASE))
-
-
-def _span(ranges: list[Range | None]) -> Range | None:
-    """One range over a setting's values for standard and for high speed."""
-    given = [each for each in ranges if each is not None]
-    if not given:
-        return None
-    lows = [each["min"] for each in given if each["min"] is not None]
-    highs = [each["max"] for each in given if each["max"] is not None]
-    return {
-        "min": min(lows) if len(lows) == len(given) else None,
-        "max": max(highs) if len(highs) == len(given) else None,
-    }
 
 
 def _drying(footnotes: list[str]) -> Drying | None:

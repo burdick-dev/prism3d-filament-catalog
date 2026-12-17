@@ -1,0 +1,34 @@
+TPU 85A TDS · Rev 2 · 30 Oct 2026 · Page 1 of 2 SIDDAMENT PTY LTD · ABN 55 685 446 351 · siddament.com.au · support@siddament.com.au
+V2 RANGE TECHNICAL DATA SHEET
+TPU 85A
+TPU 85A flexible filament · 1.75 mm
+SD-V2-TPU85A-TDS · Rev 2 · Issued 30 Oct 2026
+HARDNESS 85 A DRY 70–80 °C · 4–6 h
+C O M P O S I T I O N
+TPU 55–95% PLA 5–50%
+Ranges as stated in SDS section 3. Bar drawn at the mid-point of each range.
+D E S C R I P T I O N
+Medium-hardness thermoplastic polyurethane elastomer. Matte, semi-frosted surface that is not glossy or tacky, with a
+fine, soft feel. Smooth surface with no flow or sink marks. Tough, and bends without whitening or creasing.
+P H Y S I C A L A N D P R I N T I N G
+PROPERTY VALUE UNIT M E T H O D
+Diameter 1.75 ± 0.03 mm
+Hardness 85 Shore A ASTM D2240
+Density 1.12 ± 0.02 g/cm³ ASTM D792
+Moisture content 0.05 % GB/T 45128-2025
+Glass transition (Tg) -40 ± 2 °C ASTM D3418
+M E C H A N I C A L
+PROPERTY XY Z UNIT M E T H O D
+Tensile strength 5 ± 3 — MPa GB/T 1040
+Elongation at break 530 ± 35 — % GB/T 1040.1-2018
+XY: printed flat on the bed. Z: tested across the layers.
+D R Y I N G A N D S T O R A G E
+Keep sealed and dry when not in use, so the moisture content is below 0.1% when printing. After opening, dry at 70–80
+°C for 4–6 h before use.
+TPU 85A TDS · Rev 2 · 30 Oct 2026 · Page 2 of 2 SIDDAMENT PTY LTD · ABN 55 685 446 351 · siddament.com.au · support@siddament.com.au
+D I S C L A I M E R
+The values in this sheet are based on current technical knowledge and practical experience and are for reference only. Users should judge suitability
+for their own needs; guaranteed values are those in the quality certificate or supply agreement. Buyers are responsible for testing the product to
+confirm it suits their process and purpose. Further application and processing is beyond our control, so our liability is limited to the product we
+supplied and you used. We accept no liability for indirect loss arising from using this product as a raw material in production. Questions:
+support@siddament.com.au

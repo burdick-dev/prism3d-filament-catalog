@@ -1,0 +1,58 @@
+SIDDAMENT V2
+Technical Data Sheet (TDS)
+PETG+ · V1.0
+PETG+ FILAMENT
+3D Printing Filament · Siddament V2 Range · Technical Data Sheet
+Revision: 20260427 · Version: V1.0
+DESCRIPTION
+Enhanced PETG filament — a glycol-modified polyester 3D printing material with improved
+toughness and impact resistance. Excellent chemical resistance, good interlayer adhesion,
+and low warping. Versatile for both functional and aesthetic applications.
+APPLICATION
+3D printing — FDM / FFF process
+MAIN PERFORMANCE SPECIFICATIONS
+Property Value Unit Test Method
+Moisture content <0.2 % GB/T 45128-2025
+Melt flow rate (MFR) 12±4 g/10min GB/T 3682.1-2018
+Tensile strength (XY) 34±3 MPa GB/T 1040
+Tensile strength (Z) 20±3 MPa GB/T 1040
+Elongation at break (XY) 10.5±2.5 % GB/T 1040
+Elongation at break (Z) 4.5±1.5 % GB/T 1040
+Flexural strength (XY) 60±3 MPa GB/T9341
+Flexural strength (Z) 30±3 MPa GB/T9341
+Flexural modulus (XY) 2400±110 MPa GB/T9341
+Flexural modulus (Z) 1450±130 MPa GB/T9341
+Impact strength (XY) 30±3 kJ/m^2 GB/T1043
+Impact strength (Z) 5±0.5 kJ/m^2 GB/T1043
+Heat deflection temperature (HDT) 60-80 °C —
+Melting point 220-245 °C —
+Print temperature 230-250 °C —
+Print bed temperature 60-80 °C —
+Filament diameter (available) 1.75 ± 0.03 mm / 2.85 ± 0.05 mm — —
+Siddament Pty Ltd · ABN: 55 685 446 351 · siddament.com.au
+90 Victoria Rd, North Parramatta NSW 2151, Australia
+PETG+
+Page 1 of 2
+SIDDAMENT V2
+Technical Data Sheet (TDS)
+PETG+ · V1.0
+STORAGE & DRYING NOTES
+Store sealed in a dry environment. If the filament has absorbed moisture, dry at 70–80°C for 4–6
+hours before use. Reseal between print sessions.
+GENERAL HANDLING
+(cid:127) Keep filament sealed in its original packaging or a dry box until use
+(cid:127) Print with adequate ventilation — avoid inhaling ultrafine particles or fumes
+(cid:127) Use a hardened nozzle for fibre-reinforced grades (CF, GF)
+(cid:127) Allow first-layer adhesion to set before increasing print speed
+(cid:127) Refer to printer manufacturer recommendations for specific bed adhesion methods
+DISCLAIMER
+The data and specifications in this document are based on current technical knowledge and laboratory testing
+under controlled conditions. They are provided for reference only. Users are responsible for verifying
+suitability for their specific application, equipment, and process. 3D-printed part performance varies with
+print parameters, geometry, orientation, and post-processing. Siddament Pty Ltd accepts no liability for
+indirect losses arising from the use of this product as a raw material in production. Specifications may be
+updated without notice — refer to the current revision for binding values.
+Siddament Pty Ltd · ABN: 55 685 446 351 · siddament.com.au
+90 Victoria Rd, North Parramatta NSW 2151, Australia
+PETG+
+Page 2 of 2
