@@ -92,11 +92,14 @@ def _until_end(lines: list[str]) -> list[str]:
 
 def _read_early(product: str, lines: list[str], items: list[Item]) -> Reading | None:
     """A sheet of 2016 or 2017; ``None`` when its table is not where its text says."""
-    rows = [[normalize(cell) for cell in cells if cell != "-"] for cells in table_rows(items, _header)]
-    if not rows:
+    table = table_rows(items, _header)
+    if not table:
         return None
+    # A row whose value is "-" says nothing, and neither does any other cell that is one.
+    given = [cells for cells in table if len(cells) > 1 and cells[1] != "-"]
+    rows = [[normalize(cell) for cell in cells if cell != "-"] for cells in given]
     read = reading(product, _version_of(lines))
-    _take_results(read, [" | ".join(cells) for cells in rows if len(cells) > 1])
+    _take_results(read, [" | ".join(cells) for cells in rows])
     read["nozzle"] = next((range_of(cells[1]) for cells in rows if cells[0] == "Print temperature"), None)
     return read
 
