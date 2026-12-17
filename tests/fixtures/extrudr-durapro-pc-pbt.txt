@@ -1,0 +1,86 @@
+Page 1/2
+03.11.2026
+FD3D GmbH | Registered office: Lustenau, Austria | Regional Court Feldkirch, FN 412622y
+TECHNICAL DATA SHEET
+DURAPRO PC/PBT
+TECHNICAL DATA SHEET
+DURAPRO PC/PBT
+1. DESCRIPTION
+DuraPro PC/PBT is a high-performance filament blend combining polycarbonate and PBT, built for demanding industrial 3D
+printing. It offers excellent mechanical strength and high thermal resistance (VICAT 126°C), along with genuine chemical
+resistance. Notably, it retains its toughness even at low temperatures, a genuine advantage for parts exposed to cold or
+variable environments. It’s well suited to demanding, functional parts that need to perform reliably under real mechanical
+stress. Ideal for: High-Impact Functional Parts, Cold-Environment Applications, Heat-Resistant Technical Components,
+Demanding Industrial Environments.
+2. FEATURES
+• High thermal resistance
+• High impact resistance
+• Exceptional mechanical resistance
+• Very good chemical resistance
+3. PROPERTIES
+TEST METHOD UNIT VALUE
+Tensile modulus ISO 527-1 MPa 2200
+Tensile strength at yield ISO 527-1 MPa 60
+Stress at break ISO 527-1 MPa 50
+Elongation at break ISO 527-1 % > 50
+Flexural modulus ISO 178 MPa 2150
+Flexural strength ISO 178 MPa 80
+Charpy notched (+23°C) ISO 179-1eA kJ/m² 60
+Charpy notched (-30°C) ISO 179-1eA kJ/m² 40
+Charpy unnotched (+23°C) ISO 179-1eU kJ/m² No Break (NB)
+Charpy unnotched (-30°C) ISO 179-1eU kJ/m² No Break (NB)
+Puncture energy (-30°C) ISO 6603-2 58 J
+Puncture peak force (-30°C) ISO 6603-2 N 5000
+HDT/B (0.45 MPa) ISO 75-1 °C 110
+HDT/A (1.8 MPa) ISO 75-1 °C 85
+Vicat temp. (VST/B120) ISO 306 °C 126*
+MVR (260°C/5.0 kg) – cm³/10 min 18
+Thermal decomposition temp. – °C ≥ 380
+CLTE (flow direction) – µm/(m·K) 90
+Density ISO 1183-1 g/cm³ 1.2
+Water absorption (23°C) – % 0.5
+Mold shrinkage ISO 2577 % 0.7–0.9
+PRINT SETTINGS
+Nozzle 260–290 °C
+Build plate 110 °C
+Adhesive Recommended
+Print speed < 280 mm/s
+Cooling 0–30 %
+Enclosed chamber Yes
+Hardened nozzle No
+Max. flow rate 18 mm³/s
+Drying temp. 65 °C
+Drying time 8–12 h
+Recommended settings for printers with a 0.4 mm
+nozzle. Max. 50% layer height. Optimal settings may
+vary between printers and are also dependent on
+environmental factors.
+TECHNICAL DATA SHEET
+DURAPRO PC/PBT
+Page 2/2
+03.11.2026
+FD3D GmbH | Registered office: Lustenau, Austria | Regional Court Feldkirch, FN 412622y
+TEST METHOD UNIT VALUE
+Specific surface resistance – Ω > 10¹⁷
+Specific volume resistivity – Ω·cm > 10¹⁷
+Dielectric strength – kV/mm 30
+Tracking index (CTI) – V 600
+Flammability rating (UL 94) – HB (1.6 mm)
+Glow wire index (GWFI) – °C 750
+Limiting oxygen index (LOI) ISO 4589-2 % 21
+*Temperature resistance tested at a minimum wall thickness of 4 mm.
+4. CERTIFICATIONS & ADDITIONAL INFORMATION
+RoHS
+compliant
+REACH
+compliant
+CHEMICALLY
+resistant
+FLAME-RETARDANT
+UL 94 HB
+Property values are typical data of the base material, determined on injection-molded ISO test specimens, not on
+3D-printed parts. Certifications depend on colors in final product. More info in the regulatory information sheet.
+5. STORAGE AND SHELF LIFE
+Store in a dry room at room temperature (18-27°C / 65-80°F). Keep out of direct heat and sunlight.
+When stored correctly, this material has a shelf life of 2 years.
+Additional info in our regulatory and safety data sheets.
