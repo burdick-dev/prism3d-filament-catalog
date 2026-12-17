@@ -59,6 +59,26 @@ def range_of(row: str) -> Range | None:
     return {"min": low, "max": low if high is None else high}
 
 
+_spread = re.compile(rf"{_number}\s*(?:°C)?\s*±\s*{_number}")
+
+
+def spread_of(row: str) -> Range | None:
+    """A setting given around its middle, "260°C ± 10", as both ends, 250 to 270; any other as
+    :func:`range_of` reads it."""
+    match = _spread.search(row)
+    if match is None:
+        return range_of(row)
+    middle, around = float(match[1]), float(match[2])
+    return {"min": num(middle - around), "max": num(middle + around)}
+
+
+def setting_of(text: str, label: str) -> Range | None:
+    """The setting on the line of ``text`` that ``label``, a pattern, starts (:func:`spread_of`);
+    ``None`` when no line does."""
+    found = re.search(rf"^{label} (.+)$", text, re.MULTILINE)
+    return None if found is None else spread_of(found[1])
+
+
 def span_of(ranges: Sequence[Range | None]) -> Range | None:
     """One range over every one given, such as a setting's for standard and for high speed. An end
     that one of them leaves open stays open."""

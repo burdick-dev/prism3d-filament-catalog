@@ -1,6 +1,8 @@
 import re
 
-from catalog.datasheets.text import opening_title, rows_of, span_of
+import pytest
+
+from catalog.datasheets.text import opening_title, rows_of, setting_of, span_of, spread_of
 
 
 def test_wrapped_rows_keep_their_fragments_in_order_and_leave_out_the_preamble() -> None:
@@ -26,3 +28,17 @@ def test_a_span_is_open_where_any_of_its_ranges_is() -> None:
     assert span_of([None, None]) is None
     assert span_of([{"min": 240, "max": 265}, None, {"min": 245, "max": 270}]) == {"min": 240, "max": 270}
     assert span_of([{"min": None, "max": 80}, {"min": 60, "max": None}]) == {"min": None, "max": None}
+
+
+@pytest.mark.parametrize(
+    ("row", "low", "high"),
+    [("260°C ± 10", 250, 270), ("215 ± 10 °C -", 205, 225), ("220 - 250 °C", 220, 250), ("< 15%", None, 15)],
+)
+def test_a_setting_around_its_middle_is_both_ends(row: str, low: float | None, high: float) -> None:
+    assert spread_of(row) == {"min": low, "max": high}
+
+
+def test_a_setting_is_found_by_the_label_its_line_starts_with() -> None:
+    text = "The bed\nHeated bed 60 ± 5 °C\nFan 20-50%"
+    assert setting_of(text, "Heated bed") == {"min": 55, "max": 65}
+    assert setting_of(text, "Hotend") is None

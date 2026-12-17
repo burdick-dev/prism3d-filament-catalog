@@ -45,7 +45,7 @@ vocabulary: list[Term] = [
     _term(r"(water|moisture)\s*absor(ption|tpion)", "water_absorption"),
     # Not "gęstość nasypowa", the density of a heap of pellets.
     _term(r"density|specific\s*gravity|ciężar\s*właściwy|gęstość(?!\s*nasypowa)", "density"),
-    _term(r"(flexural|flexular|bending)\s*modulus", "flexural_modulus"),
+    _term(r"(flexural|flexular|bending)\s*(e-)?modulus", "flexural_modulus"),
     _term(r"(flexural|flexular|bending)\s*strength|wytrzymałość\s*na\s*zginanie", "flexural_strength"),
     _term(
         r"(young'?s|tensile|elastic|e-)\s*modulus|modulus\s*of\s*elasticity|moduł\s*(sprężystości\s*przy\s*)?rozciągani[au]",
@@ -58,8 +58,8 @@ vocabulary: list[Term] = [
         r"tensile\s*(breaking\s*)?strength|tensile\s*stress\s*at\s*break|wytrzymałość\s*na\s*rozciąganie",
         "tensile_strength",
     ),
-    _term(r"elongation\s*[,(]?\s*(@|at)?\s*yield", "elongation_at_yield"),
-    _term(r"elongation|wydłużenie", "elongation_at_break"),
+    _term(r"elongation\s*[,(]?\s*(@|at)?\s*yield|strain\s*at\s*yield", "elongation_at_yield"),
+    _term(r"elongation|strain\s*at\s*break|wydłużenie", "elongation_at_break"),
     _term(r"izod", "izod_impact_strength"),
     _term(r"charpy|impact\s*stre(ngth|nght)", "impact_strength"),
 ]
