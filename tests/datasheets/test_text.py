@@ -1,6 +1,6 @@
 import re
 
-from catalog.datasheets.text import opening_title, rows_of
+from catalog.datasheets.text import opening_title, rows_of, span_of
 
 
 def test_wrapped_rows_keep_their_fragments_in_order_and_leave_out_the_preamble() -> None:
@@ -19,3 +19,10 @@ def test_a_sheets_opening_sentence_names_its_product() -> None:
     # A line that only goes on to say what something is, or names no product first, is none.
     assert opening_title(["the filament is a blend", "Printing conditions may vary"]) is None
     assert opening_title(["It is a PLA, and so on and so forth for many words is a thing"]) is None
+
+
+def test_a_span_is_open_where_any_of_its_ranges_is() -> None:
+    assert span_of([]) is None
+    assert span_of([None, None]) is None
+    assert span_of([{"min": 240, "max": 265}, None, {"min": 245, "max": 270}]) == {"min": 240, "max": 270}
+    assert span_of([{"min": None, "max": 80}, {"min": 60, "max": None}]) == {"min": None, "max": None}

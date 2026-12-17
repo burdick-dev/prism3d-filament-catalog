@@ -268,3 +268,19 @@ class TestTakingARowApart:
     def test_a_row_with_no_unit_or_two_units_is_left_out(self) -> None:
         assert read_row("Density ISO 1183 1.24") is None
         assert read_row("Tensile Strength ISO 527 33 MPa 4 %") is None
+
+    def test_a_temperature_is_a_condition_only_right_after_its_at(self) -> None:
+        results = read_row("Heat Deflection Temperature at 0.45 MPa ISO75 55.8 °C")
+        assert isinstance(results, list)
+        assert [(each["property"], each["value"]) for each in results] == [("heat_deflection_045", 55.8)]
+        impact = read_row("Izod Impact Strength ISO 180 at 23 °C 5 kJ/m2")
+        assert isinstance(impact, list)
+        assert [each["value"] for each in impact] == [5]
+
+    def test_a_unit_written_with_a_caret_and_a_direction_written_with_spaces(self) -> None:
+        density = read_row("Density 1.12±0.02 g/cm^3 ASTM D 792")
+        impact = read_row("Izod Impact Strength, Notched (X - Y, 23 °C) ISO180 11.2 kJ/m2")
+        assert isinstance(density, list)
+        assert isinstance(impact, list)
+        assert (density[0]["value"], density[0]["unit"]) == (1.12, "g/cm³")
+        assert (impact[0]["value"], impact[0]["direction"]) == (11.2, "XY")

@@ -1,0 +1,91 @@
+SIDDAMENT × NATURE3D
+Technical Data Sheet
+ASA-CF · v1.0
+ASA-CF FILAMENT
+3D Printing Filament · Technical Data Sheet
+DESCRIPTION
+ASA-CF is an FFF 3D printing filament produced with an ASA modified material containing
+carbon fiber. It has excellent dimensional stability, flexural strength and rigidity, and
+has excellent weather resistance, temperature resistance and antistatic properties.
+MAIN FEATURES
+(cid:127) Dimensionally stable
+(cid:127) high stiffness
+(cid:127) weather resistance
+MAIN SPECIFICATIONS
+PHYSICAL PROPERTIES
+Property Test Method Unit Typical Value
+Density ISO 1183 g/cm3 1.09~1.10
+MFR (250°C / 2.16Kg) ISO 1133 g/10min 4~7
+Moisture Absorption (23°C / 24h) ISO 62 % <0.5
+MECHANICAL PROPERTIES
+Property Test Method Unit Typical Value
+Tensile strength ISO 527 MPa 39~42
+Elongation at break ISO 527 % 15.5~17.5
+Flexural modulus ISO 527 MPa 850~900
+Flexural strength ISO 178 MPa 80~82.5
+Impact strength ISO 180 kJ/m2 10.5~12
+THERMODYNAMIC PROPERTIES
+Property Test Method Unit Typical Value
+HDT @ 0.455 MPa (66 psi) ISO 75 °C 88
+Continuous use temperature IEC 60216 °C 85
+Siddament Pty Ltd · ABN: 55 685 446 351 · siddament.com.au
+90 Victoria Rd, North Parramatta NSW 2151, Australia
+ASA-CF
+Page 1 of 3
+SIDDAMENT × NATURE3D
+Technical Data Sheet
+ASA-CF · v1.0
+TEST SAMPLE PRINTING CONDITIONS
+Conditions used to print the test specimens for the values reported on Page 1.
+3D Printer Guider IIS (Flashforge)
+Nozzle diameter 0.4mm
+Nozzle temperature 270 °C
+Printing speed 50mm/s
+Layer height 1.2mm
+Infill 100%
+Standard printed sample See attachment (Page 3)
+RECOMMENDED PRINTING PARAMETERS
+Nozzle temperature 250~280°C( 270°C recommended)
+Bed temperature 100~120°C(110°C recommended)
+Bed materials Tempered glass, BuildTak, Carbon fiber board
+Nozzle diameter Ø0.4/0.6mm(Ø0.4mm recommended)
+Nozzle / feeding gear material High Strength Steel
+Model cooling fan 0~20%
+Layer height 0.12~0.3mm
+Printing speed 40~60mm/s(50mm/s recommended)
+Idle speed 60~120mm/s
+Print environment temperature Room Temperature to 60°C
+Retraction distance 1~2mm
+Retraction speed 30~50mm/s
+Support material —
+NOTES & STORAGE
+To prevent moisture absorption and contamination, the packaging of filament should be kept airtight and
+undamaged until they are opened for use. For the same reason, some used filament should be resealed before
+storage. If filament deteriorates due to moisture absorption, they should be dried before use. It is
+recommended to dry the filament in a dryer at 80°C for at least 5 hours to ensure the success rate and quality
+of the printed model. If using ASA-CF as its own support material, remove the support structure after the
+model has cooled. Otherwise, the support structure may be glued to the model and difficult to After the model
+is printed, it is recommended to dry it in a dryer at 80~100°C for 1~3 hours to increase the strength of the
+model.
+Siddament Pty Ltd · ABN: 55 685 446 351 · siddament.com.au
+90 Victoria Rd, North Parramatta NSW 2151, Australia
+ASA-CF
+Page 2 of 3
+SIDDAMENT × NATURE3D
+Technical Data Sheet
+ASA-CF · v1.0
+ANNEX 1 — TEST SPECIMEN GEOMETRY & PRINT DIRECTION
+Specimens used for the mechanical property tests on Page 1. Geometries follow the relevant ASTM and ISO
+standards.
+Tensile testing specimen — ASTM D638 (ISO 527, GB/T 1040)
+Flexural testing specimen — ASTM D790 (ISO 178, GB/T 9341)
+Impact testing specimen — ASTM D256 (ISO 179, GB/T 1043)
+DISCLAIMER
+Conditions of use and applicable laws may vary. It is the customer's responsibility to determine the suitability of the
+products and the information in this document for their use, and to ensure that their workplace and handling of the
+product comply with applicable laws and regulations. Siddament Pty Ltd assumes no liability for the information in this
+document; all implied warranties are expressly excluded.
+Siddament Pty Ltd · ABN: 55 685 446 351 · siddament.com.au
+90 Victoria Rd, North Parramatta NSW 2151, Australia
+ASA-CF
+Page 3 of 3
