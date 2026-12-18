@@ -168,28 +168,31 @@ def filament(
             "dataSheetUrl": filament["data_sheet_url"],
             "safetySheetUrl": filament["safety_sheet_url"],
             **_state(filament),
-            "results": [
-                drop_empty(
-                    {
-                        "property": result["property"],
-                        "direction": result["direction"],
-                        "value": result["value"],
-                        "minValue": result["low"],
-                        "maxValue": result["high"],
-                        "approximate": bool(result["approximate"]) or None,
-                        "made": result["made"],
-                        "plusMinus": result["plus_minus"],
-                        "unitCode": UNITS.get(result["unit"]),
-                        "unitText": result["unit"],
-                        "standard": result["standard"],
-                        "source": result["source"],
-                    }
-                )
-                for result in results
-            ],
+            "results": [measurement(result) for result in results],
             "hasVariant": colors,
             "sources": loads(filament["sources"] or "{}"),
             "dataSheets": sheets,
+        }
+    )
+
+
+def measurement(result: dict[str, Any]) -> dict[str, Any]:
+    """A filament's result, from its row of measurements: a value, or a range's or bound's ends, and
+    how its test pieces were made."""
+    return drop_empty(
+        {
+            "property": result["property"],
+            "direction": result["direction"],
+            "value": result["value"],
+            "minValue": result["low"],
+            "maxValue": result["high"],
+            "approximate": bool(result["approximate"]) or None,
+            "made": result["made"],
+            "plusMinus": result["plus_minus"],
+            "unitCode": UNITS.get(result["unit"]),
+            "unitText": result["unit"],
+            "standard": result["standard"],
+            "source": result["source"],
         }
     )
 

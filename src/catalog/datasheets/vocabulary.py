@@ -89,5 +89,6 @@ def term_of(row: str) -> Named | None:
 
 
 def needs_printed_specimen(property: str) -> bool:
-    """Whether a result is kept only when its test pieces were printed."""
+    """Whether a result depends on how its test pieces were made, and so is labelled printed,
+    moulded, annealed or not said; a property of the plastic itself does not."""
     return property not in MATERIAL_PROPERTIES

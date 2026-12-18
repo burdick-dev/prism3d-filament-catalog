@@ -149,6 +149,10 @@ class _Apart:
     values: list[_Stated]
 
 
+#: What is left of a row that gives no result: "N/A", or a lone slash or dash.
+_no_result = re.compile(r"\bN/A\b|(^|\s)[/-](\s|$)")
+
+
 def _take_apart(source: str) -> _Apart | Literal["skip"] | None:
     """The row's pieces; ``"skip"`` and ``None`` as :func:`read_row` gives them."""
     row = plain(source)
@@ -162,16 +166,22 @@ def _take_apart(source: str) -> _Apart | Literal["skip"] | None:
     if loaded is None:
         return None
     property, method, rest = loaded
+    # A thermal result's own number is a temperature, so a temperature is no test condition of it.
     patterns = [_standards, *_conditions, *([] if named.term.kind == "thermal" else [_temperature])]
     rest, found_method = _without_method(rest, patterns)
-    method += found_method
     rest, found = _without_units(rest)
+    values = _results_left(rest, found)
+    if values is None or values == "skip":
+        return values
+    return _Apart(row, property, direction, method + found_method, found[0], values)
+
+
+def _results_left(rest: str, units: list[str]) -> list[_Stated] | Literal["skip"] | None:
+    """The results in what is left of a row, given in its one unit: ``"skip"`` for an empty one, "N/A"
+    or a dash; ``None`` for a row in no unit or several."""
     if not _result.search(rest):
-        return "skip" if re.search(r"\bN/A\b|(^|\s)[/-](\s|$)", rest) else None
-    values = _stated_in(rest)
-    if len(found) != 1 or values is None:
-        return None
-    return _Apart(row, property, direction, method, found[0], values)
+        return "skip" if _no_result.search(rest) else None
+    return _stated_in(rest) if len(units) == 1 else None
 
 
 def _with_load(row: str, rest: str, property: str) -> tuple[str, list[Piece], str] | None:
@@ -212,12 +222,19 @@ def _one_bound(value: re.Match[str], limit: re.Match[str] | None) -> _Stated | N
     bound = (value["bound"] or "").strip().lower()
     if bound == "~":
         return _Stated(value["value"], value["pm"], approximate=True)
-    if value["pm"] is not None or (bound and limit is not None):
+    end = None if value["pm"] is not None else _end_of(bound, limit)
+    if end == "low":
+        return _Stated(None, low=value["value"])
+    return None if end is None else _Stated(None, high=value["value"])
+
+
+def _end_of(bound: str, limit: re.Match[str] | None) -> str | None:
+    """Which end a bound sign, "<", or a limit, "(Min)", gives: ``None`` for both, or neither."""
+    if bound:
+        return None if limit is not None else _ends.get(bound)
+    if limit is None:
         return None
-    end = _ends.get(bound) or (None if limit is None else "low" if limit[1].lower() == "min" else "high")
-    if end is None:
-        return None
-    return _Stated(None, low=value["value"]) if end == "low" else _Stated(None, high=value["value"])
+    return "low" if limit[1].lower() == "min" else "high"
 
 
 def _without_method(rest: str, patterns: list[re.Pattern[str]]) -> tuple[str, list[Piece]]:

@@ -343,18 +343,21 @@ def _setting_problems(record: DatasheetRecord) -> list[Problem]:
 
 def _disagreement(result: Measurement, ofdb: OfdbFilament | None) -> str | None:
     """Check 4: the database's result for the same property and direction, when it differs."""
-    if result["value"] is None or result.get("approximate"):
-        # A range, a bound or an approximate value is no exact result to compare.
+    value = result["value"]
+    if value is None or not _comparable(result):
         return None
-    if needs_printed_specimen(result["property"]) and result.get("made", "printed") != "printed":
-        # The database's results are compared with those from printed pieces only.
+    theirs = next((each for each in (ofdb or {}).get("mechanical") or [] if _same_result(each, result)), None)
+    if theirs is None or _agrees(theirs["value"], value, result["unit"]):
         return None
-    for theirs in (ofdb or {}).get("mechanical") or []:
-        if _same_result(theirs, result):
-            if _agrees(theirs["value"], result["value"], result["unit"]):
-                return None
-            return f"the Open Filament Database gives {_js(theirs['value'])} {theirs['unit']}"
-    return None
+    return f"the Open Filament Database gives {_js(theirs['value'])} {theirs['unit']}"
+
+
+def _comparable(result: Measurement) -> bool:
+    """Whether a result is one the database's can be compared with: exact, not approximate, and,
+    for one that depends on its test piece, from printed pieces as the database's are."""
+    if result.get("approximate"):
+        return False
+    return not needs_printed_specimen(result["property"]) or result.get("made", "printed") == "printed"
 
 
 def _same_result(theirs: OfdbResult, result: Measurement) -> bool:
