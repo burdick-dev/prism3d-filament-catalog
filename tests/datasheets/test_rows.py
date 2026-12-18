@@ -318,6 +318,18 @@ def test_ranges_and_bounds_are_read_as_their_ends(
     assert (result.get("low"), result.get("high")) == (low, high)
 
 
+@pytest.mark.parametrize(
+    "row",
+    [
+        pytest.param("Water absorption < 0.3 % < 0.5 %", id="two bounds"),
+        pytest.param("Elongation at break > 50 ± 2 %", id="a bound with a plus-minus"),
+        pytest.param("Elongation at break > 50 % (Min)", id="a bound written twice"),
+    ],
+)
+def test_a_bound_that_is_not_one_bound_is_not_read(row: str) -> None:
+    assert read_row(row) is None
+
+
 def test_an_approximate_value_is_read_and_marked_so() -> None:
     result = one("Melting temperature ~160°C")
     assert (result["property"], result["value"], result["unit"], result.get("approximate")) == (

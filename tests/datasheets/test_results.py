@@ -1,7 +1,7 @@
 import re
 
 from catalog.datasheets.record import reading
-from catalog.datasheets.results import NOT_EXACT, table_of, take_row, take_rows
+from catalog.datasheets.results import NOT_EXACT, table_of, take_as_made, take_row, take_rows
 
 
 def test_a_row_is_kept_passed_over_or_listed_as_not_exact() -> None:
@@ -17,6 +17,17 @@ def test_a_row_is_kept_passed_over_or_listed_as_not_exact() -> None:
     ]
     assert read["unparsed"] == ["Tensile Strength ISO 527 33 MPa 4 %"]
     assert {each["reason"] for each in read["held_back"]} == {NOT_EXACT}
+
+
+def test_a_row_taken_as_made_is_labelled_skipped_or_listed() -> None:
+    read = reading("PLA", None)
+    take_as_made(read, "Tensile Strength 40 MPa ISO 527", "moulded")
+    take_as_made(read, "Tensile Strength at 100% | 1600 psi", None)
+    take_as_made(read, "Tensile Strength ISO 527 33 MPa 4 %", "annealed")
+    assert [(each["property"], each["value"], each.get("made")) for each in read["measurements"]] == [
+        ("tensile_strength", 40, "moulded")
+    ]
+    assert read["unparsed"] == ["Tensile Strength ISO 527 33 MPa 4 %"]
 
 
 def test_a_direction_given_for_a_row_is_its_results() -> None:

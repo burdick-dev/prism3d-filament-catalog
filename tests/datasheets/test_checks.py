@@ -181,6 +181,30 @@ class TestTheChecks:
         melt.update({"value": None, "low": 34.2, "high": None})
         assert reasons(record, f"{SHEET}\n{quote}") == []
 
+    def test_fail_a_range_or_bound_the_quote_does_not_give(self) -> None:
+        record = abs_()
+        quote = "Melt Index 210 °C, 2.16 kg 30-35 g/10 min"
+        melt = first(record, "melt_flow_rate")
+        melt.update({"value": None, "plus_minus": None, "source_quote": quote, "low": 30, "high": 35})
+        assert reasons(record, f"{SHEET}\n{quote}") == []
+        melt.update({"high": 36})
+        assert reasons(record, f"{SHEET}\n{quote}") == ["the quote does not give 30 to 36"]
+        melt.update({"low": None, "high": 35})
+        assert reasons(record, f"{SHEET}\n{quote}") == ["the quote does not give < 35"]
+        melt.update({"low": 30, "high": None})
+        assert reasons(record, f"{SHEET}\n{quote}") == ["the quote does not give > 30"]
+        melt.update({"low": None, "high": None})
+        assert reasons(record, f"{SHEET}\n{quote}") == ["it has neither a value nor a range"]
+        melt.update({"low": 35, "high": 30})
+        assert "its lowest, 35, is above its highest, 30" in reasons(record, f"{SHEET}\n{quote}")
+
+    def test_fail_a_range_given_a_plus_minus(self) -> None:
+        record = abs_()
+        quote = "Melt Index 210 °C, 2.16 kg 30-35 g/10 min"
+        melt = first(record, "melt_flow_rate")
+        melt.update({"value": None, "plus_minus": 1, "source_quote": quote, "low": 30, "high": 35})
+        assert "± 1 is larger than the value" in reasons(record, f"{SHEET}\n{quote}")
+
     def test_fail_an_xy_result_whose_quote_does_not_name_the_direction(self) -> None:
         record = abs_()
         quote = "Tensile Strength ISO 527 33 ± 3 MPa"
