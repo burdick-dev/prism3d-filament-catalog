@@ -9,6 +9,7 @@ a change whose ERRATA.md is not the one its catalog.db makes.
 
 import json
 import re
+from collections import Counter
 from typing import Any
 
 from catalog.storage.dolt import Connection, rows
@@ -116,6 +117,88 @@ def _sheet_section(title: str, sheets: list[dict[str, Any]], kind: bool) -> list
     return lines + (["", "None."] if not sheets else [])
 
 
+def _slug(heading: str) -> str:
+    """The anchor GitHub gives a heading, before telling apart two of the same name."""
+    return re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+
+
+def _anchors(headings: list[str]) -> list[str]:
+    """Each heading's anchor, in order, as GitHub gives them: a second of the same slug gets "-1"."""
+    seen: Counter[str] = Counter()
+    anchors = []
+    for heading in headings:
+        slug = _slug(heading)
+        anchors.append(slug if not seen[slug] else f"{slug}-{seen[slug]}")
+        seen[slug] += 1
+    return anchors
+
+
+def _brand_anchors(lines: list[str]) -> dict[str, str]:
+    """Each brand's first heading's anchor, from a page's ``lines``; a brand's headings are ``###``."""
+    headings = [(line.count("#", 0, 4), _unescape(line.lstrip("# "))) for line in lines if line.startswith("#")]
+    found: dict[str, str] = {}
+    for (level, heading), anchor in zip(headings, _anchors([heading for _, heading in headings]), strict=True):
+        if level == 3:
+            found.setdefault(heading, anchor)
+    return found
+
+
+def _unescape(text: str) -> str:
+    """A cell or heading as it reads once rendered: :func:`_escape`'s backslashes gone."""
+    return re.sub(r"\\(.)", r"\1", text)
+
+
+def _reason_pattern(reason: str) -> str:
+    """A reason with its numbers and property names stood in for, so a summary counts alike reasons
+    together: "N is outside N to N"."""
+    reason = re.sub(r"\b[a-z]+(?:_[a-z0-9]+)+\b", "a property", reason)
+    # Not a number in a unit, as the 10 of "g/10 min" or the 2 of "kJ/m2".
+    return re.sub(r"(?<![\w/.])-?\d+(?:\.\d+)?", "N", reason)
+
+
+def _by_reason(errata: list[dict[str, Any]]) -> list[str]:
+    """A table of how many values each reason holds back, most first, and from how many makers."""
+    values: Counter[tuple[str, str]] = Counter()
+    makers: dict[tuple[str, str], set[str]] = {}
+    for row in errata:
+        key = (_reason_pattern(row["reason"]), row["kind"])
+        values[key] += 1
+        makers.setdefault(key, set()).add(row["brand"])
+    lines = ["", "### By reason", "", "| Why | Kind | Values | Makers |", "|---|---|---:|---:|"]
+    for (reason, kind), count in sorted(values.items(), key=lambda item: (-item[1], item[0])):
+        lines.append(f"| {_escape(reason)} | `{kind}` | {count} | {len(makers[(reason, kind)])} |")
+    return lines
+
+
+def _by_maker(
+    errata: list[dict[str, Any]], held: list[dict[str, Any]], failed: list[dict[str, Any]], anchors: dict[str, str]
+) -> list[str]:
+    """A table of each maker's held-back values by kind and its sheets held back or not read, linked
+    to the maker's first section."""
+    counts: dict[str, Counter[str]] = {}
+    for kind, rows_ in [("values", errata), ("held", held), ("failed", failed)]:
+        for row in rows_:
+            tally = counts.setdefault(str(row["brand"]), Counter())
+            tally[row["kind"] if kind == "values" else kind] += 1
+    lines = [
+        "",
+        "### By maker",
+        "",
+        "| Maker | Values held back | "
+        + " | ".join(kind.capitalize().replace("_", " ") for kind in KINDS)
+        + " | Sheets held back whole | Sheets not fetched or read |",
+        "|---|" + "---:|" * (len(KINDS) + 3),
+    ]
+    for brand in sorted(counts, key=lambda name: (name == "", name.lower(), name)):
+        tally = counts[brand]
+        name = _escape(brand) or "Filaments the catalog lacks"
+        anchor = anchors.get(brand or "Filaments the catalog lacks")
+        cells = [f"[{name}](#{anchor})" if anchor else name, str(sum(tally[kind] for kind in KINDS))]
+        cells += [str(tally[kind]) for kind in KINDS] + [str(tally["held"]), str(tally["failed"])]
+        lines.append(f"| {' | '.join(cells)} |")
+    return lines
+
+
 def render(db: Connection) -> str:
     """ERRATA.md as ``db``, one committed snapshot, makes it."""
     errata = _errata(db)
@@ -146,17 +229,27 @@ def render(db: Connection) -> str:
         f"{len(errata)} values held back from {filaments} filaments' sheets: "
         + ", ".join(f"{counts[kind]} {KINDS[kind]}" for kind in KINDS)
         + f". {len(held)} sheets held back whole, and {len(failed)} not fetched or read.",
-        "",
-        "## Values held back",
     ]
+    body = _values_section(errata)
+    body += _sheet_section("Sheets held back whole", held, kind=False)
+    body += _sheet_section("Sheets not fetched or read", failed, kind=True)
+    summary = ["", "## Summary", *_by_reason(errata)]
+    anchors = _brand_anchors(lines + summary + ["### By maker"] + body)
+    summary += _by_maker(errata, held, failed, anchors)
+    return "\n".join(lines + summary + body) + "\n"
+
+
+def _values_section(errata: list[dict[str, Any]]) -> list[str]:
+    """The values held back, by brand, then filament: a table of each filament's."""
+    body = ["", "## Values held back"]
     brand = filament = None
     for row in errata:
         if row["brand"] != brand:
             brand, filament = row["brand"], None
-            lines += ["", f"### {_escape(str(brand))}"]
+            body += ["", f"### {_escape(str(brand))}"]
         if row["filament_id"] != filament:
             filament = row["filament_id"]
-            lines += [
+            body += [
                 "",
                 f"#### {_escape(str(row['filament']))}",
                 "",
@@ -173,9 +266,5 @@ def render(db: Connection) -> str:
             _escape(row["reason"]),
             _escape(row["quote"]) if row["quote"] else "—",
         ]
-        lines.append(f"| {' | '.join(cells)} |")
-    if not errata:
-        lines += ["", "None."]
-    lines += _sheet_section("Sheets held back whole", held, kind=False)
-    lines += _sheet_section("Sheets not fetched or read", failed, kind=True)
-    return "\n".join(lines) + "\n"
+        body.append(f"| {' | '.join(cells)} |")
+    return body + (["", "None."] if not errata else [])
