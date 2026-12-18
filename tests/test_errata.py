@@ -13,7 +13,7 @@ from catalog.datasheets.pdf import sha256
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import DatasheetRecord, HeldBack
 from catalog.export.artifact import plain_copy
-from catalog.export.errata import _escape, _link, render
+from catalog.export.errata import _anchors, _escape, _link, _reason_pattern, render
 from catalog.jsontext import dumps
 from catalog.storage import plain, tables
 from catalog.storage.dolt import commit, connect, open_catalog, put_sheet_checks, read_committed, rows
@@ -37,7 +37,7 @@ SETTING: HeldBack = {
     "plus_minus": None,
     "unit": "°C",
     "source_quote": None,
-    "reason": "600 is outside 150 to 500",
+    "reason": "600 is outside 60 to 550",
     "kind": "failed_check",
 }
 BOUND: HeldBack = {
@@ -102,7 +102,7 @@ def test_each_held_back_value_is_an_errata_row_and_erratamd_lists_it(path: str) 
         "| tensile\\_strength | X-Y | 25.1 ± 0.5 MPa | `doubted` | its reader doubts the sheet's word that they"
         " were printed | Tensile strength (X-Y) \\| ISO 527 \\| 25.1 ± 0.5 MPa |"
     ) in text
-    assert "| nozzle | — | 600 °C | `failed_check` | 600 is outside 150 to 500 | — |" in text
+    assert "| nozzle | — | 600 °C | `failed_check` | 600 is outside 60 to 550 | — |" in text
     assert (
         "| elongation\\_at\\_break | — | — | `excluded_by_rule` | not one exact result"
         " | Elongation at break \\> 650 % |" in text
@@ -251,6 +251,38 @@ def test_the_command_writes_erratamd_and_its_check_fails_one_that_drifted(
         run(monkeypatch, "--check", "--catalog", path, "--out", str(out))
     assert drifted.value.code == 1
     assert "run `uv run catalog-errata`" in capsys.readouterr().err
+
+
+def test_the_summary_counts_values_by_reason_and_maker_and_links_each_maker(path: str) -> None:
+    with_record(path, held(DOUBTED, SETTING, BOUND, {**SETTING, "value": 700, "reason": "700 is outside 60 to 550"}))
+    db = open_catalog(path)
+    db.execute(
+        "insert into sheet_checks values ('gone', 'https://example.test/gone.pdf', ?, null, null, 'held', null)",
+        (TODAY,),
+    )
+    commit(db, "A sheet of a filament the catalog lacks")
+    db.close()
+    text = errata.made(path)
+    summary = text.split("## Summary\n", 1)[1].split("\n## Values held back", 1)[0]
+    # Alike reasons count together, most first.
+    assert "| N is outside N to N | `failed_check` | 2 | 1 |\n" in summary
+    assert summary.index("N is outside N to N") < summary.index("its reader doubts")
+    assert "| [Bambu Lab](#bambu-lab) | 4 | 2 | 1 | 1 | 0 | 0 |" in summary
+    assert "| [Filaments the catalog lacks](#filaments-the-catalog-lacks) | 0 | 0 | 0 | 0 | 1 | 0 |" in summary
+
+
+def test_a_reason_pattern_stands_in_for_numbers_and_properties_but_not_units() -> None:
+    assert _reason_pattern("140 is outside 150 to 500") == "N is outside N to N"
+    assert (
+        _reason_pattern("melt_flow_rate should be in g/10 min, not g/cm³")
+        == "a property should be in g/10 min, not g/cm³"
+    )
+    assert _reason_pattern("a property should be in kJ/m2, not J/m") == "a property should be in kJ/m2, not J/m"
+
+
+def test_anchors_are_githubs_with_a_second_of_a_name_told_apart() -> None:
+    headings = ["3D Fuel", "Add-North", "PLA+ (Matte)", "3D Fuel"]
+    assert _anchors(headings) == ["3d-fuel", "add-north", "pla-matte", "3d-fuel-1"]
 
 
 def test_a_sheet_of_a_filament_the_catalog_lacks_is_listed_apart(path: str) -> None:

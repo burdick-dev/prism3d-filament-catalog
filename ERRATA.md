@@ -10,6 +10,90 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 2517 values held back from 370 filaments' sheets: 24 failed a check, 14 doubted by its reader, 2479 excluded by a rule. 72 sheets held back whole, and 27 not fetched or read.
 
+## Summary
+
+### By reason
+
+| Why | Kind | Values | Makers |
+|---|---|---:|---:|
+| it depends on its test piece, and neither the sheet nor its row says the piece was printed | `excluded_by_rule` | 917 | 18 |
+| not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | `excluded_by_rule` | 523 | 28 |
+| from annealed pieces: the catalog keeps results as printed | `excluded_by_rule` | 290 | 6 |
+| it depends on its test piece, and the sheet says the pieces were injection moulded | `excluded_by_rule` | 238 | 6 |
+| Vertical xz: Prusa's vertical pieces stand on their edge, still loaded along their layers, so not Z | `excluded_by_rule` | 98 | 1 |
+| it depends on its test piece, from the first page, which does not say how its pieces were made | `excluded_by_rule` | 83 | 1 |
+| it depends on its test piece, from the general table, which does not say how its pieces were made | `excluded_by_rule` | 50 | 1 |
+| repeated: the sheet's first result for it is kept | `excluded_by_rule` | 49 | 8 |
+| its ± is drawn as two marks apart from its numbers, so they cannot be told apart | `excluded_by_rule` | 43 | 2 |
+| one of several, each printed at its own temperature: the filament foams more the hotter it is printed | `excluded_by_rule` | 38 | 1 |
+| it depends on its test piece, and the sheet shows no printed piece for its method | `excluded_by_rule` | 37 | 1 |
+| the row states two test conditions and one result, and not which of them it was measured at | `excluded_by_rule` | 26 | 1 |
+| it depends on its test piece, and its reader doubts the sheet's word that they were printed: at N °C, outside the N–N °C it recommends | `doubted` | 14 | 1 |
+| it depends on its test piece, from a table the sheet does not say was printed | `excluded_by_rule` | 13 | 1 |
+| from the sheet's (Carbon Fiber) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
+| from the sheet's (Other filament) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
+| from the sheet's (Transparent) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
+| the sheet gives it as approximate | `excluded_by_rule` | 9 | 1 |
+| the row does not say whether its pieces were notched | `excluded_by_rule` | 8 | 1 |
+| from the sheet's (Wet Status) table: the dry results are read | `excluded_by_rule` | 7 | 1 |
+| N is outside N to N | `failed_check` | 6 | 5 |
+| a property should be in %, not MPa | `failed_check` | 6 | 2 |
+| an impact strength at a low temperature, which the catalog has no place for | `excluded_by_rule` | 6 | 1 |
+| a second flat orientation: the catalog keeps XY's | `excluded_by_rule` | 5 | 1 |
+| the sheet says a value is the base material's unless it says otherwise, and its row does not | `excluded_by_rule` | 5 | 1 |
+| a property should be in g/10 min, not g/cm³ | `failed_check` | 2 | 1 |
+| a property should be in kJ/m2, not J/m | `failed_check` | 2 | 1 |
+| dropped with the rest of its nozzle setting: N is outside N to N | `failed_check` | 2 | 2 |
+| ± N is larger than the value | `failed_check` | 2 | 2 |
+| N % is outside N to N | `failed_check` | 1 | 1 |
+| N MPa is outside N to N | `failed_check` | 1 | 1 |
+| dropped with the rest of its bed setting: N is outside N to N | `failed_check` | 1 | 1 |
+| dropped with the rest of its print speed setting: N is outside N to N | `failed_check` | 1 | 1 |
+| the unnotched result beside the notched one: only the notched result is read | `excluded_by_rule` | 1 | 1 |
+
+### By maker
+
+| Maker | Values held back | Failed check | Doubted | Excluded by rule | Sheets held back whole | Sheets not fetched or read |
+|---|---:|---:|---:|---:|---:|---:|
+| [3D Fuel](#3d-fuel) | 27 | 2 | 0 | 25 | 1 | 0 |
+| [3DJAKE](#3djake) | 29 | 0 | 0 | 29 | 0 | 0 |
+| [3DXTech](#3dxtech) | 20 | 0 | 0 | 20 | 0 | 0 |
+| [Add-North](#add-north) | 48 | 0 | 0 | 48 | 1 | 0 |
+| [Anycubic](#anycubic) | 1 | 0 | 0 | 1 | 2 | 0 |
+| [Bambu Lab](#bambu-lab) | 14 | 1 | 0 | 13 | 2 | 0 |
+| [Devil Design](#devil-design) | 1 | 0 | 0 | 1 | 1 | 0 |
+| [ELEGOO](#elegoo) | 21 | 0 | 0 | 21 | 1 | 24 |
+| [Eryone](#eryone) | 93 | 5 | 0 | 88 | 13 | 0 |
+| [eSUN](#esun) | 127 | 2 | 0 | 125 | 0 | 0 |
+| [extrudr](#extrudr) | 159 | 4 | 0 | 155 | 0 | 0 |
+| [Fiberlogy](#fiberlogy) | 98 | 1 | 0 | 97 | 23 | 0 |
+| [Fiberon](#fiberon) | 189 | 0 | 0 | 189 | 0 | 0 |
+| [FiberThree](#fiberthree) | 17 | 0 | 0 | 17 | 0 | 1 |
+| [Fillamentum](#fillamentum) | 16 | 0 | 0 | 16 | 0 | 0 |
+| [FormFutura](#formfutura) | 213 | 2 | 0 | 211 | 6 | 0 |
+| [Francofil](#francofil) | 1 | 1 | 0 | 0 | 0 | 0 |
+| [Inslogic](#inslogic) | 50 | 0 | 0 | 50 | 0 | 0 |
+| [Nebula](#nebula) | 36 | 0 | 0 | 36 | 0 | 0 |
+| [NinjaTek](#ninjatek) | 6 | 0 | 0 | 6 | 1 | 0 |
+| [Nobufil](#nobufil) | 20 | 0 | 0 | 20 | 0 | 2 |
+| [Overture](#overture) | 72 | 0 | 14 | 58 | 1 | 0 |
+| [Panchroma](#panchroma) | 0 | 0 | 0 | 0 | 1 | 0 |
+| [PolyFlex](#polyflex) | 2 | 0 | 0 | 2 | 0 | 0 |
+| [PolyLite](#polylite) | 15 | 2 | 0 | 13 | 0 | 0 |
+| [Polymaker](#polymaker) | 86 | 0 | 0 | 86 | 4 | 0 |
+| [PolyMide](#polymide) | 18 | 0 | 0 | 18 | 0 | 0 |
+| [PolySonic](#polysonic) | 18 | 0 | 0 | 18 | 0 | 0 |
+| [PrimaCreator](#primacreator) | 60 | 0 | 0 | 60 | 0 | 0 |
+| [PrimaSelect](#primaselect) | 41 | 0 | 0 | 41 | 0 | 0 |
+| [Protopasta](#protopasta) | 9 | 0 | 0 | 9 | 9 | 0 |
+| [Prusament](#prusament) | 192 | 2 | 0 | 190 | 0 | 0 |
+| [Siddament](#siddament) | 35 | 0 | 0 | 35 | 5 | 0 |
+| [Siraya Tech](#siraya-tech) | 176 | 0 | 0 | 176 | 0 | 0 |
+| [Snapmaker](#snapmaker) | 58 | 0 | 0 | 58 | 0 | 0 |
+| [Spectrum](#spectrum) | 517 | 0 | 0 | 517 | 0 | 0 |
+| [SUNLU](#sunlu) | 9 | 2 | 0 | 7 | 1 | 0 |
+| [The Filament](#the-filament) | 23 | 0 | 0 | 23 | 0 | 0 |
+
 ## Values held back
 
 ### 3D Fuel
