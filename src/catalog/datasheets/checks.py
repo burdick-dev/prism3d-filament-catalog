@@ -11,7 +11,9 @@ up, fails them.
    A result the sheet gives in a unit the records do not use, such as kg/cm2, is checked as converted
    to theirs (catalog.datasheets.rows), as the reader converted it.
 3. Every value is within what that property can be for a filament, give or take
-   :data:`TEMPERATURE_SLACK` for a temperature.
+   :data:`TEMPERATURE_SLACK` for a temperature. A tensile or flexural modulus below
+   :data:`RIGID_MODULUS` MPa is an elastomer's (:data:`ELASTOMERS`): a rigid plastic's that low is a
+   misprint, such as 3.8 MPa for PLA's 3.8 GPa.
 4. A result agrees with the Open Filament Database's, where both have the same one: as one of them
    rounds to the other, or within :data:`TEMPERATURE_SLACK` for a temperature.
 5. A result that depends on how its test piece was made (catalog.datasheets.vocabulary.needs_printed_specimen)
@@ -68,6 +70,7 @@ class OfdbFilament(TypedDict):
     """The parts of an Open Filament Database filament these checks read."""
 
     mechanical: NotRequired[list[OfdbResult] | None]
+    material: NotRequired[str | None]
 
 
 @dataclass(frozen=True)
@@ -99,6 +102,14 @@ _bounds: dict[str, _Bound] = {
     "crystallization_temperature": _Bound("°C", 20, 350),
     "water_absorption": _Bound("%", 0, 20),
 }
+
+#: The lowest modulus, in MPa, a rigid plastic's can be: PP's, the floppiest, is about 1 GPa, and
+#: an elastomer's is below it, as TPU 85A's 5 MPa or PEBA 85A's 90.
+RIGID_MODULUS = 100
+
+#: The Open Filament Database's materials that are elastomers, whose modulus may be below
+#: :data:`RIGID_MODULUS`.
+ELASTOMERS = frozenset({"TPU", "TPE", "TPC", "TPA", "TPV", "TPS", "TPO", "PEBA", "EVA"})
 
 #: What a setting can be: wide enough for PCL's 75 °C nozzle, PEEK's 520 °C one and PEI's 160 °C bed.
 _settings: dict[str, tuple[float, float]] = {
@@ -307,6 +318,19 @@ def _bound_problems(property_: str, value: float, unit: str) -> list[str]:
     return []
 
 
+def _rigid_problem(result: Measurement, ofdb: OfdbFilament | None) -> str | None:
+    """Check 3 for a modulus: below :data:`RIGID_MODULUS` only for an elastomer, when the database
+    says what the filament is."""
+    material = (ofdb or {}).get("material")
+    if not result["property"].endswith("_modulus") or material is None or material in ELASTOMERS:
+        return None
+    ends = [each for each in (result["value"], result.get("low"), result.get("high")) if each is not None]
+    lowest = min(ends, default=None)
+    if lowest is None or lowest >= RIGID_MODULUS:
+        return None
+    return f"{_js(lowest)} {result['unit']} is below any rigid plastic's modulus, and {material} is not an elastomer"
+
+
 def _setting_problems(record: DatasheetRecord) -> list[Problem]:
     """Check 3 for the settings, which come from tables without a quote."""
     problems: list[Problem] = []
@@ -498,9 +522,7 @@ def check(
         reasons = _result_problems(result)
         if not in_sheet(result["source_quote"]):
             reasons.append("the quote is not in the sheet")
-        other = _disagreement(result, ofdb)
-        if other:
-            reasons.append(other)
+        reasons.extend(each for each in (_disagreement(result, ofdb), _rigid_problem(result, ofdb)) if each)
         found = [Problem(result["property"], result["source_quote"], reason) for reason in reasons]
         found.extend(_specimen_problems(result, specimen_printed, doubted, moulded, text))
         problems.extend(found)
