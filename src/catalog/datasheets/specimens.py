@@ -14,7 +14,8 @@ import re
 from catalog.datasheets.record import DatasheetRecord, Measurement, Reading, held
 from catalog.datasheets.vocabulary import needs_printed_specimen
 
-_moulded = re.compile(r"(?<!non-)injection[\s-]*mou?ld", re.IGNORECASE)
+#: In English, German ("an spritzgegossenen Prüfkörpern") or French ("injection plastique").
+_moulded = re.compile(r"(?<!non-)injection[\s-]*(mou?ld|plastique)|spritzgegossen", re.IGNORECASE)
 
 
 def says_moulded(text: str) -> bool:

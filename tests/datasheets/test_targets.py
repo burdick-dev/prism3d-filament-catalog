@@ -220,6 +220,10 @@ class TestASheetsProduct:
         assert same_product("PLA Silk+", "PLA Silk+", "Bambu Lab")
         assert same_product("Support for PLA/PETG", "Support for PLA/PETG", "Bambu Lab")
 
+    def test_matches_a_carbon_fibre_filament_to_arianeplasts_carbone(self) -> None:
+        assert same_product("PLA CF", "Filament 3D PLA Carbone", "Arianeplast", "PLA")
+        assert not same_product("Silk PLA", "Filament PLA+", "Arianeplast", "PLA")
+
     def test_does_not_match_a_siblings_sheet(self) -> None:
         assert not same_product("PLA Basic Gradient", "PLA Basic", "Bambu Lab")
         assert not same_product("PLA Silk Multi-Color", "PLA Silk", "Bambu Lab")

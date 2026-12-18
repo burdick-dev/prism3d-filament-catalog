@@ -503,3 +503,52 @@ def test_a_pressure_that_only_ends_in_a_methods_digits_does_not_name_it(row: str
 @pytest.mark.parametrize("row", ["Tensile Strength at 100% | 1600 psi", "Flexural Modulus - 1% Secant | 58000 psi"])
 def test_mitsubishis_strength_at_a_stretch_and_secant_strain_are_no_results(row: str) -> None:
     assert read_row(row) == "skip"
+
+
+@pytest.mark.parametrize(
+    ("row", "property", "value"),
+    [
+        # Voxel PLA's degrees without their sign, and its load in capitals.
+        ("Melt Flow Index GB/T 3682 (240C/2.16KG) 20 g/10 min", "melt_flow_rate", 20),
+        # Filamentive's "gr/10 min", and its "D12386" for ASTM D1238.
+        ("Melt Flow Rate ISO 1133 6.4 gr/10 min", "melt_flow_rate", 6.4),
+        ("Melt Flow Rate (210°C, 2.16kg) D12386 6 g/10min", "melt_flow_rate", 6),
+        # Arianeplast's speed "(5 mm/Min)", and how long a piece soaked, "après 24 Heures".
+        (
+            "Contrainte en traction A la rupture (5 mm/Min), 23°C, injection plastique ISO 527 50 MPa",
+            "tensile_strength",
+            50,
+        ),
+        ("Reprise d'humidité (dans l'air) après 24 Heures ISO 62-4 0,04 %", "water_absorption", 0.04),
+        # Filamentworld's and Arianeplast's labels, in German and French.
+        ("Biege-E-Modul | 2450 MPa | ASTM D790", "flexural_modulus", 2450),
+        ("Zugfestigkeit (Streckgrenze) 45 MPa ASTM D638", "tensile_strength_yield", 45),
+        ("Dichte 1,05 g/cm³ ASTM D792", "density", 1.05),
+        ("Module en flexion ASTM D790 GPa 3,8", "flexural_modulus", 3800),
+        ("Température de fléchissement sous 0,45 MPa ASTM E2092 °C 55", "heat_deflection_045", 55),
+        # kexcelled's "Emodulus" and "Notch impact strength".
+        ("Emodulus (Mpa) 1700", "tensile_modulus", 1700),
+        ("Notch impact strength (KJ/m2) 8", "impact_strength_notched", 8),
+        ("Résistance au choc CHARPY | Entaillé, 23°C ISO 179-1eA 4,0 kJ/m²", "impact_strength_notched", 4),
+        ("Résistance au choc CHARPY | Non entaillé, 23°C ISO 179-1eU 45,0 kJ/m²", "impact_strength", 45),
+    ],
+)
+def test_rows_of_filamentives_kexcelleds_voxels_filamentworlds_and_arianeplasts(
+    row: str, property: str, value: float
+) -> None:
+    taken = read_row(row)
+    assert isinstance(taken, list)
+    assert [(each["property"], each["value"]) for each in taken] == [(property, value)]
+
+
+def test_a_degree_written_c_at_the_rows_end_is_a_temperature() -> None:
+    taken = read_row("Vicat Softening GB/T 1633 72 C")
+    assert isinstance(taken, list)
+    assert [(each["value"], each["unit"]) for each in taken] == [(72, "°C")]
+
+
+@pytest.mark.parametrize(("heading", "direction"), [("X,Y-axis", "XY"), ("Z,X-axis", "Z")])
+def test_kexcelleds_column_headings_name_a_direction(heading: str, direction: Direction) -> None:
+    taken = read_row(f"Tensile strength (Mpa) 32~36 {heading}")
+    assert isinstance(taken, list)
+    assert [(each["direction"], each.get("low"), each.get("high")) for each in taken] == [(direction, 32, 36)]
