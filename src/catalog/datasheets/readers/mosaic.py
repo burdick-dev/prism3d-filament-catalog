@@ -7,10 +7,10 @@ the plastic's own properties are kept.
 
 import re
 
-from catalog.datasheets.record import Reading, reading
-from catalog.datasheets.results import take_rows
+from catalog.datasheets.record import Reading
+from catalog.datasheets.results import table_of, take_rows
 from catalog.datasheets.specimens import keep_printed
-from catalog.datasheets.text import group_of, normalize, setting_of
+from catalog.datasheets.text import normalize, setting_of
 
 _title = re.compile(r"^TECHNICAL DATA SHEET\n(Mosaic .+)$", re.MULTILINE)
 _version = re.compile(r"\| Revised (\S+)")
@@ -21,11 +21,11 @@ _drying = re.compile(r"^Drying Temperature (\d+)°C\nDrying Time (\d+) Hours$", 
 def read_mosaic(text: str) -> Reading | None:
     """The sheet's text as read from the PDF, or ``None`` when it is not this template."""
     text = normalize(text)
-    title, rows = _title.search(text), _rows.search(text)
-    if title is None or rows is None:
+    found = table_of(text, _title, _rows, _version)
+    if found is None:
         return None
-    read = reading(title[1], group_of(_version, text))
-    take_rows(read, rows[1].splitlines())
+    read, rows = found
+    take_rows(read, rows)
     keep_printed(read)
     read["nozzle"] = setting_of(text, "Nozzle Temperature")
     drying = _drying.search(text)
