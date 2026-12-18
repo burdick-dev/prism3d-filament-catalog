@@ -25,10 +25,9 @@ from catalog.datasheets.readers.polymaker_layout import (
     read_polymaker_layout,
 )
 from catalog.datasheets.record import Reading
-from catalog.datasheets.results import ANNEALED
 from catalog.datasheets.sheet import column_for
 from catalog.datasheets.targets import Target, for_filament
-from tests.helpers import FIXTURES, fixture, record_of, values
+from tests.helpers import FIXTURES, as_printed, fixture, made, record_of, unprinted, values
 
 
 def read(name: str) -> Reading:
@@ -37,8 +36,13 @@ def read(name: str) -> Reading:
     return reading
 
 
-def by_direction(reading: Reading) -> dict[tuple[str, str | None], float]:
-    return {(result["property"], result["direction"]): result["value"] for result in reading["measurements"]}
+def by_direction(reading: Reading) -> dict[tuple[str, str | None], float | None]:
+    """Each result from printed pieces, or of the plastic itself, by its property and direction."""
+    return {
+        (result["property"], result["direction"]): result["value"]
+        for result in reading["measurements"]
+        if as_printed(result)
+    }
 
 
 def items(name: str) -> list[Item]:
@@ -76,6 +80,8 @@ class TestAPolymakerDataSheet:
 
     def test_keeps_x_y_and_z_apart_and_a_row_whose_method_and_value_wrap(self) -> None:
         assert by_direction(PLA) == {
+            # "7-11 g/10min".
+            ("melt_flow_rate", None): None,
             ("glass_transition", None): 61,
             ("melting_temperature", None): 150,
             ("crystallization_temperature", None): 114,
@@ -93,7 +99,7 @@ class TestAPolymakerDataSheet:
             ("impact_strength_notched", "XY"): 3.3,
             ("water_absorption", None): 0.51,
         }
-        modulus = PLA["measurements"][6]
+        modulus = PLA["measurements"][7]
         assert modulus["source_quote"] == "Young’s modulus (X-Y) ISO 527, GB/T 1040 3426.9 ± 64.8 MPa"
         assert (modulus["plus_minus"], modulus["standard"]) == (64.8, "ISO 527, GB/T 1040")
 
@@ -105,8 +111,11 @@ class TestAPolymakerDataSheet:
             "Top & bottom layer 3; Infill 100 %; Environmental temperature Ambient temperature; Cooling fan ON"
         )
 
-    def test_lists_a_melt_index_given_as_a_range(self) -> None:
-        assert PLA["unparsed"] == ["Melt index 210°C, 2.16kg 7-11 g/10min"]
+    def test_reads_a_melt_index_given_as_a_range(self) -> None:
+        melt = PLA["measurements"][0]
+        assert melt["source_quote"] == "Melt index 210°C, 2.16kg 7-11 g/10min"
+        assert (melt["value"], melt.get("low"), melt.get("high"), melt["unit"]) == (None, 7, 11, "g/10 min")
+        assert PLA["unparsed"] == []
         assert PLA["excluded"] == []
 
     def test_passes_the_checks_against_its_own_text(self) -> None:
@@ -123,11 +132,13 @@ class TestANylonSheetWithDryAndWetTables:
         assert {result["conditioning"] for result in copa["measurements"] if result["direction"] is not None} == {"dry"}
         assert "(repeated) Tensile strength (X-Y) ISO 527, GB/T 1040 34.3 ± 2.5 MPa" in copa["unparsed"]
 
-    def test_excludes_both_tables_when_their_notes_say_the_pieces_were_annealed(self) -> None:
+    def test_labels_both_tables_annealed_when_their_notes_say_the_pieces_were(self) -> None:
         assert {direction for _, direction in by_direction(COPA)} == {None}
-        assert "Tensile strength (X-Y) ISO 527, GB/T 1040 78.0 ± 0.7 MPa" in COPA["excluded"]
-        assert "Tensile strength (X-Y) ISO 527, GB/T 1040 34.3 ± 2.5 MPa" in COPA["excluded"]
-        assert {each["reason"] for each in COPA["held_back"]} == {ANNEALED}
+        assert made(COPA)["Tensile strength (X-Y) ISO 527, GB/T 1040 78.0 ± 0.7 MPa"] == "annealed"
+        assert set(made(COPA).values()) == {"annealed"}
+        # The wet table's are annealed too, so they repeat the dry table's.
+        assert "(repeated) Tensile strength (X-Y) ISO 527, GB/T 1040 34.3 ± 2.5 MPa" in COPA["unparsed"]
+        assert COPA["excluded"] == []
         assert values(COPA)["melt_flow_rate"] == 12
 
     def test_passes_the_checks_against_its_own_text(self) -> None:
@@ -183,16 +194,17 @@ class TestCosplasTwoVersions:
 
 
 class TestASheetThatDoesNotSayHowItsPiecesWereMade:
-    def test_keeps_only_properties_of_the_plastic_itself_and_results_naming_a_direction(self) -> None:
+    def test_labels_results_naming_a_direction_printed_and_the_rest_as_not_said(self) -> None:
         assert (ABS["title"], ABS["version"], ABS["specimen"]) == ("Polylite™ABS", "V5.5", None)
         assert ABS["density"] == 1.04
         # A row naming the direction its piece was printed in is from a printed piece.
         assert by_direction(ABS)[("tensile_modulus", "XY")] == 2246.6
-        assert ABS["excluded"] == [
-            "Vicat softening temperature ISO 306, GB/T 1633 104 °C",
-            "Heat deflection temperature ISO 75 1.8MPa 98 °C",
-            "Heat deflection temperature ISO 75 0.45MPa 100 °C",
-        ]
+        assert made(ABS) == {
+            "Vicat softening temperature ISO 306, GB/T 1633 104 °C": None,
+            "Heat deflection temperature ISO 75 1.8MPa 98 °C": None,
+            "Heat deflection temperature ISO 75 0.45MPa 100 °C": None,
+        }
+        assert ABS["excluded"] == []
 
     def test_passes_the_checks_against_its_own_text(self) -> None:
         assert check(record_of(ABS, "Polymaker"), fixture("polymaker-polylite-abs.txt")) == []
@@ -228,7 +240,7 @@ class TestOtherSheets:
         reading = read_polymaker(sheet)
         assert reading is not None
         assert reading["specimen"] is None
-        assert "Heat deflection temperature ISO 75 1.8MPa 58 °C" in reading["excluded"]
+        assert made(reading)["Heat deflection temperature ISO 75 1.8MPa 58 °C"] is None
 
     def test_another_makers_sheet_is_not_polymakers(self) -> None:
         assert read_polymaker(fixture("bambu-v3.txt")) is None
@@ -294,14 +306,16 @@ class TestTheOnePageSheets:
             "Environmental Temperature | 24°C"
         )
 
-    def test_keep_results_as_printed_and_exclude_annealed_ones(self) -> None:
+    def test_keep_results_as_printed_and_label_annealed_ones(self) -> None:
         found = by_direction(HT_PLA_PRO)
         assert (found[("vicat_softening", None)], found[("heat_deflection_18", None)]) == (148.3, 53.8)
-        assert HT_PLA_PRO["excluded"] == [
-            "Vicat softening temp. | ISO 306: 2022 | 150.5°C | (annealed)",
-            "Heat deflection temp. | ISO 75-1: 2020 | ISO 75-2: 2013 1.8MPa | 68.6°C | (annealed)",
-            "Heat deflection temp. | ISO 75-1: 2020 | ISO 75-2: 2013 0.45MPa | 107.6°C | (annealed)",
-        ]
+        assert made(HT_PLA_PRO) == {
+            "Vicat softening temp. | ISO 306: 2022 | 150.5°C | (annealed)": "annealed",
+            "Heat deflection temp. | ISO 75-1: 2020 | ISO 75-2: 2013 1.8MPa | 68.6°C | (annealed)": "annealed",
+            "Heat deflection temp. | ISO 75-1: 2020 | ISO 75-2: 2013 0.45MPa | 107.6°C | (annealed)": "annealed",
+        }
+        assert unprinted(HT_PLA_PRO)["heat_deflection_18"] == (68.6, "annealed")
+        assert HT_PLA_PRO["excluded"] == []
 
     def test_a_units_power_set_apart_completes_its_unit(self) -> None:
         found = by_direction(HT_PLA_PRO)
@@ -336,12 +350,13 @@ class TestTheOnePageSheets:
         # A row naming the direction its piece was printed in is from a printed piece.
         assert by_direction(reading)[("tensile_modulus", "XY")] == 2531.08
         assert {direction for _, direction in by_direction(reading)} == {None, "XY", "Z"}
-        # Those naming none, which depend on their test piece, are left out.
-        assert reading["excluded"] == [
-            "Vicat softening temp. | ISO 306, GB/T 1633 | 63.5°C",
-            "Heat deflection temp. | ISO 75 1.8MPa | 55.6°C",
-            "Heat deflection temp. | ISO 75 0.45MPa | 58.1°C",
-        ]
+        # Those naming none, which depend on their test piece, are labelled as not said.
+        assert made(reading) == {
+            "Vicat softening temp. | ISO 306, GB/T 1633 | 63.5°C": None,
+            "Heat deflection temp. | ISO 75 1.8MPa | 55.6°C": None,
+            "Heat deflection temp. | ISO 75 0.45MPa | 58.1°C": None,
+        }
+        assert reading["excluded"] == []
 
     def test_pass_the_checks_against_their_own_text(self) -> None:
         for name, reading in (
@@ -355,14 +370,22 @@ class TestTheOnePageSheets:
         assert read_polymaker(fixture("polymaker-pla-pro.txt")) is None
         assert READERS["Polymaker"](fixture("polymaker-pla-pro.txt"), items("polymaker-pla-pro")) == PLA_PRO
 
-    def test_a_result_that_cannot_be_read_exactly_is_listed(self) -> None:
+    def test_a_result_given_as_a_range_is_read_and_one_without_its_unit_is_listed(self) -> None:
         ranged: list[Item] = [
             {**item, "text": "11-15 g/10min"} if item["text"] == "13.4 g/10min" else item
             for item in items("polymaker-pla-pro")
         ]
         reading = read_polymaker_layout(fixture("polymaker-pla-pro.txt"), ranged)
         assert reading is not None
-        assert reading["unparsed"] == ["Melt index | 210°C, 2.16 kg | 11-15 g/10min"]
+        melt = next(result for result in reading["measurements"] if result["property"] == "melt_flow_rate")
+        assert (melt["value"], melt.get("low"), melt.get("high")) == (None, 11, 15)
+        assert reading["unparsed"] == []
+        unitless: list[Item] = [
+            {**item, "text": "13.4"} if item["text"] == "13.4 g/10min" else item for item in items("polymaker-pla-pro")
+        ]
+        reading = read_polymaker_layout(fixture("polymaker-pla-pro.txt"), unitless)
+        assert reading is not None
+        assert reading["unparsed"] == ["Melt index | 210°C, 2.16 kg | 13.4"]
 
     def test_another_template_is_not_this_one(self) -> None:
         assert read_polymaker_layout(fixture("polymaker-polylite-pla.txt"), []) is None
@@ -397,7 +420,7 @@ class TestFiberonsSheets:
         assert PA6_CF20["drying"] == {"temperature": 100, "hours": 10}
         assert PA6_CF20["density"] == 1.17
 
-    def test_exclude_each_table_whose_footnote_says_its_pieces_were_annealed(self) -> None:
+    def test_label_each_table_annealed_whose_footnote_says_its_pieces_were(self) -> None:
         # The thermal table has no such footnote, so its results are kept.
         assert by_direction(PA6_CF20) == {
             ("melt_flow_rate", None): 20.5,
@@ -408,12 +431,15 @@ class TestFiberonsSheets:
             ("heat_deflection_18", None): 173,
             ("heat_deflection_045", None): 215,
         }
-        assert len(PA6_CF20["excluded"]) == 26
-        assert "Tensile strength (X-Y) | ISO 527, GB/T 1040 | 109.3 ± 2.4 MPa" in PA6_CF20["excluded"]
-        assert "Tensile strength (X-Y) | ISO 527, GB/T 1040 | 54.7 ± 1.1 MPa" in PA6_CF20["excluded"]
-        assert {each["reason"] for each in PA6_CF20["held_back"]} == {ANNEALED}
-        # Nothing below the last table is read as a row of it.
-        assert PA6_CF20["unparsed"] == []
+        assert len(made(PA6_CF20)) == 13
+        assert made(PA6_CF20)["Tensile strength (X-Y) | ISO 527, GB/T 1040 | 109.3 ± 2.4 MPa"] == "annealed"
+        assert set(made(PA6_CF20).values()) == {"annealed"}
+        assert PA6_CF20["excluded"] == []
+        # The second table's are annealed too, so they repeat the first's; nothing below the last table
+        # is read as a row of it.
+        assert len(PA6_CF20["unparsed"]) == 13
+        assert all(row.startswith("(repeated) ") for row in PA6_CF20["unparsed"])
+        assert "(repeated) Tensile strength (X-Y) | ISO 527, GB/T 1040 | 54.7 ± 1.1 MPa" in PA6_CF20["unparsed"]
 
     def test_keep_the_same_results_when_no_footnote_says_so(self) -> None:
         unsaid = [item for item in items("fiberon-pa6-cf20") if not item["text"].startswith("*All specimens")]
@@ -421,10 +447,10 @@ class TestFiberonsSheets:
         assert reading is not None
         assert by_direction(reading)[("tensile_strength", "XY")] == 109.3
 
-    def test_exclude_only_heat_deflection_when_the_footnote_speaks_of_it_alone(self) -> None:
-        assert PPS_GF20["excluded"][:2] == [
-            "Heat deflection temp. | ISO 75 1.8MPa | 125.8 °C",
-            "Heat deflection temp. | ISO 75 0.45MPa | 236.3 °C",
+    def test_label_only_heat_deflection_annealed_when_the_footnote_speaks_of_it_alone(self) -> None:
+        assert list(made(PPS_GF20).items())[:2] == [
+            ("Heat deflection temp. | ISO 75 1.8MPa | 125.8 °C", "annealed"),
+            ("Heat deflection temp. | ISO 75 0.45MPa | 236.3 °C", "annealed"),
         ]
         assert by_direction(PPS_GF20)[("vicat_softening", None)] == 272.5
         assert PPS_GF20["unparsed"] == []

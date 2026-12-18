@@ -10,12 +10,13 @@ lists its cells apart by " | ".
 
 A test method may sit between the X-Y row and the Z row it serves, as one cell spanning both: it is
 quoted in each. Each mechanical row names its direction, "(X-Y)" or "(Z)". HT-PLA Pro gives its Vicat
-and heat deflection "(as printed)" and "(annealed)": the annealed results are excluded. The ASA and
+and heat deflection "(as printed)" and "(annealed)": the annealed results are labelled so. The ASA and
 PETG sheets draw a result's ± as two marks, "+" over "_", apart from its numbers ("2379 157 MPa"):
 those rows cannot be read exactly, and are left out.
 
 A footnote under a table, "*All specimens were annealed at 100°C for 16h.", says its pieces were
-annealed, so the whole table is excluded: most of Fiberon's mechanical tables have one. PPS-GF20's
+annealed, so the whole table's results are labelled annealed: most of Fiberon's mechanical tables
+have one. PPS-GF20's
 "*The HDT test specimens were annealed" speaks of its table's heat deflection rows alone. A footnote
 speaks only of its own table: PET-GF15's thermal table gives results both "(as printed)" and
 "(annealed)" over a mechanical table that was all annealed.
@@ -32,7 +33,7 @@ from typing import NamedTuple
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers.polymaker import setting_range
 from catalog.datasheets.record import Measurement, Reading, Specimen, num, reading
-from catalog.datasheets.results import ANNEALED, NOT_EXACT, keep, leave_out, pass_over, take_row
+from catalog.datasheets.results import NOT_EXACT, keep, pass_over, take_as_made, take_row
 from catalog.datasheets.rows import label_of, read_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize
@@ -172,7 +173,7 @@ def _set_aside(read: Reading, row: list[str], quote: str, footnote: str) -> bool
         )
         return True
     if _is_annealed(row, footnote):
-        leave_out(read, quote, ANNEALED)
+        take_as_made(read, quote, "annealed")
         return True
     return False
 

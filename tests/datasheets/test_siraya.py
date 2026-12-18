@@ -10,11 +10,9 @@ from catalog.datasheets.pdf import fingerprint
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.readers.siraya import FOAMED, _drying, _min_nozzle, _range, _said, _tables, read_siraya
 from catalog.datasheets.record import Range, Reading
-from catalog.datasheets.results import ANNEALED
 from catalog.datasheets.sheet import read_fetched
-from catalog.datasheets.specimens import NOT_SAID
 from catalog.datasheets.targets import Target
-from tests.helpers import FIXTURES, record_of
+from tests.helpers import FIXTURES, as_printed, made, record_of
 
 NAMES = ["abs-gf", "abs-ht-hf", "pet-cf", "flex-tpu-85a", "flex-tpu-air", "roamr-80a"]
 
@@ -35,8 +33,13 @@ def read(name: str) -> Reading:
     return reading
 
 
-def directed(reading: Reading) -> dict[str, float]:
-    return {f"{result['property']}:{result['direction']}": result["value"] for result in reading["measurements"]}
+def directed(reading: Reading) -> dict[str, float | None]:
+    """Each result from printed pieces, or of the plastic itself, by its property and direction."""
+    return {
+        f"{result['property']}:{result['direction']}": result["value"]
+        for result in reading["measurements"]
+        if as_printed(result)
+    }
 
 
 def why(reading: Reading) -> dict[str | None, str]:
@@ -61,7 +64,7 @@ class TestASirayaTechPage:
         ]
         assert read("abs-gf")["version"] is None
 
-    def test_keeps_a_result_from_a_piece_only_where_its_row_names_its_direction(self) -> None:
+    def test_labels_a_result_from_a_piece_printed_only_where_its_row_names_its_direction(self) -> None:
         reading = read("abs-gf")
         assert directed(reading) == {
             "tensile_strength:XY": 44,
@@ -72,11 +75,11 @@ class TestASirayaTechPage:
         assert reading["measurements"][0]["source_quote"] == (
             "Tensile Stress at Break (MPa) | 44± 3.0 | ISO 527 | Tested on X/Y axis"
         )
-        assert why(reading)["Bending Strength (MPa) | 66.4"] == NOT_SAID
+        assert made(reading)["Bending Strength (MPa) | 66.4"] is None
         # Two loads' values in one cell, and a row without its unit.
         assert reading["unparsed"] == ["Glass Transition Temperature | 101", "HDT (°C) | 93°C / 97°C | Method A/B"]
 
-    def test_reads_the_column_of_unannealed_pieces_and_leaves_out_the_annealed(self) -> None:
+    def test_reads_the_column_of_unannealed_pieces_and_labels_the_annealed(self) -> None:
         reading = read("pet-cf")
         assert directed(reading) == {
             "tensile_strength:XY": 74,
@@ -88,11 +91,11 @@ class TestASirayaTechPage:
             "melting_temperature:None": 250,
             "water_absorption:None": 0.5,
         }
-        held = why(reading)
-        assert held["Tensile Stress at Break X-Y | 73 MPa | ASTM D638"] == ANNEALED
+        held = made(reading)
+        assert held["Tensile Stress at Break X-Y | 73 MPa | ASTM D638"] == "annealed"
         # "-" under the annealed is no value.
         assert not any(quote is not None and "Break Z" in quote for quote in held)
-        assert held["HDT @ 1.80 MPa (°C) | 76.6 | Method A"] == NOT_SAID
+        assert held["HDT @ 1.80 MPa (°C) | 76.6 | Method A"] is None
 
     def test_leaves_out_a_foaming_filaments_value_per_temperature(self) -> None:
         reading = read("flex-tpu-air")
@@ -108,7 +111,7 @@ class TestASirayaTechPage:
     def test_does_not_take_a_molded_look_for_molded_test_pieces(self) -> None:
         # "For a glossy, injection-molded look, parts can be briefly exposed to acetone vapor."
         reading = read("abs-ht-hf")
-        assert why(reading)["Tensile Stress at Break (MPa) | 39 | ASTM D638"] == NOT_SAID
+        assert made(reading)["Tensile Stress at Break (MPa) | 39 | ASTM D638"] is None
         assert reading["density"] == 1.05
 
     def test_gives_its_settings_from_its_table(self) -> None:
@@ -159,6 +162,11 @@ class TestTheTablesOfAPage:
             "Bed Temperature | 80°C",
         ]
         assert _tables(lines) == [lines[1:3], lines[3:5]]
+
+    def test_read_a_property_of_the_plastic_from_its_own_column_not_the_annealed(self) -> None:
+        reading = sheet("Properties | Unannealed | Annealed | Method", "Density (g/cm³) | 1.24 | 1.27 | ISO 1183")
+        assert reading["density"] == 1.24
+        assert reading["measurements"] == []
 
     def test_give_a_row_shorter_than_its_header_as_it_stands(self) -> None:
         reading = sheet("Properties | Unannealed | Annealed | Method", "Melting Point (℃) | 220")

@@ -4,7 +4,7 @@ from catalog.datasheets.checks import check, verdict
 from catalog.datasheets.readers import DOUBTS
 from catalog.datasheets.readers.overture import doubts, read_overture
 from catalog.datasheets.record import Reading
-from tests.helpers import fixture, record_of, values
+from tests.helpers import fixture, made, record_of, values
 
 
 def in_range(text: str) -> str:
@@ -18,7 +18,7 @@ def read(name: str) -> Reading:
     return reading
 
 
-def xy(reading: Reading) -> dict[str, float]:
+def xy(reading: Reading) -> dict[str, float | None]:
     """Each result measured across the layers' plane, or with no direction."""
     return {result["property"]: result["value"] for result in reading["measurements"] if result["direction"] != "Z"}
 
@@ -179,7 +179,9 @@ def test_a_result_needs_the_sheets_statement_that_its_pieces_were_printed_or_its
     assert ("XY", 25.1) in {
         (r["direction"], r["value"]) for r in reading["measurements"] if r["property"] == "tensile_strength"
     }
-    assert reading["excluded"] == ["Vicat Softening temperature* ISO 306 GB/T 1633 103.4 (˚C)"]
+    # One naming no direction is labelled as the sheet not saying how its piece was made.
+    assert made(reading) == {"Vicat Softening temperature* ISO 306 GB/T 1633 103.4 (˚C)": None}
+    assert reading["excluded"] == []
 
 
 def test_a_sheet_without_its_title_line_is_named_by_its_opening_sentence() -> None:

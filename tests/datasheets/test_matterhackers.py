@@ -3,8 +3,7 @@ import pytest
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.matterhackers import read_matterhackers
 from catalog.datasheets.record import Reading
-from catalog.datasheets.specimens import NOT_SAID
-from tests.helpers import fixture, record_of, values
+from tests.helpers import fixture, made, record_of, unprinted, values
 
 
 def read(name: str) -> Reading:
@@ -30,12 +29,11 @@ class TestAMatterHackersSheet:
         reading = read(name)
         assert (reading["title"], reading["density"]) == (title, density)
         assert values(reading) == kept
-        assert NOT_SAID in {each["reason"] for each in reading["held_back"]}
+        assert None in made(reading).values()
         assert check(record_of(reading, "MatterHackers"), fixture(f"matterhackers-{name}.txt")) == []
 
     def test_a_column_at_a_time_pairs_each_label_with_its_value(self) -> None:
-        held = {each["source_quote"] for each in read("pro-nylon")["held_back"]}
-        assert "Tensile Elongation | 34%" in held
+        assert unprinted(read("pro-nylon"), by="source_quote")["Tensile Elongation | 34%"] == (34, None)
 
     @pytest.mark.parametrize(
         ("name", "nozzle", "bed", "speed", "drying"),

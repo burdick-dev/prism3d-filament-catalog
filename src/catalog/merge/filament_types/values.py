@@ -74,7 +74,7 @@ def _single(get: Callable[[Filament], float | None]) -> Callable[[Filament], tup
 
 def _result(property: str) -> Callable[[Filament], float | None]:
     def value(filament: Filament) -> float | None:
-        return next((m.value for m in filament.datasheet if m.property == property), None)
+        return next((m.value for m in filament.datasheet if m.property == property and m.value is not None), None)
 
     return value
 

@@ -1,7 +1,6 @@
 from catalog.datasheets.checks import check
-from catalog.datasheets.readers.threedfuel import MIXED, SECOND_FLAT, read_3d_fuel
+from catalog.datasheets.readers.threedfuel import ANNEALED, MIXED, SECOND_FLAT, read_3d_fuel
 from catalog.datasheets.record import Reading
-from catalog.datasheets.results import ANNEALED
 from tests.helpers import fixture, record_of, values
 
 
@@ -17,6 +16,10 @@ class TestATough3DFuelSheet:
         assert (reading["title"], reading["version"], reading["density"]) == ("Tough Pro PLA+", "October 2026", 1.22)
         taken = {(each["property"], each["direction"]): each["value"] for each in reading["measurements"]}
         assert taken == {
+            # Ranges: "9-15", "165-180" and "55-60".
+            ("melt_flow_rate", None): None,
+            ("melting_temperature", None): None,
+            ("glass_transition", None): None,
             ("tensile_strength", "XY"): 40,
             ("tensile_strength", "Z"): 24,
             ("tensile_modulus", "XY"): 2865,

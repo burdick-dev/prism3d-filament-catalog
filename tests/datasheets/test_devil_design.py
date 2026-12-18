@@ -3,8 +3,7 @@ import pytest
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.devil_design import read_devil_design
 from catalog.datasheets.record import Reading
-from catalog.datasheets.specimens import NOT_SAID
-from tests.helpers import fixture, record_of, values
+from tests.helpers import fixture, made, record_of, values
 
 
 def read(name: str) -> Reading:
@@ -37,11 +36,10 @@ class TestADevilDesignCard:
         assert reading["bed"] == {"min": 90, "max": 100}
 
     def test_leaves_out_results_from_pieces_it_does_not_say_were_printed(self) -> None:
-        held = {each["source_quote"]: each["reason"] for each in read("asa")["held_back"]}
-        assert held == {
-            "Vicat Softening Temperature 96°C ASTM D1525": NOT_SAID,
-            "Tensile Strength - Yield 500 kg/cm2 ASTM D638": NOT_SAID,
-            "Tensile Elongation - Break 20% ASTM D638": NOT_SAID,
+        assert made(read("asa")) == {
+            "Vicat Softening Temperature 96°C ASTM D1525": None,
+            "Tensile Strength - Yield 500 kg/cm2 ASTM D638": None,
+            "Tensile Elongation - Break 20% ASTM D638": None,
         }
 
     def test_a_card_without_a_temperature_gives_none(self) -> None:

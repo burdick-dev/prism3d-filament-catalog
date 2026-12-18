@@ -2,15 +2,16 @@
 
 Its results are in "Physical properties" and "Thermal properties", each row a label, its value and its
 test method. Three sheets say how their pieces were made, under the heading: "(Printed, non-injection
-molded)". Of the others only the plastic's own properties are kept. Its decimals are written with a
-comma, to three places: "39,928 MPa" (catalog.datasheets.rows).
+molded)"; the others' results are kept without saying how their pieces were made. Its decimals are
+written with a comma, to three places: "39,928 MPa", and some strengths are in kg / cm², converted to MPa
+(catalog.datasheets.rows).
 """
 
 import re
 
 from catalog.datasheets.record import Reading, reading
-from catalog.datasheets.results import leave_out, take_row
-from catalog.datasheets.specimens import NOT_SAID, keep_printed
+from catalog.datasheets.results import take_row
+from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize, range_of, rows_of, setting_of
 
 _title = re.compile(r"^Product name: 3DJAKE (.+)$", re.MULTILINE)
@@ -46,9 +47,6 @@ def _take_results(read: Reading, rows: list[str]) -> None:
     for row in rows:
         if gravity := _gravity.fullmatch(row):
             read["density"] = float(f"{gravity[1]}.{gravity[2]}")
-        elif "kg / cm²" in row:
-            # A unit the row reader does not know, of results from pieces no such sheet says were printed.
-            leave_out(read, row, NOT_SAID, values=False)
         else:
             take_row(read, row, seen)
     keep_printed(read)

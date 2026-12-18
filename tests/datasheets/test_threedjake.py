@@ -4,8 +4,7 @@ from catalog.datasheets.checks import check
 from catalog.datasheets.readers.threedjake import read_3djake
 from catalog.datasheets.record import Reading
 from catalog.datasheets.results import NOT_EXACT
-from catalog.datasheets.specimens import NOT_SAID
-from tests.helpers import fixture, record_of, values
+from tests.helpers import fixture, record_of, unprinted, values
 
 
 def read(name: str) -> Reading:
@@ -30,17 +29,18 @@ class TestA3djakeSheet:
         # "non-injection molded" does not say its pieces were injection moulded.
         assert check(record_of(reading, "3DJAKE"), fixture("3djake-ecopla-silk.txt")) == []
 
-    def test_of_other_sheets_keeps_the_plastics_own_properties(self) -> None:
+    def test_of_other_sheets_keeps_results_without_saying_how_their_pieces_were_made(self) -> None:
         reading = read("asa")
         assert reading["specimen"] is None
         assert reading["density"] == 1.1
         assert values(reading) == {"melt_flow_rate": 15, "melting_temperature": 190}
-        held = {each["source_quote"]: (each["value"], each["reason"]) for each in reading["held_back"]}
-        assert held == {
-            "Tensile strength 800 kg / cm² ASTM D790": (None, NOT_SAID),
-            "Tensile modulus 22100 kg / cm² ASTM D790": (None, NOT_SAID),
-            "VICAT A 95 °C ISO 306": (95, NOT_SAID),
+        # Its strengths in kg / cm² are converted to MPa.
+        assert unprinted(reading, by="source_quote") == {
+            "VICAT A 95 °C ISO 306": (95, None),
+            "Tensile strength 800 kg / cm² ASTM D790": (78.5, None),
+            "Tensile modulus 22100 kg / cm² ASTM D790": (2170, None),
         }
+        assert reading["held_back"] == []
         assert check(record_of(reading, "3DJAKE"), fixture("3djake-asa.txt")) == []
 
     def test_reads_a_specific_gravity_without_a_unit_and_a_row_of_three_lines(self) -> None:

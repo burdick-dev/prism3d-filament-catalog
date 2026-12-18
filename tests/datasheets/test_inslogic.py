@@ -3,8 +3,7 @@ import pytest
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.inslogic import _drying, read_inslogic
 from catalog.datasheets.record import Drying, Range, Reading
-from catalog.datasheets.specimens import NOT_SAID
-from tests.helpers import fixture, record_of, values
+from tests.helpers import fixture, record_of, unprinted, values
 
 
 def read(name: str, *replaced: tuple[str, str]) -> Reading:
@@ -31,9 +30,9 @@ class TestAnInslogicSheet:
             "izod_impact_strength_notched": 11.2,
         }
         assert reading["measurements"][-1]["direction"] == "XY"
-        held = {each["property"]: (each["value"], each["reason"]) for each in reading["held_back"]}
-        assert held["tensile_strength"] == (42, NOT_SAID)
-        assert held["heat_deflection_045"] == (55.8, NOT_SAID)
+        held = unprinted(reading)
+        assert held["tensile_strength"] == (42, None)
+        assert held["heat_deflection_045"] == (55.8, None)
         assert check(record_of(reading, "Inslogic"), fixture("inslogic-high-speed-marble-pla.txt")) == []
 
     def test_gives_its_settings(self) -> None:
@@ -49,7 +48,14 @@ class TestAnInslogicSheet:
         reading = read("tpu-90a")
         assert reading["nozzle"] == {"min": 220, "max": 240}
         assert reading["print_speed"] == {"min": None, "max": 40}
-        assert reading["measurements"] == []
+        assert unprinted(reading) == {
+            "heat_deflection_045": (36, None),
+            "tensile_strength": (30, None),
+            # "≥1000%".
+            "elongation_at_break": (None, None),
+        }
+        (elongation,) = [each for each in reading["measurements"] if each["property"] == "elongation_at_break"]
+        assert (elongation.get("low"), elongation.get("high")) == (1000, None)
 
     @pytest.mark.parametrize(
         ("said", "fan"),

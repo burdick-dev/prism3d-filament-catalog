@@ -473,6 +473,8 @@ def test_results_are_taken_one_property_and_direction_at_a_time() -> None:
         ("tensile_strength", "XY", 50, MAKER),
         ("heat_deflection_045", None, 74, MAKER),
         ("vicat_softening", None, 85, OFDB),
+        ("flexural_strength", None, 72, OFDB),
+        ("impact_strength", None, 9, OFDB),
         ("melt_flow_rate", None, 20, OFDB),
     ]
     assert sheet.datasheet[0].plus_minus == 1.5
@@ -485,18 +487,20 @@ def test_without_a_sheet_every_value_is_the_open_sources() -> None:
     open_only = petg(catalog)
     assert open_only.density == 1.27
     assert open_only.sources["density"] == OFDB
-    assert len(open_only.datasheet) == 3
+    assert len(open_only.datasheet) == 5
     assert all(result.source == OFDB for result in open_only.datasheet)
     assert MAKER not in catalog.used
 
 
-def test_only_results_from_printed_test_pieces_are_kept() -> None:
+def test_each_result_is_labelled_with_how_its_test_pieces_were_made() -> None:
     # Flexural strength was measured on molded bars and impact strength does not say; melt flow is the
-    # plastic's own and needs no printed piece.
-    assert [r.property for r in petg(merged(records=[])).datasheet] == [
-        "tensile_strength",
-        "vicat_softening",
-        "melt_flow_rate",
+    # plastic's own and needs no test piece.
+    assert [(r.property, r.made) for r in petg(merged(records=[])).datasheet] == [
+        ("tensile_strength", "printed"),
+        ("vicat_softening", "printed"),
+        ("flexural_strength", "moulded"),
+        ("impact_strength", None),
+        ("melt_flow_rate", None),
     ]
 
 

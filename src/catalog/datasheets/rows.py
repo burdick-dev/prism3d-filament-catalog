@@ -37,6 +37,8 @@ _conditions = [
     re.compile(rf"{_number}\s*°C\s*[,/]\s*{_number}\s*[Kk]g"),
     re.compile(rf"{_number}\s*°C\s*,\s*{_number}\s*%\s*RH"),
     re.compile(rf"{_number}\s*(?:mm|°C)\s*/\s*(?:min|h)\b"),
+    # How long and how warm a piece was soaked, as Spectrum's "Water absorption, 23°C/24h".
+    re.compile(rf"{_number}\s*°C\s*/\s*{_number}\s*h\b"),
     # A load, as "2.16 kg"; not a unit per area, as "630 kg/cm2" or "2,09 J/cm2".
     re.compile(rf"{_number}\s*(?:kg|J|N)\b(?!\s*f?\s*/\s*[cm]m)"),
     # Not across the gap a piece already taken out leaves, as in "at 0.45 MPa ISO75 55.8 °C".
@@ -96,6 +98,12 @@ _conversions: dict[str, tuple[str, float]] = {
     "ft·lbf/in2": ("kJ/m2", 2.101522),
     "J/cm2": ("kJ/m2", 10),
 }
+#: A range, as "55-60", "2~4" or "20 to 24": one result, from its lowest to its highest.
+_span = re.compile(rf"(?<![\d.])(?P<low>{_number})\s*(?:-|~|\bto\b)\s*(?P<high>{_number})(?![\d.])")
+#: Which end of a range a bound gives: "< 0.3" its highest, "> 124.8" its lowest.
+_ends = {"<": "high", "≤": "high", "up to": "high", ">": "low", "≥": "low", "from": "low"}
+#: A bound written after its value, as FormFutura's "35% (Min)".
+_limit = re.compile(r"\(\s*(min|max)\.?\s*\)", re.IGNORECASE)
 _result = re.compile(
     rf"(?P<bound>(?:[<>≤≥~]|\b(?:from|up to)\b)\s*)?(?P<value>{_number})(?:\s*(?:±|\+/-)\s*(?P<pm>\d+(?:\.\d+)?))?"
 )
@@ -107,11 +115,26 @@ _directions = re.compile(r"\((?:X-?Y|X-?Z|Z-?X|Z)(?:\s*axis)?\)|(?<=\()Z(?=\s*,)
 @dataclass(frozen=True)
 class Result:
     """One result a row states, in the unit records hold it in: what is left of the row once its
-    label, direction, standards, test conditions and unit are taken out."""
+    label, direction, standards, test conditions and unit are taken out. A range or a bound has no
+    ``value``, but its ``low`` or ``high`` or both."""
 
-    value: float
+    value: float | None
     plus_minus: float | None
     unit: str
+    low: float | None = None
+    high: float | None = None
+    approximate: bool = False
+
+
+@dataclass(frozen=True)
+class _Stated:
+    """One result as the row writes it, before its unit is converted."""
+
+    value: str | None
+    pm: str | None = None
+    low: str | None = None
+    high: str | None = None
+    approximate: bool = False
 
 
 @dataclass(frozen=True)
@@ -123,7 +146,11 @@ class _Apart:
     direction: Direction | None
     method: list[Piece]
     unit: str
-    values: list[re.Match[str]]
+    values: list[_Stated]
+
+
+#: What is left of a row that gives no result: "N/A", or a lone slash or dash.
+_no_result = re.compile(r"\bN/A\b|(^|\s)[/-](\s|$)")
 
 
 def _take_apart(source: str) -> _Apart | Literal["skip"] | None:
@@ -135,29 +162,79 @@ def _take_apart(source: str) -> _Apart | Literal["skip"] | None:
     rest = _blank(row, named.start, named.end)
     direction = _direction_of(rest)
     rest = _directions.sub(lambda found: " " * len(found[0]), rest)
-    method: list[Piece] = []
-    property = named.term.property
-    if property == "heat_deflection":
-        # The load can sit in the label itself, as in "HDT/B".
-        load = _load_of(row)
-        if load is None:
-            return None
-        property, pieces = load
-        method += pieces
-        for piece in pieces:
-            rest = _blank(rest, piece.start, piece.end)
+    loaded = _with_load(row, rest, named.term.property)
+    if loaded is None:
+        return None
+    property, method, rest = loaded
+    # A thermal result's own number is a temperature, so a temperature is no test condition of it.
     patterns = [_standards, *_conditions, *([] if named.term.kind == "thermal" else [_temperature])]
     rest, found_method = _without_method(rest, patterns)
-    method += found_method
     rest, found = _without_units(rest)
+    values = _results_left(rest, found)
+    if values is None or values == "skip":
+        return values
+    return _Apart(row, property, direction, method + found_method, found[0], values)
+
+
+def _results_left(rest: str, units: list[str]) -> list[_Stated] | Literal["skip"] | None:
+    """The results in what is left of a row, given in its one unit: ``"skip"`` for an empty one, "N/A"
+    or a dash; ``None`` for a row in no unit or several."""
+    if not _result.search(rest):
+        return "skip" if _no_result.search(rest) else None
+    return _stated_in(rest) if len(units) == 1 else None
+
+
+def _with_load(row: str, rest: str, property: str) -> tuple[str, list[Piece], str] | None:
+    """A heat deflection's property by its load, the load's pieces, and ``rest`` without them; any
+    other property as it is. ``None`` for a heat deflection at no load the catalog keeps."""
+    if property != "heat_deflection":
+        return property, [], rest
+    # The load can sit in the label itself, as in "HDT/B".
+    load = _load_of(row)
+    if load is None:
+        return None
+    property, pieces = load
+    for piece in pieces:
+        rest = _blank(rest, piece.start, piece.end)
+    return property, pieces, rest
+
+
+def _stated_in(rest: str) -> list[_Stated] | None:
+    """The results left in a row once all else is taken out: each value with its ±; or one range,
+    one bound, or one approximate value; ``None`` for any other mix."""
+    spans = list(_span.finditer(rest))
+    if spans:
+        alone = len(spans) == 1 and not _result.search(_blank(rest, spans[0].start(), spans[0].end()))
+        return [_Stated(None, low=spans[0]["low"], high=spans[0]["high"])] if alone else None
     values = list(_result.finditer(rest))
-    if not values:
-        return "skip" if re.search(r"\bN/A\b|(^|\s)[/-](\s|$)", rest) else None
-    if len(found) != 1 or any(value["bound"] for value in values):
+    limit = _limit.search(rest)
+    if limit is None and not any(value["bound"] for value in values):
+        return [_Stated(value["value"], value["pm"]) for value in values]
+    if len(values) != 1:
         return None
-    if re.search(r"\d\s*-\s*\d", rest[values[0].start() :]):
+    one = _one_bound(values[0], limit)
+    return None if one is None else [one]
+
+
+def _one_bound(value: re.Match[str], limit: re.Match[str] | None) -> _Stated | None:
+    """A value written with a bound, "< 0.3", or a limit after it, "35 (Min)": the one end it gives,
+    or an approximate value for "~"; ``None`` for one that has a ± or both a bound and a limit."""
+    bound = (value["bound"] or "").strip().lower()
+    if bound == "~":
+        return _Stated(value["value"], value["pm"], approximate=True)
+    end = None if value["pm"] is not None else _end_of(bound, limit)
+    if end == "low":
+        return _Stated(None, low=value["value"])
+    return None if end is None else _Stated(None, high=value["value"])
+
+
+def _end_of(bound: str, limit: re.Match[str] | None) -> str | None:
+    """Which end a bound sign, "<", or a limit, "(Min)", gives: ``None`` for both, or neither."""
+    if bound:
+        return None if limit is not None else _ends.get(bound)
+    if limit is None:
         return None
-    return _Apart(row, property, direction, method, found[0], values)
+    return "low" if limit[1].lower() == "min" else "high"
 
 
 def _without_method(rest: str, patterns: list[re.Pattern[str]]) -> tuple[str, list[Piece]]:
@@ -190,13 +267,20 @@ def results_in(source: str) -> list[Result]:
 
 def _results(apart: _Apart) -> list[Result]:
     unit, scale = _conversions.get(apart.unit, (apart.unit, 1))
+
+    def converted(written: str | None) -> float | None:
+        return None if written is None else _converted(written, scale)
+
     return [
         Result(
-            _converted(value["value"], scale),
-            None if value["pm"] is None else _converted(value["pm"], scale),
+            converted(each.value),
+            converted(each.pm),
             unit,
+            converted(each.low),
+            converted(each.high),
+            each.approximate,
         )
-        for value in apart.values
+        for each in apart.values
     ]
 
 
@@ -235,19 +319,28 @@ def read_row(
     for at, result in enumerate(_results(apart)):
         # Of an unnotched-then-notched pair, the second is notched.
         name = (f"{property}_notched" if at == 1 else property) if notched else _notched_name(property, row)
-        taken.append(
-            {
-                "property": name,
-                "direction": each[at] if at < len(each) else None,
-                "value": result.value,
-                "plus_minus": result.plus_minus,
-                "unit": result.unit,
-                "standard": _method_of(row, apart.method),
-                "conditioning": conditioning,
-                "source_quote": source,
-            }
-        )
+        measurement: Measurement = {
+            "property": name,
+            "direction": each[at] if at < len(each) else None,
+            "value": result.value,
+            "plus_minus": result.plus_minus,
+            "unit": result.unit,
+            "standard": _method_of(row, apart.method),
+            "conditioning": conditioning,
+            "source_quote": source,
+        }
+        _extend(measurement, result)
+        taken.append(measurement)
     return taken
+
+
+def _extend(measurement: Measurement, result: Result) -> None:
+    """What a result that is not one exact value adds to its measurement: the ends of its range or
+    bound, or that it is approximate."""
+    if result.value is None:
+        measurement["low"], measurement["high"] = result.low, result.high
+    elif result.approximate:
+        measurement["approximate"] = True
 
 
 def label_of(source: str) -> tuple[str | None, Direction | None]:

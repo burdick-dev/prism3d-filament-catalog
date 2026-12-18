@@ -5,9 +5,9 @@ One template, its supplier Kexcelled's under Prima's name: "GUIDELINE FOR PRINT 
 mechanical test. The sheet's title is the product, "Select PLA Satin", which the maker sells as
 "PrimaSelect PLA Satin"; its "Trade name" is the supplier's name for it.
 
-Only the mechanical tests say their pieces were printed, so heat deflection and Vicat, in the table
-before them, are left out. Every mechanical result is a range or a bound, such as "36~42", so none
-is kept, and neither are most melt flow rates and densities.
+Only the mechanical tests say their pieces were printed, so Vicat, in the table before them, is
+labelled as not said; heat deflection, whose load only a footnote gives, is held back. Every
+mechanical result is a range or a bound, such as "36~42", kept with its ends.
 
 A sheet whose trade name is of another plastic than its title is not read: PC-CF's is for "PET CF10".
 """
@@ -15,9 +15,8 @@ A sheet whose trade name is of another plastic than its title is not read: PC-CF
 import re
 
 from catalog.datasheets.record import Range, Reading, Specimen, reading
-from catalog.datasheets.results import leave_out, take_row
+from catalog.datasheets.results import leave_out, take_as_made, take_row
 from catalog.datasheets.rows import label_of
-from catalog.datasheets.specimens import NOT_SAID
 from catalog.datasheets.text import normalize, range_of
 from catalog.datasheets.vocabulary import needs_printed_specimen
 
@@ -32,6 +31,8 @@ _tests = re.compile(r"MECHANICAL PROPERTIES ?\|")
 _table_end = re.compile(r"\d\. ?(?:test conditions|notch type)|TECHNICAL DATA SHEET|FILAMENT SPECIFICATION|- \d -")
 #: The footnote's mark on a label, as in "Heat deflection temperature(HDT)2 55°C".
 _mark = re.compile(r"(?<=\))\s?\d(?= )")
+#: Why a heat deflection is held back: its load is in a footnote, apart from its row.
+FOOTNOTED_LOAD = "a heat deflection whose load only a footnote gives, which its quote cannot be checked with"
 #: The load of the heat deflection footnote, "2. test conditions:0.45MPa;120°C/h."
 _load = re.compile(r"2\. ?test conditions: ?(\d\.\d+ ?MPa)")
 _settings = {
@@ -88,8 +89,12 @@ def _take_results(read: Reading, lines: list[str]) -> None:
     load = next((f" {found[1]}" for line in lines if (found := _load.match(line))), "")
     for row in _rows_of(lines, re.compile(re.escape(_PROPERTIES))):
         property = label_of(row)[0]
-        if property is not None and needs_printed_specimen(property):
-            leave_out(read, row, NOT_SAID, row=_mark.sub("", row) + (load if property == "heat_deflection" else ""))
+        if property == "heat_deflection":
+            # Read with its load, which only its footnote gives, so its quote cannot be checked alone.
+            leave_out(read, row, FOOTNOTED_LOAD, row=_mark.sub("", row) + load)
+        elif property is not None and needs_printed_specimen(property):
+            # The sheet does not say how its pieces were made.
+            take_as_made(read, row, None, row=_mark.sub("", row))
         else:
             take_row(read, row, seen)
     for row in _rows_of(lines, _tests):

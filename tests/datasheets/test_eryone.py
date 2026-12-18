@@ -3,7 +3,7 @@ import pytest
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.eryone import TWO_CONDITIONS, read_eryone
 from catalog.datasheets.record import Reading
-from tests.helpers import fixture, record_of
+from tests.helpers import as_printed, fixture, record_of, unprinted
 
 
 def read(name: str) -> Reading:
@@ -12,11 +12,12 @@ def read(name: str) -> Reading:
     return reading
 
 
-def results(reading: Reading) -> dict[str, float]:
-    """Each result, by its property and direction."""
+def results(reading: Reading) -> dict[str, float | None]:
+    """Each result from printed pieces, or of the plastic itself, by its property and direction."""
     return {
         ":".join(filter(None, [result["property"], result["direction"]])): result["value"]
         for result in reading["measurements"]
+        if as_printed(result)
     }
 
 
@@ -118,11 +119,18 @@ class TestItsResults:
         assert not any("approximately" in row for row in ABS_PC["unparsed"])
         assert results(ABS_PC)["tensile_strength:XY"] == 37.2
 
-    def test_keeps_only_density_from_injection_moulded_pieces(self) -> None:
+    def test_labels_the_results_of_injection_moulded_pieces_moulded(self) -> None:
         assert ABS["specimen"] is None
         assert ABS["density"] == 1.04
         assert results(ABS) == {}
-        assert "Tensile Strength GB/T 1040 43 MPa" in ABS["excluded"]
+        assert unprinted(ABS) == {
+            "tensile_strength": (43, "moulded"),
+            "elongation_at_break": (22, "moulded"),
+            "flexural_strength": (66, "moulded"),
+            "flexural_modulus": (1177, "moulded"),
+            "izod_impact_strength": (29, "moulded"),
+        }
+        assert ABS["excluded"] == []
 
     @pytest.mark.parametrize(
         ("name", "reading"),

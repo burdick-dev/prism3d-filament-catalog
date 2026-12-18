@@ -2,7 +2,7 @@ from catalog.datasheets.checks import check
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.readers.sunlu import read_sunlu
 from catalog.datasheets.record import Reading
-from tests.helpers import fixture, record_of
+from tests.helpers import as_printed, fixture, made, record_of
 
 
 def read(name: str) -> Reading:
@@ -11,11 +11,13 @@ def read(name: str) -> Reading:
     return reading
 
 
-def by_direction(reading: Reading) -> dict[str, float]:
-    """Each result's value by its property and, when the row gives one, its direction."""
+def by_direction(reading: Reading) -> dict[str, float | None]:
+    """Each result from printed pieces, or of the plastic itself, by its property and, when the row gives
+    one, its direction."""
     return {
         result["property"] + ("" if result["direction"] is None else f" {result['direction']}"): result["value"]
         for result in reading["measurements"]
+        if as_printed(result)
     }
 
 
@@ -147,14 +149,15 @@ class TestASunluSheetInChineseAndEnglish:
 
 
 class TestASunluSheetWithoutNote1:
-    def test_keeps_only_properties_of_the_plastic_itself_and_results_naming_a_direction(self) -> None:
+    def test_labels_printed_only_results_naming_a_direction(self) -> None:
         sheet = fixture("sunlu-pla-glow.txt").replace("[1] Test specimens were printed", "[1] Test specimens were")
         reading = read_sunlu(sheet)
         assert reading is not None
         assert reading["specimen"] is None
         assert reading["density"] == 1.23
         assert by_direction(reading)["tensile_strength XY"] == 40
-        assert reading["excluded"] == ["Vicat Softening Temp. ISO 306 5kg, 50°C/h °C 54"]
+        assert made(reading) == {"Vicat Softening Temp. ISO 306 5kg, 50°C/h °C 54": None}
+        assert reading["excluded"] == []
         assert check(record_of(reading, "SUNLU"), sheet) == []
 
 
@@ -167,12 +170,14 @@ def test_reads_a_nozzle_whose_speed_is_left_empty() -> None:
     assert reading["print_speed"] is None
 
 
-def test_a_result_given_as_a_range_is_left_unread() -> None:
+def test_a_result_given_as_a_range_is_read_as_its_ends_not_its_standards_number() -> None:
     sheet = fixture("sunlu-pla-glow.txt").replace("℃ 164", "℃ 160-215")
     reading = read_sunlu(sheet)
     assert reading is not None
-    assert "melting_temperature" not in by_direction(reading)
-    assert reading["unparsed"] == ["Melting Temperature ISO 11357-3 10 °C/min °C 160-215"]
+    (melting,) = [result for result in reading["measurements"] if result["property"] == "melting_temperature"]
+    assert (melting["value"], melting.get("low"), melting.get("high")) == (None, 160, 215)
+    assert melting["standard"] == "ISO 11357-3 10 °C/min"
+    assert reading["unparsed"] == []
 
 
 def test_another_makers_sheet_is_not_sunlus() -> None:
