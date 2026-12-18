@@ -3,7 +3,7 @@ import pytest
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.extrudr import read_extrudr
 from catalog.datasheets.record import Reading
-from tests.helpers import fixture, record_of, values
+from tests.helpers import fixture, made, record_of, unprinted, values
 
 
 def read(name: str) -> Reading:
@@ -68,17 +68,21 @@ class TestItsPrintSettings:
 
 
 class TestItsResults:
-    def test_keeps_only_what_no_test_piece_changes(self) -> None:
+    def test_labels_how_the_pieces_of_each_result_were_made_as_the_sheet_says(self) -> None:
         # No sheet says its pieces were printed, and the PC/PBT sheet says they were molded.
         assert PETG["density"] == 1.29
-        assert values(PETG) == {"melt_flow_rate": 6}
+        # Its melting temperature is a range, "180-200".
+        assert values(PETG) == {"melting_temperature": None, "melt_flow_rate": 6}
         assert PC_PBT["density"] == 1.2
         assert values(PC_PBT) == {"water_absorption": 0.5}
-        assert "Flexural strength ISO 178 MPa 68" in PETG["excluded"]
+        assert made(PETG)["Flexural strength ISO 178 MPa 68"] is None
+        assert set(made(PC_PBT).values()) == {"moulded"}
+        assert unprinted(PC_PBT)["heat_deflection_18"] == (85, "moulded")
+        assert PETG["excluded"] == PC_PBT["excluded"] == []
         assert PETG["specimen"] is None
 
     def test_reads_a_degree_sign_typed_as_a_letter(self) -> None:
-        assert values(FLEX) == {"glass_transition": -30}
+        assert values(FLEX)["glass_transition"] == -30
 
     @pytest.mark.parametrize(
         ("name", "reading"),

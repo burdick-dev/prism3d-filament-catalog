@@ -1,11 +1,10 @@
 import pytest
 
 from catalog.datasheets.checks import check
-from catalog.datasheets.readers.prima import read_prima
+from catalog.datasheets.readers.prima import FOOTNOTED_LOAD, read_prima
 from catalog.datasheets.record import Reading
 from catalog.datasheets.results import NOT_EXACT
-from catalog.datasheets.specimens import NOT_SAID
-from tests.helpers import fixture, record_of
+from tests.helpers import fixture, record_of, unprinted, values
 
 
 def read(name: str, *replaced: tuple[str, str]) -> Reading:
@@ -46,21 +45,26 @@ class TestAPrimaSheet:
         assert reading["chamber"] == {"min": 60, "max": 90}
         assert reading["fan"] == {"min": 0, "max": 0}
 
-    def test_keeps_density_and_no_result_that_is_a_range_or_a_bound(self) -> None:
+    def test_keeps_density_and_reads_each_range_bound_or_approximate_value(self) -> None:
         reading = read("primaselect-pla-satin")
         assert reading["density"] == 1.24
-        assert reading["measurements"] == []
+        ends = {
+            each["source_quote"]: (each["value"], each.get("low"), each.get("high"), each.get("approximate", False))
+            for each in reading["measurements"]
+        }
+        assert ends["Tensile strength(Mpa) 31~33"] == (None, 31, 33, False)
+        assert ends["Elongation at break(%) >30"] == (None, 30, None, False)
+        assert ends["Melt temperature ~160°C ISO 11357"] == (160, None, None, True)
+        # Its footnote's mark runs into its range.
         held = {each["source_quote"]: each["reason"] for each in reading["held_back"]}
-        assert held["Tensile strength(Mpa) 31~33"] == NOT_EXACT
-        assert held["Elongation at break(%) >30"] == NOT_EXACT
         assert held["Melt flow rate (MFR) 1 5~10g/10min ISO 1133"] == NOT_EXACT
         assert read("primavalue-pla-plus")["density"] is None
 
-    def test_leaves_out_heat_deflection_and_vicat_which_it_does_not_say_are_of_printed_pieces(self) -> None:
+    def test_labels_vicat_as_not_said_and_holds_back_heat_deflection_whose_load_a_footnote_gives(self) -> None:
         reading = read("primaselect-pla-satin")
+        assert unprinted(reading) == {"vicat_softening": (60, None)}
         held = {each["property"]: (each["value"], each["reason"]) for each in reading["held_back"]}
-        assert held["heat_deflection_045"] == (53, NOT_SAID)
-        assert held["vicat_softening"] == (60, NOT_SAID)
+        assert held["heat_deflection_045"] == (53, FOOTNOTED_LOAD)
 
     def test_without_its_footnotes_still_leaves_heat_deflection_out(self) -> None:
         reading = read("primaselect-pla-satin", ("test conditions", "notes"))
@@ -68,7 +72,7 @@ class TestAPrimaSheet:
 
     def test_keeps_an_exact_result_of_a_printed_piece(self) -> None:
         reading = read("primaselect-pla-satin", ("31~33", "32"))
-        assert [(each["property"], each["value"]) for each in reading["measurements"]] == [("tensile_strength", 32)]
+        assert values(reading)["tensile_strength"] == 32
         assert reading["specimen"] == {"process": "printed", "source_quote": "All test specimens were printed"}
 
     def test_without_a_revision_or_its_statement_has_neither(self) -> None:

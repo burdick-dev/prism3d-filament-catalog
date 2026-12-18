@@ -1,13 +1,15 @@
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.threedpc import read_3d_printing_canada
-from catalog.datasheets.specimens import NOT_SAID
-from tests.helpers import fixture, record_of
+from tests.helpers import as_printed, fixture, made, record_of
 
 
-def read(text: str) -> dict[tuple[str, str | None], float]:
+def read(text: str) -> dict[tuple[str, str | None], float | None]:
+    """Each result from printed pieces, or of the plastic itself, by its property and direction."""
     reading = read_3d_printing_canada(text)
     assert reading is not None
-    return {(each["property"], each["direction"]): each["value"] for each in reading["measurements"]}
+    return {
+        (each["property"], each["direction"]): each["value"] for each in reading["measurements"] if as_printed(each)
+    }
 
 
 def test_keeps_the_plastics_own_properties_and_its_layer_adhesion_as_z() -> None:
@@ -21,7 +23,7 @@ def test_keeps_the_plastics_own_properties_and_its_layer_adhesion_as_z() -> None
         ("impact_strength", "Z"): 3.1,
         ("melting_temperature", None): 160,
     }
-    assert NOT_SAID in {each["reason"] for each in reading["held_back"]}
+    assert None in made(reading).values()
     assert check(record_of(reading, "3D Printing Canada"), text) == []
 
 

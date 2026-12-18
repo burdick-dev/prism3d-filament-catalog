@@ -291,7 +291,21 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
     counts["measurements"] = _put(
         db,
         "measurements",
-        ["filament_id", "position", "property", "direction", "value", "plus_minus", "unit", "standard", "source"],
+        [
+            "filament_id",
+            "position",
+            "property",
+            "direction",
+            "value",
+            "plus_minus",
+            "unit",
+            "standard",
+            "source",
+            "low",
+            "high",
+            "approximate",
+            "made",
+        ],
         _measurement_rows(merged.filaments),
         today,
         within=("filament_id", {f.id for f in merged.filaments}),
@@ -404,7 +418,21 @@ def _store_link_rows(colors: list[tuple[Filament, Color]]) -> list[Row]:
 
 def _measurement_rows(filaments: list[Filament]) -> list[Row]:
     return [
-        (f.id, at, m.property, m.direction, float(m.value), _number(m.plus_minus), m.unit, m.standard, m.source)
+        (
+            f.id,
+            at,
+            m.property,
+            m.direction,
+            _number(m.value),
+            _number(m.plus_minus),
+            m.unit,
+            m.standard,
+            m.source,
+            _number(m.low),
+            _number(m.high),
+            int(m.approximate),
+            m.made,
+        )
         for f in filaments
         for at, m in enumerate(f.datasheet)
     ]

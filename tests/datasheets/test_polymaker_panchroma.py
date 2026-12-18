@@ -6,7 +6,7 @@ from catalog.datasheets.record import Columns, Reading
 from catalog.datasheets.sheet import column_for, read_fetched
 from catalog.datasheets.targets import Target
 from tests.datasheets.test_polymaker import items
-from tests.helpers import fixture, pdf, record_of
+from tests.helpers import as_printed, fixture, made, pdf, record_of
 
 TEXT = fixture("polymaker-panchroma.txt")
 
@@ -20,8 +20,13 @@ def columns() -> Columns:
 SHEET = columns()
 
 
-def results(reading: Reading) -> dict[tuple[str, str | None], float]:
-    return {(result["property"], result["direction"]): result["value"] for result in reading["measurements"]}
+def results(reading: Reading) -> dict[tuple[str, str | None], float | None]:
+    """Each result from printed pieces, or of the plastic itself, by its property and direction."""
+    return {
+        (result["property"], result["direction"]): result["value"]
+        for result in reading["measurements"]
+        if as_printed(result)
+    }
 
 
 def target(name: str) -> Target:
@@ -143,18 +148,23 @@ def test_how_pieces_were_made_is_read_only_from_the_tables_page() -> None:
     assert read.readings["basic"]["specimen"] is None
 
 
-def test_a_value_that_is_no_exact_result_is_listed_and_one_left_empty_is_passed_by() -> None:
+def test_a_range_is_read_a_value_in_another_unit_is_listed_and_one_left_empty_is_passed_by() -> None:
     read = read_panchroma(TEXT, changed("2.9±0.1", "2.9-3.1"))
     assert read is not None
-    assert ("impact_strength_notched", None) not in results(read.readings["cope"])
-    assert read.readings["cope"]["unparsed"][0].endswith("Notched Charpy impact strength | (kJ/m²) | 2.9-3.1")
+    (notched,) = [m for m in read.readings["cope"]["measurements"] if m["property"] == "impact_strength_notched"]
+    assert (notched["value"], notched.get("low"), notched.get("high")) == (None, 2.9, 3.1)
+    assert read.readings["cope"]["unparsed"] == []
+    other = read_panchroma(TEXT, changed("2.9±0.1", "2.9-3.1 MPa"))
+    assert other is not None
+    assert ("impact_strength_notched", None) not in results(other.readings["cope"])
+    assert other.readings["cope"]["unparsed"][0].endswith("Notched Charpy impact strength | (kJ/m²) | 2.9-3.1 MPa")
     empty = read_panchroma(TEXT, changed("66", "N/A"))
     assert empty is not None
     assert ("vicat_softening", None) not in results(empty.readings["cope"])
     assert empty.readings["cope"]["unparsed"] == []
 
 
-def test_without_the_list_saying_how_pieces_were_printed_only_results_naming_a_direction_are_kept() -> None:
+def test_without_the_list_saying_how_pieces_were_printed_only_results_naming_a_direction_are_printed() -> None:
     for read in (
         read_panchroma(TEXT, without("H O W T O M A K E S P E C I M EN S")),
         read_panchroma(TEXT, without("Printing temperature")),
@@ -167,10 +177,11 @@ def test_without_the_list_saying_how_pieces_were_printed_only_results_naming_a_d
             ("tensile_strength", "XY"): 40.4,
             ("tensile_strength", "Z"): 27.2,
         }
-        assert basic["excluded"] == [
-            "Vicat softening temperature (°C) | 62",
-            "Notched Charpy impact strength | (kJ/m²) | 6.76±0.44",
-        ]
+        assert made(basic) == {
+            "Vicat softening temperature (°C) | 62": None,
+            "Notched Charpy impact strength | (kJ/m²) | 6.76±0.44": None,
+        }
+        assert basic["excluded"] == []
 
 
 class TestAFilamentsColumn:

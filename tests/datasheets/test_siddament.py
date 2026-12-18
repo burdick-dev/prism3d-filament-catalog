@@ -3,8 +3,7 @@ import pytest
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.siddament import _drying, read_siddament
 from catalog.datasheets.record import Drying, Reading
-from catalog.datasheets.specimens import MOULDED
-from tests.helpers import fixture, record_of, values
+from tests.helpers import as_printed, fixture, record_of, unprinted, values
 
 HEADER = "PROPERTY XY Z UNIT M E T H O D"
 
@@ -19,8 +18,13 @@ def read(name: str, *replaced: tuple[str, str]) -> Reading:
     return reading
 
 
-def directed(reading: Reading) -> dict[str, float]:
-    return {f"{result['property']}:{result['direction']}": result["value"] for result in reading["measurements"]}
+def directed(reading: Reading) -> dict[str, float | None]:
+    """Each result from printed pieces, or of the plastic itself, by its property and direction."""
+    return {
+        f"{result['property']}:{result['direction']}": result["value"]
+        for result in reading["measurements"]
+        if as_printed(result)
+    }
 
 
 @pytest.mark.parametrize("name", ["petg", "v2-petg", "v2-pctg-rev2", "v2-tpu-85a-rev2", "asa-cf-n3d"])
@@ -29,12 +33,14 @@ def test_every_value_a_sheet_gives_passes_the_checks(name: str) -> None:
 
 
 class TestASheetOfTheFirstRange:
-    def test_keeps_only_density_of_its_moulded_pieces_results(self) -> None:
+    def test_labels_its_moulded_pieces_results_moulded(self) -> None:
         reading = read("petg")
         assert (reading["title"], reading["version"], reading["density"]) == ("PETG", None, 1.23)
-        assert reading["measurements"] == []
-        held = {each["property"]: (each["value"], each["reason"]) for each in reading["held_back"]}
-        assert held["tensile_strength"] == (55, MOULDED)
+        # Its water absorption is a bound, "<0.4".
+        assert values(reading) == {"water_absorption": None}
+        held = unprinted(reading)
+        assert held["tensile_strength"] == (55, "moulded")
+        assert {made for _, made in held.values()} == {"moulded"}
 
     def test_gives_its_settings(self) -> None:
         reading = read("petg")
@@ -62,6 +68,8 @@ class TestAV2Sheet:
             "flexural_modulus:Z": 1450,
             "impact_strength:XY": 30,
             "impact_strength:Z": 5,
+            # "220-245 °C".
+            "melting_temperature:None": None,
         }
         assert reading["nozzle"] == {"min": 230, "max": 250}
         assert reading["bed"] == {"min": 60, "max": 80}
@@ -123,8 +131,17 @@ class TestTheNature3dSheet:
         reading = read("asa-cf-n3d")
         assert reading["title"] == "ASA-CF"
         assert reading["specimen"] is not None
-        assert directed(reading) == {"heat_deflection_045:None": 88}
-        assert "Tensile strength ISO 527 MPa 39~42" in reading["unparsed"]
+        assert directed(reading)["heat_deflection_045:None"] == 88
+        tensile = next(result for result in reading["measurements"] if result["property"] == "tensile_strength")
+        assert (tensile["value"], tensile.get("low"), tensile.get("high"), tensile.get("made")) == (
+            None,
+            39,
+            42,
+            "printed",
+        )
+        # A filament records one density, so one given as a range is held back.
+        assert reading["density"] is None
+        assert reading["unparsed"] == ["Density ISO 1183 g/cm3 1.09~1.10"]
 
     def test_gives_the_settings_it_recommends(self) -> None:
         reading = read("asa-cf-n3d")

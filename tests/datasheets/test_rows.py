@@ -265,9 +265,6 @@ class TestRowsWithMoreThanOneValue:
             "Impact Strength (Z) ISO 179, GB/T 1043 25.9 ± 3.3 kJ/m² 18.6 ± 2.3 kJ/m² (Silver)",
             id="two values with no columns to give them",
         ),
-        pytest.param("Breaking Elongation Rate (Z) ISO 527, GB/T 1040 > 350%", id="a bound"),
-        pytest.param("Melting temperature ISO 3146-C °C 180-200", id="a range"),
-        pytest.param("Melting temperature from 160 °C", id="a bound in words"),
         pytest.param("Melt Index 210 °C, 2.16 kg 39.4 ± 3.2 g/min", id="a unit it does not know"),
         pytest.param("Bending Modulus (Z) ISO 178, GB/T 9341 2150 ± 110", id="no unit"),
         pytest.param("Notched charpy impact strength (X-Y) ISO 179 10.1±1.3 kJ/m", id="kJ/m without its power"),
@@ -276,6 +273,59 @@ class TestRowsWithMoreThanOneValue:
 )
 def test_rows_left_for_a_person(row: str) -> None:
     assert read_row(row) is None
+
+
+@pytest.mark.parametrize(
+    ("row", "property", "direction", "low", "high"),
+    [
+        pytest.param("Peak Melt Temperature, °C 165-180 D3418", "melting_temperature", None, 165, 180, id="a range"),
+        pytest.param(
+            "Melting temperature ISO 3146-C °C 180-200",
+            "melting_temperature",
+            None,
+            180,
+            200,
+            id="a range after its standard",
+        ),
+        pytest.param(
+            "Water absorption, 23°C/24h < 0.3% ISO 62", "water_absorption", None, None, 0.3, id="an upper bound"
+        ),
+        pytest.param("Impact Strength (X-Y): > 124.8 kJ/m²", "impact_strength", "XY", 124.8, None, id="a lower bound"),
+        pytest.param(
+            "Breaking Elongation Rate (Z) ISO 527, GB/T 1040 > 350%",
+            "elongation_at_break",
+            "Z",
+            350,
+            None,
+            id="a lower bound after its standard",
+        ),
+        pytest.param("Melting temperature from 160 °C", "melting_temperature", None, 160, None, id="a bound in words"),
+        pytest.param(
+            "Tensile elongation at break, (23°C, 50mm/min, 3.2mm) 35% (Min) ASTM D638",
+            "elongation_at_break",
+            None,
+            35,
+            None,
+            id="a bound marked as the least",
+        ),
+    ],
+)
+def test_ranges_and_bounds_are_read_as_their_ends(
+    row: str, property: str, direction: Direction | None, low: float | None, high: float | None
+) -> None:
+    result = one(row)
+    assert (result["property"], result["direction"], result["value"]) == (property, direction, None)
+    assert (result.get("low"), result.get("high")) == (low, high)
+
+
+def test_an_approximate_value_is_read_and_marked_so() -> None:
+    result = one("Melting temperature ~160°C")
+    assert (result["property"], result["value"], result["unit"], result.get("approximate")) == (
+        "melting_temperature",
+        160,
+        "°C",
+        True,
+    )
 
 
 @pytest.mark.parametrize(

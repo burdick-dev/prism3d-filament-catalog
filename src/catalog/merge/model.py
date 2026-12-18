@@ -65,13 +65,22 @@ class Measurement:
     property: str
     #: ``XY``, ``Z``, or ``None`` when the source does not say.
     direction: str | None
-    value: float
+    #: ``None`` for a range or a bound, which ``low`` and ``high`` give.
+    value: float | None
     plus_minus: float | None
     unit: str
     #: The test standard, such as ``ISO 527``.
     standard: str | None
     #: Each property and direction is taken from the source that wins it.
     source: str
+    #: The ends of a range, or the one end of a bound, the source gives instead of a value.
+    low: float | None = None
+    high: float | None = None
+    #: Whether the source gives the value as approximate.
+    approximate: bool = False
+    #: How its test pieces were made, ``printed``, ``moulded`` or ``annealed``, for a result that
+    #: depends on them; ``None`` when the source does not say, or it does not depend on them.
+    made: str | None = None
 
 
 @dataclass(frozen=True)

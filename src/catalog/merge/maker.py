@@ -5,7 +5,7 @@ A record names the Open Filament Database filament it is for. A record whose fil
 catalog does not have is left out, and reported.
 """
 
-from catalog.datasheets.record import DatasheetRecord
+from catalog.datasheets.record import MATERIAL_PROPERTIES, DatasheetRecord
 from catalog.datasheets.record import Range as Ends
 from catalog.merge.model import Drying, Erratum, Filament, Measurement, Range
 from catalog.sources import MAKER
@@ -81,6 +81,11 @@ def _results(filament: Filament, record: DatasheetRecord) -> None:
             result["unit"],
             result["standard"],
             MAKER,
+            result.get("low"),
+            result.get("high"),
+            result.get("approximate", False),
+            # A result read before results were labelled was kept only from printed pieces.
+            result.get("made", "printed" if result["property"] not in MATERIAL_PROPERTIES else None),
         )
         for result in record.get("measurements") or []
     ]

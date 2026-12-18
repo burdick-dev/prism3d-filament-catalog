@@ -5,6 +5,9 @@ The snapshot comes checked (catalog.feeds.ofdb); only the fields the catalog kee
 new field in the snapshot changes nothing.
 """
 
+import re
+
+from catalog.datasheets.record import MATERIAL_PROPERTIES
 from catalog.feeds import ofdb as feed
 from catalog.feeds.ofdb import Snapshot
 from catalog.merge import matching, supports
@@ -22,19 +25,6 @@ from catalog.merge.model import (
     add_size,
 )
 from catalog.sources import OFDB
-
-#: Properties of the plastic itself, which no test piece changes, so they are kept from any test.
-MATERIAL_PROPERTIES = frozenset(
-    {
-        "density",
-        "melt_flow_rate",
-        "glass_transition",
-        "crystallization_temperature",
-        "melting_temperature",
-        "water_absorption",
-    }
-)
-
 
 #: The name a brand is shown by where the snapshot's differs from the maker's own, by its compared name.
 NAMES = {"esun": "eSUN"}
@@ -143,19 +133,27 @@ def _material(filament: Filament, source: feed.Filament) -> None:
             result["unit"],
             result.get("standard"),
             OFDB,
+            made=made(result),
         )
         for result in source.get("mechanical") or []
-        if printed(result)
     ]
     filament.datasheet = sources.fill_list("datasheet", filament.datasheet, datasheet, OFDB)
 
 
-def printed(result: feed.Result) -> bool:
-    """Whether a result is kept: one measured on printed test pieces, or a property of the plastic
-    itself. A result from molded pieces overstates a printed part (ADR 0016, Amendment 2)."""
-    specimen = result.get("specimen")
-    process = None if not specimen else specimen.get("process")
-    return result["property"] in MATERIAL_PROPERTIES or process == "printed"
+def made(result: feed.Result) -> str | None:
+    """How a result's test pieces were made, as the database says: printed, moulded, or printed and
+    annealed; ``None`` when it does not say, or for a property of the plastic itself, which no test
+    piece changes."""
+    if result["property"] in MATERIAL_PROPERTIES:
+        return None
+    specimen = result.get("specimen") or {}
+    process = specimen.get("process")
+    conditioning = specimen.get("conditioning") or ""
+    if re.search(r"(?<!not )\banneal", conditioning, re.IGNORECASE):
+        return "annealed"
+    if process in ("injection_moulded", "injection_molded", "moulded", "molded"):
+        return "moulded"
+    return "printed" if process == "printed" else None
 
 
 def _color(variant: feed.Variant, sizes: dict[str, list[feed.Size]], links: dict[str, list[StoreLink]]) -> Color:

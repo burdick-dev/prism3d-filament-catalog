@@ -10,9 +10,26 @@ from typing import Literal, NamedTuple, NotRequired, TypedDict
 
 Direction = Literal["XY", "Z"]
 
+#: How a result's test pieces were made, as its sheet says: ``printed``, injection ``moulded``, or
+#: printed and then ``annealed``.
+Made = Literal["printed", "moulded", "annealed"]
+
+#: Properties of the plastic itself, measured on pellets or a melt, not on a test piece. Every other
+#: result depends on how its test piece was made.
+MATERIAL_PROPERTIES = frozenset(
+    {
+        "density",
+        "melt_flow_rate",
+        "glass_transition",
+        "crystallization_temperature",
+        "melting_temperature",
+        "water_absorption",
+    }
+)
+
 #: Why a value was held back: it ``failed_check`` (catalog.datasheets.checks), its reader ``doubted``
-#: the sheet's statement it depends on, or it was ``excluded_by_rule``, such as a result from molded
-#: test pieces, or one that is not one exact result.
+#: the sheet's statement it depends on, or it was ``excluded_by_rule``, such as a repeat, or one that
+#: is not one exact result.
 Kind = Literal["failed_check", "doubted", "excluded_by_rule"]
 
 
@@ -30,7 +47,8 @@ class Measurement(TypedDict):
     property: str
     #: ``XY`` or ``Z`` for a printed part; ``None`` when the sheet does not say.
     direction: Direction | None
-    value: float
+    #: ``None`` for a range or a bound, which ``low`` and ``high`` give.
+    value: float | None
     plus_minus: float | None
     #: Such as ``MPa``, ``°C``, ``kJ/m2``, ``%`` or ``g/10 min``.
     unit: str
@@ -40,6 +58,16 @@ class Measurement(TypedDict):
     conditioning: str | None
     #: The sheet's row this came from, as extracted, for review.
     source_quote: str
+    #: The lowest and highest the sheet gives instead of one value: both for a range, as "55-60 °C",
+    #: one for a bound, as "< 0.3 %" or "> 124.8 kJ/m²". Missing from a result read before ranges were.
+    low: NotRequired[float | None]
+    high: NotRequired[float | None]
+    #: Whether the sheet gives the value as approximate, as "~160 °C".
+    approximate: NotRequired[bool]
+    #: How its test pieces were made (:data:`Made`), for a result that depends on them; ``None`` when
+    #: the sheet does not say, or the result does not depend on them. Missing from a result read
+    #: before results from pieces not printed were kept, all of which were printed.
+    made: NotRequired[Made | None]
 
 
 class HeldBack(TypedDict):
@@ -77,7 +105,7 @@ class Sheet(TypedDict):
 
 
 class Specimen(TypedDict):
-    """How the sheet's test pieces were made, in the sheet's own words. Only printed pieces count."""
+    """The sheet's word that its test pieces were printed, in its own words."""
 
     process: Literal["printed"]
     source_quote: str
@@ -115,8 +143,8 @@ class Reading(TypedDict):
     #: Rows that look like results but were not taken, such as "> 650%", or values held back by the
     #: checks, with why.
     unparsed: list[str]
-    #: Rows left out on purpose: results that depend on how the test piece was made, from a sheet or
-    #: table that does not say it was printed.
+    #: Rows left out on purpose by a rule, such as Prusament's Vertical xz column, or results whose
+    #: sheet's word that its pieces were printed its reader doubts.
     excluded: list[str]
     #: Every value held back, under ``unparsed`` or ``excluded`` or as a setting the checks dropped,
     #: one per value, with why.

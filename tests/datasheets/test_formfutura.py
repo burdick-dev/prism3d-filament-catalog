@@ -10,8 +10,7 @@ from catalog.datasheets.readers import READERS
 from catalog.datasheets.readers.formfutura import read_formfutura
 from catalog.datasheets.record import Drying, Reading
 from catalog.datasheets.results import NOT_EXACT
-from catalog.datasheets.specimens import NOT_SAID
-from tests.helpers import FIXTURES, fixture, record_of, values
+from tests.helpers import FIXTURES, fixture, made, record_of, values
 
 NAMES = ["apollox", "apollox-foaming", "kratos-pc", "styx-pa6-cf15", "luvocom-paht-9936"]
 
@@ -55,14 +54,15 @@ class TestAFormFuturaSheet:
             {"melt_flow_rate": 5},
             {},
             {"water_absorption": 8},
-            {"melt_flow_rate": 5.5},
+            # Its water absorption is a bound, "<0,3".
+            {"water_absorption": None, "melt_flow_rate": 5.5},
         ]
 
-    def test_leaves_out_results_from_pieces_no_sheet_says_were_printed(self) -> None:
+    def test_labels_results_from_pieces_no_sheet_says_were_printed_as_not_said(self) -> None:
         for name in NAMES:
             assert read(name)["specimen"] is None
-        assert why(read("styx-pa6-cf15"))["Elongation at break (23°C, 50mm/min) 4% ISO 527-1"] == NOT_SAID
-        assert why(read("apollox"))["Tensile modulus | 2020 Mpa | ISO 527 | 1mm/min"] == NOT_SAID
+        assert made(read("styx-pa6-cf15"))["Elongation at break (23°C, 50mm/min) 4% ISO 527-1"] is None
+        assert made(read("apollox"))["Tensile modulus | 2020 Mpa | ISO 527 | 1mm/min"] is None
 
     def test_takes_water_absorption_at_saturation_not_in_humid_air(self) -> None:
         assert why(read("styx-pa6-cf15"))["Moisture Absortpion (23 ºC / 50% r.h.) 2,5% ISO 62"] == NOT_EXACT

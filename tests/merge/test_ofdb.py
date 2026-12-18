@@ -1,9 +1,9 @@
 from typing import Any
 
+from catalog.datasheets.record import MATERIAL_PROPERTIES
 from catalog.feeds import ofdb as feed
-from catalog.merge import ofdb
 from catalog.merge.model import Spool, StoreLink
-from catalog.merge.ofdb import _links_by_size, _spool_of, brands, filaments, printed
+from catalog.merge.ofdb import _links_by_size, _spool_of, brands, filaments, made
 from catalog.sources import OFDB
 
 
@@ -47,15 +47,18 @@ def test_a_spool_needs_all_three_of_its_measurements() -> None:
     assert _spool_of({"id": "s"}) is None
 
 
-def test_a_result_is_kept_when_measured_on_printed_pieces_or_a_property_of_the_plastic_itself() -> None:
-    def result(property: str, process: str | None) -> feed.Result:
-        found: Any = {"property": property, "value": 1.0, "unit": "x", "specimen": {"process": process}}
+def test_a_result_is_labelled_with_how_its_pieces_were_made_unless_a_property_of_the_plastic_itself() -> None:
+    def result(property: str, process: str | None, conditioning: str | None = None) -> feed.Result:
+        specimen = {"process": process, "conditioning": conditioning}
+        found: Any = {"property": property, "value": 1.0, "unit": "x", "specimen": specimen}
         return found  # type: ignore[no-any-return]
 
-    assert printed(result("tensile_strength", "printed"))
-    assert not printed(result("tensile_strength", "injection_moulded"))
-    assert not printed(result("tensile_strength", None))
-    assert all(printed(result(name, "injection_moulded")) for name in ofdb.MATERIAL_PROPERTIES)
+    assert made(result("tensile_strength", "printed")) == "printed"
+    assert made(result("tensile_strength", "injection_moulded")) == "moulded"
+    assert made(result("tensile_strength", None)) is None
+    assert made(result("tensile_strength", None, "annealed and dried at 80 °C for 12 h")) == "annealed"
+    assert made(result("tensile_strength", "printed", "not annealed")) == "printed"
+    assert all(made(result(name, "injection_moulded")) is None for name in MATERIAL_PROPERTIES)
 
 
 def test_a_filament_whose_brand_the_snapshot_lacks_is_left_out_and_each_has_its_colors_and_sizes() -> None:

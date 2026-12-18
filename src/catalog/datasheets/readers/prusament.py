@@ -3,8 +3,8 @@
 One template: an "Identification" list whose "Chemical Name" says what the filament is made of
 (catalog.datasheets.composition), "Recommended print settings", a "Typical material properties" table, and most often a
 table of "Mechanical properties of 3D printed testing specimens", whose footnote says how its pieces
-were printed. The first table does not say how its pieces were made: only its properties of the
-plastic itself, such as density, are kept, and the results that depend on a test piece are excluded.
+were printed. The first table does not say how its pieces were made, so the results in it that
+depend on a test piece are kept without saying how.
 
 The printed table has a column per print direction, "Horizontal" and "Vertical xz". Its rows do
 not name their direction, so each result is quoted with the table's header, which does, and its
@@ -17,7 +17,7 @@ import re
 
 from catalog.datasheets.composition import row_of
 from catalog.datasheets.record import Range, Reading, Specimen, num, reading
-from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over, stated, take_row
+from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over, stated, take_as_made, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.text import normalize, range_of
 from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
@@ -32,8 +32,6 @@ _cell = r"\d+(?:\.\d+)?(?: ± \d+(?:\.\d+)?)?|not applicable|no break|NB\*|N/A"
 _one_column = re.compile(rf"^(?P<label>.+?) (?P<horizontal>{_cell}) (?P<method>ISO .+)$")
 _two_columns = re.compile(rf"^(?P<label>.+?) (?P<horizontal>{_cell}) (?P<vertical>{_cell}) (?P<method>ISO .+)$")
 #: A footnote, "(1) 2.16 kg; 210 °C", and a line that ends a table.
-#: Why a result from "Typical material properties" that depends on its test piece is left out.
-_GENERAL = "it depends on its test piece, from the general table, which does not say how its pieces were made"
 _footnote = re.compile(r"^\((\d)\)")
 _table_end = re.compile(r"^(\(\d\)|\d+$|\*|Mechanical properties|Radiation shielding|Disclaimer)")
 
@@ -194,7 +192,8 @@ def _general(read: Reading, row: str, lines: list[str], seen: set[str]) -> None:
     named = term_of(row)
     property = "" if named is None or named.term.property is None else named.term.property
     if property != "" and needs_printed_specimen(property):
-        leave_out(read, row, _GENERAL)
+        # The general table does not say how its pieces were made.
+        take_as_made(read, row, None)
         return
     if property == "melt_flow_rate":
         # Its test conditions are a footnote: "MFR [g/10 min](1) 14.7 ISO 1133" and "(1) 230 °C; 2.16 kg".

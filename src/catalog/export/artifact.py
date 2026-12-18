@@ -29,7 +29,7 @@ from catalog.storage.compare import resolving as _resolving
 from catalog.storage.dolt import Connection, rows
 from catalog.storage.tables import credits, retired_ids
 
-#: The published schema, ``sqlite3 catalog.sqlite .schema`` of artifact v8: every statement in it.
+#: The published schema, ``sqlite3 catalog.sqlite .schema`` of artifact v9: every statement in it.
 SCHEMA: list[str] = [
     statement.strip().rstrip(";") + ";"
     for statement in "\n".join(

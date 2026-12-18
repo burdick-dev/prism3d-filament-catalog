@@ -1,7 +1,7 @@
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.proteor import read_proteor
 from catalog.datasheets.record import Reading
-from tests.helpers import fixture, record_of, values
+from tests.helpers import fixture, made, record_of, values
 
 
 def read(name: str) -> Reading:
@@ -22,13 +22,11 @@ class TestAProteorPrintSheet:
         reading = read("cpx-pp")
         assert (reading["title"], reading["density"]) == ("CPX-PP", 0.889)
         assert values(reading) == {"melt_flow_rate": 8}
-        held = {each["source_quote"]: each["value"] for each in reading["held_back"]}
+        # The sheet does not say how its pieces were made.
+        assert made(reading) == {"Elongation at Yield | 20%": None, "Elongation at Break | 637%": None}
         # A result in psi, a unit the row reader does not know, is not read.
-        assert held == {
-            "Tensile Strength at Yield | 2400 psi": None,
-            "Elongation at Yield | 20%": 20,
-            "Elongation at Break | 637%": 637,
-        }
+        held = {each["source_quote"]: each["value"] for each in reading["held_back"]}
+        assert held == {"Tensile Strength at Yield | 2400 psi": None}
         assert check(record_of(reading, "Proteor Print"), fixture("proteor-print-cpx-pp.txt")) == []
 
     def test_is_not_another_template(self) -> None:

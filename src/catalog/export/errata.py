@@ -222,9 +222,9 @@ def render(db: Connection) -> str:
         " Filament Database;",
         "- is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its"
         " test pieces were printed, is one its reader does not trust;",
-        "- is **excluded by a rule** (`excluded_by_rule`): such as a result from molded test pieces, a"
-        " result that depends on its test piece where neither the sheet nor its row says the piece was"
-        " printed, or a row that is not one exact result.",
+        "- is **excluded by a rule** (`excluded_by_rule`): such as a repeated row, another product's table,"
+        " or a row that is not one result: a range, a bound or an approximate value is one, kept with its"
+        " ends.",
         "",
         f"{len(errata)} values held back from {filaments} filaments' sheets: "
         + ", ".join(f"{counts[kind]} {KINDS[kind]}" for kind in KINDS)

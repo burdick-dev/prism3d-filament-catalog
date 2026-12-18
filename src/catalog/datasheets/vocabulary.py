@@ -7,6 +7,8 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from catalog.datasheets.record import MATERIAL_PROPERTIES
+
 #: ``thermal`` results are in °C; any other number with °C in their row is a test condition.
 Kind = Literal["thermal", "other"]
 
@@ -86,20 +88,6 @@ def term_of(row: str) -> Named | None:
     return None
 
 
-#: Properties of the plastic itself, measured on pellets or a melt, not on a test piece. Every other
-#: result depends on how its test piece was made, and is kept only from printed pieces.
-_material = frozenset(
-    {
-        "density",
-        "melt_flow_rate",
-        "glass_transition",
-        "crystallization_temperature",
-        "melting_temperature",
-        "water_absorption",
-    }
-)
-
-
 def needs_printed_specimen(property: str) -> bool:
     """Whether a result is kept only when its test pieces were printed."""
-    return property not in _material
+    return property not in MATERIAL_PROPERTIES

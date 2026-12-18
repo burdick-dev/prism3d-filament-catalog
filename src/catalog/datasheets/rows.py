@@ -37,6 +37,8 @@ _conditions = [
     re.compile(rf"{_number}\s*°C\s*[,/]\s*{_number}\s*[Kk]g"),
     re.compile(rf"{_number}\s*°C\s*,\s*{_number}\s*%\s*RH"),
     re.compile(rf"{_number}\s*(?:mm|°C)\s*/\s*(?:min|h)\b"),
+    # How long and how warm a piece was soaked, as Spectrum's "Water absorption, 23°C/24h".
+    re.compile(rf"{_number}\s*°C\s*/\s*{_number}\s*h\b"),
     # A load, as "2.16 kg"; not a unit per area, as "630 kg/cm2" or "2,09 J/cm2".
     re.compile(rf"{_number}\s*(?:kg|J|N)\b(?!\s*f?\s*/\s*[cm]m)"),
     # Not across the gap a piece already taken out leaves, as in "at 0.45 MPa ISO75 55.8 °C".
@@ -96,6 +98,12 @@ _conversions: dict[str, tuple[str, float]] = {
     "ft·lbf/in2": ("kJ/m2", 2.101522),
     "J/cm2": ("kJ/m2", 10),
 }
+#: A range, as "55-60", "2~4" or "20 to 24": one result, from its lowest to its highest.
+_span = re.compile(rf"(?<![\d.])(?P<low>{_number})\s*(?:-|~|\bto\b)\s*(?P<high>{_number})(?![\d.])")
+#: Which end of a range a bound gives: "< 0.3" its highest, "> 124.8" its lowest.
+_ends = {"<": "high", "≤": "high", "up to": "high", ">": "low", "≥": "low", "from": "low"}
+#: A bound written after its value, as FormFutura's "35% (Min)".
+_limit = re.compile(r"\(\s*(min|max)\.?\s*\)", re.IGNORECASE)
 _result = re.compile(
     rf"(?P<bound>(?:[<>≤≥~]|\b(?:from|up to)\b)\s*)?(?P<value>{_number})(?:\s*(?:±|\+/-)\s*(?P<pm>\d+(?:\.\d+)?))?"
 )
@@ -107,11 +115,26 @@ _directions = re.compile(r"\((?:X-?Y|X-?Z|Z-?X|Z)(?:\s*axis)?\)|(?<=\()Z(?=\s*,)
 @dataclass(frozen=True)
 class Result:
     """One result a row states, in the unit records hold it in: what is left of the row once its
-    label, direction, standards, test conditions and unit are taken out."""
+    label, direction, standards, test conditions and unit are taken out. A range or a bound has no
+    ``value``, but its ``low`` or ``high`` or both."""
 
-    value: float
+    value: float | None
     plus_minus: float | None
     unit: str
+    low: float | None = None
+    high: float | None = None
+    approximate: bool = False
+
+
+@dataclass(frozen=True)
+class _Stated:
+    """One result as the row writes it, before its unit is converted."""
+
+    value: str | None
+    pm: str | None = None
+    low: str | None = None
+    high: str | None = None
+    approximate: bool = False
 
 
 @dataclass(frozen=True)
@@ -123,7 +146,7 @@ class _Apart:
     direction: Direction | None
     method: list[Piece]
     unit: str
-    values: list[re.Match[str]]
+    values: list[_Stated]
 
 
 def _take_apart(source: str) -> _Apart | Literal["skip"] | None:
@@ -150,14 +173,34 @@ def _take_apart(source: str) -> _Apart | Literal["skip"] | None:
     rest, found_method = _without_method(rest, patterns)
     method += found_method
     rest, found = _without_units(rest)
-    values = list(_result.finditer(rest))
-    if not values:
+    if not _result.search(rest):
         return "skip" if re.search(r"\bN/A\b|(^|\s)[/-](\s|$)", rest) else None
-    if len(found) != 1 or any(value["bound"] for value in values):
-        return None
-    if re.search(r"\d\s*-\s*\d", rest[values[0].start() :]):
+    values = _stated_in(rest)
+    if len(found) != 1 or values is None:
         return None
     return _Apart(row, property, direction, method, found[0], values)
+
+
+def _stated_in(rest: str) -> list[_Stated] | None:
+    """The results left in a row once all else is taken out: each value with its ±; or one range,
+    one bound, or one approximate value; ``None`` for any other mix."""
+    spans = list(_span.finditer(rest))
+    if spans:
+        alone = len(spans) == 1 and not _result.search(_blank(rest, spans[0].start(), spans[0].end()))
+        return [_Stated(None, low=spans[0]["low"], high=spans[0]["high"])] if alone else None
+    values = list(_result.finditer(rest))
+    limit = _limit.search(rest)
+    if limit is None and not any(value["bound"] for value in values):
+        return [_Stated(value["value"], value["pm"]) for value in values]
+    if len(values) != 1:
+        return None
+    value, bound = values[0], (values[0]["bound"] or "").strip().lower()
+    if bound == "~":
+        return [_Stated(value["value"], value["pm"], approximate=True)]
+    end = _ends.get(bound) or (None if limit is None else "low" if limit[1].lower() == "min" else "high")
+    if end is None or value["pm"] is not None or (bound and limit is not None):
+        return None
+    return [_Stated(None, low=value["value"])] if end == "low" else [_Stated(None, high=value["value"])]
 
 
 def _without_method(rest: str, patterns: list[re.Pattern[str]]) -> tuple[str, list[Piece]]:
@@ -190,13 +233,20 @@ def results_in(source: str) -> list[Result]:
 
 def _results(apart: _Apart) -> list[Result]:
     unit, scale = _conversions.get(apart.unit, (apart.unit, 1))
+
+    def converted(written: str | None) -> float | None:
+        return None if written is None else _converted(written, scale)
+
     return [
         Result(
-            _converted(value["value"], scale),
-            None if value["pm"] is None else _converted(value["pm"], scale),
+            converted(each.value),
+            converted(each.pm),
             unit,
+            converted(each.low),
+            converted(each.high),
+            each.approximate,
         )
-        for value in apart.values
+        for each in apart.values
     ]
 
 
@@ -235,19 +285,28 @@ def read_row(
     for at, result in enumerate(_results(apart)):
         # Of an unnotched-then-notched pair, the second is notched.
         name = (f"{property}_notched" if at == 1 else property) if notched else _notched_name(property, row)
-        taken.append(
-            {
-                "property": name,
-                "direction": each[at] if at < len(each) else None,
-                "value": result.value,
-                "plus_minus": result.plus_minus,
-                "unit": result.unit,
-                "standard": _method_of(row, apart.method),
-                "conditioning": conditioning,
-                "source_quote": source,
-            }
-        )
+        measurement: Measurement = {
+            "property": name,
+            "direction": each[at] if at < len(each) else None,
+            "value": result.value,
+            "plus_minus": result.plus_minus,
+            "unit": result.unit,
+            "standard": _method_of(row, apart.method),
+            "conditioning": conditioning,
+            "source_quote": source,
+        }
+        _extend(measurement, result)
+        taken.append(measurement)
     return taken
+
+
+def _extend(measurement: Measurement, result: Result) -> None:
+    """What a result that is not one exact value adds to its measurement: the ends of its range or
+    bound, or that it is approximate."""
+    if result.value is None:
+        measurement["low"], measurement["high"] = result.low, result.high
+    elif result.approximate:
+        measurement["approximate"] = True
 
 
 def label_of(source: str) -> tuple[str | None, Direction | None]:
