@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a repeated row, another product's table, or a row that is not one result: a range, a bound or an approximate value is one, kept with its ends.
 
-1286 values held back from 344 filaments' sheets: 22 failed a check, 14 doubted by its reader, 1250 excluded by a rule. 101 sheets held back whole, and 25 not fetched or read.
+1278 values held back from 340 filaments' sheets: 22 failed a check, 14 doubted by its reader, 1242 excluded by a rule. 101 sheets held back whole, and 17 not fetched or read.
 
 ## Summary
 
@@ -20,7 +20,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | repeated: the sheet's first result for it is kept | `excluded_by_rule` | 160 | 15 |
 | it depends on its test piece, neither the sheet nor its row says the piece was printed, and its numbers cannot be told apart | `excluded_by_rule` | 128 | 3 |
 | Vertical xz: Prusa's vertical pieces stand on their edge, still loaded along their layers, so not Z | `excluded_by_rule` | 98 | 1 |
-| it depends on its test piece, and neither the sheet nor its row says the piece was printed | `excluded_by_rule` | 85 | 10 |
+| it depends on its test piece, and neither the sheet nor its row says the piece was printed | `excluded_by_rule` | 77 | 10 |
 | its ± is drawn as two marks apart from its numbers, so they cannot be told apart | `excluded_by_rule` | 43 | 2 |
 | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | `excluded_by_rule` | 38 | 1 |
 | it depends on its test piece, and the sheet says the pieces were injection moulded | `excluded_by_rule` | 28 | 2 |
@@ -66,7 +66,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [Anycubic](#anycubic) | 1 | 0 | 0 | 1 | 3 | 0 |
 | [Bambu Lab](#bambu-lab) | 5 | 1 | 0 | 4 | 2 | 0 |
 | [Devil Design](#devil-design) | 2 | 0 | 0 | 2 | 2 | 0 |
-| [ELEGOO](#elegoo) | 17 | 0 | 0 | 17 | 1 | 16 |
+| [ELEGOO](#elegoo) | 9 | 0 | 0 | 9 | 1 | 8 |
 | [Eryone](#eryone) | 61 | 5 | 0 | 56 | 13 | 0 |
 | [eSUN](#esun) | 60 | 2 | 0 | 58 | 0 | 0 |
 | [extrudr](#extrudr) | 42 | 3 | 0 | 39 | 0 | 0 |
@@ -321,33 +321,6 @@ From <https://eu.elegoo.com/products/paht-cf-filament-1-75mm-colored-1kg> (`make
 | vicat\_softening | — | 225 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 225 °C |
 | heat\_deflection\_045 | — | 194 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 194 °C |
 
-#### PETG Translucent
-
-From <https://elegoo.com/products/petg-translucent> (`maker`).
-
-| Property | Direction | Value | Kind | Why | Quote |
-|---|---|---|---|---|---|
-| vicat\_softening | — | 78 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 78 °C |
-| heat\_deflection\_045 | — | 73 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 73 °C |
-
-#### PLA Basic
-
-From <https://eu.elegoo.com/products/pla-basic-filament-1-75mm-colored-1kg> (`maker`).
-
-| Property | Direction | Value | Kind | Why | Quote |
-|---|---|---|---|---|---|
-| vicat\_softening | — | 64 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 64 °C |
-| heat\_deflection\_045 | — | 59 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 59 °C |
-
-#### PLA Metallic
-
-From <https://elegoo.com/collections/pla-filament/products/pla-metal-filament-1-75-mm-colored-1-kg> (`maker`).
-
-| Property | Direction | Value | Kind | Why | Quote |
-|---|---|---|---|---|---|
-| vicat\_softening | — | 58 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 58 °C |
-| heat\_deflection\_045 | — | 55 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 55 °C |
-
 #### PLA Wood
 
 From <https://eu.elegoo.com/products/pla-wood> (`maker`).
@@ -356,15 +329,6 @@ From <https://eu.elegoo.com/products/pla-wood> (`maker`).
 |---|---|---|---|---|---|
 | vicat\_softening | — | 60 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 60 °C |
 | heat\_deflection\_045 | — | 55 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 55 °C |
-
-#### RAPID PLA Plus
-
-From <https://eu.elegoo.com/products/elegoo-rapid-pla-plus-filament-1-75mm-colored-1kg> (`maker`).
-
-| Property | Direction | Value | Kind | Why | Quote |
-|---|---|---|---|---|---|
-| vicat\_softening | — | 62 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 62 °C |
-| heat\_deflection\_045 | — | 57 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 57 °C |
 
 #### Silk PLA
 
@@ -4091,17 +4055,9 @@ From <https://spectrumfilaments.com/wp-content/uploads/2025/09/en_tds_the_filame
 |---|---|---|---|
 | Galaxy PLA | <https://eu.elegoo.com/products/galaxy-pla-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/galaxy-pla-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
 | PAHT-CF | <https://eu.elegoo.com/products/paht-cf-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/paht-cf-filament-1-75mm-colored-1kg on 2026-12-14 are kept |
-| PETG Translucent | <https://elegoo.com/products/petg-translucent> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://elegoo.com/products/petg-translucent on 2026-12-15 are kept |
-| PLA | <https://eu.elegoo.com/products/pla-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/pla-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
-| PLA Basic | <https://eu.elegoo.com/products/pla-basic-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/pla-basic-filament-1-75mm-colored-1kg on 2026-12-15 are kept |
-| PLA MATTE | <https://eu.elegoo.com/products/pla-matte-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/pla-matte-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
-| PLA Metallic | <https://elegoo.com/collections/pla-filament/products/pla-metal-filament-1-75-mm-colored-1-kg> | `not_fetched` | not fetched: HTTP 429 after 3 tries (retry-after 60, cf-ray a6a5ec2c2f3fb837-ORD, x-request-id bedc6103-7d48-4c96-9e98-2a7a3b10ccef-1797342681); its site is not asked again this run; the values read from https://elegoo.com/collections/pla-filament/products/pla-metal-filament-1-75-mm-colored-1-kg on 2026-12-14 are kept |
 | PLA Plus | <https://eu.elegoo.com/products/elegoo-pla-plus-3d-printer-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/elegoo-pla-plus-3d-printer-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
-| PLA Sparkle | <https://eu.elegoo.com/products/pla-sparkle-filament-1-75mm-colored-1-kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/pla-sparkle-filament-1-75mm-colored-1-kg on 2026-12-13 are kept |
 | PLA Wood | <https://eu.elegoo.com/products/pla-wood> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/pla-wood on 2026-12-14 are kept |
-| PLA-CF | <https://elegoo.com/products/pla-cf-filament-1-75mm-black-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again |
 | RAPID PETG | <https://eu.elegoo.com/products/rapid-petg-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/rapid-petg-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
-| RAPID PLA Plus | <https://eu.elegoo.com/products/elegoo-rapid-pla-plus-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/elegoo-rapid-pla-plus-filament-1-75mm-colored-1kg on 2026-12-14 are kept |
 | Rapid TPU 95A | <https://eu.elegoo.com/products/rapid-tpu-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/rapid-tpu-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
 | Silk PLA | <https://eu.elegoo.com/products/elegoo-silk-pla-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/elegoo-silk-pla-filament-1-75mm-colored-1kg on 2026-12-15 are kept |
 | TPU 95A | <https://eu.elegoo.com/products/tpu-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/tpu-filament-1-75mm-colored-1kg on 2026-12-14 are kept |
