@@ -7,7 +7,7 @@ Settings", "Physical Properties" and "Mechanical Properties", among others. The 
 
 The pages do not say how their test pieces were made, but each mechanical result names the
 direction it was printed in, "(X-Y)" or "(Z)": those are from printed pieces. Vicat and heat
-deflection name none, so they are excluded.
+deflection name none, so they are kept without saying how their pieces were made.
 """
 
 import re

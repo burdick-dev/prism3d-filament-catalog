@@ -8,13 +8,12 @@ sometimes its value, on lines of their own: a line naming a result starts a row,
 under it continue it.
 
 Each mechanical row names its direction, "(X-Y)" or "(Z)", so results keep it. A sheet without the
-specimen list, such as PolyLite ABS's V5.5, does not say how its pieces were made: only its
-properties of the plastic itself, such as density, are kept, and the results that depend on a test
-piece are excluded. Nylon sheets give a "Dry Status" and a "Wet Status" mechanical table, dry first;
-the dry results are kept, and a wet result only where the dry table has none. A table whose note says
-"All specimens were annealed", as both of CoPA's do, is excluded. PolySonic's sheets give a "Classic
-Speed" and a "High Speed" table, whose classic results are kept, and settings for each speed, read as
-one range.
+specimen list, such as PolyLite ABS's V5.5, does not say how its pieces were made: its results that
+depend on a test piece are kept without saying how. Nylon sheets give a "Dry Status" and a "Wet
+Status" mechanical table, dry first; the dry results are kept, and a wet result only where the dry
+table has none. A table whose note says "All specimens were annealed", as both of CoPA's do, has its
+results labelled annealed. PolySonic's sheets give a "Classic Speed" and a "High Speed" table, whose
+classic results are kept, and settings for each speed, read as one range.
 
 CosPLA's one file holds a whole sheet for each of its two versions: :func:`read_cospla` reads both.
 
@@ -28,7 +27,7 @@ import re
 from typing import Literal
 
 from catalog.datasheets.record import Columns, Range, Reading, Specimen, num, reading
-from catalog.datasheets.results import ANNEALED, leave_out, pass_over, take_row
+from catalog.datasheets.results import pass_over, take_as_made, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize, range_of
@@ -71,7 +70,7 @@ def read_polymaker(text: str) -> Reading | None:
     seen: set[str] = set()
     for row, conditioning, annealed in _rows_of(lines):
         if annealed and isinstance(read_row(row), list):
-            leave_out(read, row, ANNEALED)
+            take_as_made(read, row, "annealed")
         elif row.startswith("Low temperature"):
             # An impact strength at -30 °C: the catalog has no place for it apart from the usual one.
             pass_over(

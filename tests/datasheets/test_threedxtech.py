@@ -3,7 +3,7 @@ import pytest
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.threedxtech import _tables_of, read_threedxtech
 from catalog.datasheets.record import Reading
-from tests.helpers import fixture, record_of, values
+from tests.helpers import fixture, made, record_of, values
 
 
 def read(name: str) -> Reading:
@@ -130,19 +130,20 @@ class TestOther3DXTechLayouts:
 
 
 class TestA3DXTechSheetWithNoPrintedSpecimenConditions:
-    def test_keeps_only_properties_of_the_plastic_itself(self) -> None:
+    def test_labels_results_from_test_pieces_as_not_said(self) -> None:
         pes = read("3dxtech-pes.txt")
         assert (pes["title"], pes["version"], pes["specimen"]) == ("THERMAX™ PES 3D Printing Filament", "Rev 1.0", None)
         assert pes["density"] == 1.37
         assert values(pes) == {"glass_transition": 225}
-        assert pes["excluded"] == [
-            "Tensile Strength, Yield ISO 527 MPa 86",
-            "Tensile Modulus ISO 527 MPa 2640",
-            "Tensile Elongation, Yield ISO 527 % 6.9",
-            "Flexural Strength ISO 178 MPa 86",
-            "Flexural Modulus ISO 178 MPa 2370",
-            "Deflection Temperature at 1.80 MPa (260psi) ISO 75 °C 205",
-        ]
+        assert made(pes) == {
+            "Tensile Strength, Yield ISO 527 MPa 86": None,
+            "Tensile Modulus ISO 527 MPa 2640": None,
+            "Tensile Elongation, Yield ISO 527 % 6.9": None,
+            "Flexural Strength ISO 178 MPa 86": None,
+            "Flexural Modulus ISO 178 MPa 2370": None,
+            "Deflection Temperature at 1.80 MPa (260psi) ISO 75 °C 205": None,
+        }
+        assert pes["excluded"] == []
         assert pes["unparsed"] == []
         assert check(record_of(pes, "3DXTech"), fixture("3dxtech-pes.txt")) == []
 
@@ -151,7 +152,7 @@ class TestA3DXTechSheetWithNoPrintedSpecimenConditions:
         assert pa6["specimen"] is None
         assert pa6["density"] == 1.18
         assert values(pa6) == {"melting_temperature": 198, "glass_transition": 76}
-        assert "Deflection Temperature at 0.45 MPa (66psi) ISO 75 °C 143" in pa6["excluded"]
+        assert made(pa6)["Deflection Temperature at 0.45 MPa (66psi) ISO 75 °C 143"] is None
         assert pa6["unparsed"] == []
         assert check(record_of(pa6, "3DXTech"), fixture("3dxtech-wearx-pa6.txt")) == []
 
@@ -159,7 +160,7 @@ class TestA3DXTechSheetWithNoPrintedSpecimenConditions:
 class TestASheetGivingEachResultsOrientation:
     ESD = read("3dxtech-esd-pla.txt")
 
-    def results(self) -> dict[tuple[str, str | None], float]:
+    def results(self) -> dict[tuple[str, str | None], float | None]:
         return {(r["property"], r["direction"]): r["value"] for r in self.ESD["measurements"]}
 
     def test_names_its_product_and_revision(self) -> None:
@@ -200,12 +201,19 @@ class TestASheetGivingEachResultsOrientation:
         assert check(record_of(self.ESD, "3DXTech"), fixture("3dxtech-esd-pla.txt")) == []
 
 
-def test_an_oriented_row_that_is_no_exact_result_is_listed_and_an_empty_one_passed_by() -> None:
+def test_an_oriented_row_given_as_a_range_is_read_and_an_empty_one_passed_by() -> None:
     text = fixture("3dxtech-esd-pla.txt").replace("Flat\nMPa 41", "Flat\nMPa 41-43").replace("GPa 2.5", "GPa N/A")
     reading = read_threedxtech(text)
     assert reading is not None
-    assert "Tensile Strength ASTM D638 Flat MPa 41-43" in reading["unparsed"]
+    flat = next(r for r in reading["measurements"] if r["source_quote"] == "Tensile Strength ASTM D638 Flat MPa 41-43")
+    assert (flat["direction"], flat["value"], flat.get("low"), flat.get("high")) == ("XY", None, 41, 43)
     assert not {r["property"] for r in reading["measurements"] if r["direction"] == "Z"} & {"tensile_modulus"}
+
+
+def test_an_oriented_row_that_is_no_one_result_is_listed() -> None:
+    reading = read_threedxtech(fixture("3dxtech-esd-pla.txt").replace("Flat\nMPa 41", "Flat\nMPa 41 43"))
+    assert reading is not None
+    assert "Tensile Strength ASTM D638 Flat MPa 41 43" in reading["unparsed"]
 
 
 def test_a_printer_header_without_its_row_says_nothing_of_how_pieces_were_printed() -> None:

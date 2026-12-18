@@ -7,33 +7,70 @@ A reader finds its sheet's rows; these take each row through the shared row read
 import re
 from collections.abc import Callable, Iterable
 
-from catalog.datasheets.record import DatasheetRecord, Direction, HeldBack, Kind, Measurement, Reading, held, reading
+from catalog.datasheets.record import (
+    DatasheetRecord,
+    Direction,
+    HeldBack,
+    Kind,
+    Made,
+    Measurement,
+    Reading,
+    held,
+    reading,
+)
 from catalog.datasheets.rows import label_of, read_row
 
-#: Why a row that cannot be read as one exact result is held back.
-NOT_EXACT = "not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together"
+#: Why a row that cannot be read as one result, exact, a range or a bound, is held back.
+NOT_EXACT = "not one result: a value without its unit, or cells the sheet runs together"
 
-#: Why a result from annealed pieces is left out: one from annealed pieces has no place in the catalog.
-ANNEALED = "from annealed pieces: the catalog keeps results as printed"
+#: Why a density given as a range, a bound or an approximate value is held back: a filament records
+#: one exact density.
+DENSITY_NOT_EXACT = "a density given as a range, a bound or an approximate value, where the records keep one"
 
 
 def keep(read: Reading, result: Measurement, seen: set[str]) -> None:
-    """A result into ``read``: density as the filament's, and the first of a property and direction.
+    """A result into ``read``: density as the filament's, and the first of a property and direction
+    from pieces made one way.
 
-    ``seen`` holds the property and direction of every result kept so far from this sheet; a repeat
-    is listed under ``unparsed``.
+    ``seen`` holds the property, direction and making of every result kept so far from this sheet; a
+    repeat is listed under ``unparsed``.
     """
     if result["property"] == "density":
-        if read["density"] is None:
+        if result["value"] is None or result.get("approximate"):
+            pass_over(read, result["source_quote"], DENSITY_NOT_EXACT)
+        elif read["density"] is None:
             read["density"] = result["value"]
         return
-    key = f"{result['property']}:{result['direction']}"
+    key = _key(result)
     if key in seen:
         read["unparsed"].append(f"(repeated) {result['source_quote']}")
         read["held_back"].append(held(result, "repeated: the sheet's first result for it is kept", "excluded_by_rule"))
         return
     seen.add(key)
     read["measurements"].append(result)
+
+
+def _key(result: Measurement) -> str:
+    """What two results of one sheet must not both have: their property, direction and making."""
+    return f"{result['property']}:{result['direction']}:{result.get('made', '')}"
+
+
+def take_as_made(
+    read: Reading | DatasheetRecord, quote: str, made: Made | None, row: str | None = None, listed: str | None = None
+) -> None:
+    """A row of results whose pieces the sheet says were ``made`` otherwise than printed, or does not
+    say how (``None``): each kept, so labelled, quoting ``quote``, and read from ``row`` (``quote`` by
+    default, its cells apart by " | " read as one row). One that cannot be read is listed under
+    ``unparsed`` (``listed``, or ``quote``)."""
+    taken = read_row((quote if row is None else row).replace(" | ", " "))
+    if taken == "skip":
+        return
+    if taken is None:
+        pass_over(read, quote, NOT_EXACT, listed=listed, row=row)
+        return
+    seen = {_key(result) for result in read["measurements"]}
+    for result in taken:
+        keep(read, {**result, "source_quote": quote, "made": made}, seen)  # type: ignore[arg-type]
 
 
 def take_row(

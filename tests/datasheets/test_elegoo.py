@@ -16,7 +16,7 @@ from catalog.datasheets.record import DatasheetRecord, Reading
 from catalog.datasheets.sheet import page_names, read_fetched
 from catalog.datasheets.targets import Target, for_filament
 from catalog.web import client
-from tests.helpers import FIXTURES, record_of
+from tests.helpers import FIXTURES, as_printed, made, record_of
 from tests.helpers import pdf as make_pdf
 
 
@@ -47,8 +47,13 @@ TPU = read("elegoo-rapid-tpu-95a.html")
 TARGET = Target("elegoo-abs", "ELEGOO", "ABS", "ABS", "https://eu.elegoo.com/products/abs-filament-1-75mm-colored-1kg")
 
 
-def directed(reading: Reading) -> dict[str, float]:
-    return {f"{result['property']}:{result['direction']}": result["value"] for result in reading["measurements"]}
+def directed(reading: Reading) -> dict[str, float | None]:
+    """Each exact result from printed pieces, or of the plastic itself, by its property and direction."""
+    return {
+        f"{result['property']}:{result['direction']}": result["value"]
+        for result in reading["measurements"]
+        if as_printed(result) and result["value"] is not None
+    }
 
 
 class TestAStorePagesText:
@@ -168,7 +173,7 @@ class TestAnElegooStorePage:
         assert PAHT_CF["min_nozzle"] == 0.4
         assert PAHT_CF["drying"] == {"temperature": 80, "hours": 8}
 
-    def test_keeps_each_direction_apart_as_printed_and_excludes_results_naming_none(self) -> None:
+    def test_keeps_each_direction_apart_as_printed_and_labels_results_naming_none_as_not_said(self) -> None:
         assert ABS["specimen"] is None
         assert directed(ABS) == {
             "melt_flow_rate:None": 8.8,
@@ -185,24 +190,31 @@ class TestAnElegooStorePage:
             "impact_strength:Z": 9.6,
         }
         # They depend on their test piece and name no direction: the page does not say they were printed.
-        assert ABS["excluded"] == [
-            "Vicat Softening Temperature: 86 °C",
-            "Heat Deflection Temperature (0.45 MPa): 85 °C",
-        ]
+        assert made(ABS) == {
+            "Vicat Softening Temperature: 86 °C": None,
+            "Heat Deflection Temperature (0.45 MPa): 85 °C": None,
+        }
+        assert ABS["excluded"] == []
         assert ABS["unparsed"] == []
 
-    def test_passes_over_empty_results_and_lists_bounds_as_unparsed(self) -> None:
+    def test_passes_over_empty_results_and_reads_bounds_as_their_lowest(self) -> None:
         assert directed(TPU) == {
             "melt_flow_rate:None": 48.3,
             "melting_temperature:None": 190,
             "tensile_strength:XY": 13,
             "tensile_strength:Z": 8,
         }
-        assert TPU["unparsed"] == [
-            "Elongation at Break (X-Y): > 500%",
-            "Elongation at Break (Z): > 300%",
-            "Impact Strength (X-Y): > 124.8 kJ/m²",
-        ]
+        bounds = {
+            result["source_quote"]: (result.get("low"), result.get("high"), result.get("made"))
+            for result in TPU["measurements"]
+            if result["value"] is None
+        }
+        assert bounds == {
+            "Elongation at Break (X-Y): > 500%": (500, None, "printed"),
+            "Elongation at Break (Z): > 300%": (300, None, "printed"),
+            "Impact Strength (X-Y): > 124.8 kJ/m²": (124.8, None, "printed"),
+        }
+        assert TPU["unparsed"] == []
         assert TPU["excluded"] == []
 
     def test_passes_every_check(self) -> None:
@@ -224,7 +236,7 @@ class TestAStorePageReadAsASheet:
         assert isinstance(record, dict)
         assert record["sheet"]["sha256"] == fingerprint(data)
         assert record["sheet"]["title"] == "ABS"
-        assert len(record["measurements"]) == 12
+        assert len(record["measurements"]) == 14
 
     def test_without_specifications_is_held_back(self) -> None:
         bare = b"<!doctype html><html><head><title>OrangeStorm Giga</title></head></html>"
@@ -312,7 +324,7 @@ class TestAStorePageWithoutSpecifications:
         assert checked.record is not None
         assert checked.record["sheet"]["url"] == self.EU
         assert checked.sha256 == checked.record["sheet"]["sha256"] == fingerprint(data)
-        assert checked.note == f"12 results <{self.EU}>"
+        assert checked.note == f"14 results <{self.EU}>"
         # The check is kept under the page the filament links first, as the next run looks it up.
         assert refresh.key(checked.target) == ("elegoo-abs", self.US)
         # Read again from the same pages, it is the record it had.

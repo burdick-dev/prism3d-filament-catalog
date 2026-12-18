@@ -1,7 +1,7 @@
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.snapmaker import read_snapmaker
 from catalog.datasheets.record import Reading
-from tests.helpers import fixture, record_of, values
+from tests.helpers import as_printed, fixture, made, record_of, values
 
 
 def read(name: str) -> Reading:
@@ -15,8 +15,13 @@ PETG = read("snapmaker-petg-hf.txt")
 TPU = read("snapmaker-tpu-90a.txt")
 
 
-def directed(reading: Reading) -> dict[str, float]:
-    return {f"{result['property']}:{result['direction']}": result["value"] for result in reading["measurements"]}
+def directed(reading: Reading) -> dict[str, float | None]:
+    """Each result from printed pieces, or of the plastic itself, by its property and direction."""
+    return {
+        f"{result['property']}:{result['direction']}": result["value"]
+        for result in reading["measurements"]
+        if as_printed(result)
+    }
 
 
 class TestASnapmakerDataSheet:
@@ -47,6 +52,8 @@ class TestASnapmakerDataSheet:
 
     def test_keeps_each_direction_apart_and_reads_a_wrapped_notched_impact(self) -> None:
         assert directed(ABS) == {
+            # "9-14 g/10 min".
+            "melt_flow_rate:None": None,
             "glass_transition:None": 101,
             "water_absorption:None": 0.35,
             "tensile_modulus:XY": 2246.6,
@@ -60,15 +67,17 @@ class TestASnapmakerDataSheet:
             # "Impact Strength (X-Y) ISO 179, GB/T 1043", then "18.0 ± 0.9 kJ/m²", then "(Notched)".
             "impact_strength_notched:XY": 18,
         }
-        # A melt index given as a range is not one result.
-        assert ABS["unparsed"] == ["Melt Index 220°C, 2.16 kg 9-14 g/10 min"]
+        melt = ABS["measurements"][0]
+        assert (melt["property"], melt.get("low"), melt.get("high")) == ("melt_flow_rate", 9, 14)
+        assert ABS["unparsed"] == []
 
-    def test_excludes_results_from_pieces_the_specimen_page_does_not_show(self) -> None:
-        assert ABS["excluded"] == [
-            "Vicat Softening Temperature ISO 306, GB/T 1633 104°C",
-            "Heat Deflection Temperature ISO 75, 1.8 MPa 98°C",
-            "Heat Deflection Temperature ISO 75, 0.45 MPa 100°C",
-        ]
+    def test_labels_results_from_pieces_the_specimen_page_does_not_show_as_not_said(self) -> None:
+        assert made(ABS) == {
+            "Vicat Softening Temperature ISO 306, GB/T 1633 104°C": None,
+            "Heat Deflection Temperature ISO 75, 1.8 MPa 98°C": None,
+            "Heat Deflection Temperature ISO 75, 0.45 MPa 100°C": None,
+        }
+        assert ABS["excluded"] == []
 
     def test_passes_the_checks_against_its_own_text(self) -> None:
         assert check(record_of(ABS, "Snapmaker"), fixture("snapmaker-abs.txt")) == []
@@ -98,13 +107,16 @@ class TestASheetWhoseUnitsWrapOntoTheirOwnLines:
 
 
 class TestASheetWhoseResultsCiteAnotherMethod:
-    def test_excludes_results_whose_method_has_no_printed_piece_and_skips_stress_at_elongation(self) -> None:
+    def test_labels_results_whose_method_has_no_printed_piece_as_not_said_and_skips_stress_at_elongation(
+        self,
+    ) -> None:
         assert TPU["density"] == 1.12
         assert values(TPU) == {"melt_flow_rate": 6.1, "water_absorption": 0.67}
-        assert TPU["excluded"] == [
-            "Tensile Strength (Z) ISO 37, GB/T 528 30.1 ± 2.4 MPa",
-            "Breaking Elongation Rate (X-Y) ISO 37, GB/T 528 592.1 ± 32.9%",
-        ]
+        assert made(TPU) == {
+            "Tensile Strength (Z) ISO 37, GB/T 528 30.1 ± 2.4 MPa": None,
+            "Breaking Elongation Rate (X-Y) ISO 37, GB/T 528 592.1 ± 32.9%": None,
+        }
+        assert TPU["excluded"] == []
         assert TPU["unparsed"] == []
         assert check(record_of(TPU, "Snapmaker"), fixture("snapmaker-tpu-90a.txt")) == []
 
@@ -116,17 +128,18 @@ def test_another_makers_sheet_is_not_snapmakers() -> None:
     assert read_snapmaker(unsigned) is None
 
 
-def test_a_sheet_with_no_printing_conditions_keeps_only_results_whose_row_names_a_direction() -> None:
+def test_a_sheet_with_no_printing_conditions_labels_printed_only_results_whose_row_names_a_direction() -> None:
     sheet = fixture("snapmaker-abs.txt").replace("Specimen Printing Conditions", "Specimen Conditions")
     reading = read_snapmaker(sheet)
     assert reading is not None
     assert reading["specimen"] is None
     assert directed(reading)["tensile_strength:XY"] == 33.4
-    assert reading["excluded"] == [
-        "Vicat Softening Temperature ISO 306, GB/T 1633 104°C",
-        "Heat Deflection Temperature ISO 75, 1.8 MPa 98°C",
-        "Heat Deflection Temperature ISO 75, 0.45 MPa 100°C",
-    ]
+    assert made(reading) == {
+        "Vicat Softening Temperature ISO 306, GB/T 1633 104°C": None,
+        "Heat Deflection Temperature ISO 75, 1.8 MPa 98°C": None,
+        "Heat Deflection Temperature ISO 75, 0.45 MPa 100°C": None,
+    }
+    assert reading["excluded"] == []
     assert check(record_of(reading, "Snapmaker"), sheet) == []
 
 
@@ -135,7 +148,7 @@ def test_a_note_that_never_closes_gives_no_specimen_rather_than_the_rest_of_the_
     reading = read_snapmaker(sheet)
     assert reading is not None
     assert reading["specimen"] is None
-    assert "Heat Deflection Temperature ISO 75, 1.8 MPa 98°C" in reading["excluded"]
+    assert made(reading)["Heat Deflection Temperature ISO 75, 1.8 MPa 98°C"] is None
     assert check(record_of(reading, "Snapmaker"), sheet) == []
 
 

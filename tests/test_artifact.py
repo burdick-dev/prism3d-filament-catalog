@@ -64,3 +64,31 @@ def test_the_version_changes_the_lines_but_not_the_sqlite_copy(path: str, tmp_pa
     first, second = written(path, tmp_path / "a", "2026.12.11"), written(path, tmp_path / "b", "2026.12.12")
     assert first["index.jsonl.gz"] != second["index.jsonl.gz"]
     assert first["catalog.sqlite.gz"] == second["catalog.sqlite.gz"]
+
+
+def test_a_result_gives_its_value_or_its_ends_and_how_its_pieces_were_made() -> None:
+    row = {
+        "property": "tensile_strength",
+        "direction": "XY",
+        "value": None,
+        "low": 40.0,
+        "high": None,
+        "approximate": 0,
+        "made": "moulded",
+        "plus_minus": None,
+        "unit": "MPa",
+        "standard": "ISO 527",
+        "source": "maker",
+    }
+    assert jsonld.measurement(row) == {
+        "property": "tensile_strength",
+        "direction": "XY",
+        "minValue": 40.0,
+        "made": "moulded",
+        "unitCode": jsonld.UNITS["MPa"],
+        "unitText": "MPa",
+        "standard": "ISO 527",
+        "source": "maker",
+    }
+    exact = jsonld.measurement({**row, "value": 41.5, "low": None, "approximate": 1, "made": None})
+    assert (exact["value"], exact["approximate"], "made" in exact, "minValue" in exact) == (41.5, True, False, False)

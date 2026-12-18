@@ -10,9 +10,8 @@ import re
 
 from catalog.datasheets.layout import Item
 from catalog.datasheets.record import Drying, Reading, reading
-from catalog.datasheets.results import leave_out, take_row
+from catalog.datasheets.results import take_as_made, take_row
 from catalog.datasheets.rows import label_of
-from catalog.datasheets.specimens import MOULDED
 from catalog.datasheets.text import normalize, setting_of
 from catalog.datasheets.vocabulary import needs_printed_specimen
 
@@ -62,7 +61,7 @@ def _rows(items: list[Item]) -> list[list[Item]]:
 
 
 def _take(read: Reading, row: list[Item], columns: dict[str, float], seen: set[str]) -> None:
-    """One row's printed result, kept, and its injection-moulded one, left out; a property of the
+    """One row's printed result, and its injection-moulded one, labelled moulded; a property of the
     plastic itself is kept from either column."""
     cells = {name: [item for item in row if abs(item["x"] - columns[name]) < _SLACK] for name in (_PRINTED, _INJECTED)}
     values = [item for each in cells.values() for item in each]
@@ -72,7 +71,7 @@ def _take(read: Reading, row: list[Item], columns: dict[str, float], seen: set[s
         for value in found:
             quote = " | ".join(normalize(item["text"]) for item in (label, value, *rest))
             if name == _INJECTED and property is not None and needs_printed_specimen(property):
-                leave_out(read, quote, MOULDED)
+                take_as_made(read, quote, "moulded")
             else:
                 take_row(read, quote, seen)
 

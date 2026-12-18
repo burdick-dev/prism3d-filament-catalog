@@ -80,7 +80,7 @@ for a setting, which keeps no quote), why in `reason`, and its `kind`:
 |---|---|---|
 | `failed_check` | it failed a check (below, *Every value is checked*) | a quote not in the sheet, a value not in its quote, a value outside what the property can be, a ± larger than its value, a result the Open Filament Database gives otherwise; a setting out of range, such as a 600 °C nozzle |
 | `doubted` | its reader doubts the sheet's statement it depends on (`DOUBTS` in `src/catalog/datasheets/readers/__init__.py`) | Overture's ABS results, whose pieces the sheet says were printed at 205 °C, outside its own 245–265 °C |
-| `excluded_by_rule` | a rule leaves it out | a result from injection-molded pieces; a result that depends on its test piece where neither the sheet nor its row says the piece was printed (ELEGOO's Vicat and heat deflection); Prusament's Vertical xz results; annealed results; another product's table; a repeated row; a row that is not one exact result |
+| `excluded_by_rule` | a rule leaves it out | Prusament's Vertical xz results; another product's table; a repeated row; a row that is not one result, such as a value without its unit; a row whose numbers its reader cannot tell apart |
 
 A record keeps them as `held_back` (one per value, beside the `unparsed` and `excluded` notes it
 always had), set as the sheet is read: the reader, the row reader and the checks each add the values
@@ -216,7 +216,7 @@ were last listed; its values stay out of the types' defaults.
 | `color_aliases` | id another source gives a color | `alias`, `color_id`, `source`, `missing_since` |
 | `sizes` | way a color is sold | keyed by `color_id`, `diameter`, `refill`, `weight`; `empty_spool_weight`, `barcode`, `sku`, `spool_outer_diameter`, `spool_width`, `spool_hole_diameter`, `sources`, `missing_since` |
 | `store_links` | store selling a size | the size's key, `store`, `url`, `product_id` (the store's own id, when a source gives it), `source` |
-| `measurements` | test result of a filament | `filament_id`, `position`, `property`, `direction`, `value`, `plus_minus`, `unit`, `standard`, `source` |
+| `measurements` | test result of a filament | `filament_id`, `position`, `property`, `direction`, `value` (null for a range or a bound), `plus_minus`, `unit`, `standard`, `source`, `low` and `high` (a range's ends, or a bound's one), `approximate` (1 for "~160 °C"), `made` (`printed`, `moulded`, `annealed`, or null when the source does not say, or the result does not depend on its test piece) |
 | `errata` | value a sheet states that the catalog held back, or a whole sheet held back or not fetched or read | `filament_id`, `position`, `source` and `url` (the sheet or store page it came from), `property`, `direction`, `value`, `plus_minus` and `unit` (when the row could be read), `quote` (the sheet's row, word for word), `reason` and `kind` (below) |
 | `types` | filament type | `id` (such as `pla-cf`), `name` (`PLA-CF`), `base` (`PLA`), `trait` (`CF`, or none for the base's own) |
 | `type_values` | type's setting or property | `type_id`, `property`, `low` and `high` (the default: a range's ends, or one value twice), `usual_low`/`usual_high`, `from_type`, `source` (`table` or `catalog`), `url` (the table's), `count` (the catalog's), `level` (`enclosure`'s default) |
@@ -322,7 +322,7 @@ so its pages add about a minute and a quarter each, and at that pace a run may m
 ### Publishing
 
 A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog` as an OCI
-artifact of type `application/vnd.burdick-dev.filament-catalog.v8`. Versions are numbered 1, 2, 3…:
+artifact of type `application/vnd.burdick-dev.filament-catalog.v9`. Versions are numbered 1, 2, 3…:
 the next tag is the last one's number plus one. The catalogs before 1 were named for their date,
 such as `2026.12.12.4`; Prism3D's Dependabot ignores those, because they compare as newer than any
 number.
@@ -354,7 +354,10 @@ exactly one schema, so a table added is a new artifact type. A catalog.db made b
 Version 5 adds the filament types: the `types` and `type_values` tables and `filaments.type_id`.
 Version 6 removes FilamentColors.xyz's swatch columns. Version 7 adds `filaments.made_of`, and lists
 breakaway supports by the material they support (PLA-S), not as PVA. Version 8 adds
-`type_values.level`, for each type's enclosure.
+`type_values.level`, for each type's enclosure. Version 9 keeps results whatever their test pieces,
+labelled with how they were made (`measurements.made`), and results given as a range, a bound or an
+approximate value (`measurements.low`, `high`, `approximate`, with `value` null for a range or a
+bound).
 
 `uv run catalog-gather dist/datasheets.json` gathers every data sheet record into one file:
 `{version, license, records}`. [schema/record.schema.json](schema/record.schema.json) describes a
@@ -464,21 +467,27 @@ A sheet is held back, and reported, when:
 - its title is not the filament it is linked from (the database sometimes links a sibling's
   sheet, such as PLA Basic's for PLA Basic Gradient).
 
-**Only printed test pieces.** Results from injection-molded bars are not kept: they overstate what
-a printed part does. A result that depends on how its test piece was made (tensile, flexural,
-impact, elongation, heat deflection, Vicat) is kept only when the sheet or its table says the
-pieces were printed, and `specimen` quotes where it says so, or when its row names the direction
-its piece was printed in, X-Y or Z: only a printed piece has one, and the row naming it is the
-quote. A direction proves nothing on a sheet that says its pieces were injection moulded, as eSUN's
-older sheets do, or whose statement of how they were printed its reader doubts, as Overture's ABS
-sheet, printed at PLA's temperature. The checks ask the reader the same (`DOUBTS` in
-`src/catalog/datasheets/readers/__init__.py`), so `catalog-verify` holds back what the reader held
-back however a record was made. Otherwise it is listed under `excluded`: ELEGOO's Vicat and
-heat deflection name no direction, so they are. Properties of the plastic itself (density, melt flow, melting point, glass transition,
-crystallization, water absorption) do not depend on a test piece and are kept either way.
+**How the test pieces were made.** A result that depends on how its test piece was made (tensile,
+flexural, impact, elongation, heat deflection, Vicat) is kept labelled with how, as `made`:
+`printed` when the sheet or its table says the pieces were printed, and `specimen` quotes where it
+says so, or when its row names the direction its piece was printed in, X-Y or Z, as only a printed
+piece has one; `moulded` when the sheet says they were injection moulded, as eSUN's older sheets do;
+`annealed` when it says they were annealed after printing, as most of Fiberon's tables do; and none
+(`null`) when the sheet does not say, as ELEGOO's Vicat and heat deflection do not. Results from
+moulded bars overstate what a printed part does, so a reader of the catalog can tell them apart. A direction proves nothing on a sheet that
+says its pieces were injection moulded, or whose statement of how they were printed its reader
+doubts, as Overture's ABS sheet, printed at PLA's temperature: those results are held back. The
+checks ask the reader the same (`DOUBTS` in `src/catalog/datasheets/readers/__init__.py`), so
+`catalog-verify` holds back what the reader held back however a record was made. Properties of the
+plastic itself (density, melt flow, melting point, glass transition, crystallization, water
+absorption) do not depend on a test piece and have no `made`. A record read before results were
+labelled kept only printed ones, so a result without `made` is printed.
 
-A row is left out, under `unparsed`, when it is not an exact result: a bound such as
-"> 650%", a value without a unit, or a repeated row. Nothing is guessed.
+**Ranges and bounds.** A result the sheet gives as a range, such as "55-60 °C" or "2~4 %", is kept
+with no `value` but its `low` and `high`; a bound, such as "< 0.3 %" or "> 124.8 kJ/m²", or "35 %
+(Min)", with only the one end it gives; and an approximate value, such as "~160 °C", with
+`approximate`. A row is left out, under `unparsed`, when it is not one of these: a value without a
+unit, two values the row does not tell apart, or a repeated row. Nothing is guessed.
 
 **Every value is checked, not by a person.** `src/catalog/datasheets/checks.py` runs on every value as it is read,
 and again in CI on every pull request (`uv run catalog-verify path/to/ofdb/all.json`), against the
@@ -491,12 +500,12 @@ scheduled collect to find, when it checks the sheet again:
    its label, standards and test conditions by the shared row reader (below), and its direction is
    in the row. A number that is only a condition, such as the 2.16 kg load in "Melt Index 210 °C,
    2.16 kg 34.2 g/10 min", is not a result.
-3. Every value, settings included, is within what that property can be for a filament, and a
-   ± is not larger than its value.
-4. A result agrees with the Open Filament Database's where both have the same one.
-5. A result that depends on its test piece has the sheet's word that the pieces were printed, or
-   names the direction it was printed in on a sheet that does not say its pieces were injection
-   moulded.
+3. Every value, settings included, and each end of a range, is within what that property can be
+   for a filament, a range's lowest is not above its highest, and a ± is not larger than its value.
+4. An exact result agrees with the Open Filament Database's where both have the same one.
+5. A result that depends on its test piece is labelled as the sheet says its pieces were made:
+   printed with the sheet's word, or the direction it was printed in, on a sheet that does not say
+   its pieces were injection moulded; moulded or annealed on a sheet that says so; or not said.
 6. What the filament is made of (`made_of`) is in one of the sheet's Composition rows, naming that
    material: on one line of its text, or in a row rebuilt from where its text sits on the page, so
    a sheet that sets the value in a column of its own is read by its row, never by the next line.
@@ -535,6 +544,10 @@ test conditions such as "50 mm/min" or "@ 23 °C", the unit, and what is left, w
 one result, or one per column where the maker's table has a column per direction. A brand's reader
 only finds the sheet's tables and says how to read them; `src/catalog/datasheets/results.py` keeps
 what each row states the same way for every maker.
+
+Where the table says a reader keeps results only from printed pieces, or only the plastic's own
+properties, it says which results it labels `printed`: since version 9 of the artifact, the others
+are kept too, labelled `moulded`, `annealed` or not said, rather than left out.
 
 | Brand | Reader | Templates |
 |---|---|---|

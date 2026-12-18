@@ -17,10 +17,11 @@ result, so they are left out; "Printed Part Density" is the print's, not the fil
 import re
 
 from catalog.datasheets.record import Drying, Range, Reading, num, reading
-from catalog.datasheets.results import ANNEALED, leave_out, take_row
+from catalog.datasheets.results import leave_out, take_as_made, take_row
 from catalog.datasheets.rows import label_of
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize, range_of
+from catalog.datasheets.vocabulary import needs_printed_specimen
 
 #: Why a foaming filament's results are left out.
 FOAMED = "one of several, each printed at its own temperature: the filament foams more the hotter it is printed"
@@ -104,9 +105,14 @@ def _take_table(read: Reading, table: list[str], seen: set[str]) -> None:
 
 
 def _without_annealed(read: Reading, cells: list[str], annealed: int) -> list[str]:
-    """A row's cells but the ``annealed`` one, whose value, if it has one, is left out as a row of its own."""
+    """A row's cells but the ``annealed`` one, whose value, if it has one, is kept as a row of its own,
+    labelled annealed."""
     if cells[annealed] not in _empty:
-        _leave_out_result(read, _joined([cells[0], *cells[annealed:]]), ANNEALED)
+        row = _joined([cells[0], *cells[annealed:]])
+        property = label_of(row)[0]
+        # A property of the plastic itself is read from the row's own column.
+        if property is not None and needs_printed_specimen(property):
+            take_as_made(read, row, "annealed")
     return cells[:annealed] + cells[annealed + 1 :]
 
 

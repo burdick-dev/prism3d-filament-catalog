@@ -17,16 +17,17 @@ class TestANebulaSheet:
     @pytest.mark.parametrize(
         ("name", "title", "density", "kept"),
         [
-            ("pla-premium", "PREMIUM PLA", 1.24, {"melt_flow_rate": 6}),
+            # Its glass transition is a range, "55-60".
+            ("pla-premium", "PREMIUM PLA", 1.24, {"melt_flow_rate": 6, "glass_transition": None}),
             ("petg-premium", "PREMIUM PET-G", 1.23, {"glass_transition": 80}),
             # The line above its material says more than the heading's "HIPS 404".
             ("hips-404", "TECH HIPS 404", 1.05, {}),
             # Its text layer gives the first values before their labels.
-            ("pla-607", "TECH PLA 607", 1.22, {}),
+            ("pla-607", "TECH PLA 607", 1.22, {"glass_transition": None}),
         ],
     )
     def test_keeps_the_plastics_own_properties(
-        self, name: str, title: str, density: float, kept: dict[str, float]
+        self, name: str, title: str, density: float, kept: dict[str, float | None]
     ) -> None:
         reading = read(name)
         assert (reading["title"], reading["density"]) == (title, density)

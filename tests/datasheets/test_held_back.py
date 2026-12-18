@@ -18,9 +18,9 @@ from catalog.datasheets.readers.snapmaker import read_snapmaker
 from catalog.datasheets.readers.sunlu import read_sunlu
 from catalog.datasheets.readers.threedxtech import read_threedxtech
 from catalog.datasheets.record import Measurement, Reading, reading
-from catalog.datasheets.results import NOT_EXACT, keep, stated, take_row
+from catalog.datasheets.results import DENSITY_NOT_EXACT, NOT_EXACT, keep, stated, take_row
 from catalog.datasheets.rows import label_of
-from catalog.datasheets.specimens import MOULDED, NOT_SAID, keep_printed
+from catalog.datasheets.specimens import keep_printed
 from tests.helpers import FIXTURES, fixture, record_of
 
 
@@ -129,15 +129,25 @@ def result(property: str, direction: str | None, quote: str) -> Measurement:
     }
 
 
-def test_a_result_from_an_unprinted_piece_is_held_back_by_a_rule_and_from_a_moulded_one_with_why() -> None:
+def test_a_result_from_an_unprinted_piece_is_kept_labelled_as_the_sheet_says_it_was_made() -> None:
     read = reading("PLA", None)
-    read["measurements"] = [result("tensile_strength", None, "Tensile 50 MPa"), result("density", None, "D")]
+    read["measurements"] = [
+        result("tensile_strength", None, "Tensile 50 MPa"),
+        result("flexural_strength", "XY", "Flexural (X-Y) 50 MPa"),
+        result("density", None, "D"),
+    ]
     keep_printed(read)
-    assert [(held["kind"], held["reason"]) for held in read["held_back"]] == [("excluded_by_rule", NOT_SAID)]
+    assert read["held_back"] == []
+    assert [each.get("made", "missing") for each in read["measurements"]] == [None, "printed", "missing"]
     moulded = reading("PLA", None)
     moulded["measurements"] = [result("tensile_strength", "XY", "Tensile (X-Y) 50 MPa")]
     keep_printed(moulded, True)
-    assert [(held["kind"], held["reason"]) for held in moulded["held_back"]] == [("excluded_by_rule", MOULDED)]
+    assert [each.get("made") for each in moulded["measurements"]] == ["moulded"]
+    # A label its reader gave stays.
+    annealed = reading("PLA", None)
+    annealed["measurements"] = [{**result("tensile_strength", "XY", "Tensile (X-Y) 50 MPa"), "made": "annealed"}]
+    keep_printed(annealed)
+    assert [each.get("made") for each in annealed["measurements"]] == ["annealed"]
 
 
 def test_a_repeated_row_and_a_row_that_is_no_exact_result_are_held_back_by_a_rule() -> None:
@@ -145,7 +155,7 @@ def test_a_repeated_row_and_a_row_that_is_no_exact_result_are_held_back_by_a_rul
     seen: set[str] = set()
     take_row(read, "Tensile strength (X-Y) ISO 527 50 MPa", seen)
     keep(read, result("tensile_strength", "XY", "Tensile strength (X-Y) 51 MPa"), seen)
-    take_row(read, "Elongation at break ISO 527 > 650 %", seen)
+    take_row(read, "Elongation at break ISO 527 650", seen)
     assert [(held["property"], held["value"], held["kind"]) for held in read["held_back"]] == [
         ("tensile_strength", 50, "excluded_by_rule"),
         ("elongation_at_break", None, "excluded_by_rule"),
@@ -242,11 +252,18 @@ def test_a_prusament_row_not_read_is_held_back_with_why(before: str, after: str,
     assert reason in [held["reason"] for held in read["held_back"]]
 
 
-def test_a_prusament_melt_flow_rate_whose_footnote_cannot_be_read_is_held_back() -> None:
+def test_a_prusament_melt_flow_rate_given_as_a_range_is_read_with_its_footnotes_conditions() -> None:
     text = fixture("prusament-petg.txt").replace("MFR [g/10 min] not applicable", "MFR [g/10 min](1) 14 - 15")
     read = read_prusament(text.replace("(1) 24 °C; humidity 22 %", "(1) 230 °C; 2.16 kg"))
     assert read is not None
-    assert [held["reason"] for held in read["held_back"] if held["property"] == "melt_flow_rate"] == [NOT_EXACT]
+    assert [held for held in read["held_back"] if held["property"] == "melt_flow_rate"] == []
+    (melt,) = [each for each in read["measurements"] if each["property"] == "melt_flow_rate"]
+    assert (melt["value"], melt.get("low"), melt.get("high"), melt["standard"]) == (
+        None,
+        14,
+        15,
+        "ISO 1133; 230 °C; 2.16 kg",
+    )
 
 
 def test_a_doubt_or_a_failure_is_passed_by_name_never_taken_for_moulded() -> None:
@@ -319,26 +336,29 @@ def test_the_rest_of_a_drying_setting_dropped_with_its_temperature_is_held_back(
     )
 
 
-def test_a_property_of_the_plastic_that_is_no_exact_result_is_held_back() -> None:
+@pytest.mark.parametrize("written", [">1.05", "~1.05", "1.04-1.06"], ids=["bound", "approximate", "range"])
+def test_a_density_given_as_a_bound_an_approximate_value_or_a_range_is_held_back(written: str) -> None:
     text = fixture("fiberlogy-pp.txt").replace(
-        "Specific Density ISO 1183 g/cm3 1.05", "Specific Density ISO 1183 g/cm3 >1.05"
+        "Specific Density ISO 1183 g/cm3 1.05", f"Specific Density ISO 1183 g/cm3 {written}"
     )
     read = read_fiberlogy(text)
     assert read is not None
     assert [(held["property"], held["reason"]) for held in read["held_back"] if held["property"] == "density"] == [
-        ("density", NOT_EXACT)
+        ("density", DENSITY_NOT_EXACT)
     ]
+    assert read["density"] is None
 
 
 def test_a_bambu_cell_that_is_no_exact_result_is_held_back() -> None:
     found: list[Item] = [
-        Item(**{**item, "text": "> 42.9 MPa"}) if item["text"] == "42.9 ± 1 MPa" else item
+        Item(**{**item, "text": "42.9 ± 1"}) if item["text"] == "42.9 ± 1 MPa" else item
         for item in items("bambu-tds-petg-matte")
     ]
-    read = read_bambu_tds(fixture("bambu-tds-petg-matte.txt").replace("42.9 ± 1 MPa", "> 42.9 MPa"), found)
+    read = read_bambu_tds(fixture("bambu-tds-petg-matte.txt").replace("42.9 ± 1 MPa", "42.9 ± 1"), found)
     assert read is not None
     assert any(
-        held["reason"] == NOT_EXACT and "> 42.9 MPa" in (held["source_quote"] or "") for held in read["held_back"]
+        held["reason"] == NOT_EXACT and (held["source_quote"] or "").endswith("| 42.9 ± 1")
+        for held in read["held_back"]
     )
 
 

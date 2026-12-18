@@ -1,7 +1,7 @@
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.prusament import read_prusament
 from catalog.datasheets.record import Reading
-from tests.helpers import fixture, record_of, values
+from tests.helpers import as_printed, fixture, made, record_of, values
 
 
 def read(name: str) -> Reading:
@@ -37,7 +37,7 @@ class TestAPrusamentSheetWithAPrintedTable:
             "flexural_modulus": 1700,
             "impact_strength_notched": 6,
         }
-        assert {result["direction"] for result in PETG["measurements"]} == {"XY"}
+        assert {result["direction"] for result in PETG["measurements"] if as_printed(result)} == {"XY"}
         modulus = next(result for result in PETG["measurements"] if result["property"] == "tensile_modulus")
         assert (modulus["plus_minus"], modulus["unit"], modulus["standard"]) == (100, "MPa", "ISO 527-1")
         assert modulus["source_quote"] == (
@@ -52,11 +52,15 @@ class TestAPrusamentSheetWithAPrintedTable:
         )
         assert specimen["source_quote"].endswith("Other parameters are set as default.")
 
-    def test_excludes_the_vertical_column_and_the_first_tables_results_that_need_a_test_piece(self) -> None:
+    def test_excludes_the_vertical_column_and_labels_the_first_tables_results_as_not_said(self) -> None:
         assert "(Vertical xz) Tensile Yield Strength [MPa] 47 ± 2 50 ± 1 ISO 527-1" in PETG["excluded"]
-        assert "Heat Deflection Temperature (0.45 MPa) [°C] 68 ISO 75" in PETG["excluded"]
-        assert "Tensile Yield Strength for Filament [MPa] 46 ± 1 ISO 527" in PETG["excluded"]
-        assert len(PETG["excluded"]) == 9
+        assert len(PETG["excluded"]) == 6
+        # The general table does not say how its pieces were made.
+        assert made(PETG) == {
+            "Heat Deflection Temperature (0.45 MPa) [°C] 68 ISO 75": None,
+            "Heat Deflection Temperature (1.80 MPa) [°C] 68 ISO 75": None,
+            "Tensile Yield Strength for Filament [MPa] 46 ± 1 ISO 527": None,
+        }
 
     def test_passes_over_a_result_of_no_break_and_lists_what_it_cannot_read(self) -> None:
         assert not any("NB*" in row for row in PETG["unparsed"] + PETG["excluded"])
@@ -91,8 +95,12 @@ class TestAPrintedTableWithOnlyAHorizontalColumn:
     def test_lists_a_modulus_at_an_elongation_as_unread_not_as_an_elongation(self) -> None:
         assert "Modulus at 100 % Elongation [MPa] 8.9 ± 0.2 ISO 37" in TPU["unparsed"]
 
-    def test_passes_the_checks_against_its_own_text(self) -> None:
-        assert check(record_of(TPU, "Prusament"), fixture("prusament-tpu-95a.txt")) == []
+    def test_passes_the_checks_against_its_own_text_but_for_its_filaments_elongation(self) -> None:
+        # The general table's elongation of the filament itself is more than any printed piece's.
+        assert [
+            (problem.field, problem.reason)
+            for problem in check(record_of(TPU, "Prusament"), fixture("prusament-tpu-95a.txt"))
+        ] == [("elongation_at_break", "7264 % is outside 0.1 to 1500")]
 
 
 def test_a_sheet_without_a_printed_table_keeps_no_result_that_needs_a_test_piece() -> None:

@@ -6,8 +6,7 @@ from catalog.datasheets.checks import check
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers.add_north import read_add_north
 from catalog.datasheets.record import Reading
-from catalog.datasheets.specimens import NOT_SAID
-from tests.helpers import FIXTURES, fixture, record_of, values
+from tests.helpers import FIXTURES, fixture, record_of, unprinted, values
 
 
 def items_of(name: str) -> list[Item]:
@@ -37,21 +36,21 @@ class TestAnAddNorthSheet:
         # The text layer gives this sheet's values last, from the bottom row up.
         reading = read("petg")
         assert reading is not None
-        held = {each["property"]: (each["value"], each["reason"]) for each in reading["held_back"]}
+        held = unprinted(reading)
         assert held == {
-            "tensile_strength": (45, NOT_SAID),
-            "tensile_modulus": (1651, NOT_SAID),
-            "elongation_at_break": (24, NOT_SAID),
-            "flexural_strength": (72, NOT_SAID),
-            "flexural_modulus": (1600, NOT_SAID),
+            "tensile_strength": (45, None),
+            "tensile_modulus": (1651, None),
+            "elongation_at_break": (24, None),
+            "flexural_strength": (72, None),
+            "flexural_modulus": (1600, None),
             # Its label wraps, with the load's unit on the second line.
-            "heat_deflection_045": (78, NOT_SAID),
+            "heat_deflection_045": (78, None),
         }
 
     def test_passes_over_a_row_without_a_value(self) -> None:
         reading = read("petg", without="80")
         assert reading is not None
-        assert reading["measurements"] == []
+        assert "glass_transition" not in values(reading)
         assert reading["unparsed"] == []
 
     @pytest.mark.parametrize("missing", ["Product", "Revision", "Density", "DATE ISSUED"])

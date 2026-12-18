@@ -5,7 +5,8 @@ A record names the Open Filament Database filament it is for. A record whose fil
 catalog does not have is left out, and reported.
 """
 
-from catalog.datasheets.record import DatasheetRecord
+from catalog.datasheets.record import MATERIAL_PROPERTIES, DatasheetRecord
+from catalog.datasheets.record import Measurement as SheetResult
 from catalog.datasheets.record import Range as Ends
 from catalog.merge.model import Drying, Erratum, Filament, Measurement, Range
 from catalog.sources import MAKER
@@ -69,21 +70,29 @@ def errata_of(record: DatasheetRecord) -> list[Erratum]:
     ]
 
 
+def measurement(result: SheetResult) -> Measurement:
+    """A sheet's result as the catalog keeps it. One read before results were labelled was kept only
+    from printed pieces, so one that depends on its test piece is labelled printed."""
+    made = result.get("made", "printed" if result["property"] not in MATERIAL_PROPERTIES else None)
+    return Measurement(
+        result["property"],
+        result["direction"],
+        result["value"],
+        result["plus_minus"],
+        result["unit"],
+        result["standard"],
+        MAKER,
+        result.get("low"),
+        result.get("high"),
+        result.get("approximate", False),
+        made,
+    )
+
+
 def _results(filament: Filament, record: DatasheetRecord) -> None:
     """The sheet's results, then each result the catalog already had for a property and direction the
     sheet does not give."""
-    offered = [
-        Measurement(
-            result["property"],
-            result["direction"],
-            result["value"],
-            result["plus_minus"],
-            result["unit"],
-            result["standard"],
-            MAKER,
-        )
-        for result in record.get("measurements") or []
-    ]
+    offered = [measurement(result) for result in record.get("measurements") or []]
     if not offered:
         return
     given = {(result.property, result.direction) for result in offered}

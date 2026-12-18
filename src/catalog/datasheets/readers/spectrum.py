@@ -21,10 +21,10 @@ import re
 from typing import NamedTuple
 
 from catalog.datasheets.layout import Item
-from catalog.datasheets.record import Drying, Range, Reading, num, reading
-from catalog.datasheets.results import ANNEALED, NOT_EXACT, keep, leave_out, pass_over
+from catalog.datasheets.record import Drying, Made, Range, Reading, num, reading
+from catalog.datasheets.results import NOT_EXACT, keep, pass_over, take_as_made
 from catalog.datasheets.rows import label_of, read_row
-from catalog.datasheets.specimens import MOULDED, NOT_SAID, says_moulded
+from catalog.datasheets.specimens import says_moulded
 from catalog.datasheets.text import normalize, range_of, span_of
 from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
 
@@ -191,21 +191,22 @@ def _take_row(read: Reading, row: Row, seen: set[str]) -> None:
         return
     quote = " | ".join(row.cells)
     if needs_printed_specimen(property):
-        unprinted = _unprinted(row.said)
-        if unprinted is not None:
-            leave_out(read, quote, unprinted)
+        made = _made(row.said)
+        if made != "printed":
+            take_as_made(read, quote, made)
             return
         quote = _with_direction(quote, row.said)
     _keep_exact(read, quote, row.said, seen)
 
 
-def _unprinted(said: list[str]) -> str | None:
-    """Why a result that depends on its test piece is left out; none when it was printed."""
+def _made(said: list[str]) -> Made | None:
+    """How the pieces of a result that depends on them were made, as what the sheet says of its row
+    says; ``None`` when it does not say."""
     if any("annealed" in each for each in said):
-        return ANNEALED
+        return "annealed"
     if any(says_moulded(each) for each in said):
-        return MOULDED
-    return None if any(_printed.search(each) for each in said) else NOT_SAID
+        return "moulded"
+    return "printed" if any(_printed.search(each) for each in said) else None
 
 
 def _with_direction(quote: str, said: list[str]) -> str:

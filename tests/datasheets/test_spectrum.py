@@ -18,9 +18,8 @@ from catalog.datasheets.readers.spectrum import (
 )
 from catalog.datasheets.record import Reading
 from catalog.datasheets.record import reading as empty_reading
-from catalog.datasheets.results import ANNEALED, NOT_EXACT
-from catalog.datasheets.specimens import MOULDED, NOT_SAID
-from tests.helpers import fixture, record_of, values
+from catalog.datasheets.results import NOT_EXACT
+from tests.helpers import fixture, made, record_of, values
 
 TOP = "TECHNICAL DATA SHEET\nPLA Test\nwww.spectrumfilaments.com Preparation date: 01-10-2023"
 
@@ -126,15 +125,24 @@ class TestItsPrintSettings:
 class TestItsResults:
     def test_the_plastics_own_properties(self) -> None:
         assert TOUGH["density"] == 1.2
-        assert values(HURACAN) == {"melt_flow_rate": 15}
-        assert PETG_FAST["measurements"][0]["standard"] == "D3418"
+        # Its glass transition is a range, "55-60°C".
+        assert values(HURACAN) == {"melt_flow_rate": 15, "glass_transition": None}
+        glass = next(each for each in PETG_FAST["measurements"] if each["property"] == "glass_transition")
+        assert glass["standard"] == "D3418"
 
     def test_a_density_whose_power_is_a_raised_digit_of_its_own(self) -> None:
         assert CARBON["density"] == 1.3
 
-    def test_a_range_or_a_bound_is_not_one_exact_result(self) -> None:
-        assert why(TOUGH)["Glass Transition Temperature | 55-60°C | D3418"] == NOT_EXACT
-        assert why(PA6_CF)["Water absorption, 23°C/24h | <0.3% | ISO 62"] == NOT_EXACT
+    def test_a_range_or_a_bound_is_read_as_its_ends(self) -> None:
+        ends = {
+            each["source_quote"]: (each["value"], each.get("low"), each.get("high"))
+            for each in TOUGH["measurements"] + PA6_CF["measurements"]
+        }
+        assert ends["Glass Transition Temperature | 55-60°C | D3418"] == (None, 55, 60)
+        assert ends["Water absorption, 23°C/24h | <0.3% | ISO 62"] == (None, None, 0.3)
+        # Only a row whose cells it cannot tell apart is listed.
+        assert set(why(TOUGH).values()) == {NOT_EXACT}
+        assert TOUGH["unparsed"] == ["Heat Distortion Temperature | 55°C | E 2092 | 3D printed horizontal (XY axis)"]
 
     def test_a_footnote_no_row_points_to_speaks_of_the_whole_table(self) -> None:
         assert TOUGH["specimen"] == {
@@ -150,6 +158,8 @@ class TestItsResults:
             "flexural_modulus": 2493,
             # 2,09 J/cm2.
             "impact_strength": 20.9,
+            # "55-60°C".
+            "glass_transition": None,
         }
         assert [(each["property"], each["direction"]) for each in TOUGH["measurements"]][:2] == [
             ("melt_flow_rate", None),
@@ -164,7 +174,7 @@ class TestItsResults:
             "tensile_strength": 30,
         }
         assert values(CARBON) == {"elongation_at_break": 0.5, "tensile_strength": 65}
-        assert why(MATT)["Elastic modulus | 2750 MPa | ISO 527 (1)"] == NOT_SAID
+        assert made(MATT)["Elastic modulus | 2750 MPa | ISO 527 (1)"] is None
 
     def test_a_row_under_a_label_of_its_own_is_quoted_with_it(self) -> None:
         assert MATT["measurements"][0]["source_quote"] == (
@@ -181,16 +191,16 @@ class TestItsResults:
         ]
 
     def test_annealed_by_its_label_its_footnote_or_its_headings(self) -> None:
-        held = why(MATT)
-        assert held["Heat Deflection Temperature | 0.45 MN/m2, annealed (4h @ 90°C) | 116°C | ISO 75"] == ANNEALED
-        assert held["VICAT softening point ** | 85°C | ISO 306"] == ANNEALED
-        assert why(HURACAN)["Tensile Strength | 42 MPa | D 638"] == ANNEALED
+        held = made(MATT)
+        assert held["Heat Deflection Temperature | 0.45 MN/m2, annealed (4h @ 90°C) | 116°C | ISO 75"] == "annealed"
+        assert held["VICAT softening point ** | 85°C | ISO 306"] == "annealed"
+        assert made(HURACAN)["Tensile Strength | 42 MPa | D 638"] == "annealed"
 
     def test_injection_moulded_by_its_footnote(self) -> None:
-        held = why(PETG_V0)
-        assert held["Elastic modulus*** | 2350 MPa | ISO 527 (1)"] == MOULDED
-        assert held["VICAT Softening point**** | 70°C | ISO 306"] == MOULDED
-        assert PETG_V0["measurements"] == []
+        held = made(PETG_V0)
+        assert held["Elastic modulus*** | 2350 MPa | ISO 527 (1)"] == "moulded"
+        assert held["VICAT Softening point**** | 70°C | ISO 306"] == "moulded"
+        assert values(PETG_V0) == {}
         assert PETG_V0["specimen"] is None
 
     def test_a_row_that_names_its_own_result_is_not_under_the_label_above(self) -> None:
@@ -203,9 +213,8 @@ class TestItsResults:
             ],
             [],
         )
-        assert [(held["property"], held["source_quote"]) for held in reading["held_back"]] == [
-            ("heat_deflection_045", "Heat Deflection Temperature | 0.45mn/m2 | 70°C | ISO 75"),
-        ]
+        assert made(reading) == {"Heat Deflection Temperature | 0.45mn/m2 | 70°C | ISO 75": None}
+        assert reading["held_back"] == []
 
     def test_a_heading_ends_the_label_above(self) -> None:
         reading = sheet(
@@ -254,13 +263,14 @@ class TestItsParts:
             )
         ]
 
-    def test_take_row_keeps_leaves_out_or_passes_over(self) -> None:
+    def test_take_row_keeps_labels_or_passes_over(self) -> None:
         read = empty_reading("PLA", None)
         seen: set[str] = set()
         _take_row(read, Row(["Tensile strength", "50 MPa"], ["Tensile strength"]), seen)
         _take_row(read, Row(["Flammability", "HB"], ["Flammability"]), seen)
         _take_row(read, Row(["Glass transition", "57°C"], ["Glass transition"]), seen)
-        assert read["excluded"] == ["Tensile strength | 50 MPa"]
+        assert read["excluded"] == []
+        assert made(read) == {"Tensile strength | 50 MPa": None}
         assert values(read) == {"glass_transition": 57}
 
     def test_keep_exact_adds_the_specimen_only_for_a_result_that_needs_it(self) -> None:
@@ -302,7 +312,7 @@ class TestASheetOfTheFilament:
         assert (reading["title"], reading["version"]) == ("THE FILAMENT PLA CF", "23-09-2024")
         assert reading["density"] == 1.25
         assert values(reading) == {"melt_flow_rate": 4, "glass_transition": 60}
-        assert why(reading)["Tensile Strength at Yield | 57.5 MPa | ISO 527"] == NOT_SAID
+        assert made(reading)["Tensile Strength at Yield | 57.5 MPa | ISO 527"] is None
         assert check(record_of(reading, "The Filament"), text) == []
 
     def test_gives_its_settings(self) -> None:

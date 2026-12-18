@@ -6,7 +6,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 - **failed a check** (`failed_check`): its quote is not in the sheet, the quote does not hold it, it is outside what the property can be, its ± is larger than it, or it disagrees with the Open Filament Database;
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
-- is **excluded by a rule** (`excluded_by_rule`): such as a result from molded test pieces, a result that depends on its test piece where neither the sheet nor its row says the piece was printed, or a row that is not one exact result.
+- is **excluded by a rule** (`excluded_by_rule`): such as a repeated row, another product's table, or a row that is not one result: a range, a bound or an approximate value is one, kept with its ends.
 
 2517 values held back from 370 filaments' sheets: 24 failed a check, 14 doubted by its reader, 2479 excluded by a rule. 72 sheets held back whole, and 27 not fetched or read.
 

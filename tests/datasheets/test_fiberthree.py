@@ -35,6 +35,8 @@ class TestAFiberThreeSheet:
             "impact_strength": 47,
             "impact_strength_notched": 5.46,
             "glass_transition": 68,
+            # ">0,3".
+            "water_absorption": None,
         }
         assert reading["specimen"] == {
             "process": "printed",
@@ -71,7 +73,13 @@ class TestAFiberThreeSheet:
 
     def test_leaves_out_what_it_does_not_call_a_printed_specimens(self) -> None:
         reading = read("tpu-80a")
-        assert values(reading) == {"tensile_modulus": 28, "tensile_strength": 6}
+        assert values(reading) == {
+            "tensile_modulus": 28,
+            "tensile_strength": 6,
+            # "< 250" and ">0,2".
+            "elongation_at_break": None,
+            "water_absorption": None,
+        }
         held = {each["source_quote"]: each["reason"] for each in reading["held_back"]}
         assert held["Tensile strength DIN EN ISO 527 MPa (N/mm²) 32,68"] == BASE_MATERIAL
         assert held["Heat deflection temperature Fiberthree GmbH °C 100"] == BASE_MATERIAL
