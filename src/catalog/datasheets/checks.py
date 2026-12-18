@@ -8,6 +8,8 @@ up, fails them.
 2. The quote states the result: its value, its ± and its unit are the row's result, taken apart
    from its label, standards and test conditions by catalog.datasheets.rows, and its direction is in
    the row. A number that is only a test condition, such as the 2.16 kg load of a melt flow rate, is not it.
+   A result the sheet gives in a unit the records do not use, such as kg/cm2, is checked as converted
+   to theirs (catalog.datasheets.rows), as the reader converted it.
 3. Every value is within what that property can be for a filament, give or take
    :data:`TEMPERATURE_SLACK` for a temperature.
 4. A result agrees with the Open Filament Database's, where both have the same one: as one of them

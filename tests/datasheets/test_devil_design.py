@@ -3,7 +3,6 @@ import pytest
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.devil_design import read_devil_design
 from catalog.datasheets.record import Reading
-from catalog.datasheets.results import NOT_EXACT
 from catalog.datasheets.specimens import NOT_SAID
 from tests.helpers import fixture, record_of, values
 
@@ -41,7 +40,7 @@ class TestADevilDesignCard:
         held = {each["source_quote"]: each["reason"] for each in read("asa")["held_back"]}
         assert held == {
             "Vicat Softening Temperature 96°C ASTM D1525": NOT_SAID,
-            "Tensile Strength - Yield 500 kg/cm2 ASTM D638": NOT_EXACT,
+            "Tensile Strength - Yield 500 kg/cm2 ASTM D638": NOT_SAID,
             "Tensile Elongation - Break 20% ASTM D638": NOT_SAID,
         }
 

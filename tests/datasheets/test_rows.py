@@ -3,7 +3,7 @@
 import pytest
 
 from catalog.datasheets.record import Direction, Measurement
-from catalog.datasheets.rows import _conditions, _standards, _without_method, _without_units, read_row
+from catalog.datasheets.rows import _conditions, _load_of, _standards, _without_method, _without_units, read_row
 
 
 def one(row: str, columns: list[Direction] | None = None) -> Measurement:
@@ -122,6 +122,48 @@ class TestNumbersThatAreNotTheResult:
 
     def test_gpa_is_written_as_mpa(self) -> None:
         assert brief(one("Tensile Modulus [GPa] 1.6 ± 0.1 ISO 527-1")) == ["tensile_modulus", None, 1600, 100, "MPa"]
+
+    @pytest.mark.parametrize(
+        ("row", "property", "value", "unit"),
+        [
+            # Kilograms-force, to as many digits as the sheet gives and at least three; thousands
+            # written with a point, a space or a comma.
+            ("Tensile strength at yield (50mm/min) 630 kg/cm2 ASTM D 638", "tensile_strength_yield", 61.8, "MPa"),
+            ("Tensile Strength @ Yield ASTM D638 Kgf/cm2 455", "tensile_strength_yield", 44.6, "MPa"),
+            ("Flexural Modulus (15mm/min) 24.000 kg/cm2 ASTM D 790", "flexural_modulus", 2350, "MPa"),
+            ("Flexural Modulus, 3.2mm (15mm/min) | 25 000 kg/cm2 | D 790", "flexural_modulus", 2450, "MPa"),
+            ("Flexural Modulus ASTM D790 Kgf/cm2 22,000", "flexural_modulus", 2160, "MPa"),
+            ("Tensile modulus 22100 kg / cm² ASTM D790", "tensile_modulus", 2170, "MPa"),
+            # Foot-pounds per square inch, and joules per square centimetre.
+            (
+                "Charpy notched impact strength, 23°C 2.57 ft.lb/in2 ISO 179/1eU",
+                "impact_strength_notched",
+                5.4,
+                "kJ/m2",
+            ),
+            (
+                "Impact strength | 2,09 J/cm2 | ISO 79 | 3D printed horizontal (XY axis)",
+                "impact_strength",
+                20.9,
+                "kJ/m2",
+            ),
+            # N/mm² is MPa, written beside it or not.
+            ("Tensile strength DIN EN ISO 527 MPa (N/mm²) 79", "tensile_strength", 79, "MPa"),
+        ],
+    )
+    def test_a_unit_the_records_do_not_use_is_converted(self, row: str, property: str, value: float, unit: str) -> None:
+        taken = one(row.replace(" | ", " "))
+        assert [taken["property"], taken["value"], taken["unit"]] == [property, value, unit]
+
+    def test_a_load_or_a_pieces_thickness_is_no_unit_to_convert(self) -> None:
+        # A Vicat load in kilograms per centimetre, with no power, is no kilograms-force per area.
+        assert read_row("TEMPERATURA MIĘKNIĘCIA VICAT ASTM D1525 5Kg /cm 1Kg /cm 94 103 OC OC") is None
+        # Notched Izod per inch of notch is J/m, not per area.
+        assert one("Notched Izod Impact, ft-lb/in (J/m) (160) D256")["unit"] == "J/m"
+        assert (
+            one("Tensile Strength at Yield, 3.2mm (50mm/min) | 460 kg/cm2 | D 638".replace(" | ", " "))["standard"]
+            == "3.2mm (50mm/min), D 638"
+        )
 
 
 class TestWhatAResultIsCalled:
@@ -368,8 +410,32 @@ def test_ninjateks_and_francofils_rows(row: str, property: str, value: float) ->
     assert [(each["property"], each["value"]) for each in taken] == [(property, value)]
 
 
+@pytest.mark.parametrize(
+    ("row", "property"),
+    [
+        ("Heat deflection temperature (HDT) @ 66 psi 100.5°C ISO 75", "heat_deflection_045"),
+        ("Heat deflection temperature (HDT) @ 264psi 95°C ISO 75", "heat_deflection_18"),
+        ("Heat Deflection Temperature 71°C ASTM D648 at 66 PSI", "heat_deflection_045"),
+    ],
+)
+def test_a_heat_deflections_load_in_psi_names_its_method(row: str, property: str) -> None:
+    assert one(row)["property"] == property
+
+
 def test_a_heat_deflection_at_neither_load_is_not_taken() -> None:
     assert read_row("Heat Deflection Temperature (HDT) @ 10.75psi/ 0.07 MPa | ASTM D648 | 74° C") is None
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        "Heat Deflection Temperature (HDT) @ 10.66 psi | ASTM D648 | 74° C",
+        "HDT @ 1.264 psi | 74 °C",
+        "HDT @ 10,66 psi | 74 °C",
+    ],
+)
+def test_a_pressure_that_only_ends_in_a_methods_digits_does_not_name_it(row: str) -> None:
+    assert _load_of(row) is None
 
 
 @pytest.mark.parametrize("row", ["Tensile Strength at 100% | 1600 psi", "Flexural Modulus - 1% Secant | 58000 psi"])
