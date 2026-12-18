@@ -1,0 +1,36 @@
+DURCHMESSER
+1.75 mm & 2.85 mm
+DÜSENTEMPERATUR
+220 – 240 °C
+DRUCKBETT
+100 °C
+DRUCKEMPFEHLUNG
+Bauteilkühlung 0 – 25 % Geschwindigkeit 40 – 100 mm/s
+Schichthöhe 0,05 – 0,30 mm Geschlossener Bauraum empfohlen für größere Teile
+Gehärtete Düse nicht nötig
+Richtwerte für eine 0,4-mm-Düse. Optimale Einstellungen hängen von Drucker und Umgebung ab.
+MATERIALEIGENSCHAFTEN
+Eigenschaft Wert Einheit Prüfnorm Bedingung
+Dichte 1,05 g/cm³ ASTM D792
+Schmelzflussrate (MFR) 21 g/10 min ASTM D1238 220 °C / 10 kg
+Formschwindung 0,4 – 0,7 % ASTM D955 3,2 mm, in Fließrichtung
+Zugfestigkeit (Streckgrenze) 45 MPa ASTM D638 3,2 mm, 50 mm/min
+Bruchdehnung > 10 % ASTM D638 3,2 mm, 50 mm/min
+Biegefestigkeit 73 MPa ASTM D790 3,2 mm, 15 mm/min
+Biege-E-Modul 2450 MPa ASTM D790 3,2 mm, 15 mm/min
+Rockwell-Härte (Skala R) 108 ASTM D785
+Kerbschlagzähigkeit (Izod) 324 J/m ASTM D256 23 °C, 3,2 mm
+Kerbschlagzähigkeit (Izod) 157 J/m ASTM D256 −30 °C, 3,2 mm
+Wärmeformbeständigkeit (HDT) 85 °C ASTM D648 6,4 mm
+Vicat-Erweichungstemperatur 93 °C ASTM D1525
+Brennbarkeit HB UL 94 1,5 mm und 3,0 mm
+Typische Werte des Rohstoffs, gemessen an spritzgegossenen Prüfkörpern.
+Festigkeiten und Schlagzähigkeit umgerechnet aus kg/cm² bzw. kg·cm/cm.
+Die Werte dienen zum Vergleich und sind keine zugesicherten Eigenschaften. Die Eignung für eine bestimmte Anwendung prüft der Anwender.
+ABS DATENBLATT
+Acrylnitril-Butadien-Styrol (ABS)
+Kontakt
+Filamentworld
+info@filamentworld.de
+www.filamentworld.de
+FW-TDS-ABS-DE · Stand 11/2026
