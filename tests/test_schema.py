@@ -45,3 +45,21 @@ def test_other_columns_are_added_and_dropped_ones_go(db: sqlite3.Connection) -> 
     assert "held_back" in columns(db, "sheet_checks")
     assert ("colors", "measured_hex") in DROPPED_COLUMNS
     assert ("sheet_checks", "held_back", "text") in OTHER_COLUMNS
+
+
+def test_a_column_that_may_now_be_null_is_loosened_and_its_rows_kept(db: sqlite3.Connection) -> None:
+    db.execute(
+        "create table measurements (filament_id text not null, position integer not null, property text not null,"
+        " direction text, value real not null, plus_minus real, unit text not null, standard text,"
+        " source text not null, primary key (filament_id, position))"
+    )
+    db.execute("insert into measurements values ('pla', 0, 'tensile_strength', 'XY', 50, 2, 'MPa', 'ISO 527', 'maker')")
+    _migrate_table(db, BY_NAME["measurements"])
+    assert set(columns(db, "measurements")) == {name for name, _ in BY_NAME["measurements"].columns}
+    row = db.execute("select value, plus_minus, approximate, made from measurements").fetchone()
+    assert tuple(row) == (50, 2, 0, None)
+    db.execute(
+        "insert into measurements (filament_id, position, property, unit, source, value, low) values"
+        " ('pla', 1, 'melting_temperature', '°C', 'maker', null, 150)"
+    )
+    assert "measurements_before" not in {str(row[0]) for row in db.execute("select name from sqlite_master")}
