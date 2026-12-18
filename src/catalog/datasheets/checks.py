@@ -8,8 +8,10 @@ up, fails them.
 2. The quote states the result: its value, its ± and its unit are the row's result, taken apart
    from its label, standards and test conditions by catalog.datasheets.rows, and its direction is in
    the row. A number that is only a test condition, such as the 2.16 kg load of a melt flow rate, is not it.
-3. Every value is within what that property can be for a filament.
-4. A result agrees with the Open Filament Database's, where both have the same one.
+3. Every value is within what that property can be for a filament, give or take
+   :data:`TEMPERATURE_SLACK` for a temperature.
+4. A result agrees with the Open Filament Database's, where both have the same one: as one of them
+   rounds to the other, or within :data:`TEMPERATURE_SLACK` for a temperature.
 5. A result that depends on how its test piece was made has the sheet's word that the pieces were
    printed (catalog.datasheets.vocabulary.needs_printed_specimen), or names the direction it was
    printed in, on a sheet that does not say its pieces were injection moulded and whose reader does
@@ -77,7 +79,7 @@ _bounds: dict[str, _Bound] = {
     "tensile_strength": _Bound("MPa", 1, 250),
     "tensile_modulus": _Bound("MPa", 1, 25000),
     "tensile_strength_yield": _Bound("MPa", 1, 250),
-    "elongation_at_yield": _Bound("%", 0.1, 100),
+    "elongation_at_yield": _Bound("%", 0.1, 1500),
     "flexural_strength": _Bound("MPa", 1, 400),
     "flexural_modulus": _Bound("MPa", 1, 25000),
     "elongation_at_break": _Bound("%", 0.1, 1500),
@@ -95,12 +97,12 @@ _bounds: dict[str, _Bound] = {
     "water_absorption": _Bound("%", 0, 20),
 }
 
-#: What a setting can be.
+#: What a setting can be: wide enough for PCL's 75 °C nozzle, PEEK's 520 °C one and PEI's 160 °C bed.
 _settings: dict[str, tuple[float, float]] = {
     "density": (0.7, 5),
-    "nozzle": (150, 500),
-    "bed": (0, 150),
-    "chamber": (0, 100),
+    "nozzle": (60, 550),
+    "bed": (0, 180),
+    "chamber": (0, 150),
     "drying_temperature": (30, 150),
     "drying_hours": (0.5, 48),
     "fan": (0, 100),
@@ -121,6 +123,10 @@ _setting_units: dict[str, str] = {
     "min_nozzle": "mm",
 }
 
+#: How far past a bound, or apart from the Open Filament Database's, a temperature may be: a sheet
+#: rounds its temperatures, and a degree or two either way is no error.
+TEMPERATURE_SLACK = 2.0
+
 #: Why check 5 holds back a result whose sheet's statement of how its pieces were printed its reader doubts.
 DOUBTED = "it depends on its test piece, and its reader doubts how the sheet says they were printed"
 
@@ -136,6 +142,27 @@ def _squeeze(text: str) -> str:
 def _unit_key(text: str) -> str:
     """A unit as plain letters, so "kJ/m²" and "kJ/m2" are one unit."""
     return re.sub(r"\s+", "", text.replace("㎡", "m2").replace("²", "2").replace("³", "3")).lower()
+
+
+def _outside(value: float, low: float, high: float, unit: str | None) -> bool:
+    """Whether ``value`` is outside ``low`` to ``high``, give or take :data:`TEMPERATURE_SLACK` for a temperature."""
+    slack = TEMPERATURE_SLACK if unit == "°C" else 0
+    return value < low - slack or value > high + slack
+
+
+def _decimals(number: float) -> int:
+    """How many decimals ``number`` is written with: 2 for 33.25, 0 for 33."""
+    written = repr(float(number))
+    return 0 if "e" in written or written.endswith(".0") else len(written.split(".")[1])
+
+
+def _agrees(theirs: float, ours: float, unit: str) -> bool:
+    """Whether two results are the same as one or the other rounds them: 33 and 33.4, or two
+    temperatures within :data:`TEMPERATURE_SLACK`."""
+    if unit == "°C" and abs(theirs - ours) <= TEMPERATURE_SLACK:
+        return True
+    places = min(_decimals(theirs), _decimals(ours))
+    return _same(round(theirs, places), round(ours, places))
 
 
 def _js(number: float) -> str:
@@ -232,7 +259,7 @@ def _bound_problems(property_: str, value: float, unit: str) -> list[str]:
         return [f"{property_} is not a property these checks know"]
     if bound.unit != unit:
         return [f"{property_} should be in {bound.unit}, not {unit}"]
-    if value < bound.min or value > bound.max:
+    if _outside(value, bound.min, bound.max, unit):
         return [f"{_js(value)} {unit} is outside {_js(bound.min)} to {_js(bound.max)}"]
     return []
 
@@ -245,7 +272,7 @@ def _setting_problems(record: DatasheetRecord) -> list[Problem]:
         bound = _settings.get(field)
         if value is None or bound is None:
             return
-        if value < bound[0] or value > bound[1]:
+        if _outside(value, bound[0], bound[1], _setting_units.get(field)):
             reason = f"{_js(value)} is outside {_js(bound[0])} to {_js(bound[1])}"
             problems.append(Problem(field, None, reason, value=value))
 
@@ -276,7 +303,7 @@ def _disagreement(result: Measurement, ofdb: OfdbFilament | None) -> str | None:
     """Check 4: the database's result for the same property and direction, when it differs."""
     for theirs in (ofdb or {}).get("mechanical") or []:
         if _same_result(theirs, result):
-            if _same(theirs["value"], result["value"]):
+            if _agrees(theirs["value"], result["value"], result["unit"]):
                 return None
             return f"the Open Filament Database gives {_js(theirs['value'])} {theirs['unit']}"
     return None
