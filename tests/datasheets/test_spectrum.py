@@ -148,6 +148,8 @@ class TestItsResults:
             "elongation_at_break": 15,
             "tensile_modulus": 432.8,
             "flexural_modulus": 2493,
+            # 2,09 J/cm2.
+            "impact_strength": 20.9,
         }
         assert [(each["property"], each["direction"]) for each in TOUGH["measurements"]][:2] == [
             ("melt_flow_rate", None),
