@@ -55,17 +55,34 @@ def keep_printed(
     """
     specimen = reading["specimen"]
     specimen_printed = specimen is not None and specimen["process"] == "printed"
+    # A direction is no evidence on a sheet that says its pieces were moulded, or one its reader doubts.
+    evidence = specimen_printed, moulded or doubt is not None
+    holding = doubt is not None or failed is not None
     kept: list[Measurement] = []
     for result in reading["measurements"]:
-        if not needs_printed_specimen(result["property"]) or result.get("made", "printed") != "printed":
-            kept.append(result)
-        elif printed(result, specimen_printed, moulded or doubt is not None):
-            kept.append({**result, "made": "printed"})
-        elif doubt is not None or failed is not None:
+        labelled = _labelled(result, evidence, moulded, holding)
+        if labelled is None:
             _hold(reading, result, doubt, failed)
         else:
-            kept.append({**result, "made": "moulded" if moulded else None})
+            kept.append(labelled)
     reading["measurements"] = kept
+
+
+def _labelled(result: Measurement, evidence: tuple[bool, bool], moulded: bool, holding: bool) -> Measurement | None:
+    """``result`` labelled with how its pieces were made; ``None`` when it needed the sheet's word that
+    they were printed and its reader is ``holding`` it back. ``evidence`` is :func:`printed`'s: whether
+    the sheet says its pieces were printed, and whether a direction is no evidence on it."""
+    if _labelled_already(result):
+        return result
+    if printed(result, *evidence):
+        return {**result, "made": "printed"}
+    return None if holding else {**result, "made": "moulded" if moulded else None}
+
+
+def _labelled_already(result: Measurement) -> bool:
+    """Whether a result needs no label: it does not depend on its test piece, or its reader labelled
+    it otherwise than printed."""
+    return not needs_printed_specimen(result["property"]) or result.get("made", "printed") != "printed"
 
 
 def _hold(reading: Reading | DatasheetRecord, result: Measurement, doubt: str | None, failed: str | None) -> None:
