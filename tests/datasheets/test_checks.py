@@ -9,6 +9,7 @@ from catalog.datasheets.checks import (
     OfdbFilament,
     OfdbResult,
     Problem,
+    _agrees,
     _bound_problems,
     _direction_problems,
     _dropped,
@@ -124,6 +125,21 @@ class TestTheChecks:
         record["density"] = 10.5
         assert reasons(record) == ["10.5 is outside 0.7 to 5", "its lowest, 270, is above its highest, 240"]
 
+    def test_pass_settings_of_high_and_low_temperature_filaments_and_a_temperature_a_degree_or_two_out(self) -> None:
+        record = abs_()
+        # PCL's nozzle, PEEK's and PEI 1010's bed, all real; and a nozzle 2 °C past what one can be.
+        for nozzle, bed in [((75, 85), (0, 50)), ((450, 520), (120, 160)), ((58, 552), (0, 182))]:
+            record["nozzle"] = {"min": nozzle[0], "max": nozzle[1]}
+            record["bed"] = {"min": bed[0], "max": bed[1]}
+            assert reasons(record) == []
+        record["nozzle"] = {"min": 200, "max": 553}
+        assert reasons(record) == ["553 is outside 60 to 550"]
+
+    def test_a_temperature_result_a_degree_or_two_out_passes_and_any_other_does_not(self) -> None:
+        assert _bound_problems("heat_deflection_18", 351.5, "°C") == []
+        assert _bound_problems("heat_deflection_18", 353, "°C") == ["353 °C is outside 20 to 350"]
+        assert _bound_problems("tensile_strength", 251, "MPa") == ["251 MPa is outside 1 to 250"]
+
     def test_fail_a_result_the_open_filament_database_gives_otherwise(self) -> None:
         ofdb: OfdbFilament = {
             "mechanical": [{"property": "tensile_strength", "direction": "XY", "value": 35, "unit": "MPa"}]
@@ -131,6 +147,17 @@ class TestTheChecks:
         assert [problem.reason for problem in check(abs_(), SHEET, ofdb)] == ["the Open Filament Database gives 35 MPa"]
         ofdb = {"mechanical": [{"property": "tensile_strength", "direction": "XY", "value": 33, "unit": "MPa"}]}
         assert check(abs_(), SHEET, ofdb) == []
+
+    def test_a_result_agrees_with_the_databases_as_one_rounds_the_other_or_a_temperature_within_two_degrees(
+        self,
+    ) -> None:
+        assert _agrees(33, 33.4, "MPa")
+        assert _agrees(33.25, 33.2, "MPa")
+        assert not _agrees(33, 33.6, "MPa")
+        assert not _agrees(33.1, 33.4, "MPa")
+        assert _agrees(60, 62, "°C")
+        assert _agrees(60, 58.5, "°C")
+        assert not _agrees(60, 63, "°C")
 
     @pytest.mark.parametrize("load", ["2.16", "2,16"], ids=["decimal-point", "decimal-comma"])
     def test_fail_a_number_the_quote_gives_as_a_test_condition_not_as_its_result(self, load: str) -> None:
@@ -394,7 +421,7 @@ class TestTheStepsOfTheChecks:
         record["bed"] = {"min": 200, "max": 90}
         record["drying"] = {"temperature": 500, "hours": 4}
         failed = {
-            "bed": [Problem("bed", None, "200 is outside 0 to 150", value=200)],
+            "bed": [Problem("bed", None, "200 is outside 0 to 180", value=200)],
             "drying_temperature": [Problem("drying_temperature", None, "500 is outside 30 to 150", value=500)],
         }
         assert _dropped_parts(record, failed) == [
@@ -413,7 +440,7 @@ class TestTheStepsOfTheChecks:
             "plus_minus": None,
             "unit": "°C",
             "source_quote": None,
-            "reason": "dropped with the rest of its bed setting: 200 is outside 0 to 150",
+            "reason": "dropped with the rest of its bed setting: 200 is outside 0 to 180",
             "kind": "failed_check",
         }
 

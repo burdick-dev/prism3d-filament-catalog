@@ -186,8 +186,8 @@ def test_a_value_that_fails_a_check_is_held_back_as_a_failure_and_a_setting_with
         ("nozzle", 190, "°C", None, "failed_check"),
     ]
     assert held["held_back"][0]["reason"].endswith("the quote is not in the sheet")
-    assert held["held_back"][1]["reason"] == "600 is outside 150 to 500"
-    assert held["held_back"][2]["reason"] == "dropped with the rest of its nozzle setting: 600 is outside 150 to 500"
+    assert held["held_back"][1]["reason"] == "600 is outside 60 to 550"
+    assert held["held_back"][2]["reason"] == "dropped with the rest of its nozzle setting: 600 is outside 60 to 550"
 
 
 def test_a_value_held_back_only_by_check_5_keeps_the_kind_of_its_rule() -> None:
