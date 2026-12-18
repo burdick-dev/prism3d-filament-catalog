@@ -1,0 +1,45 @@
+rPETg
+Prints like PLA, strong like ABS. Perfect hybrid.
+Description
+Polyethylene terephthalate – or PET for short – is a common plastic. PETg is becoming an
+emerging filament; combining the printing ease of PLA with the strength and durability of ABS.
+PET plastic originates from non-renewable sources, and recycling rates remain low, which adds
+to the already large-scale problem of waste plastic. To combat this, Filamentive rPETg is made
+from recycled PET waste streams, such as plastic food containers and drinks bottles. Our PET
+filament also features glycol – hence the ‘g’ – which prevents undesirable crystallisation effects
+that cause standard PET to become brittle. Overall, rPETg is strong, does not warp, and is
+odour neutral; a perfect all-rounder, ideal for those strong and durable parts. It is even safe for
+food contact!
+Test Method Typical Value
+Physical Properties
+Specific Gravity ISO 1183 1.27 g/cc
+Melt Flow Rate ISO 1133 6.4 gr/10 min
+Moisture
+Absorption
+ISO 62 1104 ppm
+Test Method Typical Value
+Mechanical
+Properties
+Impact Strength ISO 179 8.1 kJ/m2
+Tensile Strength at
+Yield
+ISO 527 50.4 MPa
+Strain at Yield ISO 527 5.9%
+Strain at Break ISO 527 22.7%
+Tensile Modulus ISO 527 2020 MPa
+Flexural Modulus ISO 178 2050 MPa
+Flexural Strength ISO 178 69 MPa
+Rockwell Hardness ASTM D785 105
+Test Method Typical Value
+Thermal Properties
+Printing
+Temperature
+- 195-235°C
+Heat Deflection
+Temperature
+ASTM 648 70°C
+Filament
+Specifications
+Diameter Tolerance Roundness
+1.75mm ± 0.05mm >95%
+2.85mm ± 0.05mm >95%

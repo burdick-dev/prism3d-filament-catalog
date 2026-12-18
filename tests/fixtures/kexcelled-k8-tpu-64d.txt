@@ -1,0 +1,80 @@
+- 1 -
+Characteristic:
+UV stabilized|Oil and grease resistance|high elasticity|high hardness.
+IDENTFICATION OF THE MATERIAL
+Trade name THE K8™ TPU 64D
+Chemical name Thermoplastic polyurethanes
+Use 3D Printing
+Origin KEXCELLED
+GUIDELINE FOR PRINT SETTINGS
+Nozzle temperature 220~240℃
+Bed temperature 35~55℃
+Bed modification PEI frosted board
+Active cooling fan ON,50%~100%
+Layer height 0.2mm
+Shell thickness ≥0.8mm
+Print speed ≤150mm/s
+Settings are based on a 0.4mm nozzle.
+MATERIAL PROPERTIES Test Method
+Melt flow rate (MFR) 1 40~50g/10min ISO 1133
+Heat deflection temperature(HDT)2 / ISO 75
+Vicat softening temperature(VST)3 / ISO 306
+density 1.22~1.24g/cm3 ISO 1183
+hardness 65D GB/T 531.1
+resilience 35% GB/T 1681-2009
+Odor Odorless /
+Solubility Insoluble in water /
+1.test conditions: T= 210℃; m= 2.16kg.
+2. test conditions:0.45MPa;120℃/h.
+3. test conditions:10N; 120℃/h.
+TECHNICAL DATA SHEET
+KEXCELLED THE K8
+™
+TPU 64D
+Product code: Revision Number： Revision date: TDS No.:
+THE K8™ TPU 64D 05 08/02/2025 KT035
+- 2 -
+MECHANICAL PROPERTIES|TENSILE TEST Test Method ISO 527
+All test specimens were printed using a
+BambuLab X1C under the following
+conditions：
+Printing temperature: 230℃
+Heated bed temperature：35℃
+Print speed：162.5mm/s
+Shell thickness：1.2mm
+Infill under 45° Printed
+horizontal
+X,Y-axis
+Printed
+horizontal
+X,Z-axis
+Printed
+horizontal
+Z,X-axis1
+Infill 100% 100% 100%
+Tensile strength（Mpa） 30~35 33~37 15~20
+Elongation at break（%） 540~550 490~500 210~220
+MECHANICAL PROPERTIES|IMPACT TEST Test Method ISO 179
+The same conditions as tensile test.
+1→impact direction
+Infill 100% 100% 100%
+Impact strength（KJ/m2） - - 20~25
+Notch impact strength2（KJ/m2） 62~66 - 4~8
+MECHANICAL PROPERTIES |FLEXURAL TEST Test Method ISO 178
+The same conditions as tensile test.
+1→bending direction
+Infill 100% 100% 100%
+Maximum force（Mpa） 5~10 1~5 1~5
+Flexural modulus（Mpa） 100~200 - -
+MECHANICAL PROPERTIES|TEAR TEST Test Method ASTMD 624
+The same conditions as tensile test.
+Infill 100%
+Tear strength（N/mm） 150~160
+- 3 -
+1. Z,X-axis test data are for reference only
+2. notch type: type A
+- 4 -
+FILAMENT SPECIFICATION Test Method
+Diameter 1.75mm 1.75±0.05mm EX1125
+Max roundness deviation（1.75） 0.05mm EX1125
+Net weight on reel 1kg EX1125

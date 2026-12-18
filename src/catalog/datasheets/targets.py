@@ -282,8 +282,9 @@ _fillers = {("carbon", "fiber"): "cf", ("glass", "fiber"): "gf"}
 _polyamides = frozenset({"pa", "pa6", "pa12", "pa66", "paht", "nylon"})
 
 #: A name's word, and the title's word that says the same: "Luminous" is "Glow", and Eryone's
-#: "High-Speed" filaments are "Hyper Speed" in its sheets' titles. "Matte" is Spectrum's "MATT".
-_same_as = {"luminous": "glow", "high": "hyper", "matte": "matt"}
+#: "High-Speed" filaments are "Hyper Speed" in its sheets' titles. "Matte" is Spectrum's "MATT", and
+#: "CF" Arianeplast's French "Carbone".
+_same_as = {"luminous": "glow", "high": "hyper", "matte": "matt", "cf": "carbone"}
 
 
 def _words(text: str, brand: str) -> list[str]:

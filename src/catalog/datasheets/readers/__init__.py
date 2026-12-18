@@ -12,6 +12,7 @@ from catalog.datasheets.checks import Doubts
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers.add_north import read_add_north
 from catalog.datasheets.readers.anycubic import read_anycubic
+from catalog.datasheets.readers.arianeplast import read_arianeplast
 from catalog.datasheets.readers.bambu import read_bambu
 from catalog.datasheets.readers.bambu_tds import read_bambu_tds
 from catalog.datasheets.readers.devil_design import read_devil_design
@@ -21,10 +22,13 @@ from catalog.datasheets.readers.esun import read_esun
 from catalog.datasheets.readers.extrudr import read_extrudr
 from catalog.datasheets.readers.fiberlogy import read_fiberlogy
 from catalog.datasheets.readers.fiberthree import read_fiberthree
+from catalog.datasheets.readers.filamentive import read_filamentive
+from catalog.datasheets.readers.filamentworld import read_filamentworld
 from catalog.datasheets.readers.fillamentum import read_fillamentum
 from catalog.datasheets.readers.formfutura import read_formfutura
 from catalog.datasheets.readers.francofil import read_francofil
 from catalog.datasheets.readers.inslogic import read_inslogic
+from catalog.datasheets.readers.kexcelled import read_kexcelled
 from catalog.datasheets.readers.matterhackers import read_matterhackers
 from catalog.datasheets.readers.mosaic import read_mosaic
 from catalog.datasheets.readers.nebula import read_nebula
@@ -48,6 +52,7 @@ from catalog.datasheets.readers.threedfuel import read_3d_fuel
 from catalog.datasheets.readers.threedjake import read_3djake
 from catalog.datasheets.readers.threedpc import read_3d_printing_canada
 from catalog.datasheets.readers.threedxtech import read_threedxtech
+from catalog.datasheets.readers.voxel import read_voxel
 from catalog.datasheets.record import Columns, Reading
 
 #: Reads a sheet from its text and its pieces of text with where they sit, or ``None`` when the sheet
@@ -92,6 +97,11 @@ READERS: dict[str, Reader] = {
     "MatterHackers": lambda text, _: read_matterhackers(text),
     "Mosaic": lambda text, _: read_mosaic(text),
     "Proteor Print": lambda text, _: read_proteor(text),
+    "Filamentive": lambda text, _: read_filamentive(text),
+    "kexcelled": lambda text, _: read_kexcelled(text),
+    "Voxel PLA": lambda text, _: read_voxel(text),
+    "Filamentworld": lambda text, _: read_filamentworld(text),
+    "Arianeplast": lambda text, _: read_arianeplast(text),
     "Polymaker": _read_polymaker,
     # The brands Polymaker sells under, which the database lists apart from it.
     "Fiberon": _read_polymaker,

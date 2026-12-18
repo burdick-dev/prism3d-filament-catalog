@@ -1,0 +1,47 @@
+TECHNICAL DATA SHEET
+Disclaimer
+The information provided in this datasheet is correct to the best of Filamentive Limited’s knowledge and is intended for
+reference purposes only. The user assumes all responsibility for the use of all information and shall verify quality /
+properties as required for their specific use case. Filamentive Limited shall not be made liable for any damage, injury
+or loss induced from the use of materials in any application.
+www.filamentive.com Date of publication: April 2025
+rPLA
+Recycled Origin, Unrivalled Quality
+Description
+Short for polyactic acid, PLA is a bioplastic derived from plant-based sources. However,
+PLA production is depleting natural resources faster than they can be replenished. To
+address this issue, we have pioneered rPLA 3D printer filament, still boasting the same
+great PLA features such as; Low warping, limited smell and premium print quality – but
+with the added benefit of being produced from factory waste streams as opposed to virgin
+pellets. All users of rPLA can feel good about reducing environmental impact, whilst
+being confident that the print quality will still be one of the best on the market!
+Test Method Typical Value
+Physical Properties
+Specific Gravity D792 1.24 g/cm3
+Melt Flow Rate
+(210°C, 2.16kg)
+D12386 6 g/10min
+Test Method Typical Value
+Mechanical
+Properties
+Tensile Strength at
+Break
+D882 53 MPa
+Tensile Yield
+Strength
+D882 60 MPa
+Tensile Modulus D882 3.5 GPa
+Tensile Elongation D882 6.00%
+Notched Izod
+Impact
+D256 16 J/m
+Flexural Strength D790 83 MPa
+Flexural Modulus D790 3.8 MPa
+Test Method Typical Value
+Thermal Properties
+Heat Distortion
+Temperature
+E2092 55 °C
+Glass Transition
+Temperature
+D3418 55 – 60 °C
