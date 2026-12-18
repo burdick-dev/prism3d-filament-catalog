@@ -1,0 +1,89 @@
+TECHNICAL DATA SHEET
+TDS-PLA-BUD-175 · Rev 1.0 · 2026-10-16
+B U D G E T F I L A M E N T · P L A
+3D Printing Canada Budget PLA Filament – 1.75 mm
+Dependable, easy-printing PLA for everyday parts, prototypes and high-volume printing.
+DENSITY
+1.26 g/cm³
+TENSILE STRENGTH
+58 MPa
+HEAT DEFLECTION
+53.6 °C
+NOZZLE TEMP
+190–230 °C
+PRODUCT DESCRIPTION
+3D Printing Canada Budget PLA is a general-purpose polylactic acid (PLA) filament engineered for FDM/FFF printing. It prints
+at low temperatures with minimal warping and no enclosure, and is rated for print speeds up to 300 mm/s on modern high-
+speed printers. With a tensile strength of 58 MPa and a flexural modulus of about 3.1 GPa it produces stiff, accurate parts with a
+clean finish. Like all standard PLA it is more brittle than PETG or ABS and softens at around 55 °C (heat deflection 53.6 °C at
+0.45 MPa), so it is best suited to parts that will not see sustained heat.
+KEY FEATURES
+Easy to print Low warping No enclosure required
+High-speed capable (up to 300 mm/s) High stiffness
+Sealed with desiccant
+TYPICAL APPLICATIONS
+Prototypes & concept models Display models & figurines
+Jigs, fixtures & templates Educational & classroom printing
+Print farms & high-volume jobs Low-load household parts
+FILAMENT SPECIFICATIONS
+Nominal Diameter 1.75 mm Diameter Tolerance ± 0.05 mm
+Net Weight 1 kg or 3 kg (by listing) Material Status Commercial: Active
+MATERIAL PROPERTIES
+PROPERTY TYPICAL VALUE UNIT TEST METHOD
+PHYSICAL
+Density 1.26 g/cm³ ISO 1183
+Melt Mass-Flow Rate (190 °C / 2.16 kg) 6.0 g/10 min ISO 1133
+Moisture Absorption (23 °C, 50 % RH) 0.25 % ISO 62
+MECHANICAL
+Tensile Strength at Yield 58 MPa ISO 527
+Elongation at Break 8.3 % ISO 527
+Flexural Strength 98 MPa ISO 178
+Flexural Modulus 3099 MPa ISO 178
+IMPACT
+Charpy Impact Strength 3.9 kJ/m² ISO 179
+Layer Adhesion — Impact Strength (Z direction) ¹ 3.1 kJ/m² ISO 179
+THERMAL
+Melting Temperature 160 °C DSC, 10 °C/min
+Vicat Softening Temperature 57.6 °C ISO 306
+Heat Deflection Temperature (0.45 MPa) 53.6 °C ISO 75
+3D Printing Canada · www.3dprintingcanada.com | 3D Printing USA · www.3dprintingusa.com TDS-PLA-BUD-175 Rev 1.0 Page 1 of 2
+BUDGET PLA FILAMENT – 1.75 mm
+TDS-PLA-BUD-175 · Rev 1.0
+RECOMMENDED PRINT SETTINGS
+SETTING RECOMMENDED
+Nozzle Temperature 190 – 230 °C
+Bed Temperature 55 – 65 °C (glue stick
+recommended)
+Print Speed Up to 300 mm/s
+Cooling Fan 50 – 100 %
+Retraction Speed 40 – 60 mm/s
+Build Surface PEI, glass, BuildTak® or blue
+tape
+Nozzle Size 0.2 – 0.8 mm
+Raft Separation
+Distance
+0.5 – 1.5 mm
+Bambu Lab AMS Compatible (supplied spools)
+Printing Tips
+Start around 210 °C and adjust in 5 °C steps: go hotter for
+high-speed printing, cooler for fine detail.
+Run the part-cooling fan high for sharp overhangs and
+bridges; reduce it for the first 1–3 layers to improve bed
+adhesion.
+If printing in an enclosed printer, open the door or lid.
+Excess chamber heat can soften PLA in the hot end and
+cause heat creep and jams.
+PLA parts soften near 55 °C. Avoid hot cars, dishwashers
+and direct summer sun for functional parts.
+DRYING & STORAGE
+Drying 47 – 50 °C for 4 – 6 hours if moisture is suspected
+Storage Cool and dry (15 – 25 °C), sealed with desiccant, away from UV light
+Packaging Each spool is sealed and packed with silica gel desiccant
+NOTES
+Values are typical properties and are not to be construed as specifications.
+Properties of 3D-printed parts vary with print orientation, infill, layer height and settings.
+¹ Impact strength of specimens printed in the Z (layer) direction, an indicator of layer adhesion.
+Recommended print settings are starting points; fine-tune for your specific printer.
+The information in this data sheet is based on our current knowledge and is provided in good faith. It does not constitute a warranty of properties or
+fitness for a particular purpose. Users are responsible for determining the suitability of this material for their application.
+3D Printing Canada · www.3dprintingcanada.com | 3D Printing USA · www.3dprintingusa.com TDS-PLA-BUD-175 Rev 1.0 Page 2 of 2

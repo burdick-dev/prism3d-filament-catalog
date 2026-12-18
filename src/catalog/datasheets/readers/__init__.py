@@ -25,6 +25,8 @@ from catalog.datasheets.readers.fillamentum import read_fillamentum
 from catalog.datasheets.readers.formfutura import read_formfutura
 from catalog.datasheets.readers.francofil import read_francofil
 from catalog.datasheets.readers.inslogic import read_inslogic
+from catalog.datasheets.readers.matterhackers import read_matterhackers
+from catalog.datasheets.readers.mosaic import read_mosaic
 from catalog.datasheets.readers.nebula import read_nebula
 from catalog.datasheets.readers.ninjatek import read_ninjatek
 from catalog.datasheets.readers.nobufil import read_nobufil
@@ -34,6 +36,7 @@ from catalog.datasheets.readers.polymaker import read_cospla, read_polymaker
 from catalog.datasheets.readers.polymaker_layout import read_polymaker_layout
 from catalog.datasheets.readers.polymaker_panchroma import read_panchroma
 from catalog.datasheets.readers.prima import read_prima
+from catalog.datasheets.readers.proteor import read_proteor
 from catalog.datasheets.readers.protopasta import read_protopasta
 from catalog.datasheets.readers.prusament import read_prusament
 from catalog.datasheets.readers.siddament import read_siddament
@@ -43,6 +46,7 @@ from catalog.datasheets.readers.spectrum import read_spectrum, read_the_filament
 from catalog.datasheets.readers.sunlu import read_sunlu
 from catalog.datasheets.readers.threedfuel import read_3d_fuel
 from catalog.datasheets.readers.threedjake import read_3djake
+from catalog.datasheets.readers.threedpc import read_3d_printing_canada
 from catalog.datasheets.readers.threedxtech import read_threedxtech
 from catalog.datasheets.record import Columns, Reading
 
@@ -84,6 +88,10 @@ READERS: dict[str, Reader] = {
     "Fillamentum": lambda text, _: read_fillamentum(text),
     "Francofil": lambda text, _: read_francofil(text),
     "NinjaTek": lambda text, _: read_ninjatek(text),
+    "3D Printing Canada": lambda text, _: read_3d_printing_canada(text),
+    "MatterHackers": lambda text, _: read_matterhackers(text),
+    "Mosaic": lambda text, _: read_mosaic(text),
+    "Proteor Print": lambda text, _: read_proteor(text),
     "Polymaker": _read_polymaker,
     # The brands Polymaker sells under, which the database lists apart from it.
     "Fiberon": _read_polymaker,
