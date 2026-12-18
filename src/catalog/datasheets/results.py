@@ -4,9 +4,10 @@ A reader finds its sheet's rows; these take each row through the shared row read
 (catalog.datasheets.rows) into the reading, so every maker's results are kept the same way.
 """
 
+import re
 from collections.abc import Callable, Iterable
 
-from catalog.datasheets.record import DatasheetRecord, Direction, HeldBack, Kind, Measurement, Reading, held
+from catalog.datasheets.record import DatasheetRecord, Direction, HeldBack, Kind, Measurement, Reading, held, reading
 from catalog.datasheets.rows import label_of, read_row
 
 #: Why a row that cannot be read as one exact result is held back.
@@ -58,6 +59,18 @@ def take_rows(read: Reading, rows: Iterable[str], direction: Callable[[str], Dir
     seen: set[str] = set()
     for row in rows:
         take_row(read, row, seen, direction=None if direction is None else direction(row))
+
+
+def table_of(
+    text: str, title: re.Pattern[str], table: re.Pattern[str], version: re.Pattern[str]
+) -> tuple[Reading, list[str]] | None:
+    """A sheet titled by ``title``'s first group and versioned by ``version``'s, if it matches, with
+    the lines of ``table``'s first group; ``None`` when it has no such title or table."""
+    named, found = title.search(text), table.search(text)
+    if named is None or found is None:
+        return None
+    versioned = version.search(text)
+    return reading(named[1], None if versioned is None else versioned[1]), found[1].splitlines()
 
 
 def stated(

@@ -7,10 +7,10 @@ pieces were printed in the Z direction, so that result is kept as Z.
 
 import re
 
-from catalog.datasheets.record import Reading, reading
-from catalog.datasheets.results import take_rows
+from catalog.datasheets.record import Reading
+from catalog.datasheets.results import table_of, take_rows
 from catalog.datasheets.specimens import keep_printed
-from catalog.datasheets.text import group_of, normalize, setting_of
+from catalog.datasheets.text import normalize, setting_of
 
 _title = re.compile(r"^3D Printing Canada (.+?) Filament - [\d.]+ mm$", re.MULTILINE)
 _version = re.compile(r"^TECHNICAL DATA SHEET\n\S+ · Rev (\S+) ·", re.MULTILINE)
@@ -22,12 +22,12 @@ _z_note = "¹ Impact strength of specimens printed in the Z (layer) direction"
 def read_3d_printing_canada(text: str) -> Reading | None:
     """The sheet's text as read from the PDF, or ``None`` when it is not this template."""
     text = normalize(text)
-    named, table = _title.search(text), _rows.search(text)
-    if named is None or table is None:
+    found = table_of(text, _title, _rows, _version)
+    if found is None:
         return None
-    read = reading(named[1], group_of(_version, text))
+    read, rows = found
     z_said = _z_note in text
-    take_rows(read, table[1].splitlines(), lambda row: "Z" if z_said and _z_row.search(row) else None)
+    take_rows(read, rows, lambda row: "Z" if z_said and _z_row.search(row) else None)
     keep_printed(read)
     _take_settings(read, text)
     return read

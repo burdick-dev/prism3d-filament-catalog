@@ -1,0 +1,38 @@
+import re
+
+from catalog.datasheets.record import reading
+from catalog.datasheets.results import NOT_EXACT, table_of, take_row, take_rows
+
+
+def test_a_row_is_kept_passed_over_or_listed_as_not_exact() -> None:
+    read = reading("PLA", None)
+    seen: set[str] = set()
+    take_row(read, "Density 1.24 g/cm3 ISO 1183", seen)
+    take_row(read, "Colour Black", seen)
+    take_row(read, "Tensile Strength 40 - 50 MPa ISO 527", seen)
+    assert read["density"] == 1.24
+    assert read["unparsed"] == ["Tensile Strength 40 - 50 MPa ISO 527"]
+    assert {each["reason"] for each in read["held_back"]} == {NOT_EXACT}
+
+
+def test_a_direction_given_for_a_row_is_its_results() -> None:
+    read = reading("PLA", None)
+    rows = ["Tensile Strength 40 MPa ISO 527", "Impact Strength (Z direction) 3.1 kJ/m2 ISO 179"]
+    take_rows(read, rows, lambda row: "Z" if "Z direction" in row else None)
+    assert [(each["property"], each["direction"]) for each in read["measurements"]] == [
+        ("tensile_strength", None),
+        ("impact_strength", "Z"),
+    ]
+
+
+def test_a_table_is_its_title_version_and_rows_or_none() -> None:
+    title, table, version = (
+        re.compile(r"^Sheet (.+)$", re.M),
+        re.compile(r"^Rows\n(.+)", re.S | re.M),
+        re.compile(r"v(\d)"),
+    )
+    found = table_of("Sheet PLA v2\nRows\nDensity 1.24 g/cm3\nMelt 6 g/10 min", title, table, version)
+    assert found is not None
+    read, rows = found
+    assert (read["title"], read["version"], rows) == ("PLA v2", "2", ["Density 1.24 g/cm3", "Melt 6 g/10 min"])
+    assert table_of("Sheet PLA", title, table, version) is None
