@@ -287,7 +287,8 @@ def _direction_problems(direction: str | None, quote: str) -> list[str]:
     # name their pieces "Flat" or "Edge", loaded along their layers, X-Y, or "Vertical", upright, Z;
     # Prusament's "Vertical xz" pieces stand on edge and are not Z.
     # 3D-Fuel's "ZX Axis" names the orientation as ISO/ASTM 52921 does: its length is along Z, upright.
-    if direction == "XY" and not re.search(r"X\s*[-/]?\s*Y|\bx-y\b|\b(?:Horizontal|Flat|Edge)\b", quote):
+    # kexcelled writes "X,Y-axis".
+    if direction == "XY" and not re.search(r"X\s*[-/,]?\s*Y|\bx-y\b|\b(?:Horizontal|Flat|Edge)\b", quote):
         return ["the quote does not say X-Y"]
     if direction == "Z" and not re.search(r"(?<![A-Za-z])Z(?![A-Za-z])|\bVertical\b(?!\s*xz)|\bZX Axis\b", quote):
         return ["the quote does not say Z"]

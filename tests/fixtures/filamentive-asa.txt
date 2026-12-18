@@ -1,0 +1,36 @@
+(cid:31)(cid:30)(cid:31)
+(cid:31)(cid:30)(cid:29)(cid:28)(cid:27)(cid:29)(cid:26)(cid:25)(cid:29)(cid:24)(cid:23)(cid:28)(cid:22)(cid:21)(cid:20)(cid:19)(cid:18)(cid:29)(cid:17)(cid:23)(cid:28)(cid:25)(cid:16)(cid:26)(cid:28)(cid:23)(cid:30)(cid:29)(cid:28)(cid:16)(cid:15)(cid:23)(cid:14)(cid:16)(cid:16)(cid:26)(cid:13)
+(cid:31)(cid:30)(cid:29)(cid:28)(cid:27)(cid:26)(cid:25)(cid:24)(cid:26)(cid:23)(cid:22)
+(cid:12)(cid:11)(cid:12)(cid:28)(cid:25)(cid:29)(cid:19)(cid:23)(cid:15)(cid:26)(cid:29)(cid:13)(cid:28)(cid:18)(cid:19)(cid:17)(cid:10)(cid:28)(cid:16)(cid:25)(cid:28)(cid:23)(cid:30)(cid:29)(cid:28)(cid:13)(cid:19)(cid:18)(cid:29)(cid:28)(cid:9)(cid:26)(cid:16)(cid:9)(cid:29)(cid:26)(cid:23)(cid:21)(cid:29)(cid:13)(cid:28)(cid:19)(cid:13)(cid:28)(cid:16)(cid:15)(cid:26)(cid:28)(cid:26)(cid:12)(cid:8)(cid:11)(cid:28)–(cid:28)(cid:21)(cid:17)(cid:24)(cid:20)(cid:15)(cid:14)(cid:21)(cid:17)(cid:7)(cid:28)(cid:30)(cid:21)(cid:7)(cid:30)(cid:28)(cid:13)(cid:23)(cid:26)(cid:29)(cid:17)(cid:7)(cid:23)(cid:30)(cid:28)(cid:19)(cid:17)(cid:14)(cid:28)
+(cid:20)(cid:21)(cid:23)(cid:23)(cid:20)(cid:29)/(cid:17)(cid:16)(cid:28)(cid:6)(cid:19)(cid:26)(cid:9)(cid:28)–(cid:28)(cid:5)(cid:15)(cid:23)(cid:28)(cid:6)(cid:21)(cid:23)(cid:30)(cid:28)(cid:23)(cid:30)(cid:29)(cid:28)(cid:19)(cid:14)(cid:14)(cid:29)(cid:14)(cid:28)(cid:5)(cid:29)(cid:17)(cid:29)(cid:4)(cid:23)(cid:28)(cid:16)(cid:25)(cid:28)(cid:3)(cid:2)(cid:28)(cid:26)(cid:29)(cid:13)(cid:21)(cid:13)(cid:23)(cid:19)(cid:17)(cid:24)(cid:29)(cid:1)(cid:28)(cid:12)(cid:13)(cid:28)(cid:19)(cid:20)(cid:6)(cid:19)(cid:10)(cid:13)(cid:127)(cid:28)(cid:6)(cid:29)(cid:28)(cid:13)(cid:23)(cid:26)(cid:21)(cid:129)(cid:29)(cid:28)(cid:25)(cid:16)(cid:26)(cid:28)
+(cid:9)(cid:29)(cid:26)(cid:25)(cid:29)(cid:24)(cid:23)(cid:21)(cid:16)(cid:17)(cid:127)(cid:28)(cid:19)(cid:17)(cid:14)(cid:28)(cid:23)(cid:30)(cid:29)(cid:28)(cid:29)(cid:141)(cid:24)(cid:29)(cid:20)(cid:20)(cid:29)(cid:17)(cid:23)(cid:28)(cid:21)(cid:17)(cid:23)(cid:29)(cid:26)(cid:20)(cid:19)(cid:10)(cid:29)(cid:26)(cid:28)(cid:19)(cid:14)(cid:30)(cid:29)(cid:13)(cid:21)(cid:16)(cid:17)(cid:28)(cid:29)(cid:17)(cid:13)(cid:15)(cid:26)(cid:29)(cid:13)(cid:28)(cid:7)(cid:26)(cid:29)(cid:19)(cid:23)(cid:28)(cid:20)(cid:16)(cid:16)(cid:143)(cid:21)(cid:17)(cid:7)(cid:127)(cid:28)(cid:30)(cid:21)(cid:7)(cid:30)(cid:28)(cid:9)(cid:29)(cid:26)(cid:25)(cid:16)(cid:26)(cid:144)
+(cid:18)(cid:19)(cid:17)(cid:24)(cid:29)(cid:28)(cid:9)(cid:19)(cid:26)(cid:23)(cid:13)(cid:1)(cid:28)(cid:157)(cid:129)(cid:29)(cid:26)(cid:19)(cid:20)(cid:20)(cid:127)(cid:28)(cid:12)(cid:11)(cid:12)(cid:28)(cid:21)(cid:13)(cid:28)(cid:23)(cid:30)(cid:29)(cid:28)(cid:9)(cid:29)(cid:26)(cid:25)(cid:29)(cid:24)(cid:23)(cid:28)(cid:29)(cid:17)(cid:7)(cid:21)(cid:17)(cid:29)(cid:29)(cid:26)(cid:21)(cid:17)(cid:7)(cid:28)(cid:4)(cid:20)(cid:19)(cid:18)(cid:29)(cid:17)(cid:23)(cid:28)(cid:25)(cid:16)(cid:26)(cid:28)(cid:23)(cid:30)(cid:16)(cid:13)(cid:29)(cid:28)(cid:9)(cid:26)(cid:21)(cid:17)(cid:23)(cid:13)(cid:28)(cid:23)(cid:30)(cid:19)(cid:23)(cid:28)(cid:17)(cid:29)(cid:29)(cid:14)(cid:28)
+(cid:23)(cid:16)(cid:28)(cid:6)(cid:21)(cid:23)(cid:30)(cid:13)(cid:23)(cid:19)(cid:17)(cid:14)(cid:28)(cid:29)(cid:141)(cid:23)(cid:29)(cid:26)(cid:17)(cid:19)(cid:20)(cid:28)(cid:29)(cid:17)(cid:129)(cid:21)(cid:26)(cid:16)(cid:17)(cid:18)(cid:29)(cid:17)(cid:23)(cid:13)(cid:1)
+Test M ethod Typical Value
+Mechanical
+Properties
+Impact Strength ISO 179 18 kJ/ m2
+Tensile Modulus ISO 527 2020 MPa
+Strain at Yield ISO 527 47,5 MPa
+Strain at Break ISO 527 15%
+Test M ethod Typical Value
+Therm al Properties
+Printing
+Temperature
+-
+M elting
+Temperature
+ISO 294 230±10°C
+Vicat Softing
+Temperature
+ISO 306 98°C
+Filam ent
+Specifications
+Diameter Tolerance Roundness
+1.75mm ± 0.05m m >95%
+2.85mm ± 0.05m m >95%
+Test M ethod Typical Value
+Physical Properties
+Specific Gravity ISO 1183 1.11 g/ cc
+M elt Flow Rate ISO 294 245±10°C
+230 - 260°C

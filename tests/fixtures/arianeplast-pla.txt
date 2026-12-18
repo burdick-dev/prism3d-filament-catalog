@@ -1,0 +1,109 @@
+FICHE TECHNIQUE
+Filament PLA+
+Identifiant du document : TEC-PLA-001
+Révision : 1.0
+Date de révision : 8 août 2026
+Page : 1 sur 3
+1. Identification du produit et de la société
+Rubrique Valeur
+Producteur ARIANE-PLAST (SARL)
+Siège social 4 Terrasse de Bretagne, ZAC Les Terrasses de la Sarre, 57400 Sarrebourg, France
+Site de production 3 Terrasse d’Aquitaine, 57400 Sarrebourg, France
+SIREN 812 953 453
+Téléphone 03 87 25 66 94
+Courriel arianeplast@outlook.com
+Dénomination du produit Filament PLA+
+Usage prévu Consommable pour imprimante 3D à dépôt de fil fondu (FDM/FFF)
+2. Description
+Le PLA+ Ariane-Plast est un filament d’impression 3D FDM/FFF extrudé en France à partir d’une résine d’acide
+polylactique, un polymère issu de ressources végétales renouvelables.
+Il se distingue par une grande facilité de mise en œuvre : adhérence au plateau sans chauffage indispensable,
+faible retrait, absence d’odeur marquée à l’impression et bon rendu de détail. C’est le matériau de référence
+pour les pièces décoratives, les prototypes et les objets du quotidien.
+La gamme comprend également des variantes chargées, obtenues à partir de compounds intégrant 30 % de
+poudre de coquille d’huître ou de moule micronisée, issue de la filière française.
+3. Matière première mise en œuvre
+Rubrique Valeur
+Nature de la matière Acide polylactique (PLA), grade dédié au monofilament d’impression 3D
+Position tarifaire de la matière première 3907 70 00
+Origine de la matière première États-Unis
+Gammes chargées (huître, moule) Compounds PLA intégrant 30 % de poudre de coquille micronisée à 250 µm,
+issue de la filière française — position 3907 70 00, origine France
+Mélange-maître de coloration Origine France, incorporé à 3 % de la masse
+4. Fabrication et traçabilité
+Le filament est extrudé, calibré, bobiné, contrôlé et conditionné par Ariane-Plast sur son site de production de
+Sarrebourg.
+Chaque bobine fait l’objet d’un contrôle unitaire en fin de ligne, portant notamment sur le diamètre,
+l’ovalisation, la régularité du bobinage et le poids net, complété par un essai d’impression.
+Chaque bobine porte une étiquette comportant un numéro de lot unique, qui permet de remonter à sa
+production et au lot de matière première mis en œuvre.
+5. Caractéristiques du filament
+Rubrique Valeur
+Diamètres disponibles 1,75 mm et 2,85 mm (tolérance ± 0,03 mm)
+Conditionnements Bobines de 500 g, 1 kg, 2,3 kg et 8 kg
+Ariane-Plast — siège : 4 Terrasse de Bretagne, 57400 Sarrebourg — production : 3 Terrasse d’Aquitaine, 57400 Sarrebourg — TEC-PLA-001 rév. 1.0
+FICHE TECHNIQUE
+Filament PLA+
+Identifiant du document : TEC-PLA-001
+Révision : 1.0
+Date de révision : 8 août 2026
+Page : 2 sur 3
+Rubrique Valeur
+Position tarifaire du produit fini 3916 90
+6. Caractéristiques techniques de la matière
+Valeurs typiques du grade de matière mis en œuvre.
+Propriété Méthode d’essai Unité Valeur
+Densité ASTM D792 g/cm³ 1,24
+Indice de fluidité (210 °C / 2,16 kg) ASTM D1238 g/10 min 6
+Température de fusion (pic) ASTM D3418 °C 145 – 160
+Température de transition vitreuse ASTM D3418 °C 55 – 60
+Contrainte au seuil d’écoulement ASTM D882 MPa 60
+Résistance à la traction à la rupture ASTM D882 MPa 53
+Module en traction ASTM D882 GPa 3,6
+Allongement à la rupture ASTM D882 % 6
+Résilience Izod entaillé ASTM D256 J/m 16
+Résistance en flexion ASTM D790 MPa 83
+Module en flexion ASTM D790 GPa 3,8
+Température de fléchissement sous 0,45 MPa ASTM E2092 °C 55
+7. Paramètres d’impression recommandés
+Paramètre Valeur
+Température de buse 190 – 230 °C
+Température de plateau Non indispensable ; 50 – 70 °C selon la machine et la pièce
+Remarque Pour les gammes chargées huître et moule, une buse de diamètre 0,5 mm
+minimum est nécessaire, la charge étant micronisée à 250 µm
+Ces valeurs sont des points de départ. Elles peuvent nécessiter un ajustement selon la machine, la buse et la géométrie de la
+pièce.
+8. Stockage et manutention
+Conserver la bobine dans son emballage d’origine, dans un endroit sec, frais et ventilé, à l’abri du
+rayonnement solaire direct. Le PLA est sensible à la reprise d’humidité : refermer l’emballage après usage.
+9. Sécurité et environnement
+La matière n’est pas classée comme substance ou mélange dangereux au sens du règlement (CE) n° 1272/2008
+(CLP) dans sa version en vigueur. Une fiche de données de sécurité, établie conformément au règlement (UE)
+2020/878 modifiant l’annexe II du règlement (CE) n° 1907/2006 (REACH), est disponible sur demande.
+Les bobines, boîtes carton et films de conditionnement sont déclarés et acquittés par Ariane-Plast auprès de
+l’éco-organisme Citeo au titre de la responsabilité élargie du producteur pour les emballages.
+10. Restrictions d’emploi
+Ce filament n’est pas compatible avec le contact alimentaire.
+Ariane-Plast — siège : 4 Terrasse de Bretagne, 57400 Sarrebourg — production : 3 Terrasse d’Aquitaine, 57400 Sarrebourg — TEC-PLA-001 rév. 1.0
+FICHE TECHNIQUE
+Filament PLA+
+Identifiant du document : TEC-PLA-001
+Révision : 1.0
+Date de révision : 8 août 2026
+Page : 3 sur 3
+11. Origine
+Le filament est extrudé, calibré, bobiné, contrôlé et conditionné en France, sur le site d’Ariane-Plast à
+Sarrebourg (Moselle), à partir de matières dont l’origine est indiquée en section 3. La dernière transformation
+substantielle au sens de l’article 60 § 2 du code des douanes de l’Union est réalisée en France.
+Ariane-Plast a déposé auprès du Service de l’Origine et du Made in France (SOMIF) de la direction générale des
+douanes une demande d’Information sur le Made in France portant sur ce produit.
+12. Historique des révisions
+Révision Date Objet de la révision Rédigé par Approuvé par
+1.0 08/08/2026 Création du document. J.-M. Mathis J.-M. Mathis
+13. Approbation de la révision en vigueur
+— Rédigé par Vérifié par Approuvé par
+Nom J.-M. Mathis J.-M. Mathis
+Fonction Gérant Gérant
+Date 8 août 2026 8 août 2026
+Visa
+Ariane-Plast — siège : 4 Terrasse de Bretagne, 57400 Sarrebourg — production : 3 Terrasse d’Aquitaine, 57400 Sarrebourg — TEC-PLA-001 rév. 1.0

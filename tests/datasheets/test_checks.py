@@ -434,6 +434,8 @@ class TestTheStepsOfTheChecks:
         assert _direction_problems(None, "") == []
         assert _direction_problems("XY", "Horizontal 45 MPa") == []
         assert _direction_problems("XY", "45 MPa") == ["the quote does not say X-Y"]
+        # kexcelled heads its flat column "X,Y-axis".
+        assert _direction_problems("XY", "Tensile strength | (Mpa) | 32~36 | X,Y-axis") == []
         assert _direction_problems("Z", "Z 45 MPa") == []
         assert _direction_problems("Z", "Zeta 45 MPa") == ["the quote does not say Z"]
         # 3DXTech's pieces: Flat and Edge are loaded along their layers, Vertical ones upright.

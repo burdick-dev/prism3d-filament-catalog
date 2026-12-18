@@ -1,0 +1,56 @@
+PETG Filament vereint die positiven Eigenschaften von PLA und ABS.
+Es ist sehr widerstandfähig, verfügt über starke mechanische Eigenschaften, ist
+schwer entflammbar, resistent gegen viele Chemikalien und leicht zu drucken.
+Die Druckgeschwindigkeit variiert je nach Drucktemperatur, je heißer das Hotend,
+desto schneller kann man es drucken.
+PETG DATENBLATT
+Kontakt
+info@filamentworld.de
+Tel.: 0731 – 49 250 265
+Fax.: 0731 – 85 07 48 63
+www.filamentworld.de
+Polyethylenterephthalat
+mit Glykol modifiziert
+Schneeweiß
+Schwarz
+Grau
+Feuerrot
+Grasgrün
+Himmelblau
+Glasklar
+Durchmesser
+1.75 mm (Toleranz ± 0.05 mm)
+2.85 mm (Toleranz ± 0.10 mm)
+Farben
+Empf. Drucktemperatur
+Temperatur Druckplatte
+Dichte
+Bruchdehnung
+Zugfestigkeit
+Biegefestigkeit
+Biegemodul
+Schlagfestigkeit
+Wärmeformbeständigkeit
+E-Modul
+1,27 g/cm³
+120%
+50 MPa
+70,6 MPa
+2147,6 GPa
+7,2 kJ/m²
+70 °C
+1940 MPa
+ASTM D792
+ASTM D638
+ASTM D638
+ASTM D790
+ASTM D790
+ASTM D256
+ASTM D648
+ISO 527
+200 - 260
+65 - 75
+getestest nach
+°C
+°C
+Materialeigenschaft

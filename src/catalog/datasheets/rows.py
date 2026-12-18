@@ -29,14 +29,18 @@ _standards = re.compile(
     # The standard's year may follow its colon after a space, as in "ISO 306: 2022".
     r"\b(?:ISO|ASTM|GB\s*/\s*T|DIN|EN|IEC|UL)[\s-]*[A-Z]?[\s-]*\d+(?:[.\-/:]\d+|:\s+(?:19|20)\d\d\b)*"
     r"(?:/\d*[A-Z]\b|(?<=\d)[A-Z]\b|-[A-Z]\b)?|\b(?:DSC|TGA)\b"
-    # An ASTM method by its number alone, as Spectrum writes "D 792" and "E 2092".
-    r"|\b[DE]\s?\d{3,4}\b"
+    # An ASTM method by its number alone, as Spectrum writes "D 792" and "E 2092", and Filamentive
+    # "D12386" for D1238.
+    r"|\b[DE]\s?\d{3,5}\b"
 )
 _conditions = [
     # FormFutura writes "260° C/5Kg".
     re.compile(rf"{_number}\s*°C\s*[,/]\s*{_number}\s*[Kk]g"),
     re.compile(rf"{_number}\s*°C\s*,\s*{_number}\s*%\s*RH"),
-    re.compile(rf"{_number}\s*(?:mm|°C)\s*/\s*(?:min|h)\b"),
+    # Arianeplast writes "(5 mm/Min)".
+    re.compile(rf"{_number}\s*(?:mm|°C)\s*/\s*(?:[Mm]in|h)\b"),
+    # How long a piece was soaked, as Arianeplast's "après 24 Heures".
+    re.compile(rf"{_number}\s*Heures\b"),
     # How long and how warm a piece was soaked, as Spectrum's "Water absorption, 23°C/24h".
     re.compile(rf"{_number}\s*°C\s*/\s*{_number}\s*h\b"),
     # A load, as "2.16 kg"; not a unit per area, as "630 kg/cm2" or "2,09 J/cm2".
@@ -78,8 +82,8 @@ _units: list[tuple[re.Pattern[str], str]] = [
     # Fuel's "ft-lb/in", per inch of a notch, which converts to J/m only.
     (re.compile(r"ft\s*[.\-·]?\s*lbf?\s*/\s*in\s*\^?\s*[2²]", re.IGNORECASE), "ft·lbf/in2"),
     (re.compile(r"(?<![kK])J\s*/\s*cm\s*\^?\s*[2²]"), "J/cm2"),
-    # Nebula writes its units in capitals, as in "G / CM3".
-    (re.compile(r"g\s*/\s*10\s*min", re.IGNORECASE), "g/10 min"),
+    # Nebula writes its units in capitals, as in "G / CM3", and Filamentive "gr/10 min".
+    (re.compile(r"gr?\s*/\s*10\s*min", re.IGNORECASE), "g/10 min"),
     (re.compile(r"g\s*/\s*(?:cm\s*\^?\s*[3³]?|cc)(?![a-z])", re.IGNORECASE), "g/cm³"),
     (re.compile(r"[kK][jJ]\s*/\s*(?:[mM]\s*\^?\s*[2²]|㎡)"), "kJ/m2"),
     # Not the "J/m" of a "kJ/m" whose power is set apart.
@@ -363,6 +367,9 @@ def plain(row: str) -> str:
     row = re.sub(r"[　-鿿]+", " ", row)
     row = re.sub(r"[’`´]", "'", row)
     row = re.sub(r"[˚º]\s*C|°\s+C|℃|\boC\b|(?<=\()C(?=\))", "°C", row)
+    # Voxel PLA writes degrees as a bare "C": "(240C/2.16KG)", and "72 C" at the row's end.
+    row = re.sub(r"(?<=\d)C(?=/\d)|(?<=\d) C$", lambda found: found[0].replace("C", "°C"), row)
+    row = re.sub(r"(?<=\d)KG\b", "kg", row)
     # "Elongation at breakX-Y": a direction run into the label.
     row = re.sub(r"(?<=[a-z])(?=X-[YZ]\b)", " ", row)
     # Inslogic writes "(X - Y, 23 °C)".
@@ -413,11 +420,12 @@ def _pieces(row: str, pattern: re.Pattern[str]) -> list[Piece]:
 
 
 def _direction_of(row: str) -> Direction | None:
-    if re.search(r"\(X-?Y(?:\s*axis)?\)|\bX[-/]Y\b", row):
+    # kexcelled heads its columns "X,Y-axis", flat, and "Z,X-axis", upright.
+    if re.search(r"\(X-?Y(?:\s*axis)?\)|\bX[-/]Y\b|\bX,\s?Y-axis\b", row):
         return "XY"
     # Makers write the upright specimen as Z, X-Z or Z-X: loaded across its layers. A bare "Z" is one
     # where it ends the label, before the value: "Tensile Stress at Break Z | 35 MPa".
-    if re.search(r"\((?:Z|X-?Z|Z-?X)(?:\s*axis)?\)|\(Z\s*,|\b(?:X-Z|Z-X)\b|(?<!\S)Z(?=[\s|]+\d)", row):
+    if re.search(r"\((?:Z|X-?Z|Z-?X)(?:\s*axis)?\)|\(Z\s*,|\b(?:X-Z|Z-X)\b|\bZ,\s?X-axis\b|(?<!\S)Z(?=[\s|]+\d)", row):
         return "Z"
     return None
 
@@ -462,10 +470,12 @@ def _directions_of(
 
 def _notched_name(property: str, row: str) -> str:
     impact = property in ("impact_strength", "izod_impact_strength")
-    # "Unnotched" may be written "Un-notched". ISO 180/A (or /1A) is Izod's notched test, by its
-    # method alone.
+    # "Unnotched" may be written "Un-notched", and kexcelled writes "Notch impact strength";
+    # Filamentworld "Kerbschlagzähigkeit" and Arianeplast "Entaillé", but not "Non entaillé". ISO
+    # 180/A (or /1A) is Izod's notched test, by its method alone.
     notched = bool(
-        re.search(r"(?<!un)(?<!un-)notched", row, re.IGNORECASE) and not re.search(r"un-?notched", row, re.IGNORECASE)
+        re.search(r"(?<!un)(?<!un-)notch(ed)?\b|kerbschlag|(?<!non )entaill", row, re.IGNORECASE)
+        and not re.search(r"un-?notched", row, re.IGNORECASE)
     ) or bool(re.search(r"ISO\s*180\s*/\s*1?A\b", row))
     return f"{property}_notched" if impact and notched else property
 
