@@ -37,10 +37,13 @@ _conditions = [
     re.compile(rf"{_number}\s*°C\s*[,/]\s*{_number}\s*[Kk]g"),
     re.compile(rf"{_number}\s*°C\s*,\s*{_number}\s*%\s*RH"),
     re.compile(rf"{_number}\s*(?:mm|°C)\s*/\s*(?:min|h)\b"),
-    re.compile(rf"{_number}\s*(?:kg|J|N)\b"),
+    # A load, as "2.16 kg"; not a unit per area, as "630 kg/cm2" or "2,09 J/cm2".
+    re.compile(rf"{_number}\s*(?:kg|J|N)\b(?!\s*f?\s*/\s*[cm]m)"),
     # Not across the gap a piece already taken out leaves, as in "at 0.45 MPa ISO75 55.8 °C".
     re.compile(rf"(?:@|\bat)\s{{0,2}}{_number}\s*°C"),
-    # A test piece's size, as in "sample 80x10x4 mm".
+    # A test piece's size, as in "sample 80x10x4 mm", or its thickness, as Spectrum's "Flexural
+    # Modulus, 3.2mm (15mm/min)".
+    re.compile(rf"(?<=,)\s*{_number}\s*mm\b(?!\s*/)"),
     re.compile(rf"{_number}\s*x\s*{_number}\s*x\s*{_number}\s*mm\b"),
     # A load restated in imperial units, as in "0.45 MPa (66psi)" or NinjaTek's "@ 66psi/ 0.45 MPa".
     re.compile(rf"\(\s*{_number}\s*psi\s*\)|{_number}\s*psi\b"),
@@ -61,8 +64,18 @@ _conditions = [
     re.compile(r"\(\s*\+?\s*\d+°(?:\s*/\s*-\d+°)?\s*\)"),
 ]
 _temperature = re.compile(r"-?\d+(?:\.\d+)?\s*°C")
-#: Units as makers write them, and as the records write them.
+#: Units as makers write them, and as the records write them; a unit the records do not use is
+#: converted to one they do (:data:`_conversions`).
 _units: list[tuple[re.Pattern[str], str]] = [
+    # FormFutura and Spectrum write "kg/cm2", 3D Fuel "Kgf/cm2", 3DJAKE "kg / cm²": kilograms-force.
+    # Not Nebula's "5Kg /cm", the load of a Vicat test, which has no power.
+    (re.compile(r"kg\s*f?\s*/\s*cm\s*\^?\s*[2²]", re.IGNORECASE), "kgf/cm2"),
+    # FiberThree's "MPa (N/mm²)": the same unit twice.
+    (re.compile(r"(?<![kK])N\s*/\s*mm\s*\^?\s*[2²]"), "MPa"),
+    # An impact strength in foot-pounds per square inch, as FormFutura's "2.57 ft.lb/in2". Not 3D
+    # Fuel's "ft-lb/in", per inch of a notch, which converts to J/m only.
+    (re.compile(r"ft\s*[.\-·]?\s*lbf?\s*/\s*in\s*\^?\s*[2²]", re.IGNORECASE), "ft·lbf/in2"),
+    (re.compile(r"(?<![kK])J\s*/\s*cm\s*\^?\s*[2²]"), "J/cm2"),
     # Nebula writes its units in capitals, as in "G / CM3".
     (re.compile(r"g\s*/\s*10\s*min", re.IGNORECASE), "g/10 min"),
     (re.compile(r"g\s*/\s*(?:cm\s*\^?\s*[3³]?|cc)(?![a-z])", re.IGNORECASE), "g/cm³"),
@@ -75,6 +88,14 @@ _units: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"°C"), "°C"),
     (re.compile(r"%"), "%"),
 ]
+#: Each unit the records do not use, as the one they do and what to multiply by. A conversion that
+#: is not by a power of ten keeps the digits the sheet gave, and at least three (:func:`_converted`).
+_conversions: dict[str, tuple[str, float]] = {
+    "GPa": ("MPa", 1000),
+    "kgf/cm2": ("MPa", 0.0980665),
+    "ft·lbf/in2": ("kJ/m2", 2.101522),
+    "J/cm2": ("kJ/m2", 10),
+}
 _result = re.compile(
     rf"(?P<bound>(?:[<>≤≥~]|\b(?:from|up to)\b)\s*)?(?P<value>{_number})(?:\s*(?:±|\+/-)\s*(?P<pm>\d+(?:\.\d+)?))?"
 )
@@ -168,16 +189,26 @@ def results_in(source: str) -> list[Result]:
 
 
 def _results(apart: _Apart) -> list[Result]:
-    scale = 1000 if apart.unit == "GPa" else 1
-    unit = "MPa" if apart.unit == "GPa" else apart.unit
+    unit, scale = _conversions.get(apart.unit, (apart.unit, 1))
     return [
         Result(
-            _round(float(value["value"]) * scale),
-            None if value["pm"] is None else _round(float(value["pm"]) * scale),
+            _converted(value["value"], scale),
+            None if value["pm"] is None else _converted(value["pm"], scale),
             unit,
         )
         for value in apart.values
     ]
+
+
+def _converted(written: str, scale: float) -> float:
+    """A number as the sheet writes it, times ``scale``: exactly for a power of ten, as 1.6 GPa is
+    1600 MPa; otherwise to as many significant digits as the sheet gave, and at least three, as
+    630 kg/cm2 is 61.8 MPa."""
+    value = float(written) * scale
+    if value == 0 or math.log10(scale).is_integer():
+        return _round(value)
+    digits = max(3, len(written.lstrip("-").replace(".", "").lstrip("0").rstrip("0" if "." not in written else "")))
+    return _round(round(value, digits - 1 - math.floor(math.log10(abs(value)))))
 
 
 def read_row(
@@ -252,6 +283,9 @@ def plain(row: str) -> str:
     row = re.sub(r"(?<![a-z])MN\s*/\s*m\s*[2²]", " MPa", row, flags=re.IGNORECASE)
     row = re.sub(r"\(\d\)", " ", row)
     row = re.sub(r"(\d),(\d{1,2})(?!\d)", r"\1.\2", row)
+    # A modulus in kilograms-force is in the tens of thousands, which FormFutura writes "24.000" and
+    # Spectrum "25 000".
+    row = re.sub(r"(?<![\d.])(\d{1,3})[. ](\d{3})(?=\s*kg\s*f?\s*/\s*cm)", r"\1\2", row, flags=re.IGNORECASE)
     return _thousands.sub(_comma, row)
 
 
@@ -295,7 +329,12 @@ def _direction_of(row: str) -> Direction | None:
     return None
 
 
-_loads = re.compile(r"(\d+(?:\.\d+)?)\s*MPa|HDT\s*/?\s*[AB]\b|method\s*[AB]\b", re.IGNORECASE)
+_loads = re.compile(
+    # The loads in pounds per square inch too: 66 psi is method B's 0.45 MPa, 264 psi method A's 1.8 MPa,
+    # but not the end of another number, such as 10.66 or 10,66 psi.
+    r"(\d+(?:\.\d+)?)\s*MPa|(?<![\d.,])(?:66|264)\s*psi\b|HDT\s*/?\s*[AB]\b|method\s*[AB]\b",
+    re.IGNORECASE,
+)
 
 
 def _load_of(row: str) -> tuple[str, list[Piece]] | None:
@@ -309,9 +348,9 @@ def _load_of(row: str) -> tuple[str, list[Piece]] | None:
 
 def _load_name(load: str) -> str | None:
     """The property one load makes a heat deflection, or ``None`` for a load of neither method."""
-    if re.search(r"^0\.4[56]|[/\s]B$", load, re.IGNORECASE):
+    if re.search(r"^0\.4[56]|^66\s*psi|[/\s]B$", load, re.IGNORECASE):
         return "heat_deflection_045"
-    return "heat_deflection_18" if re.search(r"^1\.8|[/\s]A$", load, re.IGNORECASE) else None
+    return "heat_deflection_18" if re.search(r"^1\.8|^264\s*psi|[/\s]A$", load, re.IGNORECASE) else None
 
 
 def _directions_of(
@@ -355,7 +394,12 @@ def _method_of(row: str, method: list[Piece]) -> str | None:
         parts.append(open.text)
     trimmed = (re.sub(r"^[\s,;)]+", "", re.sub(r"[\s,;(]+$", "", part)) for part in parts)
     # A bracket the row closes after a method it does not open before it, as "(DSC), 10°C/min".
-    return ", ".join(part if "(" in part else part.replace(")", "") for part in trimmed)
+    return ", ".join(_closed(part) if "(" in part else part.replace(")", "") for part in trimmed)
+
+
+def _closed(part: str) -> str:
+    """A method with the bracket closed that a value between its pieces left open: "3.2mm (50mm/min)"."""
+    return part + ")" * (part.count("(") - part.count(")"))
 
 
 def _round(value: float) -> float:

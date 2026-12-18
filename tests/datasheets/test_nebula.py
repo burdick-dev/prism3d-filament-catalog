@@ -50,7 +50,8 @@ class TestANebulaSheet:
             "elongation_at_break",
             "izod_impact_strength",
             "flexural_strength",
-            "heat_deflection",
+            # "66 PSI" is method B's load.
+            "heat_deflection_045",
         }
 
     def test_does_not_take_the_density_of_a_heap_of_pellets(self) -> None:
