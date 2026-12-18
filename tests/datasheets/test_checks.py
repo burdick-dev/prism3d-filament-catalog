@@ -16,6 +16,7 @@ from catalog.datasheets.checks import (
     _dropped_parts,
     _failed_itself,
     _pm_problem,
+    _rigid_problem,
     _same_result,
     _specimen_problems,
     _specimen_state,
@@ -453,6 +454,36 @@ class TestTheStepsOfTheChecks:
         assert _bound_problems("tensile_strength", 45, "%") == ["tensile_strength should be in MPa, not %"]
         assert _bound_problems("tensile_strength", 900, "MPa") == ["900 MPa is outside 1 to 250"]
         assert _bound_problems("tensile_strength", 0.5, "MPa") == ["0.5 MPa is outside 1 to 250"]
+
+    def test_a_modulus_below_a_rigid_plastics_is_an_elastomers(self) -> None:
+        def modulus(value: float | None, low: float | None = None, high: float | None = None) -> Measurement:
+            return {**first(abs_(), "tensile_modulus"), "value": value, "low": low, "high": high}
+
+        pla: OfdbFilament = {"material": "PLA"}
+        assert _rigid_problem(modulus(3.8), pla) == (
+            "3.8 MPa is below any rigid plastic's modulus, and PLA is not an elastomer"
+        )
+        assert _rigid_problem(modulus(None, 35, 45), {"material": "PP"}) == (
+            "35 MPa is below any rigid plastic's modulus, and PP is not an elastomer"
+        )
+        assert _rigid_problem(modulus(None, None, 40), pla) is not None
+        assert _rigid_problem(modulus(100), pla) is None
+        assert _rigid_problem(modulus(4.4), {"material": "TPU"}) is None
+        assert _rigid_problem(modulus(90), {"material": "PEBA"}) is None
+        # Without the database's material, no floor; nor for any other property.
+        assert _rigid_problem(modulus(3.8), None) is None
+        assert _rigid_problem(modulus(3.8), {"material": None}) is None
+        assert _rigid_problem({**modulus(3.8), "property": "tensile_strength"}, pla) is None
+
+    def test_hold_back_a_rigid_plastics_misprinted_modulus(self) -> None:
+        record = abs_()
+        result = first(record, "tensile_modulus")
+        ofdb: OfdbFilament = {"material": "ABS"}
+        assert check(record, None, ofdb) == []
+        result["value"] = 2.01
+        floor = "2.01 MPa is below any rigid plastic's modulus, and ABS is not an elastomer"
+        assert ("tensile_modulus", floor) in [(problem.field, problem.reason) for problem in check(record, None, ofdb)]
+        assert floor not in [problem.reason for problem in check(record, None, {"material": "TPU"})]
 
     def test_the_databases_result_is_for_the_same_property_direction_and_unit(self) -> None:
         ours = tensile_xy(abs_())
