@@ -427,7 +427,12 @@ def test_a_heat_deflection_at_neither_load_is_not_taken() -> None:
 
 
 @pytest.mark.parametrize(
-    "row", ["Heat Deflection Temperature (HDT) @ 10.66 psi | ASTM D648 | 74° C", "HDT @ 1.264 psi | 74 °C"]
+    "row",
+    [
+        "Heat Deflection Temperature (HDT) @ 10.66 psi | ASTM D648 | 74° C",
+        "HDT @ 1.264 psi | 74 °C",
+        "HDT @ 10,66 psi | 74 °C",
+    ],
 )
 def test_a_pressure_that_only_ends_in_a_methods_digits_does_not_name_it(row: str) -> None:
     assert _load_of(row) is None
