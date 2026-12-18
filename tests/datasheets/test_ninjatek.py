@@ -1,8 +1,7 @@
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.ninjatek import read_ninjatek
 from catalog.datasheets.record import Reading
-from catalog.datasheets.specimens import NOT_SAID
-from tests.helpers import fixture, record_of, values
+from tests.helpers import fixture, made, record_of, values
 
 
 def read(name: str) -> Reading:
@@ -38,7 +37,7 @@ class TestANinjaTekSheet:
     def test_without_its_test_pieces_keeps_only_the_plastics_own_properties(self) -> None:
         reading = read("chinchilla")
         assert values(reading) == {"water_absorption": 0.8, "melting_temperature": 180, "glass_transition": -80}
-        assert {each["reason"] for each in reading["held_back"]} == {NOT_SAID}
+        assert set(made(reading).values()) == {None}
 
     def test_is_not_another_template(self) -> None:
         assert read_ninjatek(fixture("ninjatek-cheetah.txt").replace("Imperial Metric", "")) is None

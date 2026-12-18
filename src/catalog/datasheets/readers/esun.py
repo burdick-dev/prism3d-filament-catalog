@@ -5,15 +5,16 @@ eSUN has three templates, all tables of label, test method and value under headi
 
 - The older one (Version 4.0, and Version 1.0 of 2023 and 2024), with one table headed "testing
   method Typical value". It says its results "are obtained based on the injection molding spline
-  test", so only its properties of the plastic itself, such as density, are kept.
+  test", so its results that depend on a test piece are labelled moulded.
 - The newer one (from 2024), with a table per heading, "Physical Properties Testing Method Data".
   Its "Test Conditions of Mechanical Properties" say the mechanical results come from "standard
   samples printed by eSUN", and give the printer and settings. Only the "Mechanical Properties"
-  table's results that depend on a test piece are kept; the "Thermal Properties" table's, such as
-  heat distortion, are excluded, as the sheet does not say how those pieces were made.
+  table's results that depend on a test piece are labelled printed; the "Thermal Properties"
+  table's, such as heat distortion, are labelled as not said, as the sheet does not say how those
+  pieces were made.
 - PLA-Metal's (December 2026), whose "Printing performance" table is "tested using eSUN's
   standard printed samples". Its "Basic physical properties" table gives other values for the same
-  results, without saying how those pieces were made: they are excluded.
+  results, without saying how those pieces were made: they are labelled as not said.
 
 The text layer of the older template reads its tables column by column, so every template's tables
 are rebuilt from where their text sits (catalog.datasheets.layout): a line is the pieces of text at
@@ -28,14 +29,11 @@ from itertools import takewhile
 
 from catalog.datasheets.layout import Item
 from catalog.datasheets.record import Measurement, Reading, Specimen, num, reading
-from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over
+from catalog.datasheets.results import NOT_EXACT, keep, pass_over, take_as_made
 from catalog.datasheets.rows import read_row
-from catalog.datasheets.specimens import MOULDED, keep_printed, says_moulded
+from catalog.datasheets.specimens import keep_printed, says_moulded
 from catalog.datasheets.text import normalize, range_of
 from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
-
-#: Why a result that depends on its test piece is left out of a table the sheet does not say was printed.
-_NOT_PRINTED = "it depends on its test piece, from a table the sheet does not say was printed"
 
 #: A results table's heading, such as "Physical Properties" or "Printing performance".
 _heading = re.compile(
@@ -135,7 +133,7 @@ def _take_row(read: Reading, cells: list[str], where: tuple[str, Specimen | None
     if taken == "skip":
         return
     if _lacks_specimen(cells, where):
-        leave_out(read, quote, _why_left_out(where[2]))
+        take_as_made(read, quote, "moulded" if says_moulded(where[2]) else None)
     elif taken is None:
         pass_over(read, quote, NOT_EXACT)
     else:
@@ -152,10 +150,6 @@ def _lacks_specimen(cells: list[str], where: tuple[str, Specimen | None, str]) -
 def _property_of(cells: list[str]) -> str:
     named = term_of(cells[0])
     return "" if named is None or named.term.property is None else named.term.property
-
-
-def _why_left_out(text: str) -> str:
-    return MOULDED if says_moulded(text) else _NOT_PRINTED
 
 
 def _keep_all(read: Reading, taken: list[Measurement], quote: str, seen: set[str]) -> None:

@@ -9,7 +9,7 @@ Conditions" and names each printed test piece by its method, as "Tensile Testing
 
 A result that depends on its test piece is kept only when its row cites a method the Specimen Test
 page shows a printed piece for. Others, such as heat deflection (ISO 75), or rows citing a method
-the page does not show, such as TPU 90A's ISO 37, are excluded. When the page has no printing
+the page does not show, such as TPU 90A's ISO 37, are kept without saying how. When the page has no printing
 conditions, only those whose row names a direction are kept (catalog.datasheets.specimens). Rows
 give their direction, "(X-Y)" or "(Z)". An impact result is read only when its row says
 "(Notched)": some sheets mark it and some do not, so an unmarked one could be either.
@@ -19,7 +19,7 @@ import re
 
 from catalog.datasheets.composition import row_of
 from catalog.datasheets.record import Range, Reading, Specimen, num, reading
-from catalog.datasheets.results import leave_out, pass_over, take_row
+from catalog.datasheets.results import pass_over, take_as_made, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize, range_of, rows_of
@@ -175,7 +175,7 @@ def _result(read: Reading, row: str, methods: list[str], seen: set[str]) -> None
     """One row of the Properties tables into ``read``.
 
     A result that depends on its test piece is kept only when the row cites a method the sheet
-    shows a printed piece for; otherwise it is excluded. An impact result is read only when its row
+    shows a printed piece for; otherwise it is labelled as not said. An impact result is read only when its row
     says "(Notched)", and of a row giving the notched result first and an unmarked one after it, the
     notched one alone.
     """
@@ -184,7 +184,8 @@ def _result(read: Reading, row: str, methods: list[str], seen: set[str]) -> None
     named = term_of(row)
     property = "" if named is None or named.term.property is None else named.term.property
     if needs_printed_specimen(property) and not any(method in row for method in methods):
-        leave_out(read, row, "it depends on its test piece, and the sheet shows no printed piece for its method")
+        # The sheet shows no printed piece for its method.
+        take_as_made(read, row, None)
         return
     if property == "impact_strength" and "(Notched)" not in row:
         # Some sheets mark the notched result and some do not: an unmarked one could be either.

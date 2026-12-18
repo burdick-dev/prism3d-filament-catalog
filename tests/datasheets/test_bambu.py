@@ -2,7 +2,7 @@ import re
 
 from catalog.datasheets.readers.bambu import read_bambu
 from catalog.datasheets.record import Measurement, Reading
-from tests.helpers import fixture
+from tests.helpers import fixture, made
 
 SHEET = fixture("bambu-v3.txt")
 READING = read_bambu(SHEET)
@@ -83,12 +83,9 @@ def test_keeps_the_source_row_of_every_result_for_review() -> None:
     assert has("tensile_strength", "XY", source_quote="Tensile Strength (X-Y) ISO 527, GB/T 1040 33 ± 3 MPa")
 
 
-def test_hands_a_bound_or_a_repeated_row_to_a_person_instead_of_guessing() -> None:
-    assert result("elongation_at_break", "Z") is None
-    assert reading()["unparsed"] == [
-        "Breaking Elongation Rate (Z) ISO 527, GB/T 1040 > 350%",
-        "(repeated) Impact Strength (X-Y) ISO 179, GB/T 1043 7.4 ± 1.2 kJ/m²",
-    ]
+def test_reads_a_bound_as_its_lowest_and_hands_a_repeated_row_to_a_person() -> None:
+    assert has("elongation_at_break", "Z", value=None, low=350, high=None, unit="%")
+    assert reading()["unparsed"] == ["(repeated) Impact Strength (X-Y) ISO 179, GB/T 1043 7.4 ± 1.2 kJ/m²"]
 
 
 def test_says_its_test_pieces_were_printed_in_the_sheets_own_words() -> None:
@@ -99,18 +96,19 @@ def test_says_its_test_pieces_were_printed_in_the_sheets_own_words() -> None:
     assert reading()["excluded"] == []
 
 
-def test_leaves_out_results_that_need_printed_test_pieces_when_neither_the_sheet_nor_the_row_says_so() -> None:
+def test_labels_results_that_need_printed_test_pieces_as_not_said_when_neither_the_sheet_nor_the_row_says_so() -> None:
     unsaid = read_bambu(re.sub(r"• Specimen Test[\s\S]*?(?=• Disclaimer)", "", SHEET, count=1))
     assert unsaid is not None
     assert unsaid["specimen"] is None
     assert unsaid["density"] == 1.05
     # A row naming the direction its piece was printed in is from a printed piece.
     assert ("tensile_strength", "XY") in {(m["property"], m["direction"]) for m in unsaid["measurements"]}
-    assert unsaid["excluded"] == [
-        "Vicar Softening Temperature ISO 306, GB/T 1633 94 °C",
-        "Heat Deflection Temperature ISO 75 1.8 MPa 84 °C",
-        "Heat Deflection Temperature ISO 75 0.45 MPa 87 °C",
-    ]
+    assert unsaid["excluded"] == []
+    assert made(unsaid) == {
+        "Vicar Softening Temperature ISO 306, GB/T 1633 94 °C": None,
+        "Heat Deflection Temperature ISO 75 1.8 MPa 84 °C": None,
+        "Heat Deflection Temperature ISO 75 0.45 MPa 87 °C": None,
+    }
 
 
 def test_is_not_read_when_it_is_another_template() -> None:

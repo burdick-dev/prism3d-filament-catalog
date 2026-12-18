@@ -167,11 +167,19 @@ TABLES = [
             ("position", "integer not null"),
             ("property", "text not null"),
             ("direction", "text"),
-            ("value", "real not null"),
+            # Null for a range or a bound, whose ends low and high give.
+            ("value", "real"),
             ("plus_minus", "real"),
             ("unit", "text not null"),
             ("standard", "text"),
             ("source", "text not null"),
+            ("low", "real"),
+            ("high", "real"),
+            # 1 when the source gives the value as approximate.
+            ("approximate", "integer not null default 0"),
+            # How the test pieces were made: printed, moulded or annealed; null when the source does
+            # not say, or the result does not depend on them.
+            ("made", "text"),
         ],
         ["filament_id", "position"],
         kept=False,
@@ -303,6 +311,25 @@ def _migrate_table(db: Connection, table: Table) -> None:
         db.execute(f"alter table {table.name} add column {name} {kind.replace(' not null', '')}")
         if name == "origin":
             db.execute(f"update {table.name} set origin = 'ofdb' where origin is null")
+    _loosen(db, table)
+
+
+def _loosen(db: Connection, table: Table) -> None:
+    """Rebuilds a table whose catalog.db copy holds a column ``not null`` that may now be null, as
+    measurements' value became for a range: SQLite cannot alter a column's constraint in place."""
+    strict = {
+        str(row["name"])
+        for row in db.execute('select name, "notnull" from pragma_table_info(?)', (table.name,)).fetchall()
+        if row["notnull"]
+    }
+    if not strict & {name for name, kind in table.columns if "not null" not in kind}:
+        return
+    have = _columns(db, table.name)
+    columns = ", ".join(name for name, _ in table.columns if name in have)
+    db.execute(f"alter table {table.name} rename to {table.name}_before")
+    db.execute(table.create())
+    db.execute(f"insert into {table.name} ({columns}) select {columns} from {table.name}_before")
+    db.execute(f"drop table {table.name}_before")
 
 
 def _other_columns(db: Connection) -> None:

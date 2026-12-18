@@ -4,7 +4,7 @@ from catalog.datasheets.checks import check
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers.esun import read_esun
 from catalog.datasheets.record import Reading
-from tests.helpers import FIXTURES, fixture, record_of
+from tests.helpers import FIXTURES, as_printed, fixture, made, record_of, unprinted
 
 
 def items(name: str) -> list[Item]:
@@ -23,8 +23,13 @@ METAL = read("esun-pla-metal")
 ABS = read("esun-abs")
 
 
-def directed(reading: Reading) -> dict[tuple[str, str | None], float]:
-    return {(result["property"], result["direction"]): result["value"] for result in reading["measurements"]}
+def directed(reading: Reading) -> dict[tuple[str, str | None], float | None]:
+    """Each result from printed pieces, or of the plastic itself, by its property and direction."""
+    return {
+        (result["property"], result["direction"]): result["value"]
+        for result in reading["measurements"]
+        if as_printed(result)
+    }
 
 
 class TestTheNewerTemplate:
@@ -63,9 +68,12 @@ class TestTheNewerTemplate:
         assert "standard samples printed by eSUN" in specimen["source_quote"]
         assert specimen["source_quote"].endswith("*Based on Bambu P1S 0.4 mm nozzle and Orcaslicer 2.1.0 Beta.")
 
-    def test_excludes_the_thermal_tables_heat_distortion_and_leaves_melt_flow_without_a_unit(self) -> None:
-        assert PETG["excluded"] == ["Heat Distortion Temperature | GB/T 1634 | 73.8 | (xy轴) | /68.1 | (z轴) (0.45Mpa)"]
-        assert PETG["unparsed"] == ["Melt Flow Index | GB/T 3682 | 28 (250°C,2.16KG)"]
+    def test_leaves_melt_flow_without_a_unit_and_the_thermal_tables_heat_distortion_with_two_values(self) -> None:
+        assert PETG["excluded"] == []
+        assert PETG["unparsed"] == [
+            "Melt Flow Index | GB/T 3682 | 28 (250°C,2.16KG)",
+            "Heat Distortion Temperature | GB/T 1634 | 73.8 | (xy轴) | /68.1 | (z轴) (0.45Mpa)",
+        ]
 
     def test_passes_the_checks_against_its_own_text(self) -> None:
         assert check(record_of(PETG, "eSUN 3D"), fixture("esun-petg-basic.txt")) == []
@@ -91,17 +99,26 @@ class TestPlaMetalsTemplate:
         assert specimen is not None
         assert "Wire performance is tested using eSUN's standard printed samples" in specimen["source_quote"]
 
-    def test_excludes_the_basic_tables_results_which_do_not_say_how_their_pieces_were_made(self) -> None:
-        assert "Tensile strength | GB/T 1040 | 60 MPa" in METAL["excluded"]
-        assert len(METAL["excluded"]) == 6
+    def test_labels_the_basic_tables_results_which_do_not_say_how_their_pieces_were_made(self) -> None:
+        assert METAL["excluded"] == []
+        assert unprinted(METAL) == {
+            "tensile_strength": (60, None),
+            "elongation_at_break": (5.2, None),
+            "flexural_strength": (95, None),
+            "flexural_modulus": (3422, None),
+            "izod_impact_strength": (8.4, None),
+        }
 
-    def test_leaves_a_density_given_as_a_bound_and_heat_distortion_without_its_load(self) -> None:
-        assert METAL["density"] is None
-        assert METAL["unparsed"] == [
-            "Density | GB/T 1033 | <1.24 g/cm | ³",
+    def test_leaves_heat_distortion_without_its_load(self) -> None:
+        assert METAL["unparsed"][-3:] == [
+            "Heat distortion temperature | GB/T 1634 | 53°C",
             "Heat distortion temperature (XY axis) | GB/T 1634 | 53°C",
             "Heat distortion temperature (Z axis) | GB/T 1634 | 51°C",
         ]
+
+    def test_lists_a_density_given_as_a_bound(self) -> None:
+        assert METAL["density"] is None
+        assert "Density | GB/T 1033 | <1.24 g/cm | ³" in METAL["unparsed"]
 
     def test_gives_the_settings_and_passes_the_checks(self) -> None:
         assert (METAL["nozzle"], METAL["bed"], METAL["fan"]) == (
@@ -117,19 +134,21 @@ class TestTheOlderTemplate:
     def test_rebuilds_the_table_its_text_reads_column_by_column(self) -> None:
         assert (ABS["title"], ABS["version"]) == ("ABS+", "Nov.2021 Version 4.0")
         assert ABS["density"] == 1.06
-        assert "Tensile Strength | GB/T 1040 | 40 | MPa" in ABS["excluded"]
+        assert "Tensile Strength | GB/T 1040 | 40 | MPa" in made(ABS)
 
-    def test_keeps_no_result_from_injection_moulded_pieces(self) -> None:
+    def test_labels_each_result_from_injection_moulded_pieces_moulded(self) -> None:
         assert ABS["specimen"] is None
-        assert ABS["measurements"] == []
-        assert ABS["excluded"] == [
-            "Tensile Strength | GB/T 1040 | 40 | MPa",
-            "Elongation at Break | GB/T 1040 | 30 | %",
-            "Flexural Strength | GB/T 9341 | 68 | MPa",
-            "Flexural Modulus | GB/T 9341 | 1203 | MPa",
-            "IZOD Impact Strength | GB/T 1843 | 42 | kJ/m | 2",
-            "Heat distortion Temperature | GB/T 1634 | 73 | °C",
-        ]
+        assert directed(ABS) == {}
+        assert made(ABS) == {
+            "Tensile Strength | GB/T 1040 | 40 | MPa": "moulded",
+            "Elongation at Break | GB/T 1040 | 30 | %": "moulded",
+            "Flexural Strength | GB/T 9341 | 68 | MPa": "moulded",
+            "Flexural Modulus | GB/T 9341 | 1203 | MPa": "moulded",
+            "IZOD Impact Strength | GB/T 1843 | 42 | kJ/m | 2": "moulded",
+        }
+        assert ABS["excluded"] == []
+        # Without its load, its heat distortion is no one result.
+        assert "Heat distortion Temperature | GB/T 1634 | 73 | °C" in ABS["unparsed"]
 
     def test_gives_the_recommended_settings_not_the_print_test_conditions(self) -> None:
         assert ABS["nozzle"] == {"min": 230, "max": 270}

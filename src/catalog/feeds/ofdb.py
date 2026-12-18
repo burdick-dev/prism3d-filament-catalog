@@ -65,6 +65,8 @@ class Size(TypedDict):
 
 class Specimen(TypedDict):
     process: NotRequired[str | None]
+    #: Such as "annealed and dried at 80 °C for 12 h", or "not annealed".
+    conditioning: NotRequired[str | None]
 
 
 class Result(TypedDict):

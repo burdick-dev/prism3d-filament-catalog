@@ -3,8 +3,7 @@ import pytest
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.francofil import read_francofil
 from catalog.datasheets.record import Reading
-from catalog.datasheets.specimens import NOT_SAID
-from tests.helpers import fixture, record_of, values
+from tests.helpers import fixture, made, record_of, values
 
 
 def read(name: str, text: str | None = None) -> Reading:
@@ -51,7 +50,7 @@ class TestAFrancofilSheet:
         text = fixture("francofil-pla.txt").replace("des éprouvettes - specimen printing settings", "")
         reading = read("pla", text)
         assert values(reading) == {"melt_flow_rate": 7.2, "glass_transition": 57.5, "melting_temperature": 139}
-        assert {each["reason"] for each in reading["held_back"]} == {NOT_SAID}
+        assert set(made(reading).values()) == {None}
 
     def test_is_not_another_template(self) -> None:
         text = fixture("francofil-pla.txt").replace("DONNÉES TECHNIQUES - TECHNICAL DATA SHEET", "", 1)

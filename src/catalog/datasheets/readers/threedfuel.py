@@ -14,13 +14,16 @@
 import re
 
 from catalog.datasheets.record import Range, Reading, reading
-from catalog.datasheets.results import ANNEALED, keep, leave_out, pass_over, take_row
+from catalog.datasheets.results import keep, leave_out, pass_over, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.specimens import NOT_SAID, keep_printed
 from catalog.datasheets.text import normalize, range_of, rows_of
 from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
 
 #: Why YX's results are passed over.
+#: Why the results of annealed pieces are held back: three columns, of degrees of crystallinity, whose
+#: numbers run together with their conversions.
+ANNEALED = "from annealed pieces, in columns whose numbers its reader cannot tell apart"
 SECOND_FLAT = "a second flat orientation: the catalog keeps XY's"
 #: Why a Pro sheet's results are left out.
 MIXED = (

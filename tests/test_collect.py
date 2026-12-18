@@ -68,13 +68,15 @@ def test_a_collect_writes_every_merged_value_with_its_source(path: str) -> None:
         {"store": "Bambu Lab Store", "url": "https://example.test/bambu/red"}
     ]
     assert [
-        (r["property"], r["source"])
+        (r["property"], r["source"], r["made"], r["low"], r["high"], r["approximate"])
         for r in rows(db, "select * from measurements where filament_id = 'prusa-petg' order by position")
     ] == [
-        ("tensile_strength", "maker"),
-        ("heat_deflection_045", "maker"),
-        ("vicat_softening", "ofdb"),
-        ("melt_flow_rate", "ofdb"),
+        ("tensile_strength", "maker", "printed", None, None, 0),
+        ("heat_deflection_045", "maker", "printed", None, None, 0),
+        ("vicat_softening", "ofdb", "printed", None, None, 0),
+        ("flexural_strength", "ofdb", "moulded", None, None, 0),
+        ("impact_strength", "ofdb", None, None, None, 0),
+        ("melt_flow_rate", "ofdb", None, None, None, 0),
     ]
     assert [r["id"] for r in rows(db, "select id from sources")] == ["maker", "ofdb", "openprinttag"]
     assert rows(db, "select count(*) n from brands") == [{"n": 4}]

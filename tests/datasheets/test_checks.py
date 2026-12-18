@@ -31,7 +31,6 @@ from catalog.datasheets.pdf import sha256, text_of
 from catalog.datasheets.readers.bambu import read_bambu
 from catalog.datasheets.record import DatasheetRecord, Measurement
 from catalog.datasheets.rows import Result
-from catalog.datasheets.specimens import MOULDED
 from tests.helpers import FIXTURES, fixture, pdf, record_of
 
 SHEET = fixture("bambu-v3.txt")
@@ -175,10 +174,12 @@ class TestTheChecks:
     def test_fail_an_inequality_presented_as_an_exact_measurement(self) -> None:
         record = abs_()
         quote = "Melt Index 210 °C, 2.16 kg > 34.2 g/10 min"
-        first(record, "melt_flow_rate").update({"value": 34.2, "plus_minus": None, "source_quote": quote})
-        assert reasons(record, f"{SHEET}\n{quote}") == [
-            "the quote cannot be taken apart into one result, its unit and its test conditions"
-        ]
+        melt = first(record, "melt_flow_rate")
+        melt.update({"value": 34.2, "plus_minus": None, "source_quote": quote})
+        assert reasons(record, f"{SHEET}\n{quote}") == ["34.2 is in the quote, but not as its result"]
+        # As the bound it is, it passes.
+        melt.update({"value": None, "low": 34.2, "high": None})
+        assert reasons(record, f"{SHEET}\n{quote}") == []
 
     def test_fail_an_xy_result_whose_quote_does_not_name_the_direction(self) -> None:
         record = abs_()
@@ -211,7 +212,7 @@ class TestTheChecks:
         failed = {problem.field for problem in check(record, sheet)}
         assert "tensile_strength" in failed
         assert {problem.reason for problem in check(record, sheet)} == {
-            "it depends on its test piece, and the record does not say the pieces were printed"
+            "it is labelled printed, and neither the sheet nor its row says so"
         }
         # Properties of the plastic itself need no test piece.
         assert failed.isdisjoint({"melt_flow_rate", "melting_temperature", "water_absorption"})
@@ -221,6 +222,10 @@ class TestTheChecks:
             "melting_temperature",
             "water_absorption",
         ]
+        # Labelled as not said, as its reader labels it, it passes.
+        for result in record["measurements"]:
+            result["made"] = None
+        assert check(record, sheet) == []
 
     def test_pass_a_result_whose_row_names_the_direction_it_was_printed_in(self) -> None:
         record = abs_()
@@ -238,7 +243,7 @@ class TestTheChecks:
         moulded = f"{SHEET}\nThe above data are obtained based on the injection molding spline test."
         reasons = {problem.quote: problem.reason for problem in check(record, moulded)}
         assert reasons[tensile_xy(record)["source_quote"]] == (
-            "it depends on its test piece, and the sheet says the pieces were injection moulded"
+            "it is labelled printed, and the sheet says its pieces were injection moulded"
         )
         # Properties of the plastic itself need no test piece.
         assert first(record, "melt_flow_rate")["source_quote"] not in reasons
@@ -344,14 +349,34 @@ class TestCheckFiveForOneResult:
         (doubted,) = _specimen_problems(result, False, True, False)
         assert (doubted.kind, doubted.reason) == ("doubted", DOUBTED)
 
-    def test_a_sheet_that_says_its_pieces_were_moulded_excludes_a_result_naming_a_direction(self) -> None:
+    def test_a_result_labelled_printed_fails_on_a_sheet_that_says_its_pieces_were_moulded(self) -> None:
         (problem,) = _specimen_problems(self.result("tensile_strength", "Z"), False, True, True)
-        assert (problem.kind, problem.reason) == ("excluded_by_rule", MOULDED)
+        assert problem.kind == "failed_check"
+        assert problem.reason == "it is labelled printed, and the sheet says its pieces were injection moulded"
 
-    def test_a_result_naming_no_direction_on_a_sheet_that_does_not_say_is_excluded(self) -> None:
+    def test_a_result_labelled_printed_fails_when_neither_the_sheet_nor_its_row_says_so(self) -> None:
+        # A result read before results were labelled is labelled printed.
         (problem,) = _specimen_problems(self.result("tensile_strength", None), False, False, False)
-        assert problem.kind == "excluded_by_rule"
-        assert "does not say the pieces were printed" in problem.reason
+        assert (problem.kind, problem.reason) == (
+            "failed_check",
+            "it is labelled printed, and neither the sheet nor its row says so",
+        )
+
+    def test_a_result_labelled_not_said_passes_and_moulded_or_annealed_only_where_the_sheet_says_so(self) -> None:
+        result = self.result("tensile_strength", None)
+        assert _specimen_problems({**result, "made": None}, False, False, False, "nothing") == []
+        moulded: Measurement = {**result, "made": "moulded"}
+        assert _specimen_problems(moulded, False, True, True, "injection moulded") == []
+        assert [p.reason for p in _specimen_problems(moulded, False, False, False, "printed")] == [
+            "it is labelled moulded, and the sheet does not say its pieces were injection moulded"
+        ]
+        annealed: Measurement = {**result, "made": "annealed"}
+        assert _specimen_problems(annealed, True, False, False, "Annealed 4h @ 90°C") == []
+        assert [p.reason for p in _specimen_problems(annealed, True, False, False, "printed")] == [
+            "it is labelled annealed, and the sheet does not say its pieces were annealed"
+        ]
+        # Without the sheet's text there is nothing to check a label against.
+        assert _specimen_problems(annealed, True, False, False, None) == []
 
 
 STATED = [Result(45, 2, "MPa"), Result(30, None, "kJ/m²")]

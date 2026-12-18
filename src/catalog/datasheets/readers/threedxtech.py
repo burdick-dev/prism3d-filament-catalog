@@ -2,9 +2,8 @@
 
 Tables headed "… Properties Standard Unit Typical Value" (or "… Metric"), and most often a "Printed
 Specimen Conditions" list saying how the test pieces were printed. A sheet without that list, such as
-THERMAX™ PES's or WearX™ PA6's, does not say how its pieces were made: only its properties of the
-plastic itself, such as density and glass transition, are kept, and the results that depend on a test
-piece are excluded.
+THERMAX™ PES's or WearX™ PA6's, does not say how its pieces were made: its results that depend on a
+test piece are kept without saying how.
 
 The list gives the pieces' orientation ("XY Flat"), but a result's own row does not, so those
 sheets' results keep no direction: the checks take a direction only from the row it is quoted from.

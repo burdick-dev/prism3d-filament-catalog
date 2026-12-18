@@ -125,7 +125,8 @@
                 "enum": ["XY", "Z", null]
               },
               "value": {
-                "type": "number"
+                "type": ["number", "null"],
+                "description": "Null for a range or a bound, which low and high give"
               },
               "plus_minus": {
                 "type": ["number", "null"]
@@ -141,6 +142,22 @@
               },
               "source_quote": {
                 "type": "string"
+              },
+              "low": {
+                "type": ["number", "null"],
+                "description": "The lowest of a range, or of a bound such as > 124.8"
+              },
+              "high": {
+                "type": ["number", "null"],
+                "description": "The highest of a range, or of a bound such as < 0.3"
+              },
+              "approximate": {
+                "type": "boolean",
+                "description": "Whether the sheet gives the value as approximate, as ~160 °C"
+              },
+              "made": {
+                "enum": ["printed", "moulded", "annealed", null],
+                "description": "How the test pieces were made, as the sheet says, for a result that depends on them; null when it does not say. Missing from a record read before results were labelled, all of which were printed"
               }
             }
           }
@@ -153,7 +170,7 @@
         },
         "specimen": {
           "type": ["object", "null"],
-          "description": "How the test pieces were made, in the sheet's own words. Only printed pieces are kept.",
+          "description": "The sheet's word that its test pieces were printed, in its own words.",
           "required": ["process", "source_quote"],
           "properties": {
             "process": {

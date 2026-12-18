@@ -3,8 +3,8 @@
 The first page gives the print settings and the general results, which do not say how their test
 pieces were made. Newer sheets add a page headed "3D printed", with results from printed pieces and
 the "Sample Printing Specifications" they were printed with. Only that page's results that depend
-on a test piece are kept; the first page's are excluded, and its properties of the plastic itself,
-such as density, are kept.
+on a test piece are labelled printed; the first page's are labelled as not said, and its properties
+of the plastic itself, such as density, are kept.
 
 Some sheets are images with no text layer; those are not this reader's.
 """
@@ -12,7 +12,7 @@ Some sheets are images with no text layer; those are not this reader's.
 import re
 
 from catalog.datasheets.record import Measurement, Range, Reading, Specimen, reading
-from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over, take_row
+from catalog.datasheets.results import NOT_EXACT, keep, pass_over, take_as_made, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.text import normalize, range_of
 from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
@@ -78,11 +78,8 @@ def _take_general(read: Reading, row: str, seen: set[str]) -> None:
     if taken == "skip":
         return
     if _depends_on_piece(row):
-        leave_out(
-            read,
-            row,
-            "it depends on its test piece, from the first page, which does not say how its pieces were made",
-        )
+        # The first page does not say how its pieces were made.
+        take_as_made(read, row, None)
     elif taken is None:
         pass_over(read, row, NOT_EXACT)
     else:

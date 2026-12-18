@@ -1,7 +1,7 @@
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.fiberlogy import _rows_of, read_fiberlogy
 from catalog.datasheets.record import Reading
-from tests.helpers import fixture, record_of, values
+from tests.helpers import fixture, made, record_of, values
 
 
 def read(name: str) -> Reading:
@@ -66,10 +66,13 @@ class TestAFiberlogySheetWithA3DPrintedPage:
         assert specimen["source_quote"].startswith("3D printed; Sample Printing Specifications; Printer: BambuLab X1;")
         assert "Infill: 100% (Rectilinear)" in specimen["source_quote"]
 
-    def test_excludes_the_first_pages_results_which_do_not_say_how_their_pieces_were_made(self) -> None:
-        assert "Tensile Strength @ Yield ISO 527 MPa 45" in ABS["excluded"]
-        assert "Vicat Softening Temperature ISO 306 °C 97" in ABS["excluded"]
-        assert len(ABS["excluded"]) == 8
+    def test_labels_the_first_pages_results_which_do_not_say_how_their_pieces_were_made(self) -> None:
+        first = made(ABS)
+        assert first["Tensile Strength @ Yield ISO 527 MPa 45"] is None
+        assert first["Vicat Softening Temperature ISO 306 °C 97"] is None
+        assert set(first.values()) == {None}
+        assert len(first) == 8
+        assert ABS["excluded"] == []
         assert ABS["unparsed"] == []
 
     def test_passes_the_checks_against_its_own_text(self) -> None:
@@ -77,12 +80,15 @@ class TestAFiberlogySheetWithA3DPrintedPage:
 
 
 class TestAFiberlogySheetWithNo3DPrintedPage:
-    def test_keeps_only_properties_of_the_plastic_itself(self) -> None:
+    def test_labels_results_from_test_pieces_as_not_said(self) -> None:
         assert PP["specimen"] is None
         assert PP["density"] == 1.05
         assert values(PP) == {"glass_transition": -31}
-        assert "Vicat Softening Temperature ISO 306 A 120 °C 110" in PP["excluded"]
-        assert "Elongation @ Break ISO 527 % >100" in PP["excluded"]
+        assert made(PP)["Elongation @ Break ISO 527 % >100"] is None
+        (elongation,) = [each for each in PP["measurements"] if each["property"] == "elongation_at_break"]
+        assert (elongation["value"], elongation.get("low"), elongation.get("high")) == (None, 100, None)
+        # Its two loads run together with its result.
+        assert "Vicat Softening Temperature ISO 306 A 120 °C 110" in PP["unparsed"]
         assert check(record_of(PP, "Fiberlogy"), fixture("fiberlogy-pp.txt")) == []
 
     def test_reads_a_bed_with_no_temperature_as_none(self) -> None:

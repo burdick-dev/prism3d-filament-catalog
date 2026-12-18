@@ -2,8 +2,8 @@
 
 One template: the product's name, the sheet's date, one or more tables headed "TEST METHOD UNIT
 VALUE", and a "PRINT SETTINGS" list. No sheet says its test pieces were printed, and the PC/PBT
-sheet says they were injection molded, so only the properties of the plastic itself, such as
-density, are kept; the results that depend on a test piece are excluded.
+sheet says they were injection molded, so the results that depend on a test piece are labelled
+moulded on that sheet and kept without saying how their pieces were made on the others.
 
 Some sheets draw the print settings before the results and some after, so each is found by its own
 heading, wherever it comes.

@@ -6,8 +6,7 @@ from catalog.datasheets.checks import check
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers.nobufil import read_nobufil
 from catalog.datasheets.record import Reading
-from catalog.datasheets.specimens import MOULDED
-from tests.helpers import FIXTURES, fixture, record_of, values
+from tests.helpers import FIXTURES, fixture, made, record_of, values
 
 
 def read(name: str, without: str = "") -> Reading | None:
@@ -29,14 +28,17 @@ class TestANobufilSheet:
         assert {each["direction"] for each in reading["measurements"]} == {None}
         assert check(record_of(reading, "Nobufil"), fixture("nobufil-pctg.txt")) == []
 
-    def test_leaves_out_the_results_of_its_injection_moulded_column(self) -> None:
+    def test_labels_the_results_of_its_injection_moulded_column(self) -> None:
         reading = read("pctg")
         assert reading is not None
-        held = {each["source_quote"]: each for each in reading["held_back"]}
-        assert {each["reason"] for each in held.values()} == {MOULDED}
+        moulded = {each["source_quote"]: each for each in reading["measurements"] if each.get("made") == "moulded"}
         # One value in its row, and only where it sits says which column it is in.
-        assert held["HDT A | 65 | °C | ISO 75"]["value"] == 65
-        unbroken = held["Izod Impact strength unnotched | no break | kJ/m² | ISO 180"]
+        assert moulded["HDT A | 65 | °C | ISO 75"]["value"] == 65
+        assert set(made(reading).values()) == {"moulded"}
+        # "no break" is no result to keep.
+        unbroken = {each["source_quote"]: each for each in reading["held_back"]}[
+            "Izod Impact strength unnotched | no break | kJ/m² | ISO 180"
+        ]
         assert (unbroken["property"], unbroken["value"]) == ("izod_impact_strength", None)
 
     def test_takes_a_rows_only_value_from_the_column_it_sits_in(self) -> None:

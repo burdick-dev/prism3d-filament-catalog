@@ -10,8 +10,12 @@ def test_a_row_is_kept_passed_over_or_listed_as_not_exact() -> None:
     take_row(read, "Density 1.24 g/cm3 ISO 1183", seen)
     take_row(read, "Colour Black", seen)
     take_row(read, "Tensile Strength 40 - 50 MPa ISO 527", seen)
+    take_row(read, "Tensile Strength ISO 527 33 MPa 4 %", seen)
     assert read["density"] == 1.24
-    assert read["unparsed"] == ["Tensile Strength 40 - 50 MPa ISO 527"]
+    assert [(each["property"], each.get("low"), each.get("high")) for each in read["measurements"]] == [
+        ("tensile_strength", 40, 50)
+    ]
+    assert read["unparsed"] == ["Tensile Strength ISO 527 33 MPa 4 %"]
     assert {each["reason"] for each in read["held_back"]} == {NOT_EXACT}
 
 
