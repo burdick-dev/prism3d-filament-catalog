@@ -21,6 +21,7 @@ from catalog.datasheets.results import leave_out, take_as_made, take_row
 from catalog.datasheets.rows import label_of
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize, range_of
+from catalog.datasheets.vocabulary import needs_printed_specimen
 
 #: Why a foaming filament's results are left out.
 FOAMED = "one of several, each printed at its own temperature: the filament foams more the hotter it is printed"
@@ -108,7 +109,9 @@ def _without_annealed(read: Reading, cells: list[str], annealed: int) -> list[st
     labelled annealed."""
     if cells[annealed] not in _empty:
         row = _joined([cells[0], *cells[annealed:]])
-        if label_of(row)[0] is not None:
+        property = label_of(row)[0]
+        # A property of the plastic itself is read from the row's own column.
+        if property is not None and needs_printed_specimen(property):
             take_as_made(read, row, "annealed")
     return cells[:annealed] + cells[annealed + 1 :]
 

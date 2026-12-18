@@ -58,6 +58,8 @@ def test_a_result_is_labelled_with_how_its_pieces_were_made_unless_a_property_of
     assert made(result("tensile_strength", None)) is None
     assert made(result("tensile_strength", None, "annealed and dried at 80 °C for 12 h")) == "annealed"
     assert made(result("tensile_strength", "printed", "not annealed")) == "printed"
+    for unannealed in ["non-annealed", "unannealed", "no annealing", "without annealing", "Un-annealed"]:
+        assert made(result("tensile_strength", "printed", unannealed)) == "printed"
     assert all(made(result(name, "injection_moulded")) is None for name in MATERIAL_PROPERTIES)
 
 

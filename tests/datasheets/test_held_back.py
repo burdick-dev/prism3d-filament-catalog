@@ -336,9 +336,10 @@ def test_the_rest_of_a_drying_setting_dropped_with_its_temperature_is_held_back(
     )
 
 
-def test_a_density_given_as_a_bound_is_held_back() -> None:
+@pytest.mark.parametrize("written", [">1.05", "~1.05", "1.04-1.06"], ids=["bound", "approximate", "range"])
+def test_a_density_given_as_a_bound_an_approximate_value_or_a_range_is_held_back(written: str) -> None:
     text = fixture("fiberlogy-pp.txt").replace(
-        "Specific Density ISO 1183 g/cm3 1.05", "Specific Density ISO 1183 g/cm3 >1.05"
+        "Specific Density ISO 1183 g/cm3 1.05", f"Specific Density ISO 1183 g/cm3 {written}"
     )
     read = read_fiberlogy(text)
     assert read is not None

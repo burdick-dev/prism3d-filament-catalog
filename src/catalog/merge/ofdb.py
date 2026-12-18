@@ -30,6 +30,12 @@ from catalog.sources import OFDB
 NAMES = {"esun": "eSUN"}
 
 
+#: A specimen's conditioning that says it was annealed, and one that says it was not: "not annealed",
+#: "non-annealed", "unannealed", "no annealing", "without annealing".
+_annealed = re.compile(r"anneal", re.IGNORECASE)
+_not_annealed = re.compile(r"\b(?:not|non|un|no|without)[\s-]*anneal", re.IGNORECASE)
+
+
 def brands(snapshot: Snapshot) -> list[Brand]:
     """Every brand the snapshot lists, whether or not it has filaments."""
     found = []
@@ -149,7 +155,7 @@ def made(result: feed.Result) -> str | None:
     specimen = result.get("specimen") or {}
     process = specimen.get("process")
     conditioning = specimen.get("conditioning") or ""
-    if re.search(r"(?<!not )\banneal", conditioning, re.IGNORECASE):
+    if _annealed.search(conditioning) and not _not_annealed.search(conditioning):
         return "annealed"
     if process in ("injection_moulded", "injection_molded", "moulded", "molded"):
         return "moulded"

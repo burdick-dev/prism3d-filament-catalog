@@ -23,8 +23,9 @@ from catalog.datasheets.rows import label_of, read_row
 #: Why a row that cannot be read as one result, exact, a range or a bound, is held back.
 NOT_EXACT = "not one result: a value without its unit, or cells the sheet runs together"
 
-#: Why a density given as a range or a bound is held back: a filament records one density.
-DENSITY_NOT_EXACT = "a density given as a range or a bound, where the records keep one density"
+#: Why a density given as a range, a bound or an approximate value is held back: a filament records
+#: one exact density.
+DENSITY_NOT_EXACT = "a density given as a range, a bound or an approximate value, where the records keep one"
 
 
 def keep(read: Reading, result: Measurement, seen: set[str]) -> None:
@@ -35,7 +36,7 @@ def keep(read: Reading, result: Measurement, seen: set[str]) -> None:
     repeat is listed under ``unparsed``.
     """
     if result["property"] == "density":
-        if result["value"] is None:
+        if result["value"] is None or result.get("approximate"):
             pass_over(read, result["source_quote"], DENSITY_NOT_EXACT)
         elif read["density"] is None:
             read["density"] = result["value"]

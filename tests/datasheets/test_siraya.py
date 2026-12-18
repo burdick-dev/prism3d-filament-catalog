@@ -163,6 +163,11 @@ class TestTheTablesOfAPage:
         ]
         assert _tables(lines) == [lines[1:3], lines[3:5]]
 
+    def test_read_a_property_of_the_plastic_from_its_own_column_not_the_annealed(self) -> None:
+        reading = sheet("Properties | Unannealed | Annealed | Method", "Density (g/cm³) | 1.24 | 1.27 | ISO 1183")
+        assert reading["density"] == 1.24
+        assert reading["measurements"] == []
+
     def test_give_a_row_shorter_than_its_header_as_it_stands(self) -> None:
         reading = sheet("Properties | Unannealed | Annealed | Method", "Melting Point (℃) | 220")
         assert directed(reading) == {"melting_temperature:None": 220}

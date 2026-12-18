@@ -62,10 +62,16 @@ def keep_printed(
         elif printed(result, specimen_printed, moulded or doubt is not None):
             kept.append({**result, "made": "printed"})
         elif doubt is not None or failed is not None:
-            if result["source_quote"] not in reading["excluded"]:
-                reading["excluded"].append(result["source_quote"])
-            why = held(result, failed, "failed_check") if failed is not None else held(result, doubt or "", "doubted")
-            reading.setdefault("held_back", []).append(why)
+            _hold(reading, result, doubt, failed)
         else:
             kept.append({**result, "made": "moulded" if moulded else None})
     reading["measurements"] = kept
+
+
+def _hold(reading: Reading | DatasheetRecord, result: Measurement, doubt: str | None, failed: str | None) -> None:
+    """A result that needed the sheet's word that its pieces were printed, held back: ``failed`` the
+    checks, or ``doubt``ed by its reader."""
+    if result["source_quote"] not in reading["excluded"]:
+        reading["excluded"].append(result["source_quote"])
+    why = held(result, failed, "failed_check") if failed is not None else held(result, doubt or "", "doubted")
+    reading.setdefault("held_back", []).append(why)
