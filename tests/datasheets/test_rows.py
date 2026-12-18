@@ -3,7 +3,7 @@
 import pytest
 
 from catalog.datasheets.record import Direction, Measurement
-from catalog.datasheets.rows import _conditions, _standards, _without_method, _without_units, read_row
+from catalog.datasheets.rows import _conditions, _load_of, _standards, _without_method, _without_units, read_row
 
 
 def one(row: str, columns: list[Direction] | None = None) -> Measurement:
@@ -424,6 +424,13 @@ def test_a_heat_deflections_load_in_psi_names_its_method(row: str, property: str
 
 def test_a_heat_deflection_at_neither_load_is_not_taken() -> None:
     assert read_row("Heat Deflection Temperature (HDT) @ 10.75psi/ 0.07 MPa | ASTM D648 | 74° C") is None
+
+
+@pytest.mark.parametrize(
+    "row", ["Heat Deflection Temperature (HDT) @ 10.66 psi | ASTM D648 | 74° C", "HDT @ 1.264 psi | 74 °C"]
+)
+def test_a_pressure_that_only_ends_in_a_methods_digits_does_not_name_it(row: str) -> None:
+    assert _load_of(row) is None
 
 
 @pytest.mark.parametrize("row", ["Tensile Strength at 100% | 1600 psi", "Flexural Modulus - 1% Secant | 58000 psi"])

@@ -330,8 +330,9 @@ def _direction_of(row: str) -> Direction | None:
 
 
 _loads = re.compile(
-    # The loads in pounds per square inch too: 66 psi is method B's 0.45 MPa, 264 psi method A's 1.8 MPa.
-    r"(\d+(?:\.\d+)?)\s*MPa|\b(?:66|264)\s*psi\b|HDT\s*/?\s*[AB]\b|method\s*[AB]\b",
+    # The loads in pounds per square inch too: 66 psi is method B's 0.45 MPa, 264 psi method A's 1.8 MPa,
+    # but not the end of another number, such as 10.66 psi.
+    r"(\d+(?:\.\d+)?)\s*MPa|(?<![\d.])(?:66|264)\s*psi\b|HDT\s*/?\s*[AB]\b|method\s*[AB]\b",
     re.IGNORECASE,
 )
 
