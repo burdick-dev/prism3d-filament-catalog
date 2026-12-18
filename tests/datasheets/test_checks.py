@@ -29,7 +29,7 @@ from catalog.datasheets.checks import (
 from catalog.datasheets.layout import Item
 from catalog.datasheets.pdf import sha256, text_of
 from catalog.datasheets.readers.bambu import read_bambu
-from catalog.datasheets.record import DatasheetRecord, Measurement
+from catalog.datasheets.record import DatasheetRecord, Made, Measurement
 from catalog.datasheets.rows import Result
 from tests.helpers import FIXTURES, fixture, pdf, record_of
 
@@ -146,6 +146,16 @@ class TestTheChecks:
         assert [problem.reason for problem in check(abs_(), SHEET, ofdb)] == ["the Open Filament Database gives 35 MPa"]
         ofdb = {"mechanical": [{"property": "tensile_strength", "direction": "XY", "value": 33, "unit": "MPa"}]}
         assert check(abs_(), SHEET, ofdb) == []
+
+    @pytest.mark.parametrize("made", ["moulded", "annealed", None])
+    def test_pass_a_result_from_other_pieces_than_printed_whatever_the_database_gives(self, made: Made | None) -> None:
+        record = abs_()
+        tensile_xy(record)["made"] = made
+        ofdb: OfdbFilament = {
+            "mechanical": [{"property": "tensile_strength", "direction": "XY", "value": 35, "unit": "MPa"}]
+        }
+        # The database's results are from printed pieces; these were made otherwise, or not said.
+        assert check(record, None, ofdb) == []
 
     def test_a_result_agrees_with_the_databases_as_one_rounds_the_other_or_a_temperature_within_two_degrees(
         self,

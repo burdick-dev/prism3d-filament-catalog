@@ -158,17 +158,10 @@ def _take_apart(source: str) -> _Apart | Literal["skip"] | None:
     rest = _blank(row, named.start, named.end)
     direction = _direction_of(rest)
     rest = _directions.sub(lambda found: " " * len(found[0]), rest)
-    method: list[Piece] = []
-    property = named.term.property
-    if property == "heat_deflection":
-        # The load can sit in the label itself, as in "HDT/B".
-        load = _load_of(row)
-        if load is None:
-            return None
-        property, pieces = load
-        method += pieces
-        for piece in pieces:
-            rest = _blank(rest, piece.start, piece.end)
+    loaded = _with_load(row, rest, named.term.property)
+    if loaded is None:
+        return None
+    property, method, rest = loaded
     patterns = [_standards, *_conditions, *([] if named.term.kind == "thermal" else [_temperature])]
     rest, found_method = _without_method(rest, patterns)
     method += found_method
@@ -179,6 +172,21 @@ def _take_apart(source: str) -> _Apart | Literal["skip"] | None:
     if len(found) != 1 or values is None:
         return None
     return _Apart(row, property, direction, method, found[0], values)
+
+
+def _with_load(row: str, rest: str, property: str) -> tuple[str, list[Piece], str] | None:
+    """A heat deflection's property by its load, the load's pieces, and ``rest`` without them; any
+    other property as it is. ``None`` for a heat deflection at no load the catalog keeps."""
+    if property != "heat_deflection":
+        return property, [], rest
+    # The load can sit in the label itself, as in "HDT/B".
+    load = _load_of(row)
+    if load is None:
+        return None
+    property, pieces = load
+    for piece in pieces:
+        rest = _blank(rest, piece.start, piece.end)
+    return property, pieces, rest
 
 
 def _stated_in(rest: str) -> list[_Stated] | None:
@@ -194,13 +202,22 @@ def _stated_in(rest: str) -> list[_Stated] | None:
         return [_Stated(value["value"], value["pm"]) for value in values]
     if len(values) != 1:
         return None
-    value, bound = values[0], (values[0]["bound"] or "").strip().lower()
+    one = _one_bound(values[0], limit)
+    return None if one is None else [one]
+
+
+def _one_bound(value: re.Match[str], limit: re.Match[str] | None) -> _Stated | None:
+    """A value written with a bound, "< 0.3", or a limit after it, "35 (Min)": the one end it gives,
+    or an approximate value for "~"; ``None`` for one that has a ± or both a bound and a limit."""
+    bound = (value["bound"] or "").strip().lower()
     if bound == "~":
-        return [_Stated(value["value"], value["pm"], approximate=True)]
-    end = _ends.get(bound) or (None if limit is None else "low" if limit[1].lower() == "min" else "high")
-    if end is None or value["pm"] is not None or (bound and limit is not None):
+        return _Stated(value["value"], value["pm"], approximate=True)
+    if value["pm"] is not None or (bound and limit is not None):
         return None
-    return [_Stated(None, low=value["value"])] if end == "low" else [_Stated(None, high=value["value"])]
+    end = _ends.get(bound) or (None if limit is None else "low" if limit[1].lower() == "min" else "high")
+    if end is None:
+        return None
+    return _Stated(None, low=value["value"]) if end == "low" else _Stated(None, high=value["value"])
 
 
 def _without_method(rest: str, patterns: list[re.Pattern[str]]) -> tuple[str, list[Piece]]:

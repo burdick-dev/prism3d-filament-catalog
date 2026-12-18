@@ -224,6 +224,17 @@ def _extent_problems(stated: list[Result], result: Measurement) -> list[str]:
     return [] if _unit_problem(ends, result["unit"]) is None else [f"the quote does not give the unit {result['unit']}"]
 
 
+def _end_problems(result: Measurement) -> list[str]:
+    """Check 3 for a result's value, or for each end of its range or bound, the lowest not above the
+    highest."""
+    value, low, high = result["value"], result.get("low"), result.get("high")
+    ends = [each for each in ([value] if value is not None else [low, high]) if each is not None]
+    problems = [problem for each in ends for problem in _bound_problems(result["property"], each, result["unit"])]
+    if value is None and low is not None and high is not None and low > high:
+        problems.append(f"its lowest, {_js(low)}, is above its highest, {_js(high)}")
+    return problems
+
+
 def _same_end(found: float | None, ours: float | None) -> bool:
     if found is None or ours is None:
         return found is None and ours is None
@@ -262,15 +273,9 @@ def _unit_problem(candidates: list[Result], unit: str) -> str | None:
 
 def _result_problems(result: Measurement) -> list[str]:
     """Checks 2 and 3 for one result: of a range or a bound, each end, the lowest not above the highest."""
-    quote = result["source_quote"]
-    value, pm, unit = result["value"], result["plus_minus"], result["unit"]
-    problems = _stated(result) + _direction_problems(result["direction"], quote)
-    low, high = result.get("low"), result.get("high")
-    for each in [value] if value is not None else [low, high]:
-        if each is not None:
-            problems += _bound_problems(result["property"], each, unit)
-    if value is None and low is not None and high is not None and low > high:
-        problems.append(f"its lowest, {_js(low)}, is above its highest, {_js(high)}")
+    value, pm = result["value"], result["plus_minus"]
+    problems = _stated(result) + _direction_problems(result["direction"], result["source_quote"])
+    problems += _end_problems(result)
     if pm is not None and (value is None or pm < 0 or pm > abs(value)):
         problems.append(f"± {_js(pm)} is larger than the value")
     return list(dict.fromkeys(problems))
@@ -340,6 +345,9 @@ def _disagreement(result: Measurement, ofdb: OfdbFilament | None) -> str | None:
     """Check 4: the database's result for the same property and direction, when it differs."""
     if result["value"] is None or result.get("approximate"):
         # A range, a bound or an approximate value is no exact result to compare.
+        return None
+    if needs_printed_specimen(result["property"]) and result.get("made", "printed") != "printed":
+        # The database's results are compared with those from printed pieces only.
         return None
     for theirs in (ofdb or {}).get("mechanical") or []:
         if _same_result(theirs, result):
@@ -414,16 +422,19 @@ def _specimen_problems(
     nothing. A result read before labels were is printed."""
     if not needs_printed_specimen(result["property"]):
         return []
-    property_, quote, made = result["property"], result["source_quote"], result.get("made", "printed")
+    made = result.get("made", "printed")
     if made is None:
         return []
     if made != "printed":
-        said = text is None or (
-            says_injected(text) if made == "moulded" else bool(re.search(r"anneal", text, re.IGNORECASE))
-        )
-        return [] if said else [Problem(property_, quote, _UNSAID[made])]
+        return _unsaid_problems(result, made, text)
+    return _printed_problems(result, specimen_printed, doubted, moulded)
+
+
+def _printed_problems(result: Measurement, specimen_printed: bool, doubted: bool, moulded: bool) -> list[Problem]:
+    """Check 5 for a result labelled printed: the sheet's word, or a direction its reader does not doubt."""
     if printed(result, specimen_printed, doubted):
         return []
+    property_, quote = result["property"], result["source_quote"]
     if result["direction"] is not None and moulded:
         return [
             Problem(property_, quote, "it is labelled printed, and the sheet says its pieces were injection moulded")
@@ -431,6 +442,15 @@ def _specimen_problems(
     if result["direction"] is not None:
         return [Problem(property_, quote, DOUBTED, "doubted")]
     return [Problem(property_, quote, "it is labelled printed, and neither the sheet nor its row says so")]
+
+
+def _unsaid_problems(result: Measurement, made: str, text: str | None) -> list[Problem]:
+    """Check 5 for a result labelled moulded or annealed: the sheet's ``text`` says its pieces were
+    made so, when there is a text to check."""
+    if text is None:
+        return []
+    said = says_injected(text) if made == "moulded" else bool(re.search(r"anneal", text, re.IGNORECASE))
+    return [] if said else [Problem(result["property"], result["source_quote"], _UNSAID[made])]
 
 
 def _specimen_state(record: DatasheetRecord, text: str | None, doubts: Doubts | None) -> tuple[bool, bool, bool]:
