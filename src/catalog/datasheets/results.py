@@ -4,7 +4,10 @@ A reader finds its sheet's rows; these take each row through the shared row read
 (catalog.datasheets.rows) into the reading, so every maker's results are kept the same way.
 """
 
-from catalog.datasheets.record import DatasheetRecord, HeldBack, Kind, Measurement, Reading, held
+import re
+from collections.abc import Callable, Iterable
+
+from catalog.datasheets.record import DatasheetRecord, Direction, HeldBack, Kind, Measurement, Reading, held, reading
 from catalog.datasheets.rows import label_of, read_row
 
 #: Why a row that cannot be read as one exact result is held back.
@@ -33,10 +36,13 @@ def keep(read: Reading, result: Measurement, seen: set[str]) -> None:
     read["measurements"].append(result)
 
 
-def take_row(read: Reading, row: str, seen: set[str], conditioning: str | None = None) -> None:
+def take_row(
+    read: Reading, row: str, seen: set[str], conditioning: str | None = None, direction: Direction | None = None
+) -> None:
     """One row of a results table into ``read``: each result it states is kept, a row that is no
     result the catalog keeps is passed over, and one that cannot be read exactly is listed under
-    ``unparsed``."""
+    ``unparsed``. ``direction``, when given, is the one the sheet says the row's pieces were printed
+    in, as a footnote may say where the row does not."""
     taken = read_row(row, conditioning=conditioning)
     if taken == "skip":
         return
@@ -44,7 +50,27 @@ def take_row(read: Reading, row: str, seen: set[str], conditioning: str | None =
         pass_over(read, row, NOT_EXACT)
         return
     for result in taken:
-        keep(read, result, seen)
+        keep(read, result if direction is None else {**result, "direction": direction}, seen)
+
+
+def take_rows(read: Reading, rows: Iterable[str], direction: Callable[[str], Direction | None] | None = None) -> None:
+    """Every row of a results table into ``read`` (:func:`take_row`), each in the direction
+    ``direction`` gives it, if any."""
+    seen: set[str] = set()
+    for row in rows:
+        take_row(read, row, seen, direction=None if direction is None else direction(row))
+
+
+def table_of(
+    text: str, title: re.Pattern[str], table: re.Pattern[str], version: re.Pattern[str]
+) -> tuple[Reading, list[str]] | None:
+    """A sheet titled by ``title``'s first group and versioned by ``version``'s, if it matches, with
+    the lines of ``table``'s first group; ``None`` when it has no such title or table."""
+    named, found = title.search(text), table.search(text)
+    if named is None or found is None:
+        return None
+    versioned = version.search(text)
+    return reading(named[1], None if versioned is None else versioned[1]), found[1].splitlines()
 
 
 def stated(
