@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a repeated row, another product's table, or a row that is not one result: a range, a bound or an approximate value is one, kept with its ends.
 
-1200 values held back from 343 filaments' sheets: 40 failed a check, 14 doubted by its reader, 1146 excluded by a rule. 107 sheets held back whole, and 17 not fetched or read.
+1237 values held back from 351 filaments' sheets: 41 failed a check, 14 doubted by its reader, 1182 excluded by a rule. 107 sheets held back whole, and 22 not fetched or read.
 
 ## Summary
 
@@ -16,8 +16,8 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 | Why | Kind | Values | Makers |
 |---|---|---:|---:|
-| not one result: a value without its unit, or cells the sheet runs together | `excluded_by_rule` | 467 | 31 |
-| repeated: the sheet's first result for it is kept | `excluded_by_rule` | 172 | 16 |
+| not one result: a value without its unit, or cells the sheet runs together | `excluded_by_rule` | 475 | 32 |
+| repeated: the sheet's first result for it is kept | `excluded_by_rule` | 173 | 17 |
 | it depends on its test piece, neither the sheet nor its row says the piece was printed, and its numbers cannot be told apart | `excluded_by_rule` | 128 | 3 |
 | Vertical xz: Prusa's vertical pieces stand on their edge, still loaded along their layers, so not Z | `excluded_by_rule` | 98 | 1 |
 | its ± is drawn as two marks apart from its numbers, so they cannot be told apart | `excluded_by_rule` | 43 | 2 |
@@ -28,6 +28,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | it depends on its test piece, and the sheet's results come from moulded and printed pieces without saying which | `excluded_by_rule` | 16 | 1 |
 | it depends on its test piece, and its reader doubts the sheet's word that they were printed: at N °C, outside the N–N °C it recommends | `doubted` | 14 | 1 |
 | the sheet gives it as approximate | `excluded_by_rule` | 14 | 1 |
+| one of two results, of pieces printed at different temperatures | `excluded_by_rule` | 13 | 1 |
 | the sheet says a value is the base material's unless it says otherwise, and its row does not | `excluded_by_rule` | 12 | 1 |
 | a second flat orientation: the catalog keeps XY's | `excluded_by_rule` | 11 | 2 |
 | from the sheet's (Carbon Fiber) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
@@ -42,7 +43,10 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | "Maximum force", the flexural strength only by the table it is in | `excluded_by_rule` | 6 | 1 |
 | an impact strength at a low temperature, which the catalog has no place for | `excluded_by_rule` | 6 | 1 |
 | it depends on its test piece, and neither the sheet nor its row says the piece was printed | `excluded_by_rule` | 6 | 1 |
+| its label names one test and its standard another | `excluded_by_rule` | 5 | 1 |
+| an impact strength in J/m, per metre of notch, where the catalog keeps kJ/m2 | `excluded_by_rule` | 4 | 1 |
 | an impact test below room temperature: the catalog keeps the one at N °C | `excluded_by_rule` | 4 | 1 |
+| pieces printed along YX, on their edge, a direction the catalog has no place for | `excluded_by_rule` | 4 | 1 |
 | N MPa is outside N to N | `failed_check` | 3 | 3 |
 | a property should be in g/10 min, not g/cm³ | `failed_check` | 3 | 2 |
 | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | `excluded_by_rule` | 3 | 1 |
@@ -50,11 +54,13 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | N % is outside N to N | `failed_check` | 1 | 1 |
 | N MPa is above any unfilled PC's modulus, and nothing says it is filled | `failed_check` | 1 | 1 |
 | N MPa is above any unfilled TPU's modulus, and nothing says it is filled | `failed_check` | 1 | 1 |
+| N MPa is below any rigid plastic's modulus, and ABS is not an elastomer | `failed_check` | 1 | 1 |
 | N MPa is below any rigid plastic's modulus, and PP is not an elastomer | `failed_check` | 1 | 1 |
 | N g/10 min is outside N to N | `failed_check` | 1 | 1 |
 | N is outside N to N | `failed_check` | 1 | 1 |
 | N kJ/m2 is outside N to N | `failed_check` | 1 | 1 |
 | a property should be in kJ/m2, not MPa | `failed_check` | 1 | 1 |
+| a tensile modulus at yield, whose value is a stress | `excluded_by_rule` | 1 | 1 |
 | dropped with the rest of its print speed setting: N is outside N to N | `failed_check` | 1 | 1 |
 | from annealed pieces, in columns whose numbers its reader cannot tell apart | `excluded_by_rule` | 1 | 1 |
 | the unnotched result beside the notched one: only the notched result is read | `excluded_by_rule` | 1 | 1 |
@@ -68,6 +74,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [3DXTech](#3dxtech) | 2 | 0 | 0 | 2 | 0 | 0 |
 | [Add-North](#add-north) | 1 | 1 | 0 | 0 | 2 | 0 |
 | [American Filament](#american-filament) | 16 | 5 | 0 | 11 | 0 | 0 |
+| [Amolen](#amolen) | 0 | 0 | 0 | 0 | 0 | 5 |
 | [Anycubic](#anycubic) | 1 | 0 | 0 | 1 | 3 | 0 |
 | [Arianeplast](#arianeplast) | 1 | 1 | 0 | 0 | 1 | 0 |
 | [AURAPOL](#aurapol) | 1 | 0 | 0 | 1 | 1 | 0 |
@@ -104,6 +111,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [Proteor Print](#proteor-print) | 7 | 0 | 0 | 7 | 2 | 0 |
 | [Protopasta](#protopasta) | 14 | 0 | 0 | 14 | 16 | 0 |
 | [Prusament](#prusament) | 135 | 1 | 0 | 134 | 0 | 0 |
+| [ROSA3D Filaments](#rosa3d-filaments) | 37 | 1 | 0 | 36 | 0 | 0 |
 | [Siddament](#siddament) | 14 | 0 | 0 | 14 | 8 | 0 |
 | [Siraya Tech](#siraya-tech) | 56 | 1 | 0 | 55 | 0 | 0 |
 | [Snapmaker](#snapmaker) | 19 | 0 | 0 | 19 | 0 | 0 |
@@ -2942,6 +2950,101 @@ From <https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusame
 | elongation\_at\_break | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Modulus at 300 % Elongation \[MPa\] 21.3 ± 0.4 ISO 37 |
 | elongation\_at\_break | — | 7264 ± 76 % | `failed_check` | 7264 % is outside 0.1 to 1500 | Maximum Elongation for Filament \[%\] 7264 ± 76 ISO 527 |
 
+### ROSA3D Filaments
+
+#### ABS V0 FR
+
+From <https://www.rosa3d.pl/en/product/pdf/716> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| vicat\_softening | — | 109 °C | `excluded_by_rule` | repeated: the sheet's first result for it is kept | VICAT \| 109 \| °C \| ASTM D1525 (50 N - 120°C/h) |
+| tensile\_modulus | — | 2450 MPa | `excluded_by_rule` | its label names one test and its standard another | Elastic modulus \| 2450 \| MPa \| D790 |
+| tensile\_modulus | — | 42 MPa | `failed_check` | 42 MPa is below any rigid plastic's modulus, and ABS is not an elastomer | Tensile modulus \| 42 \| MPa \| D638 (23°C 50 mm/min) |
+
+#### ASA GF
+
+From <https://www.rosa3d.pl/en/product/pdf/1048> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Izod impact strength (notched) \| 40 \| kg\*cm/cm \| ASTM 256 |
+| heat\_deflection\_18 | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | HDT \| 85 \| °C \| ASTM D648 (6,4mm - 18,6kg) |
+| heat\_deflection\_045 | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | HDT \| 94 \| °C \| ASTM D648 (6,4mm - 4,6kg) |
+
+#### Glow PLA
+
+From <https://www.rosa3d.pl/en/product/pdf/282> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | HDT \| 55 \| °C \| ASTM E2092 |
+
+#### LW AERO PLA
+
+From <https://www.rosa3d.pl/en/product/pdf/1143> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | one of two results, of pieces printed at different temperatures | Gęstość (220 st. C)/ Density (220) \| 0,523 \| g/cm3 \| 24/IT/OU/TT4 |
+| density | — | — | `excluded_by_rule` | one of two results, of pieces printed at different temperatures | Gęstość (250 st. C)/ Density (250 deg C) \| 0,457 \| g/cm3 \| 24/IT/OU/TT4 |
+| tensile\_modulus | — | — | `excluded_by_rule` | one of two results, of pieces printed at different temperatures | Moduł sprężystości (220 st. C)/Tensile modulus (220 deg C) \| 940 \| MPa \| PN-EN ISO 527-2:2012 |
+| tensile\_modulus | — | — | `excluded_by_rule` | one of two results, of pieces printed at different temperatures | Moduł sprężystości (250 st. C)/Tensile modulus (250 deg C) \| 620 \| MPa \| PN-EN ISO 527-2:2012 |
+| tensile\_strength | — | — | `excluded_by_rule` | one of two results, of pieces printed at different temperatures | Wytrzymałość na rozciąganie (220 st. C)/Tensile strength (220 deg C) \| 12.4 \| MPa \| PN-EN ISO 527-2:2012 |
+| tensile\_strength | — | — | `excluded_by_rule` | one of two results, of pieces printed at different temperatures | Wytrzymałość na rozciąganie (250 st. C)/Tensile strength (250 deg C) \| 8,81 \| MPa \| Wydłużenie przy zerwaniu (220 st. C)/Elongation at break (220 deg C) |
+| elongation\_at\_break | — | — | `excluded_by_rule` | one of two results, of pieces printed at different temperatures | Wydłużenie przy zerwaniu (220 st. C)/Elongation at break (220 deg C) \| 18 \| % \| PN-EN ISO 527-2:2012 |
+| elongation\_at\_break | — | — | `excluded_by_rule` | one of two results, of pieces printed at different temperatures | Wydłużenie przy zerwaniu (250 st. C)/Elongation at break (250 deg C) \| 11 \| % \| PN-EN ISO 527-2:2012 |
+| impact\_strength\_notched | — | — | `excluded_by_rule` | one of two results, of pieces printed at different temperatures | Udarność metodą Charpy’ego - karb (220 st. C)/Charpy impact strength - notched (220 deg C) \| 3.05 \| kJ/m2 \| kJ/m2 |
+| impact\_strength\_notched | — | — | `excluded_by_rule` | one of two results, of pieces printed at different temperatures | Udarność metodą Charpy’ego - karb (250 st. C)/Charpy impact strength - notched (250 deg C) \| 3,94 \| kJ/m2 \| PN-EN ISO 179-1:2023-11, 1eA |
+| heat\_deflection\_18 | — | — | `excluded_by_rule` | one of two results, of pieces printed at different temperatures | HDT A (220 st. C)/(220 deg C) \| 51 \| °C \| PN-EN ISO 75-2:2023-06, 1,8 MPa |
+| heat\_deflection\_18 | — | — | `excluded_by_rule` | one of two results, of pieces printed at different temperatures | HDT A (250 st. C)/(250 deg C) \| 54 \| °C \| PN-EN ISO 75-2:2023-06, 1,8 MPa |
+| vicat\_softening | — | — | `excluded_by_rule` | one of two results, of pieces printed at different temperatures | VICAT (220 st. C)/(220 deg C) \| 52,8 \| °C \| PN-EN ISO 306:2023-05, B50 |
+
+#### PCTG CF
+
+From <https://www.rosa3d.pl/en/product/pdf/807> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | — | — | `excluded_by_rule` | a tensile modulus at yield, whose value is a stress | Tensile modulus at Yield \| 70 \| MPa \| ISO 527-2 |
+| izod\_impact\_strength | — | 45 kJ/m2 | `excluded_by_rule` | its label names one test and its standard another | Izod impact strength (unnotched) \| 45 \| kJ/m2 \| ISO 179-1eU |
+| izod\_impact\_strength\_notched | — | 4 kJ/m2 | `excluded_by_rule` | its label names one test and its standard another | Izod impact strength (notched) \| 4 \| kJ/m2 \| ISO 179-1eU |
+| heat\_deflection | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | HDT (0,455 MPa/ 1,82 Mpa) \| 77/65 \| °C \| ISO 75 |
+
+#### PETG CF
+
+From <https://www.rosa3d.pl/en/product/pdf/742> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| izod\_impact\_strength | — | 45 kJ/m2 | `excluded_by_rule` | its label names one test and its standard another | Izod impact strength (unnotched) \| 45 \| kJ/m2 \| ISO 179-1eU |
+| izod\_impact\_strength\_notched | — | 4 kJ/m2 | `excluded_by_rule` | its label names one test and its standard another | Izod impact strength (notched) \| 4 \| kJ/m2 \| ISO 179-1eU |
+| heat\_deflection | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | HDT (0,455 MPa/ 1,82 Mpa) \| 77/65 \| °C \| ISO 75 |
+
+#### Plus ProSpeed Impact PLA
+
+From <https://www.rosa3d.pl/en/product/pdf/1083> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | — | 2444 MPa | `excluded_by_rule` | pieces printed along YX, on their edge, a direction the catalog has no place for | Tensile modulus YX axis \| 2444 \| MPa \| ASTM D638 |
+| tensile\_strength | — | 31 MPa | `excluded_by_rule` | pieces printed along YX, on their edge, a direction the catalog has no place for | Tensile strength YX axis \| 31 \| MPa \| ASTM D638 |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | an impact strength in J/m, per metre of notch, where the catalog keeps kJ/m2 | Izod impact strength (notched) XY axis \| 160 \| J/m \| ASTM D256 (amorphous) |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | pieces printed along YX, on their edge, a direction the catalog has no place for | Izod impact strength (notched) YX axis \| 21 \| J/m \| ASTM D256 (amorphous) |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | an impact strength in J/m, per metre of notch, where the catalog keeps kJ/m2 | Izod impact strength (notched) ZX axis \| 109 \| J/m \| ASTM D256 (amorphous) |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | an impact strength in J/m, per metre of notch, where the catalog keeps kJ/m2 | Izod impact strength (notched) XY axis \| 233 \| J/m \| ASTM D256 (crystalline) |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | pieces printed along YX, on their edge, a direction the catalog has no place for | Izod impact strength (notched) YX axis \| 200 \| J/m \| ASTM D256 (crystalline) |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | an impact strength in J/m, per metre of notch, where the catalog keeps kJ/m2 | Izod impact strength (notched) ZX axis \| 64 \| J/m \| ASTM D256 (crystalline) |
+| heat\_deflection | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | HDT \| 75-85 \| °C \| ASTM E2092 |
+
+#### PVA 2
+
+From <https://www.rosa3d.pl/en/product/pdf/655> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| water\_absorption | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Max. moisture absorption from air at 23°C and 50% relative humidity \| ~4 \| % \| - |
+
 ### Siddament
 
 #### ABS
@@ -4047,6 +4150,16 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | PLA+ High Speed (Pro) | <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_Data_Sheet.pdf?v=1661454587> | the sheet is for "VOXELPLA+ (PRO)"; held back |
 
 ## Sheets not fetched or read
+
+### Amolen
+
+| Filament | Sheet | Kind | Why |
+|---|---|---|---|
+| Crystal Transparent PLA | <https://amolen.com/products/pla-transparent> | `not_fetched` | not fetched: amolen.com was busy earlier in this run; not asked again |
+| Glow PLA | <https://amolen.com/products/pla-glow> | `not_fetched` | not fetched: amolen.com was busy earlier in this run; not asked again |
+| PETG | <https://amolen.com/products/petg-basic> | `not_fetched` | not fetched: amolen.com was busy earlier in this run; not asked again |
+| TPU | <https://amolen.com/products/tpu-basic> | `not_fetched` | not fetched: HTTP 429 after 3 tries (retry-after 60, cf-ray a6c975ed1aa6f608-ORD, x-request-id f666cf46-7679-46f0-b1c1-d13a45504df8-1797715324); its site is not asked again this run |
+| Triple Color Silk PLA | <https://amolen.com/products/pla-silk-triple> | `not_fetched` | not fetched: amolen.com was busy earlier in this run; not asked again |
 
 ### ELEGOO
 
