@@ -114,3 +114,18 @@ def test_reads_a_table_whose_heading_the_pdf_breaks_before_test() -> None:
     reading = read_fiberlogy(broken)
     assert reading is not None
     assert (reading["density"], reading["excluded"], values(reading)) == (ABS["density"], ABS["excluded"], values(ABS))
+
+
+def test_reads_a_sheet_drawn_as_pictures_from_its_ocr_text() -> None:
+    # PCTG's sheet has no text layer; this is its text as catalog.datasheets.ocr reads it on Linux x86_64.
+    text = fixture("fiberlogy-pctg-ocr.txt")
+    reading = read_fiberlogy(text)
+    assert reading is not None
+    assert (reading["title"], reading["density"]) == ("Fiberlogy PCTG", 1.23)
+    assert (reading["nozzle"], reading["bed"]) == ({"min": 250, "max": 270}, {"min": 90, "max": 110})
+    kept = {each["property"]: each["value"] for each in reading["measurements"]}
+    assert kept["tensile_strength_yield"] == 43
+    assert kept["flexural_modulus"] == 1600
+    assert kept["izod_impact_strength_notched"] == 92
+    assert kept["heat_deflection_18"] == 64
+    assert check(record_of(reading, "Fiberlogy", name="PCTG"), text) == []
