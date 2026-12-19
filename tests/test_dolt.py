@@ -7,9 +7,12 @@ from catalog.storage.dolt import (
     Connection,
     _fails_again,
     commit,
+    connect,
+    held_sheets,
     hold_run,
     only_dates_changed,
     open_catalog,
+    put_held_sha256,
     put_record,
     put_sheet_checks,
     require_clean,
@@ -116,3 +119,28 @@ def test_a_sheet_that_timed_out_and_is_then_gone_is_news_and_takes_the_new_words
 )
 def test_a_failure_is_the_last_failing_again_within_its_class(before: str | None, now: str | None, again: bool) -> None:
     assert _fails_again(before, now) is again
+
+
+def test_a_sheet_held_back_whole_keeps_its_bytes_apart_until_read_or_failed(db: Connection) -> None:
+    put_sheet_checks(db, [("1", URL, "2026-12-14", None, None, "an image")])
+    put_sheet_checks(db, [("2", "https://example.com/b.pdf", "2026-12-14", "abc", None, None)])
+    assert held_sheets(db) == {("1", URL): None}
+    # Keeping the bytes held back is news; keeping the same again is not.
+    assert put_held_sha256(db, [("1", URL, "def"), ("2", "https://example.com/b.pdf", None)])
+    assert not put_held_sha256(db, [("1", URL, "def")])
+    assert held_sheets(db) == {("1", URL): "def"}
+    # A check that failed since is a failure, not a sheet held back.
+    put_sheet_checks(db, [("1", URL, "2026-12-15", None, "HTTP 404", None)])
+    assert held_sheets(db) == {}
+
+
+def test_a_catalog_not_yet_migrated_has_no_bytes_held_back(tmp_path: Path) -> None:
+    old = connect(str(tmp_path / "old.db"))
+    assert held_sheets(old) == {}
+    old.execute(
+        "create table sheet_checks (filament_id text, url text, checked_at text, sha256 text, failure text,"
+        " held_back text, primary key (filament_id, url))"
+    )
+    old.execute("insert into sheet_checks values ('1', 'u', '2026-12-14', null, null, 'an image')")
+    assert held_sheets(old) == {("1", "u"): None}
+    old.close()
