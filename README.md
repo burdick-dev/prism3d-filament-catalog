@@ -422,13 +422,21 @@ pause between them. A run replaces a filament's record when its sheet is read, a
 record when it is not, so a site being down loses nothing. A run is one Dolt commit.
 
 **What a fetch follows.** A sheet or store page, fetched to read it or by `catalog-verify` to check
-it, follows a redirect only over HTTPS and to the same site as the address it was linked at: the
-domain that address is registered under, so `www.maker.com` may lead to `cdn.maker.com` but not to
-another domain (`src/catalog/datasheets/pdf.py`, `same_site`; a country's second level, as
-`co.uk`, counts as part of the suffix). On a domain many owners share, such as `amazonaws.com` for S3 buckets or `shopify.com`, a redirect must stay on the same host. It follows at most 10, and reads at most 64 MiB, the budget
-the sources' snapshots have. A sheet that leads off its site, redirects too often or is larger is
-not fetched: it is a failure naming where it led or why, listed at the end of the run, and the
-record it had is kept. Requests to one site are five seconds apart, besides the two-second pause
+it, follows a redirect over HTTPS to any public host, as a maker that moved its files to a file
+host's does (Nobufil's lead from nobufil.com to Wix's filesusr.com), but not to plain HTTP, nor to
+this machine or a private network's address (`src/catalog/datasheets/pdf.py`, `followable`). Nor
+does any download connect to a name that resolves to one, wherever its address came from: the name is
+resolved once, every address it gives must be public, and the connection is made to that address,
+while TLS checks the certificate against the name (`src/catalog/web.py`). An IPv6 address that carries
+an IPv4 one (mapped, IPv4-compatible, 6to4, Teredo, or NAT64's well-known 64:ff9b::/96) is public only
+when that IPv4 address is too. Where a network routes a public address, as a NAT64 gateway with a
+prefix of its own, the code cannot see: keeping the runner's egress off private networks is the
+runner's part. What a
+redirect leads to is still checked as the sheet: its reader must read it and every quote must be in
+it. It follows at most 10, and reads at most 64 MiB, the budget the sources' snapshots have. A sheet
+that leads to plain HTTP or a private address, redirects too often or is larger is not fetched: it is a failure naming where it led or why, listed at the end of the run, and the
+record it had is kept. Requests to one site are five seconds apart (on a domain many owners share, as
+Wix's filesusr.com or GitHub Pages, to one host), besides the two-second pause
 between sheets, so a store's many pages are not fetched in a rush; collect asks ELEGOO's store 75 seconds apart
 (`SLOW_SITES`), a precaution for a Shopify store, while `catalog-verify`, on GitHub's runners, asks it
 at the usual pace. ELEGOO's store answers 429 to every request whose TLS handshake is that of Ubuntu
@@ -436,6 +444,7 @@ at the usual pace. ELEGOO's store answers 429 to every request whose TLS handsha
 `collect.yml` runs `catalog-collect` with Debian trixie's OpenSSL 3.5 loaded first, pinned by sha256. A site that answers 429 or 503
 is asked again after the wait its `Retry-After` names, at most a minute (10 s, then 30 s, when it
 names none), twice; still busy then, it is a failure, and the site is not asked again in that run,
+directly or by a redirect (a host a redirect led to, only that host),
 so a store that turns the runner away costs a run a few minutes rather than a wait per page.
 
 The scheduled collect run fetches and reads the stale sheets of every brand with a reader (see

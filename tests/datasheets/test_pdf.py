@@ -110,7 +110,7 @@ class TestARedirect:
         serve(monkeypatch, tmp_path, handler)
         return asked
 
-    def test_is_followed_on_the_same_site_and_under_it(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    def test_is_followed_on_the_same_site_and_to_another(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         asked = self.chain(
             monkeypatch,
             tmp_path,
@@ -118,6 +118,11 @@ class TestARedirect:
         )
         assert pdf.fetch_sheet("https://www.maker.test/a.pdf") == b"%PDF-1.7"
         assert asked == ["https://www.maker.test/a.pdf", "https://cdn.maker.test/files/a.pdf"]
+        # A maker's file moved to a file host's, as Nobufil's to Wix's.
+        moved = "https://0c750ed7.filesusr.test/ugd/a.pdf"
+        asked = self.chain(monkeypatch, tmp_path, {"https://www.maker.test/_files/ugd/a.pdf": moved})
+        assert pdf.fetch_sheet("https://www.maker.test/_files/ugd/a.pdf") == b"%PDF-1.7"
+        assert asked == ["https://www.maker.test/_files/ugd/a.pdf", moved]
 
     def test_to_a_relative_address_is_on_the_same_site(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         self.chain(monkeypatch, tmp_path, {"https://maker.test/old.pdf": "/new.pdf"})
@@ -126,14 +131,20 @@ class TestARedirect:
     @pytest.mark.parametrize(
         ("to", "why"),
         [
-            ("https://elsewhere.test/a.pdf", "another site"),
-            ("https://maker.test.elsewhere.test/a.pdf", "another site"),
             ("http://maker.test/a.pdf", "not HTTPS"),
+            ("https://localhost/a.pdf", "a private address"),
+            ("https://printer.local/a.pdf", "a private address"),
+            ("https://127.0.0.1/a.pdf", "a private address"),
+            ("https://10.0.0.7/a.pdf", "a private address"),
+            ("https://169.254.169.254/latest", "a private address"),
+            ("https://[::1]/a.pdf", "a private address"),
+            ("https://[64:ff9b::a9fe:a9fe]/latest", "a private address"),
+            ("https://[::ffff:10.0.0.7]/a.pdf", "a private address"),
             ("https://[broken/a.pdf", "not an address"),
             ("https://:443/a.pdf", "no host"),
         ],
     )
-    def test_off_its_site_or_https_is_not_followed(
+    def test_to_plain_http_or_a_private_address_is_not_followed(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, to: str, why: str
     ) -> None:
         asked = self.chain(monkeypatch, tmp_path, {"https://maker.test/a.pdf": to})
@@ -142,19 +153,17 @@ class TestARedirect:
         assert asked == ["https://maker.test/a.pdf"]
         assert list(tmp_path.iterdir()) == []
 
-    def test_is_judged_against_the_address_given_not_the_last_hop(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
+    def test_is_judged_at_every_hop(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         self.chain(
             monkeypatch,
             tmp_path,
             {
-                "https://maker.test/a.pdf": "https://cdn.maker.test/a.pdf",
-                "https://cdn.maker.test/a.pdf": "https://x.test/a",
+                "https://maker.test/a.pdf": "https://files.test/a.pdf",
+                "https://files.test/a.pdf": "http://files.test/a.pdf",
             },
         )
         assert pdf.fetch_sheet("https://maker.test/a.pdf") == (
-            "HTTP 302, a redirect to <https://x.test/a>, another site; not followed"
+            "HTTP 302, a redirect to <http://files.test/a.pdf>, not HTTPS; not followed"
         )
 
     def test_that_never_ends_is_not_followed(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -318,6 +327,19 @@ def test_requests_made_at_once_to_one_site_each_take_a_turn_of_their_own(
     assert unhurried_fetches == [pdf.SITE_PAUSE, 2 * pdf.SITE_PAUSE]
 
 
+def test_each_host_on_a_shared_domain_takes_turns_of_its_own(
+    monkeypatch: pytest.MonkeyPatch, unhurried_fetches: list[float]
+) -> None:
+    monkeypatch.setattr(pdf, "clock", lambda: 100.0)
+    monkeypatch.setattr(pdf, "sleep", unhurried_fetches.append)
+    pdf._pace("https://0c750ed7.filesusr.com/ugd/a.pdf")
+    pdf._pace("https://9f2e.filesusr.com/ugd/b.pdf")
+    pdf._pace("https://0c750ed7.filesusr.com/ugd/c.pdf")
+    assert unhurried_fetches == [pdf.SITE_PAUSE]
+    # A name ending in the root's dot is the same host.
+    assert pdf._scope("https://0c750ed7.filesusr.com./ugd/d.pdf") == "0c750ed7.filesusr.com"
+
+
 def test_an_address_without_a_readable_host_is_its_own_site() -> None:
     assert pdf.site_of("https://[broken/a.pdf") == "https://[broken/a.pdf"
     assert pdf.site_of("file:///a.pdf") == "file:///a.pdf"
@@ -395,10 +417,8 @@ def test_a_redirect_not_followed_names_where_it_leads_in_full(monkeypatch: pytes
     )
 
 
-def test_on_a_shared_domain_a_redirect_stays_on_its_host() -> None:
-    bucket = "https://maker.s3.us-west-2.amazonaws.com/sheet.pdf"
-    assert pdf.same_site(bucket, "https://maker.s3.us-west-2.amazonaws.com/v2/sheet.pdf") is None
-    assert pdf.same_site(bucket, "https://other.s3.us-west-2.amazonaws.com/sheet.pdf") == (
-        "another host on a shared domain"
-    )
-    assert pdf.same_site("https://cdn.shopify.com/a.pdf", "https://shop.myshopify.com/a.pdf") == "another site"
+def test_a_redirect_may_lead_to_any_public_host() -> None:
+    assert pdf.followable("https://0c750ed7-d5ea.filesusr.com/ugd/a.pdf") is None
+    assert pdf.followable("https://other.s3.us-west-2.amazonaws.com/sheet.pdf") is None
+    assert pdf.followable("https://8.8.8.8/a.pdf") is None
+    assert pdf.followable("https://files.internal/a.pdf") == "a private address"
