@@ -606,10 +606,14 @@ and each page drawn by pdfium at 300 dpi in grey and read as one block, which ke
 one line as a text layer does. The text can differ between platforms in the noise read from a picture
 beside a table, never yet in a row; the catalog's is Linux x86_64's, where collect and CI run.
 
-A misread number would pass every check, as "43" for "4.3" does, so a number Tesseract is less than
-60 sure of, out of 100, is left out of the text, and its row has no value to read: on Fiberlogy's
-sheets every value is read at 74 or more, and the strays read from a picture beside a table at 60 or
-less. Tesseract's "kJ/m?2", for a superscript 2, is written "kJ/m2".
+A misread number would pass every check, as "43" for "4.3" does, so a word with a number in it, as
+"43" or "250°C", that Tesseract is less than 60 sure of, out of 100, is written as "�" (U+FFFD). No
+table row with one is read, nor a setting with one in or right after its range: what is left of
+"55 - 60" without its "55" is not 60. Noise from a picture beside a setting, further along its line,
+leaves the setting as it is. On Fiberlogy's sheets every value is read at 74 or more, and the strays
+read from a picture beside a table at 60 or less. PDFium is not safe to call from two threads at
+once, and collect reads several sites' sheets at once, so OCR reads one sheet at a time. Tesseract's
+"kJ/m?2", for a superscript 2, is written "kJ/m2", and the 2 of a unit is no number.
 
 Brands with many sheets get a reader of their own. The long tail, makers with a handful of sheets
 each, will be read by Claude, and kept only where each value's `source_quote` appears word for word

@@ -14,17 +14,24 @@ On one platform the text is the same every time. Across platforms it can differ 
 from a picture's lines (an Apple Silicon Mac and Linux x86_64 do), never yet in a table's rows: the
 catalog's text is Linux x86_64's, where collect and CI run.
 
-A misread number is the danger: "4.3" read as "43" passes every check. So a number Tesseract is less
-than :data:`SURE` sure of is left out of the text, and its row has no value to read. On Fiberlogy's
-sheets every value is read at 74 or more, and the strays read from a picture beside a table, as the
-"7" of "Bed Temperature: 90°C 7", at 60 or less.
+A misread number is the danger: "4.3" read as "43" passes every check. So a word with a digit in it,
+as "43" or "250°C", that Tesseract is less than :data:`SURE` sure of is written as
+catalog.datasheets.text.UNSURE, which no row or setting is read from: what is left of "55 - 60"
+without its "55" is not 60. On Fiberlogy's sheets every value is read at 74 or more, and the strays
+read from a picture beside a table, as the "7" of "Bed Temperature: 90°C 7", at 60 or less.
+
+PDFium is not safe to call from two threads at once, and collect reads several sites' sheets at
+once, so one sheet is read at a time.
 """
 
 import re
+import threading
 from pathlib import Path
 
 import pypdfium2 as pdfium  # type: ignore[import-untyped]
 import tesserocr  # type: ignore[import-untyped]
+
+from catalog.datasheets.text import UNSURE
 
 #: How finely a page is drawn for Tesseract, in dots per inch.
 DPI = 300
@@ -33,37 +40,45 @@ TESSDATA = Path(__file__).parent / "tessdata"
 #: How sure, out of 100, Tesseract must be of a number for it to stay in the text.
 SURE = 60
 
-#: A word that is a number, as "90", "1.75", "0,5", "-30" or "<5".
-_NUMBER = re.compile(r"[<>±+\-]?\d[\d.,]*%?")
+#: A word with a number in it, as "90" or "1.75", or with its unit, as "250°C"; not a unit's power,
+#: as the 2 of "kJ/m?2" or "m2".
+_NUMBER = re.compile(r"(?<![A-Za-z/?^])\d")
+#: One sheet at a time through PDFium and Tesseract.
+_one_at_a_time = threading.Lock()
 #: How Tesseract writes a unit's superscript 2, as "kJ/m?2" for "kJ/m²".
 _SQUARED = re.compile(r"(?<=/m)\?2\b")
 
 
 def ocr_text(data: bytes) -> str:
     """A PDF's text as Tesseract reads its pages, every page in order, each line's words apart by
-    one space, without a number it is unsure of."""
+    one space, and a number it is unsure of written as :data:`UNSURE`."""
     pages: list[str] = []
-    document = pdfium.PdfDocument(data)
-    try:
-        with tesserocr.PyTessBaseAPI(path=f"{TESSDATA}/", lang="eng", psm=tesserocr.PSM.SINGLE_BLOCK) as api:
-            for page in document:
-                api.SetImage(page.render(scale=DPI / 72).to_pil().convert("L"))
-                api.Recognize()
-                pages.extend(_lines(api))
-    finally:
-        document.close()
+    with _one_at_a_time:
+        document = pdfium.PdfDocument(data)
+        try:
+            with tesserocr.PyTessBaseAPI(path=f"{TESSDATA}/", lang="eng", psm=tesserocr.PSM.SINGLE_BLOCK) as api:
+                for page in document:
+                    api.SetImage(page.render(scale=DPI / 72).to_pil().convert("L"))
+                    api.Recognize()
+                    pages.extend(_lines(api))
+        finally:
+            document.close()
     return _SQUARED.sub("2", "\n".join(pages))
 
 
 def _lines(api: tesserocr.PyTessBaseAPI) -> list[str]:
-    """The lines of a recognised page, each its words but the numbers Tesseract is unsure of."""
+    """The lines of a recognised page, each its words, with :data:`UNSURE` for a word with a number
+    Tesseract is unsure of; none for a page with no word."""
     lines: list[str] = []
     words: list[str] = []
     level = tesserocr.RIL.WORD
-    for word in tesserocr.iterate_level(api.GetIterator(), level):
+    found = api.GetIterator()
+    if found is None or not api.GetUTF8Text().strip():
+        return lines
+    for word in tesserocr.iterate_level(found, level):
         text = word.GetUTF8Text(level)
-        if text and (not _NUMBER.fullmatch(text) or word.Confidence(level) >= SURE):
-            words.append(text)
+        if text:
+            words.append(UNSURE if _NUMBER.search(text) and word.Confidence(level) < SURE else text)
         if word.IsAtFinalElement(tesserocr.RIL.TEXTLINE, level):
             if words:
                 lines.append(" ".join(words))
