@@ -99,8 +99,8 @@ FOUND = Path("targets")
 STORE_PAGES = frozenset({"ELEGOO"})
 
 #: Brands that publish their data sheets themselves as web pages, which are read as a PDF would be
-#: (catalog.datasheets.page).
-SHEET_PAGES = frozenset({"Siraya Tech"})
+#: (catalog.datasheets.page), and Amolen, whose store pages, listed in targets/amolen.json, are its sheets.
+SHEET_PAGES = frozenset({"Siraya Tech", "Amolen"})
 
 
 def slug(brand: str) -> str:
