@@ -17,6 +17,12 @@ a PDF's text and ``catalog-verify`` makes it again from the cached page. The res
 prices, reviews and stock, changes daily, so a page is pinned by the sha256 of this text, not of
 its bytes (catalog.datasheets.pdf.fingerprint).
 
+Amolen's Shopify pages list them under tabs instead: each a button, "Physical Properties", then
+a panel of "• title: value" lines apart by ``<br/>``, or a paragraph, such as its "Testing Conditions
+Note". Their text is made the same way, the name from the page's ``og:title``, then each tab's title
+on a line and each of its lines under it, the bullet dropped. The tabs show the specifications a
+second time, as accordions for a narrow screen, so only the tabs are read.
+
 Other makers publish their data sheets themselves as web pages: Siraya Tech's "Fibreheart ABS-GF
 Filament TDS". A page whose own heading says it is a data sheet is read as one: its text is that
 heading, then everything after it in the page's ``<main>``, each paragraph a line and each table's
@@ -56,7 +62,7 @@ def _plain(text: str) -> str:
 def page_text(data: bytes) -> str | None:
     """A store page's specifications as text, or a data sheet page's, or ``None`` when it is neither."""
     page = data.decode("utf-8", errors="replace")
-    return _store_text(page) or _sheet_text(page)
+    return _store_text(page) or _tabs_text(page) or _sheet_text(page)
 
 
 def _store_text(page: str) -> str | None:
@@ -83,6 +89,38 @@ def _store_text(page: str) -> str | None:
     named = _og_title.search(page) or _title.search(page)
     title = "" if named is None else _plain(html.unescape(named[1]))
     return "\n".join([title, *lines])
+
+
+#: A tab's button, then its panel: Amolen's specifications.
+_tab = re.compile(
+    r"""<button\b[^>]*\bclass="[^"]*\btabs-nav__button\b[^"]*"[^>]*>(.*?)</button>\s*"""
+    r"""<div\b[^>]*\brole="tabpanel"[^>]*>(.*?)</div>""",
+    re.DOTALL,
+)
+#: A tab that holds specifications: a page whose tabs hold none of these is no store page's.
+_specification_tab = re.compile(r"^(Physical|Mechanical) Properties\b|^Recommended Printing Settings$")
+
+
+def _tabs_text(page: str) -> str | None:
+    """A store page's specifications from its tabs, or ``None`` when no tab holds any."""
+    tabs = [(_plain(html_text(title.encode())), panel) for title, panel in _tab.findall(page)]
+    if not any(_specification_tab.search(title) for title, _ in tabs):
+        return None
+    lines: list[str] = []
+    for title, panel in tabs:
+        given = [_plain(re.sub(r"^\s*•\s*", "", line)) for line in _panel_lines(panel)]
+        if title and any(given):
+            lines.append(title)
+            lines.extend(line for line in given if line)
+    named = _og_title.search(page) or _title.search(page)
+    name = "" if named is None else _plain(html.unescape(named[1]))
+    return "\n".join([name, *lines])
+
+
+def _panel_lines(panel: str) -> list[str]:
+    """A panel's lines: each paragraph, and each part of one that a ``<br>`` breaks."""
+    marked = re.sub(r"<br\s*/?>|</p>", "\n", panel, flags=re.IGNORECASE)
+    return [html_text(line.encode()) for line in marked.split("\n")]
 
 
 #: Elements whose content a reader never sees as text.
