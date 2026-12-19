@@ -23,8 +23,8 @@ MIB = 1024 * 1024
 MOST_DOWNLOADED = 64 * MIB
 
 
-def public_address(host: str, port: int) -> str:
-    """The address to connect to for ``host``: the first it resolves to, when every one is public.
+def public_addresses(host: str, port: int) -> list[str]:
+    """The addresses to connect to for ``host``, in the order it resolves to them, when every one is public.
     Raises httpcore.ConnectError, which the client answers as httpx.ConnectError, when one is not, as
     for a numeric alias of 127.0.0.1 such as "2130706433", or when the name cannot be resolved."""
     try:
@@ -36,11 +36,13 @@ def public_address(host: str, port: int) -> str:
     private = [address for address in addresses if not address.is_global]
     if private or not addresses:
         raise httpcore.ConnectError(f"{host} resolves to a private address ({private[0] if private else 'none'})")
-    return str(addresses[0])
+    # One address may be given for two kinds of socket; each is tried once.
+    return list(dict.fromkeys(str(address) for address in addresses))
 
 
 class _PublicOnly(httpcore.SyncBackend):
-    """Connects to a host only at a public address it resolves to (:func:`public_address`)."""
+    """Connects to a host only at a public address it resolves to (:func:`public_addresses`), each in
+    turn until one answers, as a connection to the name would."""
 
     def connect_tcp(
         self,
@@ -50,7 +52,14 @@ class _PublicOnly(httpcore.SyncBackend):
         local_address: str | None = None,
         socket_options: Iterable[httpcore.SOCKET_OPTION] | None = None,
     ) -> httpcore.NetworkStream:
-        return super().connect_tcp(public_address(host, port), port, timeout, local_address, socket_options)
+        refused: httpcore.ConnectError | None = None
+        for address in public_addresses(host, port):
+            try:
+                return super().connect_tcp(address, port, timeout, local_address, socket_options)
+            except (httpcore.ConnectError, httpcore.ConnectTimeout) as error:
+                refused = httpcore.ConnectError(f"{host} at {address}: {error}")
+        assert refused is not None  # public_addresses gives at least one
+        raise refused
 
 
 def _public_transport() -> httpx.HTTPTransport:
