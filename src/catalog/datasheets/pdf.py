@@ -4,9 +4,11 @@ A sheet is a PDF, or a maker's store page read as one (catalog.datasheets.page).
 kept under .cache/sheets by its fingerprint, so checking the published records again does not fetch
 what is already here.
 
-A fetch follows a redirect only to an HTTPS address on the same site as the address it was given
-(:func:`same_site`), and reads at most ``MOST_DOWNLOADED`` bytes, the budget the sources' snapshots
-have too (catalog.web): a sheet that leads elsewhere, or is larger, is not fetched.
+A fetch follows a redirect to any public HTTPS address (:func:`followable`), as a maker's site that
+moved its files to a file host's (Nobufil's, from nobufil.com to Wix's filesusr.com) does, and reads
+at most ``MOST_DOWNLOADED`` bytes, the budget the sources' snapshots have too (catalog.web): a sheet
+that leads to plain HTTP or a private address, or is larger, is not fetched. What it leads to is
+still checked as the sheet: its reader must read it, and every quote must be in it.
 
 Requests to one site are ``SITE_PAUSE`` seconds apart, so a run that checks a store's many pages
 does not hurry it; asked ``slow``ly, as collect's checks are, a site that limits more tightly than
@@ -19,6 +21,7 @@ wait per page.
 import email.utils
 import hashlib
 import io
+import ipaddress
 import re
 import threading
 import time
@@ -74,34 +77,31 @@ def site(host: str) -> str:
     return ".".join(labels[-3:] if long else labels[-2:])
 
 
-#: Domains whose hosts many owners share, such as each S3 bucket's or each Shopify store's: a host
-#: there is a site of its own, so a redirect may only stay on it.
-SHARED = frozenset(
-    {"amazonaws.com", "cloudfront.net", "googleapis.com", "shopify.com", "myshopify.com"}
-    | {"github.io", "githubusercontent.com", "azureedge.net", "windows.net", "r2.dev"}
-)
-
-
-def same_site(start: str, to: str) -> str | None:
-    """Why a redirect from ``start`` to ``to`` is not followed, or ``None`` when it may be: it must be
-    HTTPS, and to the same site as ``start``: a CDN under the maker's own domain is, another domain
-    is not. On a domain whose hosts many owners share (``SHARED``), only the same host is. No sheet
-    read today redirects across domains (the four that redirect go from elegoo.com to
-    www.elegoo.com)."""
+def followable(to: str) -> str | None:
+    """Why a redirect to ``to`` is not followed, or ``None`` when it may be: it must be HTTPS, to a
+    host with a name or a public address, not this machine's or a private network's."""
     try:
         parts = urlsplit(to)
-        host, first = parts.hostname, urlsplit(start).hostname
+        host = parts.hostname
     except ValueError:
         return "not an address"
     if parts.scheme != "https":
         return "not HTTPS"
-    if not host or not first:
+    if not host:
         return "no host"
-    if site(host) != site(first):
-        return "another site"
-    if site(first) in SHARED and host.lower() != first.lower():
-        return "another host on a shared domain"
-    return None
+    return "a private address" if _private(host) else None
+
+
+def _private(host: str) -> bool:
+    """Whether ``host`` is this machine or on a private network: "localhost", a ".local" or
+    ".internal" name, or an address that is not a public one."""
+    name = host.lower().rstrip(".")
+    if name == "localhost" or name.endswith((".localhost", ".local", ".internal")):
+        return True
+    try:
+        return not ipaddress.ip_address(name).is_global
+    except ValueError:
+        return False
 
 
 def sha256(data: bytes) -> str:
@@ -139,7 +139,7 @@ def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True, s
     """A sheet's bytes, from the cache when ``known`` names a sheet there. A string says why not.
 
     A sheet the maker does not serve is unavailable, and that is a string; so is one that redirects
-    off its site (:func:`same_site`), or more than ``MOST_REDIRECTS`` times, and one larger than
+    to plain HTTP or a private address (:func:`followable`), or more than ``MOST_REDIRECTS`` times, and one larger than
     ``MOST_DOWNLOADED``. A transfer that breaks after the maker answered is not: it raises, so a
     check cannot pass without the sheet it checks. The copy is kept by its fingerprint, taken from
     the bytes as fetched. Without ``redirects``, no redirect is followed: it is unavailable, and
@@ -235,7 +235,7 @@ def _redirect_answer(response: httpx.Response, ask: _Ask, redirects: bool) -> st
     to = _join(ask.at, response.headers["location"])
     if not redirects:
         return f"HTTP {response.status_code}, a redirect to <{to}> not followed"
-    refused = same_site(ask.first, to)
+    refused = followable(to)
     if refused is not None:
         return f"HTTP {response.status_code}, a redirect to <{to}>, {refused}; not followed"
     if ask.hops + 1 > MOST_REDIRECTS:
@@ -291,7 +291,7 @@ def _wait(retry_after: str | None, otherwise: float) -> float:
 
 def _join(at: str, location: str) -> str:
     """Where a redirect's ``location`` leads from ``at``; as it is written when it cannot be read, so
-    :func:`same_site` refuses it."""
+    :func:`followable` refuses it."""
     try:
         return urljoin(at, location)
     except ValueError:

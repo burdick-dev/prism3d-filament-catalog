@@ -57,9 +57,9 @@ def test_a_relative_redirect_is_joined_to_where_it_came_from() -> None:
     assert again.at == "https://eu.example.com/b.pdf"
 
 
-def test_a_redirect_is_not_followed_when_it_leaves_the_site_it_started_on_or_when_none_may_be() -> None:
-    elsewhere = _answer(redirect("https://evil.test/b.pdf"), _Ask(URL, URL), True)
-    assert elsewhere == "HTTP 301, a redirect to <https://evil.test/b.pdf>, another site; not followed"
+def test_a_redirect_is_not_followed_to_a_private_address_or_when_none_may_be() -> None:
+    elsewhere = _answer(redirect("https://10.1.2.3/b.pdf"), _Ask(URL, URL), True)
+    assert elsewhere == "HTTP 301, a redirect to <https://10.1.2.3/b.pdf>, a private address; not followed"
     refused = _answer(redirect("https://www.example.com/b.pdf", 302), _Ask(URL, URL), False)
     assert refused == "HTTP 302, a redirect to <https://www.example.com/b.pdf> not followed"
 
@@ -102,6 +102,6 @@ def test_the_busy_and_redirect_handlers_answer_as_the_dispatcher_does() -> None:
     assert _busy_answer(httpx.Response(503), _Ask(URL, URL, tries=len(RETRIES))) == (
         f"HTTP 503 after {len(RETRIES) + 1} tries; its site is not asked again this run"
     )
-    assert _redirect_answer(redirect("https://evil.test/x"), _Ask(URL, URL), True) == (
-        "HTTP 301, a redirect to <https://evil.test/x>, another site; not followed"
+    assert _redirect_answer(redirect("http://evil.test/x"), _Ask(URL, URL), True) == (
+        "HTTP 301, a redirect to <http://evil.test/x>, not HTTPS; not followed"
     )
