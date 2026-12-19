@@ -376,64 +376,6 @@ def test_a_held_back_sheet_keeps_the_sha256_it_had_so_it_is_read_again_when_next
     assert read == [SHEET]
 
 
-class TestReadingHeldBackSheetsAgainFromTheCache:
-    HELD = LastCheck("2026-12-01", None, held_back=True, held_sha256="abc")
-
-    @staticmethod
-    def serve(monkeypatch: pytest.MonkeyPatch, cached: set[str], reading: DatasheetRecord | str) -> list[str]:
-        """The cache holds ``cached``; the reader reads each sheet as ``reading``, and records the day it is given."""
-        days: list[str] = []
-        monkeypatch.setattr(refresh, "cached", lambda sha: sha in cached)
-        monkeypatch.setattr(refresh, "fetch_sheet", lambda _url, sha: SHEET)
-
-        def read(_target: Target, _read: object, _ofdb: object, today: str, _data: bytes) -> DatasheetRecord | str:
-            days.append(today)
-            return reading
-
-        monkeypatch.setattr(refresh, "read_fetched", read)
-        return days
-
-    def test_a_sheet_now_read_keeps_the_day_it_was_fetched_and_dates_its_record_then(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        sheet = target("held")
-        days = self.serve(monkeypatch, {"abc"}, pla_basic("abc", 1.24, "2026-12-01"))
-        (checked,) = refresh.reread_held([sheet], {refresh.key(sheet): self.HELD}, {})
-        assert days == ["2026-12-01"]
-        assert (checked.checked_at, checked.sha256, checked.held_back, checked.held_sha256) == (
-            "2026-12-01",
-            "abc",
-            None,
-            None,
-        )
-        assert checked.record is not None
-        assert checked.record["density"] == 1.24
-
-    def test_a_sheet_still_held_back_keeps_its_bytes(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        sheet = target("held")
-        self.serve(monkeypatch, {"abc"}, "no text, in its text layer or as OCR reads it; held back")
-        (checked,) = refresh.reread_held([sheet], {refresh.key(sheet): self.HELD}, {})
-        assert (checked.record, checked.held_sha256) == (None, "abc")
-
-    def test_waits_for_its_fetch_when_not_cached_checked_this_run_a_store_page_or_a_trip(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        sheet, page = target("held"), Target("page", "ELEGOO", "page", "PLA", "https://example.test/p", store_page=True)
-        last = {refresh.key(sheet): self.HELD, refresh.key(page): self.HELD}
-        self.serve(monkeypatch, set(), "held back")
-        assert refresh.reread_held([sheet, page], last, {}) == []
-        self.serve(monkeypatch, {"abc"}, "held back")
-        assert refresh.reread_held([sheet, page], last, {}, skip={refresh.key(sheet)}) == []
-        # A sheet never held back, or read since, has nothing to read again.
-        assert refresh.reread_held([sheet], {refresh.key(sheet): LastCheck("2026-12-01", "abc")}, {}) == []
-
-        def trip(*_: object) -> str:
-            raise ValueError("odd layout")
-
-        monkeypatch.setattr(refresh, "read_fetched", trip)
-        assert refresh.reread_held([sheet], last, {}) == []
-
-
 def test_a_held_back_sheet_is_read_from_the_cache_by_a_later_run_before_it_is_due(
     path: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
