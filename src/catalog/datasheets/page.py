@@ -21,7 +21,9 @@ Amolen's Shopify pages list them under tabs instead: each a button, "Physical Pr
 a panel of "• title: value" lines apart by ``<br/>``, or a paragraph, such as its "Testing Conditions
 Note". Their text is made the same way, the name from the page's ``og:title``, then each tab's title
 on a line and each of its lines under it, the bullet dropped. The tabs show the specifications a
-second time, as accordions for a narrow screen, so only the tabs are read.
+second time, as accordions for a narrow screen, so only the tabs inside an ``<x-tabs>`` are read, in
+one pass, none that a script or template holds. A page is read so only when it is neither a store
+page with a "specification-wrapper" nor a data sheet's page, so their text is as it was.
 
 Other makers publish their data sheets themselves as web pages: Siraya Tech's "Fibreheart ABS-GF
 Filament TDS". A page whose own heading says it is a data sheet is read as one: its text is that
@@ -62,7 +64,7 @@ def _plain(text: str) -> str:
 def page_text(data: bytes) -> str | None:
     """A store page's specifications as text, or a data sheet page's, or ``None`` when it is neither."""
     page = data.decode("utf-8", errors="replace")
-    return _store_text(page) or _tabs_text(page) or _sheet_text(page)
+    return _store_text(page) or _sheet_text(page) or _tabs_text(page)
 
 
 def _store_text(page: str) -> str | None:
@@ -91,36 +93,27 @@ def _store_text(page: str) -> str | None:
     return "\n".join([title, *lines])
 
 
-#: A tab's button, then its panel: Amolen's specifications.
-_tab = re.compile(
-    r"""<button\b[^>]*\bclass="[^"]*\btabs-nav__button\b[^"]*"[^>]*>(.*?)</button>\s*"""
-    r"""<div\b[^>]*\brole="tabpanel"[^>]*>(.*?)</div>""",
-    re.DOTALL,
-)
 #: A tab that holds specifications: a page whose tabs hold none of these is no store page's.
 _specification_tab = re.compile(r"^(Physical|Mechanical) Properties\b|^Recommended Printing Settings$")
 
 
 def _tabs_text(page: str) -> str | None:
     """A store page's specifications from its tabs, or ``None`` when no tab holds any."""
-    tabs = [(_plain(html_text(title.encode())), panel) for title, panel in _tab.findall(page)]
-    if not any(_specification_tab.search(title) for title, _ in tabs):
+    reader = _Tabs()
+    reader.feed(page)
+    reader.close()
+    if not any(_specification_tab.search(title) for title, _ in reader.tabs):
         return None
     lines: list[str] = []
-    for title, panel in tabs:
-        given = [_plain(re.sub(r"^\s*•\s*", "", line)) for line in _panel_lines(panel)]
-        if title and any(given):
+    for title, given in reader.tabs:
+        if title and given:
             lines.append(title)
-            lines.extend(line for line in given if line)
+            lines.extend(given)
+    if not lines:
+        return None
     named = _og_title.search(page) or _title.search(page)
     name = "" if named is None else _plain(html.unescape(named[1]))
     return "\n".join([name, *lines])
-
-
-def _panel_lines(panel: str) -> list[str]:
-    """A panel's lines: each paragraph, and each part of one that a ``<br>`` breaks."""
-    marked = re.sub(r"<br\s*/?>|</p>", "\n", panel, flags=re.IGNORECASE)
-    return [html_text(line.encode()) for line in marked.split("\n")]
 
 
 #: Elements whose content a reader never sees as text.
@@ -146,6 +139,70 @@ class _Text(HTMLParser):
     def handle_data(self, data: str) -> None:
         if not self.hidden:
             self.parts.append(data)
+
+
+class _Tabs(HTMLParser):
+    """The tabs inside a page's ``<x-tabs>``: each button's title, then the lines of the panel after
+    it, a line for each paragraph and each ``<br>``, the bullet before each dropped. What a script
+    or a template holds is not read, nor any tab outside an ``<x-tabs>``; read in one pass."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.tabs: list[tuple[str, list[str]]] = []
+        self.parts: list[str] = []
+        self.lines: list[str] = []
+        self.title = ""
+        #: What is being read: a tab's title, its panel, or neither.
+        self.reading: str | None = None
+        self.depth = 0
+        self.in_tabs = 0
+        self.hidden = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.hidden += tag in _unseen
+        self.in_tabs += tag == "x-tabs"
+        if self.reading == "panel":
+            self._inside_panel(tag)
+        elif self.in_tabs and not self.hidden:
+            self._start(tag, dict(attrs))
+
+    def _start(self, tag: str, attrs: dict[str, str | None]) -> None:
+        if tag == "button" and "tabs-nav__button" in (attrs.get("class") or "").split():
+            self.reading, self.parts = "title", []
+        elif tag == "div" and attrs.get("role") == "tabpanel":
+            self.reading, self.depth, self.parts, self.lines = "panel", 1, [], []
+
+    def _inside_panel(self, tag: str) -> None:
+        self.depth += tag == "div"
+        if tag in ("br", "p"):
+            self._line()
+
+    def handle_endtag(self, tag: str) -> None:
+        self.hidden -= tag in _unseen and self.hidden > 0
+        self.in_tabs -= tag == "x-tabs" and self.in_tabs > 0
+        if self.reading == "title" and tag == "button":
+            self.title, self.reading = _plain("".join(self.parts)), None
+        elif self.reading == "panel":
+            self._end_in_panel(tag)
+
+    def _end_in_panel(self, tag: str) -> None:
+        if tag == "p":
+            self._line()
+        self.depth -= tag == "div"
+        if self.depth == 0:
+            self._line()
+            self.tabs.append((self.title, self.lines))
+            self.reading, self.title = None, ""
+
+    def handle_data(self, data: str) -> None:
+        if self.reading and not self.hidden:
+            self.parts.append(data)
+
+    def _line(self) -> None:
+        line = _plain(re.sub(r"^\s*•\s*", "", "".join(self.parts)))
+        self.parts = []
+        if line:
+            self.lines.append(line)
 
 
 def html_text(data: bytes) -> str:

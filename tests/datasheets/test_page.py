@@ -68,3 +68,35 @@ class TestTheTextOfAnAmolenPage:
             b"</body></html>"
         )
         assert page_text(page) is None
+
+    def test_keeps_a_line_the_pages_source_wraps_as_one(self) -> None:
+        page = (
+            b'<!doctype html><meta property="og:title" content="PLA"><x-tabs>'
+            b'<button class="tabs-nav__button">Physical Properties</button>'
+            b'<div role="tabpanel"><p>\xe2\x80\xa2 Heat Deflection Temperature: 55\n  \xc2\xb0C<br/>'
+            b"\xe2\x80\xa2 Density: 1.24 g/cm\xc2\xb3</p>"
+            b"</div></x-tabs>"
+        )
+        assert page_text(page) == "PLA\nPhysical Properties\nHeat Deflection Temperature: 55 °C\nDensity: 1.24 g/cm³"
+
+    def test_is_none_when_its_specification_tabs_are_empty(self) -> None:
+        page = (
+            b'<!doctype html><meta property="og:title" content="PLA"><x-tabs>'
+            b'<button class="tabs-nav__button">Physical Properties</button><div role="tabpanel"><p> </p></div>'
+            b"</x-tabs>"
+        )
+        assert page_text(page) is None
+
+    def test_reads_no_tab_a_template_holds_or_outside_its_tabs(self) -> None:
+        tab = (
+            b'<button class="tabs-nav__button">Physical Properties</button>'
+            b'<div role="tabpanel"><p>Density: 9 g/cm3</p></div>'
+        )
+        page = (
+            b'<!doctype html><meta property="og:title" content="PLA">'
+            + tab
+            + b"<x-tabs><template>"
+            + tab
+            + b"</template></x-tabs>"
+        )
+        assert page_text(page) is None

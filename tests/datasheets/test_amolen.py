@@ -26,6 +26,23 @@ def read(name: str) -> Reading:
 PETG = read("amolen-petg.html")
 PEBA = read("amolen-peba.html")
 
+
+def directed(reading: Reading) -> dict[str, float | None]:
+    """Each exact result from printed pieces, or of the plastic itself, by its property and direction."""
+    exact = (result for result in reading["measurements"] if result["value"] is not None)
+    return {f"{result['property']}:{result['direction']}": result["value"] for result in exact if as_printed(result)}
+
+
+def ranges(reading: Reading) -> dict[str, tuple[float | None, float | None, str | None, str | None]]:
+    """Each range's ends, direction and how its pieces were made, by its quote."""
+    spans = (result for result in reading["measurements"] if result["value"] is None)
+    return {r["source_quote"]: (r.get("low"), r.get("high"), r["direction"], r.get("made")) for r in spans}
+
+
+def quoted_in_xy(reading: Reading) -> list[str]:
+    return [result["source_quote"] for result in reading["measurements"] if result["direction"] == "XY"]
+
+
 TARGET = Target("amolen-petg", "Amolen", "PETG", "PETG", "https://amolen.com/products/petg-basic")
 
 
@@ -47,12 +64,7 @@ class TestAnAmolenStorePage:
         assert PETG["specimen"] is not None
         assert PETG["specimen"]["process"] == "printed"
         assert PETG["specimen"]["source_quote"].startswith("All mechanical properties were measured using specimens")
-        directed = {
-            f"{result['property']}:{result['direction']}": result["value"]
-            for result in PETG["measurements"]
-            if as_printed(result) and result["value"] is not None
-        }
-        assert directed == {
+        assert directed(PETG) == {
             "melt_flow_rate:None": 12,
             "tensile_strength:XY": 48,
             "elongation_at_break:XY": 7,
@@ -61,16 +73,10 @@ class TestAnAmolenStorePage:
             "impact_strength:XY": 55,
         }
         # A range is kept as its ends, printed where it depends on its piece, with no direction.
-        ranges = {
-            result["source_quote"]: (result.get("low"), result.get("high"), result["direction"], result.get("made"))
-            for result in PETG["measurements"]
-            if result["value"] is None
-        }
-        assert ranges["Heat Deflection Temperature: 70 - 75 °C (at 0.45 MPa)"] == (70, 75, None, "printed")
-        assert ranges["Melting Temperature: 240 - 250 °C"] == (240, 250, None, None)
+        assert ranges(PETG)["Heat Deflection Temperature: 70 - 75 °C (at 0.45 MPa)"] == (70, 75, None, "printed")
+        assert ranges(PETG)["Melting Temperature: 240 - 250 °C"] == (240, 250, None, None)
         # Each mechanical result quotes the tab that names its direction.
-        quotes = [result["source_quote"] for result in PETG["measurements"] if result["direction"] == "XY"]
-        assert quotes[0] == "Mechanical Properties (XY Axis Values) | Tensile Strength: 48 ± 3 MPa"
+        assert quoted_in_xy(PETG)[0] == "Mechanical Properties (XY Axis Values) | Tensile Strength: 48 ± 3 MPa"
         assert made(PETG) == {}
         assert PETG["unparsed"] == []
         assert PETG["excluded"] == []
