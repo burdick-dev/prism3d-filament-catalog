@@ -102,8 +102,9 @@ STORE_PAGES = frozenset({"ELEGOO"})
 #: (catalog.datasheets.page), and Amolen, whose store pages, listed in targets/amolen.json, are its sheets.
 SHEET_PAGES = frozenset({"Siraya Tech", "Amolen"})
 
-#: The website a brand's sheet pages must be on, for a brand whose pages are its store's: a page of
-#: Amolen's linked from elsewhere, by the database or otherwise, is not read as its sheet.
+#: The website a brand's sheets must be on, for a brand whose sheets are its store's pages: a sheet of
+#: Amolen's anywhere else, a page or a PDF, linked by the database or otherwise, is not read as its
+#: sheet, nor checked as one (catalog.datasheets.recheck).
 OWN_SITES = {"Amolen": "amolen.com"}
 
 

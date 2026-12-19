@@ -60,6 +60,8 @@ NO_TEXT = "no text, in its text layer or as OCR reads it; held back"
 def _text_and_items(target: Target, data: bytes, store_page: bool) -> tuple[str, list[Item]] | str:
     """A sheet's text and its pieces of text with where they sit, or a store page's specifications;
     else why it was held back."""
+    if not on_own_site(target.brand, target.url):
+        return f"off {target.brand}'s own website ({OWN_SITES[target.brand]}); held back"
     if store_page:
         return _page_of(target, data)
     text = text_of(data)
@@ -70,12 +72,9 @@ def _text_and_items(target: Target, data: bytes, store_page: bool) -> tuple[str,
 
 
 def _page_of(target: Target, data: bytes) -> tuple[str, list[Item]] | str:
-    """A web page's specifications as text, for a brand whose pages are read and on its own website
-    where it names one (catalog.datasheets.targets.OWN_SITES); else why it was held back."""
+    """A web page's specifications as text, for a brand whose pages are read; else why it was held back."""
     if target.brand not in STORE_PAGES | SHEET_PAGES:
         return f"a web page, not a sheet, and {target.brand}'s store pages are not read; held back"
-    if not on_own_site(target.brand, target.url):
-        return f"a web page off {target.brand}'s own website ({OWN_SITES[target.brand]}); held back"
     page = page_text(data)
     return NO_SPECIFICATIONS if page is None else (page, [])
 

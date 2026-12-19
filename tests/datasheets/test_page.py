@@ -158,3 +158,12 @@ class TestTheTextOfAnAmolenPage:
             b'<div role="tabpanel"><p>Density: 1.24 g/cm3</p></div></x-tabs>'
         )
         assert page_text(page) is None
+
+    def test_counts_no_x_tabs_a_template_holds(self) -> None:
+        page = (
+            b'<!doctype html><meta property="og:title" content="PLA"><p class="h2">Specifications</p>'
+            b"<template><x-tabs></template>"
+            b'<button class="tabs-nav__button">Physical Properties</button>'
+            b'<div role="tabpanel"><p>Density: 9 g/cm3</p></div>'
+        )
+        assert page_text(page) is None

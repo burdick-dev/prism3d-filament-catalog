@@ -1,10 +1,13 @@
 """Amolen's store pages, read as its sheets: the specifications under the page's tabs, and Amolen's reader."""
 
+import copy
+
 from catalog.datasheets.checks import check
 from catalog.datasheets.page import page_text
 from catalog.datasheets.pdf import fingerprint
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.readers.amolen import read_amolen
+from catalog.datasheets.recheck import SheetText, sheet_of
 from catalog.datasheets.record import Reading
 from catalog.datasheets.sheet import read_fetched
 from catalog.datasheets.targets import Target
@@ -114,5 +117,19 @@ class TestAnAmolenPageReadAsASheet:
         target = Target("amolen-petg", "Amolen", "PETG", "PETG", "https://amolen.example.com/products/petg-basic")
         data = (FIXTURES / "amolen-petg.html").read_bytes()
         assert read_fetched(target, READERS["Amolen"], None, "2026-12-19", data) == (
-            "a web page off Amolen's own website (amolen.com); held back"
+            "off Amolen's own website (amolen.com); held back"
         )
+
+    def test_a_pdf_off_amolens_own_website_is_held_back_too(self) -> None:
+        target = Target("amolen-petg", "Amolen", "PETG", "PETG", "https://cdn.example.com/petg.pdf")
+        assert read_fetched(target, READERS["Amolen"], None, "2026-12-19", b"%PDF-1.7") == (
+            "off Amolen's own website (amolen.com); held back"
+        )
+
+    def test_a_record_off_amolens_own_website_is_not_checked_against_its_sheet(self) -> None:
+        data = (FIXTURES / "amolen-petg.html").read_bytes()
+        record = read_fetched(TARGET, READERS["Amolen"], None, "2026-12-19", data)
+        assert isinstance(record, dict)
+        elsewhere = copy.deepcopy(record)
+        elsewhere["sheet"]["url"] = "https://cdn.example.com/petg-basic"
+        assert sheet_of(elsewhere, data) == SheetText(None, unchecked="off Amolen's own website")
