@@ -20,6 +20,7 @@ from catalog.datasheets.checks import (
     _same_result,
     _specimen_problems,
     _specimen_state,
+    _unfilled_problem,
     _unit_problem,
     _value_problem,
     check,
@@ -485,6 +486,42 @@ class TestTheStepsOfTheChecks:
         floor = "2.01 MPa is below any rigid plastic's modulus, and ABS is not an elastomer"
         assert ("tensile_modulus", floor) in [(problem.field, problem.reason) for problem in check(record, None, ofdb)]
         assert floor not in [problem.reason for problem in check(record, None, {"material": "TPU"})]
+
+    def test_a_modulus_above_an_unfilled_materials_is_a_filled_grades(self) -> None:
+        def modulus(value: float | None, low: float | None = None, high: float | None = None) -> Measurement:
+            return {**first(abs_(), "tensile_modulus"), "value": value, "low": low, "high": high}
+
+        abs_ofdb: OfdbFilament = {"material": "ABS"}
+        assert _unfilled_problem(modulus(25000), abs_ofdb, filled=False) == (
+            "25000 MPa is above any unfilled ABS's modulus, and nothing says it is filled"
+        )
+        assert _unfilled_problem(modulus(None, 4200, 4600), {"material": "PC"}, filled=False) is not None
+        assert _unfilled_problem(modulus(2300), {"material": "TPU"}, filled=False) is not None
+        assert _unfilled_problem(modulus(4500), abs_ofdb, filled=False) is None
+        assert _unfilled_problem(modulus(5100), {"material": "PLA"}, filled=False) is None
+        # A filled grade's, a material with no ceiling, no material, or another property: no ceiling.
+        assert _unfilled_problem(modulus(25000), abs_ofdb, filled=True) is None
+        assert _unfilled_problem(modulus(25000), {"material": "PEBA-X"}, filled=False) is None
+        assert _unfilled_problem(modulus(25000), None, filled=False) is None
+        assert _unfilled_problem({**modulus(25000), "property": "tensile_strength"}, abs_ofdb, filled=False) is None
+
+    def test_the_name_title_or_text_says_a_filament_is_filled(self) -> None:
+        record = abs_()
+        first(record, "tensile_modulus")["value"] = 9000
+        ceiling = "9000 MPa is above any unfilled ABS's modulus, and nothing says it is filled"
+
+        def reasons(text: str | None, name: str = "ABS") -> list[str]:
+            return [problem.reason for problem in check(record, text, {"material": "ABS", "name": name})]
+
+        assert ceiling in reasons(None)
+        assert ceiling in reasons("Glass transition 105 °C. Print on a glass bed.")
+        assert ceiling not in reasons(None, "ABS-CF")
+        assert ceiling not in reasons(None, "PC Blend HT LCF")
+        assert ceiling not in reasons(None, "PA12 3DXStat ESD")
+        assert ceiling not in reasons("RigidX is a carbon fiber-reinforced PETG filament")
+        assert ceiling not in reasons("Incorporates ceramic filler")
+        record["sheet"]["title"] = "ABS GF30"
+        assert ceiling not in reasons(None)
 
     def test_the_databases_result_is_for_the_same_property_direction_and_unit(self) -> None:
         ours = tensile_xy(abs_())
