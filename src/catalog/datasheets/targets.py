@@ -99,8 +99,19 @@ FOUND = Path("targets")
 STORE_PAGES = frozenset({"ELEGOO"})
 
 #: Brands that publish their data sheets themselves as web pages, which are read as a PDF would be
-#: (catalog.datasheets.page).
-SHEET_PAGES = frozenset({"Siraya Tech"})
+#: (catalog.datasheets.page), and Amolen, whose store pages, listed in targets/amolen.json, are its sheets.
+SHEET_PAGES = frozenset({"Siraya Tech", "Amolen"})
+
+#: The website a brand's sheets must be on, for a brand whose sheets are its store's pages: a sheet of
+#: Amolen's anywhere else, a page or a PDF, linked by the database or otherwise, is not read as its
+#: sheet, nor checked as one (catalog.datasheets.recheck).
+OWN_SITES = {"Amolen": "amolen.com"}
+
+
+def on_own_site(brand: str, url: str) -> bool:
+    """Whether ``url`` is on ``brand``'s own website (``OWN_SITES``), or the brand names none."""
+    site = OWN_SITES.get(brand)
+    return site is None or _on_site((urlsplit(url).hostname or "").rstrip(".").lower(), {site})
 
 
 def slug(brand: str) -> str:

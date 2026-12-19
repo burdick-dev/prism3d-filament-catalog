@@ -493,6 +493,17 @@ As with a store page, the record's `sha256` is that text's, so a change to the m
 it is not a change to the sheet, and the page is taken only by its own title, or by the `named` of an
 entry in `targets/`.
 
+Amolen publishes no data sheets, and the Open Filament Database links none of its store's pages, so
+`targets/amolen.json` lists each filament's page in Amolen's store, and Amolen is in `SHEET_PAGES`:
+the page is its sheet. Its "Specifications" are tabs, each a title, "Physical Properties", over
+"• title: value" lines; the page's text is its `og:title`, then each tab's title and lines, the
+bullets dropped, and its "Disclaimer" left out, so rewording it is no change to the sheet. Only the
+tabs from the page's "Specifications" heading to the first section of the page that is not one of
+tabs are read, so no other part of the page lends the product its rows, and an Amolen page is read
+only from Amolen's own website, amolen.com (`OWN_SITES`), whoever links it. The tabs show the same
+lines again as accordions for a narrow screen, which are not read. A page whose title does not name its filament, such as "PLA Matte Dual Filament" for Dual
+Color Matte PLA, is left out of the list.
+
 A sheet is held back, and reported, when:
 - it has no word to read, in its text layer or as OCR reads it, so no quote could be checked against it,
 - it is a web page that lists no specifications, or a web page of a brand whose store pages are
@@ -628,6 +639,7 @@ are kept too, labelled `moulded`, `annealed` or not said, rather than left out.
 | American Filament | `src/catalog/datasheets/readers/americanfilament.py` | "Technical Data Sheet": Tough Pro PLA+'s columns by print orientation, from annealed pieces unless a row says "[amorphous]", as 3D-Fuel's Tough Pro; and PCTG's "Typical Properties", which do not say how their pieces were made |
 | SUNLU, and its second brand JAYO | `src/catalog/datasheets/readers/sunlu.py` | "SL-TE-WI" sheets, in English or in Chinese and English; results from pieces only with note [1], which says how they were printed; the drying temperature only when it is one number |
 | ELEGOO | `src/catalog/datasheets/readers/elegoo.py` | its store pages' "Specifications" (no data sheets); results that name their direction, X-Y or Z, as printed, so no Vicat or heat deflection; drying "50 ± 5 °C for 8h" as 50 °C for 8 hours; the smallest nozzle from "≥ 0.2 mm" |
+| Amolen | `src/catalog/datasheets/readers/amolen.py` | its store pages' "Specifications" tabs (no data sheets): print settings, physical properties and "Mechanical Properties (XY Axis Values)", from pieces its "Testing Conditions Note" says were printed, each mechanical result quoting its tab for the direction; drying "65 ± 5 °C for 6–8 hours" as 65 °C for 6 hours; an "about" value, "~ 1.01 g/cm³", is listed, not kept |
 | NOVTAU | `src/catalog/datasheets/readers/novtau.py` | "TECHNICAL DATA SHEET" Rev. 1.0, one page a filament, found on its own website (`targets/novtau.json`): nozzle and bed temperatures, print speed and drying, its lowest temperature and fewest hours; most publish no results ("test data on request"), and PETG Basic's rows, both directions each a range and its average, are listed, not read |
 | AURAPOL | `src/catalog/datasheets/readers/aurapol.py` | "DATA SHEET", shared on Google Drive (fetched from Drive's download address): its rows, with heat deflection loads in kilograms-force, "(4.6 kg)" and "(18.6 kg)", and its printing properties; ASA's sheet, untitled, takes the material its description names; ABS's, titled "ASA", is held back |
 

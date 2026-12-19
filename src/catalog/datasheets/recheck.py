@@ -18,7 +18,7 @@ from catalog.datasheets.page import is_page
 from catalog.datasheets.pdf import cached, fetch_sheet, fingerprint, sheet_text
 from catalog.datasheets.readers import DOUBTS
 from catalog.datasheets.record import DatasheetRecord
-from catalog.datasheets.targets import SHEET_PAGES, STORE_PAGES
+from catalog.datasheets.targets import SHEET_PAGES, STORE_PAGES, on_own_site
 
 
 @dataclass(frozen=True)
@@ -33,15 +33,26 @@ class SheetText:
 
 def sheet_of(record: DatasheetRecord, data: bytes | str) -> SheetText:
     """The text of ``record``'s sheet from ``data``, its bytes or why they could not be had: none when
-    the sheet has changed since it was read, or is a store page of a brand whose pages are not read."""
+    the sheet has changed since it was read, is a store page of a brand whose pages are not read, or is
+    off the website its brand's sheets must be on (catalog.datasheets.targets.OWN_SITES)."""
     if isinstance(data, str):
         return SheetText(None, unchecked=f"sheet not fetched ({data})")
     if fingerprint(data) != record["sheet"]["sha256"]:
         return SheetText(None, unchecked="the sheet has changed since it was read; scrape it again")
-    if is_page(data) and record["brand"] not in STORE_PAGES | SHEET_PAGES:
-        return SheetText(None, unchecked=f"a web page, and {record['brand']}'s store pages are not read")
+    if (unread := _not_read(record, data)) is not None:
+        return SheetText(None, unchecked=unread)
     # A store page with no specifications has no text: its quotes are unchecked.
     return SheetText(sheet_text(data), None if is_page(data) else items_of(data))
+
+
+def _not_read(record: DatasheetRecord, data: bytes) -> str | None:
+    """Why ``record``'s sheet is not one its brand's sheets may be, or ``None`` when it is."""
+    brand = record["brand"]
+    if not on_own_site(brand, record["sheet"]["url"]):
+        return f"off {brand}'s own website"
+    if is_page(data) and brand not in STORE_PAGES | SHEET_PAGES:
+        return f"a web page, and {brand}'s store pages are not read"
+    return None
 
 
 def _from_cache(record: DatasheetRecord) -> SheetText:

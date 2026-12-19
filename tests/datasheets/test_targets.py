@@ -1,3 +1,5 @@
+import pytest
+
 from catalog.datasheets.targets import (
     Found,
     Snapshot,
@@ -14,6 +16,7 @@ from catalog.datasheets.targets import (
     _words,
     file_title,
     for_filament,
+    on_own_site,
     same_product,
     settled,
     store_pages,
@@ -460,3 +463,19 @@ def test_a_brands_scope_is_its_sites_its_own_stores_and_its_filaments() -> None:
     }
     assert _brand_scope(snapshot, "ELEGOO") == ({"elegoo.com"}, {"s"}, {"f1", "f2"})
     assert _brand_scope(snapshot, "Missing") == (set(), set(), set())
+
+
+@pytest.mark.parametrize(
+    ("brand", "url", "own"),
+    [
+        ("Amolen", "https://amolen.com/products/petg-basic", True),
+        ("Amolen", "https://www.amolen.com/products/petg-basic", True),
+        ("Amolen", "https://AMOLEN.com./products/petg-basic", True),
+        ("Amolen", "https://amolen.com.example.net/products/petg-basic", False),
+        ("Amolen", "https://notamolen.com/products/petg-basic", False),
+        # A brand that names no website of its own is not held to one.
+        ("Siraya Tech", "https://siraya.tech/pages/abs-gf-tds", True),
+    ],
+)
+def test_a_brands_page_is_on_its_own_website_only_under_its_domain(brand: str, url: str, own: bool) -> None:
+    assert on_own_site(brand, url) is own
