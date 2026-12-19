@@ -608,14 +608,16 @@ and each page drawn by pdfium at 300 dpi in grey and read as one block, which ke
 one line as a text layer does. The text can differ between platforms in the noise read from a picture
 beside a table, never yet in a row; the catalog's is Linux x86_64's, where collect and CI run.
 
-A misread number would pass every check, as "43" for "4.3" does, so a word with a number in it, as
-"43" or "250°C", that Tesseract is less than 60 sure of, out of 100, is written as "�" (U+FFFD). No
-table row with one is read, nor a setting with one in or right after its range: what is left of
-"55 - 60" without its "55" is not 60. Noise from a picture beside a setting, further along its line,
-leaves the setting as it is. On Fiberlogy's sheets every value is read at 74 or more, and the strays
-read from a picture beside a table at 60 or less. PDFium is not safe to call from two threads at
-once, and collect reads several sites' sheets at once, so OCR reads one sheet at a time. Tesseract's
-"kJ/m?2", for a superscript 2, is written "kJ/m2", and the 2 of a unit is no number.
+A misread number would pass every check, as "31.6" for "37.6" does, so a word with a number in it,
+as "43" or "250°C", is written as "�" (U+FFFD) unless Tesseract is at least 60 sure of it, out of
+100, and reads the same number in the same place when the page is drawn again at 450 dpi. Tesseract
+is sure of some misreads: AzureFilm's small type gives "376", "37.6" and "31.6" for 37.6 at 300, 450
+and 600 dpi, so a number two drawings agree on is far less likely to be one. No table row with "�"
+is read, nor a setting with one in or right after its range: what is left of "55 - 60" without its
+"55" is not 60. Noise from a picture beside a setting, further along its line, leaves the setting as
+it is. PDFium is not safe to call from two threads at once, and collect reads several sites' sheets
+at once, so OCR reads one sheet at a time. Tesseract's "kJ/m?2", for a superscript 2, is written
+"kJ/m2", and the 2 of a unit, or the 10 of "g/10", is no number.
 
 Brands with many sheets get a reader of their own. The long tail, makers with a handful of sheets
 each, will be read by Claude, and kept only where each value's `source_quote` appears word for word

@@ -16,7 +16,7 @@ Avg Roundness: + 0.01 mm WW
 Net Weight: 0.75 kg We
 : s 4, ¥
 Print Temperature: 250°C - 270°C N SF Uy!
-= / 4
+= / �
 Bed Temperature: 90°C - 110°C SSF
 Physical Properties Test Method Unit Typical Value
 Specific Density ASTM D792 g/cm3 1.23
@@ -36,4 +36,4 @@ belief of Fiberlab S.A. they are accurate and reliable. Information is offered o
 S.A. makes no warranties, expressed or implied, with respect to the use of such information or the use of the specific material identified herein
 combination with any other material or process, and assumes no responsibility therefore.
 Last update: May 20, 2025
-Fiberlab S.A., Brzezie 387, 32-014 Brzezie, Poland | VAT EU PL6772384498 | office@fiberlogy.com | 400 201
+Fiberlab S.A., Brzezie 387, 32-014 Brzezie, Poland | VAT EU PL6772384498 | office@fiberlogy.com | � � 400 201
