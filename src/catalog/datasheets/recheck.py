@@ -18,7 +18,7 @@ from catalog.datasheets.page import is_page
 from catalog.datasheets.pdf import cached, fetch_sheet, fingerprint, sheet_text
 from catalog.datasheets.readers import DOUBTS
 from catalog.datasheets.record import DatasheetRecord
-from catalog.datasheets.targets import SHEET_PAGES, STORE_PAGES, on_own_site
+from catalog.datasheets.targets import OWN_SITES, SHEET_PAGES, STORE_PAGES, on_own_site
 
 
 @dataclass(frozen=True)
@@ -46,13 +46,15 @@ def sheet_of(record: DatasheetRecord, data: bytes | str) -> SheetText:
 
 
 def _not_read(record: DatasheetRecord, data: bytes) -> str | None:
-    """Why ``record``'s sheet is not one its brand's sheets may be, or ``None`` when it is."""
-    brand = record["brand"]
-    if not on_own_site(brand, record["sheet"]["url"]):
-        return f"off {brand}'s own website"
-    if is_page(data) and brand not in STORE_PAGES | SHEET_PAGES:
-        return f"a web page, and {brand}'s store pages are not read"
-    return None
+    """Why ``record``'s sheet is not one its brand's sheets may be, or ``None`` when it is: off the
+    brand's own website, not a web page when all its sheets are, or a web page its brand's are not."""
+    brand, page = record["brand"], is_page(data)
+    reasons = (
+        (not on_own_site(brand, record["sheet"]["url"]), f"off {brand}'s own website"),
+        (brand in OWN_SITES and not page, f"not a web page, as {brand}'s sheets are"),
+        (page and brand not in STORE_PAGES | SHEET_PAGES, f"a web page, and {brand}'s store pages are not read"),
+    )
+    return next((reason for applies, reason in reasons if applies), None)
 
 
 def _from_cache(record: DatasheetRecord) -> SheetText:

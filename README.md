@@ -504,6 +504,16 @@ only from Amolen's own website, amolen.com (`OWN_SITES`), whoever links it. The 
 lines again as accordions for a narrow screen, which are not read. A page whose title does not name its filament, such as "PLA Matte Dual Filament" for Dual
 Color Matte PLA, is left out of the list.
 
+ROSA3D's data sheets are pages too: each product's sheet, at `/en/product/pdf/<id>` on rosa3d.pl,
+holds its values as an Astro component's properties, JSON in an `<astro-island>`'s `props`, not as
+text. The page's text is the product's name, then the settings a reader reads ("3D printing
+temperature [C]: 190-250", the drying "50/4" and the sheet's date, its version), then each numbered
+row with a value as "label | value | unit | standard", a temperature's "stC" written "°C". ROSA3D is
+in `SHEET_PAGES`, its sheets are read only from rosa3d.pl (`OWN_SITES`), and
+`targets/rosa3d-filaments.json` lists the 27 whose title names the filament; 13 more, named in the
+database otherwise ("Pet G Hs PETG" for "PETG Standard HS", "Rosa Flex TPU" for "ROSA-Flex 96A"),
+are left out.
+
 A sheet is held back, and reported, when:
 - it has no word to read, in its text layer or as OCR reads it, so no quote could be checked against it,
 - it is a web page that lists no specifications, or a web page of a brand whose store pages are
@@ -641,6 +651,7 @@ are kept too, labelled `moulded`, `annealed` or not said, rather than left out.
 | ELEGOO | `src/catalog/datasheets/readers/elegoo.py` | its store pages' "Specifications" (no data sheets); results that name their direction, X-Y or Z, as printed, so no Vicat or heat deflection; drying "50 ± 5 °C for 8h" as 50 °C for 8 hours; the smallest nozzle from "≥ 0.2 mm" |
 | Amolen | `src/catalog/datasheets/readers/amolen.py` | its store pages' "Specifications" tabs (no data sheets): print settings, physical properties and "Mechanical Properties (XY Axis Values)", from pieces its "Testing Conditions Note" says were printed, each mechanical result quoting its tab for the direction; drying "65 ± 5 °C for 6–8 hours" as 65 °C for 6 hours; an "about" value, "~ 1.01 g/cm³", is listed, not kept |
 | NOVTAU | `src/catalog/datasheets/readers/novtau.py` | "TECHNICAL DATA SHEET" Rev. 1.0, one page a filament, found on its own website (`targets/novtau.json`): nozzle and bed temperatures, print speed and drying, its lowest temperature and fewest hours; most publish no results ("test data on request"), and PETG Basic's rows, both directions each a range and its average, are listed, not read |
+| ROSA3D | `src/catalog/datasheets/readers/rosa3d.py` | its sheets' pages, as their Astro properties (`targets/rosa3d-filaments.json`): nozzle, bed and fan settings, drying "50/4" as 50 °C for 4 hours, and rows in Polish and English with decimal commas, which mostly do not say how their pieces were made; "XY axis" and "ZX axis" rows as printed X-Y and Z. Passed over: YX rows, impact strengths below 23 °C or in J/m, results at one of two print temperatures, a label and standard of different tests, "Tensile modulus at Yield", a bare "Tensile Strain", and rows out of step |
 | AURAPOL | `src/catalog/datasheets/readers/aurapol.py` | "DATA SHEET", shared on Google Drive (fetched from Drive's download address): its rows, with heat deflection loads in kilograms-force, "(4.6 kg)" and "(18.6 kg)", and its printing properties; ASA's sheet, untitled, takes the material its description names; ABS's, titled "ASA", is held back |
 
 Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 31,

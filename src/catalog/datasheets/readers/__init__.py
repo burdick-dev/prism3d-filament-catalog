@@ -47,6 +47,7 @@ from catalog.datasheets.readers.prima import read_prima
 from catalog.datasheets.readers.proteor import read_proteor
 from catalog.datasheets.readers.protopasta import read_protopasta
 from catalog.datasheets.readers.prusament import read_prusament
+from catalog.datasheets.readers.rosa3d import read_rosa3d
 from catalog.datasheets.readers.siddament import read_siddament
 from catalog.datasheets.readers.siraya import read_siraya
 from catalog.datasheets.readers.snapmaker import read_snapmaker
@@ -133,6 +134,7 @@ READERS: dict[str, Reader] = {
     "ELEGOO": lambda text, _: read_elegoo(text),
     # Its store pages, read as its sheets (catalog.datasheets.targets.SHEET_PAGES), for Amolen has none.
     "Amolen": lambda text, _: read_amolen(text),
+    "ROSA3D Filaments": lambda text, _: read_rosa3d(text),
 }
 
 #: Each brand whose reader may doubt how a sheet says its pieces were printed, and so hold back results
