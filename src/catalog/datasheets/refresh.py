@@ -27,7 +27,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 
 from catalog.datasheets.checks import OfdbFilament
-from catalog.datasheets.pdf import cached, fetch_sheet, fingerprint, site_of
+from catalog.datasheets.pdf import cached_copy, fetch_sheet, fingerprint, site_of
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import DatasheetRecord
 from catalog.datasheets.sheet import NO_SPECIFICATIONS, read_fetched
@@ -218,31 +218,35 @@ def reread_held(
     reader or OCR that came since may read it (catalog.datasheets.ocr), and it need not wait until it
     is due to be fetched again. Its check keeps the day the sheet was fetched, so it is still fetched
     again then; a reading dates its record to that day too. ``skip`` is the sheets this run already
-    checked. A store page, whose pages give way to one another, waits until it is due, as does a sheet
-    whose bytes are not in the cache."""
+    checked. Only a sheet now read comes back: one still held back, or read as the record it has, is
+    left as it is, its record checked again (catalog.datasheets.recheck), until it is fetched. A store
+    page, whose pages give way to one another, waits until it is due, as does a sheet whose bytes are
+    not in the cache, and one whose filament has a record read since it was held back."""
     found: list[Checked] = []
     for target in every:
         before = last.get(key(target))
-        if before is not None and _rereadable(target, before, skip or set()):
-            checked = _reread(target, before, (held or {}).get(target.filament), ofdb)
+        had = (held or {}).get(target.filament)
+        if before is not None and _rereadable(target, before, had, skip or set()):
+            checked = _reread(target, before, had, ofdb)
             found += [] if checked is None else [checked]
     return found
 
 
-def _rereadable(target: Target, before: LastCheck, skip: set[Key]) -> bool:
-    """Whether a sheet's last check held back bytes the cache still has, and this run did not check it."""
-    sha = before.held_sha256
-    return sha is not None and not target.store_page and key(target) not in skip and cached(sha)
+def _rereadable(target: Target, before: LastCheck, had: DatasheetRecord | None, skip: set[Key]) -> bool:
+    """Whether a sheet's last check held back bytes, this run did not check it, and the filament's
+    record is not one read since: older bytes do not replace a newer reading."""
+    newer = had is not None and had["sheet"]["retrieved"] > before.checked_at
+    return before.held_sha256 is not None and not target.store_page and key(target) not in skip and not newer
 
 
 def _reread(
     target: Target, before: LastCheck, had: DatasheetRecord | None, ofdb: Mapping[str, OfdbFilament]
 ) -> Checked | None:
     """One held-back sheet read again from the cache; ``None`` when its reader trips on it, as it did
-    not before, which the sheet's next fetch reports."""
+    not before, which the sheet's next fetch reports, and when it is not read: nothing is fetched."""
     sha = str(before.held_sha256)
-    data = fetch_sheet(target.url, sha)
-    if isinstance(data, str):
+    data = cached_copy(sha)
+    if data is None:
         return None
     try:
         result = read_fetched(target, READERS[target.brand], ofdb.get(target.filament), before.checked_at, data)
@@ -250,8 +254,9 @@ def _reread(
         return None
     base = Checked(target, before.checked_at, before.sha256, None, "")
     checked = _conclude(base, had, _Read(result, sha, ""))
-    if checked.record is not None:
-        print(f"{target.brand} {target.name}: read again from the cache: {checked.note}", flush=True)
+    if checked.record is None:
+        return None
+    print(f"{target.brand} {target.name}: read again from the cache: {checked.note}", flush=True)
     return checked
 
 
@@ -327,8 +332,10 @@ def _conclude(base: Checked, had: DatasheetRecord | None, read: _Read) -> Checke
     and ``had`` the record the filament has."""
     result, where = read.result, read.where
     if isinstance(result, str):
-        # Held back: the record and the sha256 it had are kept, and the bytes held back are named.
-        return replace(base, note=f"{result}{where}", held_back=f"{result}{where}", held_sha256=read.digest)
+        # Held back: the record and the sha256 it had are kept, and the bytes held back are named, but
+        # for a store page's, which may be another of its pages than the one its check is kept under.
+        kept = None if base.target.store_page else read.digest
+        return replace(base, note=f"{result}{where}", held_back=f"{result}{where}", held_sha256=kept)
     if had is not None and _undated(result) == _undated(had):
         return replace(base, sha256=read.digest, note=UNCHANGED)
     notes = "".join(f"\n    check: {row}" for row in result["unparsed"])

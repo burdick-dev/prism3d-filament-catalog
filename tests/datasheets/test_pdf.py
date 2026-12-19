@@ -41,6 +41,22 @@ def test_a_sheet_is_saved_by_sha256_and_reused_without_another_request(
     assert requests == [httpx.URL(url)]
 
 
+def test_a_cached_copy_is_read_only_from_the_cache_and_a_missing_or_unreadable_one_is_none(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    data = b"%PDF-1.7"
+    digest = hashlib.sha256(data).hexdigest()
+    serve(monkeypatch, tmp_path, lambda _: pytest.fail("the cache asks no one"))
+    assert pdf.cached_copy(digest) is None
+    (tmp_path / f"{digest}.pdf").write_bytes(data)
+    assert pdf.cached_copy(digest) == data
+    (tmp_path / f"{digest}.pdf").write_bytes(b"%PDF-1.7 changed")
+    assert pdf.cached_copy(digest) is None
+    (tmp_path / f"{digest}.pdf").unlink()
+    (tmp_path / f"{digest}.pdf").mkdir()
+    assert pdf.cached_copy(digest) is None
+
+
 def test_a_redirect_with_nowhere_to_go_is_unavailable(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     serve(monkeypatch, tmp_path, lambda _: httpx.Response(302))
     assert pdf.fetch_sheet("https://example.com/a.pdf") == "HTTP 302"
