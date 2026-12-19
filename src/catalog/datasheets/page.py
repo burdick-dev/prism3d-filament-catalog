@@ -260,8 +260,9 @@ _astro_settings = frozenset(
         "tds-datem",
     }
 )
-#: A numbered row's cell: its label, value, unit or standard, and its number.
-_astro_cell = re.compile(r"^(parametr_nazwa|parametr|wartosc|jednostka|norma)_(\d+)$")
+#: A numbered row's cell: its label, value, unit or standard, and its number, of at most six digits,
+#: so no number is too long to convert.
+_astro_cell = re.compile(r"^(parametr_nazwa|parametr|wartosc|jednostka|norma)_(\d{1,6})$")
 _astro_cells = {"parametr_nazwa": 0, "parametr": 0, "wartosc": 1, "jednostka": 2, "norma": 3}
 
 
@@ -320,7 +321,11 @@ def _astro_text(page: str) -> str | None:
     values = _astro_values(product.get("properties"))
     rows = _astro_rows(values)
     settings = [f"{name}: {value}" for name, value in values if name in _astro_settings]
-    return "\n".join([_plain(str(product.get("name") or "")), *settings, *rows]) if rows else None
+    if not rows:
+        return None
+    text = "\n".join([_plain(str(product.get("name") or "")), *settings, *rows])
+    # JSON may escape a lone surrogate, "\\ud800", which no UTF-8 encodes: each is written "?".
+    return text.encode("utf-8", errors="replace").decode("utf-8")
 
 
 def _astro_rows(values: list[tuple[str, str]]) -> list[str]:
