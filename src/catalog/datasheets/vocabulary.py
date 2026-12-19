@@ -55,7 +55,7 @@ vocabulary: list[Term] = [
     _term(r"density|specific\s*gravity|ciężar\s*właściwy|gęstość(?!\s*nasypowa)|\bdichte\b|densit[ée]", "density"),
     _term(r"(flexural|flexular|bending)\s*(e-)?modulus|biege-?\s*(e-)?modul|module\s*en\s*flexion", "flexural_modulus"),
     _term(
-        r"(flexural|flexular|bending)\s*strength|wytrzymałość\s*na\s*zginanie|biegefestigkeit|r[ée]sistance\s*en\s*flexion",
+        r"(flexural|flexular|bending)\s*stre(ngth|nght)|wytrzymałość\s*na\s*zginanie|biegefestigkeit|r[ée]sistance\s*en\s*flexion",
         "flexural_strength",
     ),
     # kexcelled writes "Emodulus", Filamentworld "E-Modul".
@@ -68,7 +68,7 @@ vocabulary: list[Term] = [
     _term(r"elongation\s*at\s*yield\s*strength", "elongation_at_yield"),
     # 3DXTech writes "Tensile Strength, Yield" and "Tensile Elongation, Yield" beside their ", Break" rows.
     _term(
-        r"yield\s*strength|(strength|stress)\s*[,(]?\s*(@|at)?\s*yield|tensile\s*yield|zugfestigkeit\s*\(streckgrenze"
+        r"yield\s*stre(ngth|nght)|(stre(ngth|nght)|stress)\s*[,(]?\s*(@|at)?\s*yield|tensile\s*yield|zugfestigkeit\s*\(streckgrenze"
         r"|seuil\s*d.?[ée]coulement",
         "tensile_strength_yield",
     ),
