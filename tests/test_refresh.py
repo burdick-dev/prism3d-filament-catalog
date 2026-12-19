@@ -45,8 +45,7 @@ class TestReadingHeldBackSheetsAgainFromTheCache:
     def serve(monkeypatch: pytest.MonkeyPatch, cached: set[str], reading: DatasheetRecord | str) -> list[str]:
         """The cache holds ``cached``; the reader reads each sheet as ``reading``, and records the day it is given."""
         days: list[str] = []
-        monkeypatch.setattr(refresh, "cached", lambda sha: sha in cached)
-        monkeypatch.setattr(refresh, "fetch_sheet", lambda _url, sha: SHEET)
+        monkeypatch.setattr(refresh, "cached_copy", lambda sha: SHEET if sha in cached else None)
 
         def read(_target: Target, _read: object, _ofdb: object, today: str, _data: bytes) -> DatasheetRecord | str:
             days.append(today)
@@ -71,11 +70,22 @@ class TestReadingHeldBackSheetsAgainFromTheCache:
         assert checked.record is not None
         assert checked.record["density"] == 1.24
 
-    def test_a_sheet_still_held_back_keeps_its_bytes(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        sheet = target("held")
+    def test_a_sheet_still_held_back_or_read_as_the_record_it_has_is_left_for_the_recheck(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Left out of the run's checks, its record is checked again against its own sheet.
+        sheet, last = target("held"), {refresh.key(target("held")): self.HELD}
         self.serve(monkeypatch, {"abc"}, "no text, in its text layer or as OCR reads it; held back")
-        (checked,) = refresh.reread_held([sheet], {refresh.key(sheet): self.HELD}, {})
-        assert (checked.record, checked.held_sha256) == (None, "abc")
+        assert refresh.reread_held([sheet], last, {}) == []
+        had = pla_basic("abc", 1.24, "2026-12-01")
+        self.serve(monkeypatch, {"abc"}, had)
+        assert refresh.reread_held([sheet], last, {}, held={"held": had}) == []
+
+    def test_older_bytes_do_not_replace_a_record_read_since(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        sheet = target("held")
+        self.serve(monkeypatch, {"abc"}, pla_basic("abc", 1.24, "2026-12-01"))
+        since = pla_basic("def", 1.3, "2026-12-05")
+        assert refresh.reread_held([sheet], {refresh.key(sheet): self.HELD}, {}, held={"held": since}) == []
 
     def test_waits_for_its_fetch_when_not_cached_checked_this_run_a_store_page_or_a_trip(
         self, monkeypatch: pytest.MonkeyPatch
@@ -94,3 +104,12 @@ class TestReadingHeldBackSheetsAgainFromTheCache:
 
         monkeypatch.setattr(refresh, "read_fetched", trip)
         assert refresh.reread_held([sheet], last, {}) == []
+
+
+def test_a_store_page_held_back_keeps_no_bytes_as_its_page_may_not_be_the_one_its_check_names(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(refresh, "read_fetched", lambda *_: "not a template this reader knows; held back")
+    page = Target("page", "Bambu Lab", "page", "PLA", "https://example.test/p", store_page=True)
+    (checked,) = refresh.check_sheets([page], {}, {}, TODAY, fetch=lambda _: SHEET)
+    assert (checked.held_back, checked.held_sha256) == ("not a template this reader knows; held back", None)

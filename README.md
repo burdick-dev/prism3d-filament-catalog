@@ -311,9 +311,12 @@ sheet held back as a template no reader knew, or as an image with no text layer.
 a sheet back whole keeps the sha256 of its bytes (`sheet_checks.held_sha256`), and each run reads
 every such sheet it did not fetch again from `.cache/sheets` with the readers as they are now
 (`catalog.datasheets.refresh.reread_held`). A sheet now read gets its record, dated the day the sheet
-was fetched, and its check keeps that day, so the sheet is still fetched again when due. A sheet held
-back by a check from before those bytes were kept is due again, and its next fetch keeps them; a
-store page, whose pages give way to one another, waits for its fetch.
+was fetched, and its check keeps that day, so the sheet is still fetched again when due. Nothing is
+fetched: a copy gone from the cache waits for the sheet's fetch. A sheet still held back, or read as
+the record it has, is left as it was, its record checked again as every other is; and older bytes
+never replace a record read since they were held back. A sheet held back by a check from before
+those bytes were kept is due again, and its next fetch keeps them. A store page keeps none: the page
+it held back may be another of its filament's pages than the one its check is kept under.
 
 **A run that only checked things commits nothing.** When nothing changed but `checks` and
 `sheet_checks`, besides why a sheet was held back whole, which ERRATA.md lists, and the bytes it

@@ -11,7 +11,7 @@ import pytest
 
 from catalog.collect import Sheets, Snapshots, collect, main
 from catalog.datasheets import refresh
-from catalog.datasheets.pdf import fetch_sheet, sha256
+from catalog.datasheets.pdf import sha256
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import DatasheetRecord
 from catalog.datasheets.refresh import LastCheck, Schedule, due
@@ -390,7 +390,6 @@ def test_a_held_back_sheet_is_read_from_the_cache_by_a_later_run_before_it_is_du
     ]
     db.close()
     # The next day, a reader that reads it now does so from the cache, though the sheet is not due.
-    monkeypatch.setattr(refresh, "fetch_sheet", fetch_sheet)
     cache = Path(".cache/sheets")
     cache.mkdir(parents=True)
     (cache / f"{sha256(SHEET)}.pdf").write_bytes(SHEET)
