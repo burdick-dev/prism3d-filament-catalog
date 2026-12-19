@@ -147,3 +147,35 @@ class TestItsSettings:
     )
     def test_dry_only_at_one_temperature_for_one_time(self, line: str, drying: Drying | None) -> None:
         assert sheet(line, "Material properties")["drying"] == drying
+
+
+@pytest.mark.parametrize(
+    ("name", "title", "settings"),
+    [
+        (
+            "galaxy-pla-ocr",
+            "Galaxy PLA",
+            ({"min": 185, "max": 215}, {"min": 50, "max": 60}, {"min": 80, "max": 100}, {"min": 25, "max": 90}),
+        ),
+        (
+            "titanx-ocr",
+            "TitanX",
+            ({"min": 245, "max": 270}, {"min": 100, "max": 110}, {"min": 0, "max": 50}, {"min": 60, "max": 80}),
+        ),
+    ],
+)
+def test_reads_a_sheet_drawn_as_pictures_from_its_ocr_text(name: str, title: str, settings: tuple[object, ...]) -> None:
+    # These sheets have no text layer: their text is OCR's (catalog.datasheets.ocr) on Linux x86_64, with
+    # the logo's words beside the title and the print settings without a colon.
+    reading = read_formfutura(fixture(f"formfutura-{name}.txt"), [])
+    assert reading is not None
+    assert (reading["title"], reading["version"]) == (title, "23-8-2024")
+    assert (reading["nozzle"], reading["bed"], reading["fan"], reading["print_speed"]) == settings
+
+
+def test_reads_strenght_as_strength_and_converts_kg_per_cm2() -> None:
+    reading = read_formfutura(fixture("formfutura-titanx-ocr.txt"), [])
+    assert reading is not None
+    kept = {each["property"]: each["value"] for each in reading["measurements"]}
+    assert (kept["tensile_strength_yield"], kept["flexural_strength"]) == (45.1, 72.6)
+    assert check(record_of(reading, "FormFutura", name="TitanX"), fixture("formfutura-titanx-ocr.txt")) == []

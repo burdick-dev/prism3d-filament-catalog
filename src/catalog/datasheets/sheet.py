@@ -7,7 +7,7 @@ import re
 from catalog.datasheets.checks import OfdbFilament, check, hold_back
 from catalog.datasheets.layout import Item, items_of
 from catalog.datasheets.page import is_page, page_text
-from catalog.datasheets.pdf import fetch_sheet, fingerprint, text_of
+from catalog.datasheets.pdf import fetch_sheet, fingerprint, has_words, text_of
 from catalog.datasheets.readers import DOUBTS, Reader
 from catalog.datasheets.record import Columns, DatasheetRecord, Reading, as_record
 from catalog.datasheets.targets import SHEET_PAGES, STORE_PAGES, Target, for_filament, same_product
@@ -40,6 +40,10 @@ def read_fetched(
     return hold_back(record, check(record, text, ofdb, DOUBTS.get(target.brand), items))
 
 
+#: Why a sheet with no word to read is held back.
+NO_TEXT = "no text, in its text layer or as OCR reads it; held back"
+
+
 def _text_and_items(target: Target, data: bytes, store_page: bool) -> tuple[str, list[Item]] | str:
     """A sheet's text and its pieces of text with where they sit, or a store page's specifications;
     else why it was held back."""
@@ -49,9 +53,9 @@ def _text_and_items(target: Target, data: bytes, store_page: bool) -> tuple[str,
         page = page_text(data)
         return NO_SPECIFICATIONS if page is None else (page, [])
     text = text_of(data)
-    if not re.search(r"[^\W\d_]{2}", text):
-        # Drawn as pictures of its words, the sheet has no text a quote could be checked against.
-        return "no text layer (its text is an image); held back"
+    if not has_words(text):
+        # Neither its text layer nor OCR has a word a quote could be checked against.
+        return NO_TEXT
     return text, items_of(data)
 
 
