@@ -68,7 +68,7 @@ vocabulary: list[Term] = [
     _term(r"elongation\s*at\s*yield\s*strength", "elongation_at_yield"),
     # 3DXTech writes "Tensile Strength, Yield" and "Tensile Elongation, Yield" beside their ", Break" rows.
     _term(
-        r"yield\s*strength|strength\s*[,(]?\s*(@|at)?\s*yield|tensile\s*yield|zugfestigkeit\s*\(streckgrenze"
+        r"yield\s*strength|(strength|stress)\s*[,(]?\s*(@|at)?\s*yield|tensile\s*yield|zugfestigkeit\s*\(streckgrenze"
         r"|seuil\s*d.?[ée]coulement",
         "tensile_strength_yield",
     ),

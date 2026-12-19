@@ -26,9 +26,12 @@ class Piece:
 
 _number = r"-?\d+(?:\.\d+)?"
 _standards = re.compile(
-    # The standard's year may follow its colon after a space, as in "ISO 306: 2022".
-    r"\b(?:ISO|ASTM|GB\s*/\s*T|DIN|EN|IEC|UL)[\s-]*[A-Z]?[\s-]*\d+(?:[.\-/:]\d+|:\s+(?:19|20)\d\d\b)*"
-    r"(?:/\d*[A-Z]\b|(?<=\d)[A-Z]\b|-[A-Z]\b)?|\b(?:DSC|TGA)\b"
+    # The standard's year may follow its colon after a space, as in "ISO 306: 2022"; its parts may
+    # be listed, as American Filament's "ISO 527 -1/- 2" and "ISO 75-1/-2"; and its method may carry
+    # a number, as "ISO 306/A50".
+    r"\b(?:ISO|ASTM|GB\s*/\s*T|DIN|EN|IEC|UL)[\s-]*[A-Z]?[\s-]*\d+"
+    r"(?:\s?-\d+/-\s?\d+|[.\-/:]\d+|:\s+(?:19|20)\d\d\b)*"
+    r"(?:/\d*[A-Z]\d*\b|(?<=\d)[A-Z]\b|-[A-Z]\b)?|\b(?:DSC|TGA)\b"
     # An ASTM method by its number alone, as Spectrum writes "D 792" and "E 2092", and Filamentive
     # "D12386" for D1238.
     r"|\b[DE]\s?\d{3,5}\b"

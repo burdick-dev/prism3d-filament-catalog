@@ -11,6 +11,7 @@ from collections.abc import Callable
 from catalog.datasheets.checks import Doubts
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers.add_north import read_add_north
+from catalog.datasheets.readers.americanfilament import read_american_filament
 from catalog.datasheets.readers.anycubic import read_anycubic
 from catalog.datasheets.readers.arianeplast import read_arianeplast
 from catalog.datasheets.readers.bambu import read_bambu
@@ -102,6 +103,7 @@ READERS: dict[str, Reader] = {
     "Voxel PLA": lambda text, _: read_voxel(text),
     "Filamentworld": lambda text, _: read_filamentworld(text),
     "Arianeplast": lambda text, _: read_arianeplast(text),
+    "American Filament": lambda text, _: read_american_filament(text),
     "Polymaker": _read_polymaker,
     # The brands Polymaker sells under, which the database lists apart from it.
     "Fiberon": _read_polymaker,

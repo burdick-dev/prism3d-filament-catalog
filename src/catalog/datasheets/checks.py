@@ -301,7 +301,9 @@ def _direction_problems(direction: str | None, quote: str) -> list[str]:
     # kexcelled writes "X,Y-axis".
     if direction == "XY" and not re.search(r"X\s*[-/,]?\s*Y|\bx-y\b|\b(?:Horizontal|Flat|Edge)\b", quote):
         return ["the quote does not say X-Y"]
-    if direction == "Z" and not re.search(r"(?<![A-Za-z])Z(?![A-Za-z])|\bVertical\b(?!\s*xz)|\bZX Axis\b", quote):
+    if direction == "Z" and not re.search(
+        r"(?<![A-Za-z])Z(?![A-Za-z])|\bVertical\b(?!\s*xz)|\bZX (?:Axis|AXIS)\b", quote
+    ):
         return ["the quote does not say Z"]
     return []
 
