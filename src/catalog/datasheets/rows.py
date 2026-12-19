@@ -384,6 +384,10 @@ def plain(row: str) -> str:
     row = re.sub(r"\bx-y\b", "X-Y", row)
     row = re.sub(r"(?<=MPa \(N/mm²\) )(\d{1,2})\.(\d{3})(?!\d)", r"\1\2", row)
     row = re.sub(r"(\d)\*+", r"\1", row)
+    # AURAPOL's piece thickness in brackets, alone or before what the row measures, "(3.2mm)" and
+    # "(3.2 mm/yield)", so "Tensile strenght (yield)" is its yield strength.
+    row = re.sub(r"\(\s*\d+(?:[.,]\d+)?\s*mm\s*/\s*(?=yield|break)", "(", row)
+    row = re.sub(r"\(\s*\d+(?:[.,]\d+)?\s*mm\s*\)", " ", row)
     # How a piece was made, whose "3" is no result; and MN/m², which is MPa by another name.
     row = re.sub(r"\b3D[\s-]print(?:ed|ing)\b", " ", row)
     row = re.sub(r"(?<![a-z])MN\s*/\s*m\s*[2²]", " MPa", row, flags=re.IGNORECASE)
@@ -438,8 +442,11 @@ def _direction_of(row: str) -> Direction | None:
 
 _loads = re.compile(
     # The loads in pounds per square inch too: 66 psi is method B's 0.45 MPa, 264 psi method A's 1.8 MPa,
-    # but not the end of another number, such as 10.66 or 10,66 psi.
-    r"(\d+(?:\.\d+)?)\s*MPa|(?<![\d.,])(?:66|264)\s*psi\b|HDT\s*/?\s*[AB]\b|method\s*[AB]\b",
+    # but not the end of another number, such as 10.66 or 10,66 psi; and in kilograms-force per square
+    # centimetre, 4.6 and 18.6 (or 18.56).
+    r"(\d+(?:\.\d+)?)\s*MPa|(?<![\d.,])(?:66|264)\s*psi\b|HDT\s*/?\s*[AB]\b|method\s*[AB]\b"
+    # The same loads in kilograms-force per square centimetre, as AURAPOL's "ASTM D648 (4.6 kg)".
+    r"|(?<![\d.,])(?:4\.6|18\.5?6)\s*kgf?\b(?:\s*/\s*cm\s*[2²]?)?",
     re.IGNORECASE,
 )
 
@@ -455,9 +462,9 @@ def _load_of(row: str) -> tuple[str, list[Piece]] | None:
 
 def _load_name(load: str) -> str | None:
     """The property one load makes a heat deflection, or ``None`` for a load of neither method."""
-    if re.search(r"^0\.4[56]|^66\s*psi|[/\s]B$", load, re.IGNORECASE):
+    if re.search(r"^0\.4[56]|^66\s*psi|^4\.6\s*kg|[/\s]B$", load, re.IGNORECASE):
         return "heat_deflection_045"
-    return "heat_deflection_18" if re.search(r"^1\.8|^264\s*psi|[/\s]A$", load, re.IGNORECASE) else None
+    return "heat_deflection_18" if re.search(r"^1\.8|^264\s*psi|^18\.5?6\s*kg|[/\s]A$", load, re.IGNORECASE) else None
 
 
 def _directions_of(

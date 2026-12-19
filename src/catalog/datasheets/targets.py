@@ -404,13 +404,21 @@ def file_title(url: str) -> str:
     return re.sub(r"[_-]+", " ", re.sub(r"\.pdf$", "", file, flags=re.IGNORECASE))
 
 
+def _names_a_file(url: str) -> bool:
+    """Whether ``url``'s path ends in a PDF's file name, one its maker chose."""
+    return urlparse(url).path.lower().endswith(".pdf")
+
+
 def for_filament(target: Target, title: str) -> bool:
     """Whether the sheet a target links, titled ``title``, is for that target's filament.
 
     Its title names it, or the maker's own file name does. A maker sometimes serves one sheet for
     several products under each one's name, as Bambu serves PLA Basic's sheet as
     "Bambu_PLA_Basic_Gradient_Technical_Data_Sheet.pdf"; the file's name is the maker saying so.
-    For a sheet we found, the name the maker's page gives it does too (``Found``).
+    An address that names no file, as Google Drive's ".../view" or a download number, says nothing:
+    a name that is only its material would otherwise match it, as AURAPOL's ABS did a sheet titled
+    ASA. For a sheet we found, the name the maker's page gives it does too (``Found``).
     """
-    names = [title, file_title(target.url), *([target.named] if target.named else [])]
+    named_file = [file_title(target.url)] if _names_a_file(target.url) else []
+    names = [title, *named_file, *([target.named] if target.named else [])]
     return any(same_product(target.name, each, target.brand, target.material) for each in names)

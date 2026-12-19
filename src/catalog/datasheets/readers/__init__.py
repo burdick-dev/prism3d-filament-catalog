@@ -14,6 +14,7 @@ from catalog.datasheets.readers.add_north import read_add_north
 from catalog.datasheets.readers.americanfilament import read_american_filament
 from catalog.datasheets.readers.anycubic import read_anycubic
 from catalog.datasheets.readers.arianeplast import read_arianeplast
+from catalog.datasheets.readers.aurapol import read_aurapol
 from catalog.datasheets.readers.bambu import read_bambu
 from catalog.datasheets.readers.bambu_tds import read_bambu_tds
 from catalog.datasheets.readers.devil_design import read_devil_design
@@ -80,6 +81,7 @@ READERS: dict[str, Reader] = {
     "extrudr": lambda text, _: read_extrudr(text),
     "Eryone": lambda text, _: read_eryone(text),
     "FiberThree": lambda text, _: read_fiberthree(text),
+    "AURAPOL": lambda text, _: read_aurapol(text),
     "FormFutura": read_formfutura,
     "3DJAKE": lambda text, _: read_3djake(text),
     "Add-North": read_add_north,
