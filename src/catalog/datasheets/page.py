@@ -174,7 +174,7 @@ class _Tabs(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self.hidden += tag in _unseen
-        self.in_tabs += tag == "x-tabs"
+        self.in_tabs += tag == "x-tabs" and not self.hidden
         if self.reading == "panel":
             self._inside_panel(tag)
         elif not self.hidden:
@@ -202,7 +202,7 @@ class _Tabs(HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         self.hidden -= tag in _unseen and self.hidden > 0
-        self.in_tabs -= tag == "x-tabs" and self.in_tabs > 0
+        self.in_tabs -= tag == "x-tabs" and self.in_tabs > 0 and not self.hidden
         if self.reading == "heading" and tag == "p" and not self.hidden:
             heading = _specifications_heading.search(_plain("".join(self.parts)))
             self.region, self.reading = ("in" if heading else "before"), None
