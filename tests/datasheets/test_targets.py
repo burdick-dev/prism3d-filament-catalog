@@ -473,6 +473,8 @@ def test_a_brands_scope_is_its_sites_its_own_stores_and_its_filaments() -> None:
         ("Amolen", "https://AMOLEN.com./products/petg-basic", True),
         ("Amolen", "https://amolen.com.example.net/products/petg-basic", False),
         ("Amolen", "https://notamolen.com/products/petg-basic", False),
+        ("ROSA3D Filaments", "https://www.rosa3d.pl/en/product/pdf/479", True),
+        ("ROSA3D Filaments", "https://rosa3d.example.com/en/product/pdf/479", False),
         # A brand that names no website of its own is not held to one.
         ("Siraya Tech", "https://siraya.tech/pages/abs-gf-tds", True),
     ],
