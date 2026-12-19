@@ -102,7 +102,8 @@ its values still in the catalog, so `reason` ends by saying so, and from what sh
 A check that fails keeps why the sheet was held back before, so one sheet may give both. A sheet that
 fails again the same way, not fetched or not read, keeps the words of its first failure until a check
 clears it, since a failure's words vary from run to run (which of a busy site's sheets was asked
-first); a sheet beginning or ceasing to fail, or failing the other way, is committed on its own. A
+first); a sheet beginning or ceasing to fail, or failing the other way, is committed on its own, and
+so is one the site now says is gone (HTTP 404 or 410) after it failed to answer, as a timeout. A
 collect, `--no-sheets` too, forgets the checks of sheets no filament links any more, as one whose link
 moved to our own entry (`targets/`), so no erratum names a sheet that is not the filament's; a current
 sheet the run did not reach keeps its check; a snapshot that would unlink more than a quarter of the

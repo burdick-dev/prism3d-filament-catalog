@@ -441,6 +441,10 @@ def test_a_sheet_given_over_plain_http_is_asked_for_over_https(monkeypatch: pyte
     ("given", "asked"),
     [
         ("http://maker.test:80/a.pdf", "https://maker.test/a.pdf"),
+        ("http://maker.test:080/a.pdf", "https://maker.test/a.pdf"),
+        ("http://user@maker.test:80/a.pdf", "https://user@maker.test/a.pdf"),
+        ("http://maker.test/a.pdf", "https://maker.test/a.pdf"),
+        ("http://maker.test:99999/a.pdf", "http://maker.test:99999/a.pdf"),
         ("http://maker.test:8080/a.pdf", "https://maker.test:8080/a.pdf"),
         ("http://[2001:db8::1]:80/a.pdf", "https://[2001:db8::1]/a.pdf"),
         ("https://maker.test:80/a.pdf", "https://maker.test:80/a.pdf"),

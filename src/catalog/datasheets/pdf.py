@@ -408,10 +408,13 @@ def _over_https(url: str) -> str:
     collect's runner, OFDB's http://fiberthree.com links timed out each run over plain HTTP rather than
     answering the 404 they answer over HTTPS. HTTP's own port, 80, is dropped, so HTTPS's is asked;
     any other port is kept."""
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+        default = parts.port == 80  # however it is written, as ":080"
+    except ValueError:
+        return url
     if parts.scheme != "http":
         return url
-    default = parts.netloc.endswith(":80") and parts.port == 80
-    return urlunsplit(
-        parts._replace(scheme="https", netloc=parts.netloc.removesuffix(":80") if default else parts.netloc)
-    )
+    # A port comes after the last colon, past any IPv6 address's brackets.
+    netloc = parts.netloc.rpartition(":")[0] if default else parts.netloc
+    return urlunsplit(parts._replace(scheme="https", netloc=netloc))
