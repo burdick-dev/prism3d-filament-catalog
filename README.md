@@ -589,6 +589,7 @@ are kept too, labelled `moulded`, `annealed` or not said, rather than left out.
 | Voxel PLA | `src/catalog/datasheets/readers/voxel.py` | "Technical Data Sheet", whose pieces were printed with the "PRINTING SETTING" it gives; degrees written "72 C" and "240C/2.16KG" |
 | Filamentworld | `src/catalog/datasheets/readers/filamentworld.py` | "Datenblatt", in German: ABS's rows, read up to their standard, whose pieces were injection-moulded, and PETG's table written a column at a time |
 | Arianeplast | `src/catalog/datasheets/readers/arianeplast.py` | "Fiche Technique", in French: PLA+'s table of the plastic's values, and PLA Carbone's, whose pieces were injection-moulded ("injection plastique") |
+| American Filament | `src/catalog/datasheets/readers/americanfilament.py` | "Technical Data Sheet": Tough Pro PLA+'s columns by print orientation, from annealed pieces unless a row says "[amorphous]", as 3D-Fuel's Tough Pro; and PCTG's "Typical Properties", which do not say how their pieces were made |
 | SUNLU, and its second brand JAYO | `src/catalog/datasheets/readers/sunlu.py` | "SL-TE-WI" sheets, in English or in Chinese and English; results from pieces only with note [1], which says how they were printed; the drying temperature only when it is one number |
 | ELEGOO | `src/catalog/datasheets/readers/elegoo.py` | its store pages' "Specifications" (no data sheets); results that name their direction, X-Y or Z, as printed, so no Vicat or heat deflection; drying "50 ± 5 °C for 8h" as 50 °C for 8 hours; the smallest nozzle from "≥ 0.2 mm" |
 
