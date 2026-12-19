@@ -1,0 +1,74 @@
+TECHNICAL DATA SHEET
+Doc ID: TDS-PETG-GLOW-V1 · Rev. 1.0 · novtau.com/filaments/petg-glow
+NOVTAU PETG Glow 3D Printer Filament
+TYPICAL PROCESS & PACKAGING VALUES · 1.75 mm
+PETG Series · 11 Stock Colors · Published Process & Packaging Values
+PETG Glow suspends phosphorescent pigments in a durable PETG base. Parts charge under indoor lamp light or daylight and emit a bright afterglow in
+the dark while offering better impact and moisture resistance than glow PLA. This sheet lists verified process and packaging values only; batch COA, SDS,
+and application-specific mechanical/thermal test data are available on request.
+01 Physical & Packaging Specs 02 Recommended Print & Drying Settings
+Filament Diameter 1.75 mm ± 0.02 mm
+Standard Net Weight
+1 kg net (1,000 g + 145 g empty welded
+spool); 3 kg / 5 kg optional
+Spool Construction
+200 × 54 × 66 mm welded spool; OEM /
+cardboard available
+Standard Packaging
+Vacuum-sealed + desiccant, kraft box (10
+spools/carton)
+Material Grade PETG Glow (PETG series) · 11 stock colors
+Printer / Extruder
+Open-frame desktop FDM; hardened nozzle
+(≥ 0.4 mm) recommended
+Nozzle Temperature 230–255 °C
+Bed Temperature 70–85 °C
+Print Speed 40–180 mm/s
+Drying Guidance 60–65 °C for 4–6 h
+Handling & Storage
+Keep sealed with desiccant; re-dry opened
+spools before printing
+Diameter Control Inline laser gauging to ± 0.02 mm
+Spool Compatibility: Standard 200 mm OD × 66 mm width × 54 mm hub welded spool — fits standard 1.75 mm direct-drive, Bowden, and automated
+multi-spool feeder bays (cardboard & custom OEM spools available).
+03 Published Properties, Test Data Status & Compliance Scope Zero estimated values · Unmeasured figures provided by batch COA
+CATEGORY / PROPERTY PUBLISHED VALUE OR STATUS VERIFICATION SCOPE & NOTES
+Mechanical Properties (Tensile, Flexural, Impact) Batch COA / test data on request
+No Rev. 1.0 specimen dataset published; validate on
+target printer
+Thermal Properties (HDT / Vicat / Softening) Batch COA / test data on request
+No Rev. 1.0 thermal curve published; verify with sample
+spools
+Physical Density & Max Volumetric Flow Batch COA / test data on request
+Varies by resin lot, filler/pigment load, hotend, and
+nozzle
+Compliance, COA & SDS Documentation Available on request (sales@novtau.com)
+Batch COA, SDS, and application-specific
+mechanical/thermal test data available on request
+(sales@novtau.com).
+Grade Scope Note: PETG Glow is excluded from NOVTAU's standard unfilled PETG mechanical dataset. Confirm thermal/mechanical performance via paid
+sample spools before bulk release.
+04 B2B Supply, Packaging & Qualification Reference Wholesale, Private-Label OEM & Sample Evaluation
+COMMERCIAL / APPLICATION ITEM VERIFIED NOVTAU BASELINE
+Typical Applications
+Luminous safety and trail markers, Switch plates and pulls, Durable novelty and gaming accessories,
+Night-visible tool tags
+Wholesale & Custom Color MOQ
+100 spools wholesale (mixed grades & colors · ships in 3–7 business days) · 200 spools/color custom
+Pantone match (no color-matching fee)
+Private-Label OEM MOQ & Lead Time
+500 spools (colors combined) · Custom production in 15–30 business days · Custom spools, retail boxes,
+labels & carton marks
+Export Pack-Out Reference (1 kg) Kraft inner box 21.1 × 19.8 × 6.3 cm · Export carton: 10 spools / 35 × 24 × 43 cm / 13.5 kg gross
+Trade Terms & Evaluation Samples
+EXW / FOB / CIF / DAP / DDP · Paid sample spools (freight by buyer; credited to bulk order) · Reply
+within 4 business hours
+Manufacturing Capacity Baseline
+600+ tonnes/month · 70+ production lines · 10,000+ m² facility · 100+ staff · 3,000+ customers
+worldwide
+Important Notice: All process and packaging figures in this Technical Data Sheet represent typical values for engineering reference only. Final printed-part
+performance varies with printer hardware, extruder path, nozzle geometry, cooling rate, drying condition, and service environment. Unmeasured mechanical,
+thermal, or flow values are intentionally omitted rather than estimated. Buyers are advised to qualify sample spools on production equipment prior to bulk orders.
+Batch COA, SDS, and written order-specific terms are available upon request.
+Novtau Technology Co., Ltd. · Qiuchang Industrial Park, Huiyang District, Huizhou, Guangdong, China Page 1 of 1
+Email: sales@novtau.com · WhatsApp: +86 157 6834 8268 · Web: https://novtau.com/filaments/petg-glow novtau-petg-glow-tds-v1.pdf
