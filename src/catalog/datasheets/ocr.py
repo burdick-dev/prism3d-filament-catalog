@@ -72,15 +72,27 @@ def _lines(api: tesserocr.PyTessBaseAPI) -> list[str]:
     lines: list[str] = []
     words: list[str] = []
     level = tesserocr.RIL.WORD
-    found = api.GetIterator()
-    if found is None or not api.GetUTF8Text().strip():
+    found = _words_of(api)
+    if found is None:
         return lines
     for word in tesserocr.iterate_level(found, level):
-        text = word.GetUTF8Text(level)
-        if text:
-            words.append(UNSURE if _NUMBER.search(text) and word.Confidence(level) < SURE else text)
+        words.extend(_word_of(word, level))
         if word.IsAtFinalElement(tesserocr.RIL.TEXTLINE, level):
-            if words:
-                lines.append(" ".join(words))
+            lines.append(" ".join(words))
             words = []
-    return lines
+    return [line for line in lines if line]
+
+
+def _words_of(api: tesserocr.PyTessBaseAPI) -> tesserocr.PyResultIterator | None:
+    """The page's words to go through; ``None`` for a blank page, on which Tesseract's iterator would
+    still give one word, with no text."""
+    found = api.GetIterator()
+    return None if found is None or not api.GetUTF8Text().strip() else found
+
+
+def _word_of(word: tesserocr.PyResultIterator, level: int) -> list[str]:
+    """A word as the text has it: :data:`UNSURE` for a number Tesseract is unsure of; none for no text."""
+    text = word.GetUTF8Text(level)
+    if not text:
+        return []
+    return [UNSURE if _NUMBER.search(text) and word.Confidence(level) < SURE else text]
