@@ -64,10 +64,22 @@ def group_of(pattern: re.Pattern[str], text: str) -> str | None:
     return None if found is None else found[1]
 
 
+#: What OCR writes in place of a number it is unsure of (catalog.datasheets.ocr): a table row with one
+#: is read as no value, never as what is left of it, and a setting as no value when it is in its range.
+UNSURE = "\ufffd"
+
+
+#: An end OCR was unsure of right after a range's first: "90 °C - \ufffd" or "90 °C \ufffd" may be 90 to
+#: any number.
+_unsure_end = re.compile(rf"\s*(?:°\s*C)?\s*[-~]*\s*{UNSURE}")
+
+
 def range_of(row: str) -> Range | None:
     """The first range in a row: "240 - 270 °C" is both ends, "< 300 mm/s" or "Up to 300 mm/s" only the highest, and
-    "140 mm/s" one value for both. ``None`` when the row has no number, such as "Turn on"."""
-    match = _range.search(row)
+    "140 mm/s" one value for both. ``None`` when the row has no number, such as "Turn on", or OCR was
+    unsure of a number in or right after the range (:data:`UNSURE`); one further on, such as noise
+    from a picture beside it, leaves the range as it is."""
+    match = _sure_range(row)
     if match is None:
         return None
     low = num(float(match[2]))
@@ -77,6 +89,14 @@ def range_of(row: str) -> Range | None:
     if match[1] in (">", "≥"):
         return {"min": low, "max": None}
     return {"min": low, "max": low if high is None else high}
+
+
+def _sure_range(row: str) -> re.Match[str] | None:
+    """The first range in a row, unless OCR was unsure of a number in it or right after it."""
+    match = _range.search(row)
+    if match is None or UNSURE in row[: match.end()] or _unsure_end.match(row, match.end()):
+        return None
+    return match
 
 
 _spread = re.compile(rf"{_number}\s*(?:°C)?\s*±\s*{_number}")

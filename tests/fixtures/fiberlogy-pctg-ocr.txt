@@ -1,0 +1,39 @@
+Fioerlogy TECHNICAL DATA SHEET
+FIBERLOGY PCTG
+TRADE NAME: Fiberlogy PCTG
+MANUFACTURER: Fiberlab S.A., Brzezie 387, 32-014 Brzezie, Poland
+DESCRIPTION: PCTG filament designed for printing in FFF/FDM technology, available
+in different colors, wound on a spool or as a refill, vacuum-packed in
+a plastic bag, placed in a cardboard box.
+a=
+{P25 \N YY
+Vhs PN
+TECHNICAL INFORMATION: Ve AN
+; Wy / N WY)
+Diameter: 1.75 mm Hy Wt
+Diameter Tolerance: +/- 0.02 mm hh ®
+Avg Roundness: + 0.01 mm WW
+Net Weight: 0.75 kg We
+: s 4, ¥
+Print Temperature: 250°C - 270°C N SF Uy!
+= / 4
+Bed Temperature: 90°C - 110°C SSF
+Physical Properties Test Method Unit Typical Value
+Specific Density ASTM D792 g/cm3 1.23
+Mechanical Properties Test Method Unit Typical Value
+Tensile Strength @ Yield ISO 527 MPa 43
+Tensile Strength @ Break ISO 527 MPa 45
+Elongation @ Yield ISO 527 % 4
+Elongation @ Break ISO 527 % 220
+Flexular Strength ISO 178 MPa 60
+Flexular Modulus ISO 178 MPa 1600
+Izod Impact Strength (Notched) @ 23°C ISO 180 kJ/m2 92
+Thermal Properties Test Method Unit Typical Value
+Heat Distortion Temperature @ 0.45 MPa ISO 75 °C 76
+Heat Distortion Temperature @ 1.8 MPa ISO 75 °C 64
+The information set forth herein has been gathered from standard reference materials and/or supplier test data. To the best knowledge and
+belief of Fiberlab S.A. they are accurate and reliable. Information is offered only for your consideration, investigation and verification. Fiberlab
+S.A. makes no warranties, expressed or implied, with respect to the use of such information or the use of the specific material identified herein
+combination with any other material or process, and assumes no responsibility therefore.
+Last update: May 20, 2025
+Fiberlab S.A., Brzezie 387, 32-014 Brzezie, Poland | VAT EU PL6772384498 | office@fiberlogy.com | 400 201
