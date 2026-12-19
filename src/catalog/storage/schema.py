@@ -252,17 +252,23 @@ create table if not exists checks (source text primary key, checked_at text not 
 -- read, why: a run fetches only the stale ones, and reads again only those that changed. held_back is
 -- why a sheet was held back whole, no value read from it, as ERRATA.md lists it. unlinked is the day
 -- a snapshot stopped linking the sheet while too many others went with it: the check is kept, but
--- publishes no erratum, until the sheet is linked again or the next run forgets it.
+-- publishes no erratum, until the sheet is linked again or the next run forgets it. held_sha256 is
+-- the sha256 of a sheet held back whole, so a run reads it again from the cache with the readers it
+-- has then (catalog.datasheets.refresh), while sha256 stays the one the filament's record was read from.
 create table if not exists sheet_checks (
   filament_id text not null, url text not null, checked_at text not null, sha256 text, failure text,
-  held_back text, unlinked text, primary key (filament_id, url));
+  held_back text, unlinked text, held_sha256 text, primary key (filament_id, url));
 -- Every id a retired source gave, a color's own or an alias, kept when its rows were removed: no
 -- color takes one again, so a spool saved with it finds nothing rather than another color.
 create table if not exists retired_ids (id text primary key, source text not null);
 """
 
 #: Columns added to the tables outside ``TABLES`` since they were made: (table, column, type).
-OTHER_COLUMNS = [("sheet_checks", "held_back", "text"), ("sheet_checks", "unlinked", "text")]
+OTHER_COLUMNS = [
+    ("sheet_checks", "held_back", "text"),
+    ("sheet_checks", "unlinked", "text"),
+    ("sheet_checks", "held_sha256", "text"),
+]
 
 #: Columns a table had and has no more: (table, column). FilamentColors.xyz's swatches, a printed
 #: sample's hex, transmission distance, photos and page, which no source gives since it was retired.

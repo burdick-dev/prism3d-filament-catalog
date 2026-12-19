@@ -359,6 +359,38 @@ def sheet_checks(db: Connection) -> SheetChecks:
     return found
 
 
+#: Each sheet whose last check held it back whole, no value read from it: (filament id, url) to the
+#: sha256 of the bytes held back, ``None`` for a check made before those were kept.
+HeldSheets = dict[tuple[str, str], str | None]
+
+
+def held_sheets(db: Connection) -> HeldSheets:
+    """Each sheet whose last check held it back whole, and the sha256 of the bytes it held back. A
+    check that failed since keeps why the sheet was held back, but is a failure, not held back."""
+    columns = {str(row["name"]) for row in rows(db, "select name from pragma_table_info('sheet_checks')")}
+    if "held_back" not in columns:
+        return {}
+    # A catalog a run has not migrated yet has kept no bytes held back.
+    sha = "held_sha256" if "held_sha256" in columns else "null as held_sha256"
+    held = "held_back is not null and failure is null"
+    found = rows(db, f"select filament_id, url, {sha} from sheet_checks where {held}")
+    return {(str(row["filament_id"]), str(row["url"])): row["held_sha256"] for row in found}
+
+
+def put_held_sha256(db: Connection, held: list[tuple[str, str, str | None]]) -> bool:
+    """Keeps the sha256 of each sheet held back whole, ``None`` for one read since: (filament id, url,
+    sha256). The caller holds the transaction and has written the checks. Answers whether any changed:
+    a sheet's bytes held back are its errata's source, so that is more than a date, and a run that
+    kept them commits them, rather than fetching the sheet again the next day."""
+    before = {
+        (str(row["filament_id"]), str(row["url"])): row["held_sha256"]
+        for row in rows(db, "select filament_id, url, held_sha256 from sheet_checks")
+    }
+    changed = [(sha, filament, url) for filament, url, sha in held if before.get((filament, url)) != sha]
+    db.executemany("update sheet_checks set held_sha256 = ? where filament_id = ? and url = ?", changed)
+    return bool(changed)
+
+
 def failure_kind(failure: str | None) -> str | None:
     """How a sheet's last check failed: ``not_read`` when its reader failed on it, ``not_fetched`` when
     it could not be fetched, ``None`` when it did not fail."""

@@ -257,7 +257,7 @@ def test_the_summary_counts_values_by_reason_and_maker_and_links_each_maker(path
     with_record(path, held(DOUBTED, SETTING, BOUND, {**SETTING, "value": 700, "reason": "700 is outside 60 to 550"}))
     db = open_catalog(path)
     db.execute(
-        "insert into sheet_checks values ('gone', 'https://example.test/gone.pdf', ?, null, null, 'held', null)",
+        "insert into sheet_checks values ('gone', 'https://example.test/gone.pdf', ?, null, null, 'held', null, null)",
         (TODAY,),
     )
     commit(db, "A sheet of a filament the catalog lacks")
@@ -289,7 +289,7 @@ def test_a_sheet_of_a_filament_the_catalog_lacks_is_listed_apart(path: str) -> N
     with_record(path, pla_basic("a" * 64, 1.24))
     db = open_catalog(path)
     db.execute(
-        "insert into sheet_checks values ('gone', 'https://example.test/gone.pdf', ?, null, null, 'held', null)",
+        "insert into sheet_checks values ('gone', 'https://example.test/gone.pdf', ?, null, null, 'held', null, null)",
         (TODAY,),
     )
     commit(db, "A sheet of a filament the catalog lacks")

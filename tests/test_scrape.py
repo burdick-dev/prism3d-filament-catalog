@@ -70,6 +70,22 @@ def test_a_record_for_a_filament_another_brand_holds_is_refused_and_the_rest_is_
     db.close()
 
 
+def test_the_bytes_a_sheet_was_held_back_for_are_kept_and_count_as_news_once(path: str) -> None:  # noqa: F811
+    db = open_catalog(path)
+    held = replace(checked("held", held_back="an image"), held_sha256="cd")
+    for expected in (True, False):
+        db.execute("begin")
+        _, news = scraper.write_checked(db, [held])
+        db.execute("commit")
+        assert news is expected
+    # A check that failed keeps the bytes it held back before.
+    db.execute("begin")
+    _, news = scraper.write_checked(db, [replace(held, failure="HTTP 404", held_sha256=None)])
+    db.execute("commit")
+    assert rows(db, "select held_sha256 from sheet_checks") == [{"held_sha256": "cd"}]
+    db.close()
+
+
 def test_a_numeric_filament_id_cannot_replace_a_text_id(path: str) -> None:  # noqa: F811
     db = open_catalog(path)
     put_record(db, {**record("1", "PLA", 1.2), "brand": "Fiberlogy"})
