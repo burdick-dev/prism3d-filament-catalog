@@ -421,7 +421,8 @@ PolySupport sheet is titled just "PolySupport™", and the wiki names it "PolySu
 pause between them. A run replaces a filament's record when its sheet is read, and keeps the old
 record when it is not, so a site being down loses nothing. A run is one Dolt commit.
 
-**What a fetch follows.** A sheet or store page, fetched to read it or by `catalog-verify` to check
+**What a fetch follows.** A sheet given at a plain HTTP address, as OFDB gives a few, is asked for over
+HTTPS; on collect's runner, OFDB's http://fiberthree.com links timed out each run rather than answering. A sheet or store page, fetched to read it or by `catalog-verify` to check
 it, follows a redirect over HTTPS to any public host, as a maker that moved its files to a file
 host's does (Nobufil's lead from nobufil.com to Wix's filesusr.com), but not to plain HTTP, nor to
 this machine or a private network's address (`src/catalog/datasheets/pdf.py`, `followable`). Nor
