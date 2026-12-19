@@ -18,7 +18,7 @@ from catalog.datasheets.page import is_page
 from catalog.datasheets.pdf import cached, fetch_sheet, fingerprint, sheet_text
 from catalog.datasheets.readers import DOUBTS
 from catalog.datasheets.record import DatasheetRecord
-from catalog.datasheets.targets import SHEET_PAGES, STORE_PAGES, on_own_site
+from catalog.datasheets.targets import OWN_SITES, SHEET_PAGES, STORE_PAGES, on_own_site
 
 
 @dataclass(frozen=True)
@@ -50,6 +50,8 @@ def _not_read(record: DatasheetRecord, data: bytes) -> str | None:
     brand = record["brand"]
     if not on_own_site(brand, record["sheet"]["url"]):
         return f"off {brand}'s own website"
+    if brand in OWN_SITES and not is_page(data):
+        return f"not a web page, as {brand}'s sheets are"
     if is_page(data) and brand not in STORE_PAGES | SHEET_PAGES:
         return f"a web page, and {brand}'s store pages are not read"
     return None

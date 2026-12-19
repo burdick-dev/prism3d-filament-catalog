@@ -450,6 +450,12 @@ class TestTheStepsOfTheChecks:
         assert _direction_problems("Z", "Tensile Strength, psi (MPa) | ZX Axis | (24) | D638") == []
         assert _direction_problems("Z", "Tensile Strength, psi (MPa) | ZX AXIS | (24) | D638") == []
         assert _direction_problems("Z", "Tensile strength ZX axis | 24 | MPa | ASTM D638") == []
+        assert _direction_problems("Z", "Wytrzymałość na rozciąganie oś ZX | 24 | MPa | ASTM D638") == []
+        # YX pieces lie on their edge: not Z.
+        assert _direction_problems("Z", "Tensile strength YX axis | 31 | MPa | ASTM D638") == [
+            "the quote does not say Z"
+        ]
+        assert _direction_problems("Z", "Wytrzymałość na rozciąganie oś YX | 31 | MPa") == ["the quote does not say Z"]
 
     def test_a_property_is_known_in_its_unit_and_within_its_bounds(self) -> None:
         assert _bound_problems("tensile_strength", 45, "MPa") == []
