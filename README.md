@@ -296,6 +296,15 @@ at most 40 of them (`--sheet-budget`), the longest unchecked first (a store page
 two seconds between them, and the sites at once, so a store asked slowly does not hold up the rest. Every sheet fetched is read again by its maker's reader, and every value runs through the checks, as `catalog-scrape` does, so a reader or check that changed reaches each sheet the next time it is checked. When the reading is the filament's record apart from the day it was read, the record is left as it is and only `checked_at` changes; otherwise the reading replaces the record. A store page's prices and reviews change daily, so it is pinned by the sha256 of its specifications' text (below). A sheet that cannot be fetched, a 404 or a transfer that breaks, or that its reader trips on, is skipped and listed at the end of the run with why, and the record it had is kept: a sheet that went missing is never deleted. Such a failure is often passing, a site that was down or asked us to slow down, so the sheet is due again on the next run rather than in 30 days; it comes after every sheet that is due anyway, so one that fails every day takes only what the budget leaves. A sheet that was held back keeps its record and the sha256 it had. Fetched sheets are kept under `.cache/sheets`
 by their sha256, not in `catalog.db`.
 
+**Every other record is checked again each run.** A check made stricter, or a change to how a
+sheet's text is made, would otherwise reach a record only when its sheet is next due, up to 30 days
+on, and fail `verify` on every collect pull request until then. So each run also checks every
+published record whose sheet it did not read, with the checks as they are now, against its sheet in
+`.cache/sheets`, and holds back a value that now fails, as reading the sheet again would
+(`catalog.datasheets.recheck`). Nothing is fetched for it. A record whose sheet is not in the cache is
+left for its next reading: some checks need the sheet's text, such as whether it says the filament
+is filled.
+
 **A run that only checked things commits nothing.** When nothing changed but `checks` and
 `sheet_checks`, besides why a sheet was held back whole, which ERRATA.md lists, the run rolls its transaction back and leaves `catalog.db` as it was, so the
 workflow finds no change and opens no pull request. The next run that changes something records
@@ -315,7 +324,7 @@ and of entries a source stopped listing.
 
 Run by hand (`gh workflow run collect.yml -f stale-days=0 -f sheet-budget=400 -f store-budget=400`),
 `collect.yml` takes `stale-days`, `sheet-budget` and `store-budget`, so one run can check every sheet
-after a reader or a matching rule changed, through the same pull request and checks as the daily run.
+after a reader or a matching rule changed (a stricter check needs no such run), through the same pull request and checks as the daily run.
 Without `store-budget`, the store limit of 8 still applies. ELEGOO's store is asked 75 seconds apart,
 so its pages add about a minute and a quarter each, and at that pace a run may meet its 429s again.
 

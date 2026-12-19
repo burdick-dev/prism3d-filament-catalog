@@ -26,11 +26,10 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from catalog.datasheets.checks import OfdbFilament, verdict
-from catalog.datasheets.layout import Item, items_of
-from catalog.datasheets.page import is_page
-from catalog.datasheets.pdf import cached, fetch_sheet, fingerprint, sheet_text, site_of
+from catalog.datasheets.pdf import cached, fetch_sheet, site_of
 from catalog.datasheets.readers import DOUBTS
-from catalog.datasheets.targets import SHEET_PAGES, STORE_PAGES, Snapshot
+from catalog.datasheets.recheck import sheet_of
+from catalog.datasheets.targets import Snapshot
 
 PAUSE_SECONDS = 2.0
 
@@ -106,20 +105,11 @@ def verify(snapshot: Snapshot, path: str | None = None, *, data_unchanged: bool 
     for record in every:
         fetched, data = _sheet(record["name"], record["sheet"]["url"], record["sheet"]["sha256"], timings)
         started = time.monotonic()
-        text: str | None = None
-        items: list[Item] | None = None
-        if isinstance(data, str):
-            print(f"{record['name']}: UNCHECKED: sheet not fetched ({data})")
-        elif fingerprint(data) != record["sheet"]["sha256"]:
-            print(f"{record['name']}: UNCHECKED: the sheet has changed since it was read; scrape it again")
-        elif is_page(data) and record["brand"] not in STORE_PAGES | SHEET_PAGES:
-            print(f"{record['name']}: UNCHECKED: a web page, and {record['brand']}'s store pages are not read")
-        else:
-            # A store page with no specifications has no text: its quotes are unchecked.
-            text = sheet_text(data)
-            items = None if is_page(data) else items_of(data)
+        sheet = sheet_of(record, data)
+        if sheet.unchecked:
+            print(f"{record['name']}: UNCHECKED: {sheet.unchecked}")
         ofdb: OfdbFilament | None = by_id.get(record["filament"])
-        found = verdict(record, text, ofdb, DOUBTS.get(record["brand"]), items)
+        found = verdict(record, sheet.text, ofdb, DOUBTS.get(record["brand"]), sheet.items)
         for problem in found.problems:
             failed += 1
             quote = f"\n    {problem.quote}" if problem.quote else ""
