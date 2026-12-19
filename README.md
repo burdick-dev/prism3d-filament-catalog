@@ -427,7 +427,11 @@ host's does (Nobufil's lead from nobufil.com to Wix's filesusr.com), but not to 
 this machine or a private network's address (`src/catalog/datasheets/pdf.py`, `followable`). Nor
 does any download connect to a name that resolves to one, wherever its address came from: the name is
 resolved once, every address it gives must be public, and the connection is made to that address,
-while TLS checks the certificate against the name (`src/catalog/web.py`). What a
+while TLS checks the certificate against the name (`src/catalog/web.py`). An IPv6 address that carries
+an IPv4 one (mapped, IPv4-compatible, 6to4, Teredo, or NAT64's well-known 64:ff9b::/96) is public only
+when that IPv4 address is too. Where a network routes a public address, as a NAT64 gateway with a
+prefix of its own, the code cannot see: keeping the runner's egress off private networks is the
+runner's part. What a
 redirect leads to is still checked as the sheet: its reader must read it and every quote must be in
 it. It follows at most 10, and reads at most 64 MiB, the budget the sources' snapshots have. A sheet
 that leads to plain HTTP or a private address, redirects too often or is larger is not fetched: it is a failure naming where it led or why, listed at the end of the run, and the
