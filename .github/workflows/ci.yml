@@ -7,13 +7,16 @@ permissions:
 jobs:
   # Whether the pull request changes anything but the data a collect run writes (catalog.db and
   # ERRATA.md). A data-only pull request, as every collect pull request is, gets no coverage upload,
-  # so Codecov neither reports nor comments on it; check, verify and guard still run.
+  # so Codecov neither reports nor comments on it; check, verify and guard still run. And whether it
+  # changes catalog.db: one that does not cannot hold back a value a stricter check now fails, so
+  # verify warns of it rather than failing.
   changes:
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
     outputs:
       code: ${{ steps.files.outputs.code }}
+      data: ${{ steps.files.outputs.data }}
     steps:
       - id: files
         env:
@@ -21,17 +24,18 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           if [ -z "$PR" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
+            printf 'code=true\ndata=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # A file list that cannot be read counts as code, so coverage is never skipped by mistake.
           if ! files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" -q '.[].filename'); then
-            echo "::warning::could not list the pull request's files; uploading coverage"
-            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::could not list the pull request's files; uploading coverage, and verify is strict"
+            printf 'code=true\ndata=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           other=$(printf '%s\n' "$files" | awk 'NF && $0 != "catalog.db" && $0 != "ERRATA.md"')
           if [ -n "$other" ]; then echo "code=true"; else echo "code=false"; fi >> "$GITHUB_OUTPUT"
+          if printf '%s\n' "$files" | grep -qx 'catalog.db'; then echo "data=true"; else echo "data=false"; fi >> "$GITHUB_OUTPUT"
   check:
     runs-on: ubuntu-latest
     steps:
@@ -81,8 +85,10 @@ jobs:
           use_oidc: true
           fail_ci_if_error: true
   # Every published value, checked again against its sheet and the Open Filament Database. A
-  # value that fails fails the run, so it never reaches main.
+  # value that fails fails the run, so it never reaches main; on a pull request that leaves
+  # catalog.db as it is, it is a warning, as the next collect run holds it back.
   verify:
+    needs: changes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -101,7 +107,7 @@ jobs:
           key: sheets-${{ hashFiles('catalog.db') }}
           restore-keys: sheets-
       - run: curl -fsSL https://api.openfilamentdatabase.org/json/all.json.gz | gunzip > "$RUNNER_TEMP/ofdb.json"
-      - run: uv run catalog-verify "$RUNNER_TEMP/ofdb.json"
+      - run: uv run catalog-verify ${{ needs.changes.outputs.data == 'false' && '--data-unchanged' || '' }} "$RUNNER_TEMP/ofdb.json"
   # A change to the reference dataset must not lose a brand, filament or color, or an id that
   # found one, compared row by row with main's.
   guard:

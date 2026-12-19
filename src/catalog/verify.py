@@ -1,9 +1,12 @@
 """Checks every published record again, as CI does on each pull request.
 
-    catalog-verify <ofdb all.json>
+    catalog-verify [--data-unchanged] <ofdb all.json>
 
 Each record's sheet is fetched again (or taken from .cache/sheets) and every value is run through
-catalog.datasheets.checks. Exits 1 when any value fails. A sheet that cannot be fetched, or that has changed
+catalog.datasheets.checks. Exits 1 when any value fails, unless ``--data-unchanged`` says the pull
+request leaves catalog.db as it is: a value that fails then is one a stricter check now fails, which
+the next collect run holds back, and it is reported as a warning. A pull request cannot hold it back
+itself, as only collect writes catalog.db. A sheet that cannot be fetched, or that has changed
 since it was read, leaves its record's quotes unchecked: that is not a pass, so the run exits 2 when
 nothing failed but something is unchecked. Fetch it again, or scrape the brand again for a changed
 sheet.
@@ -65,15 +68,18 @@ class Timings:
 
 @dataclass(frozen=True)
 class Outcome:
-    """How many values failed, and how many quotes no sheet was there to check."""
+    """How many values failed, and how many quotes no sheet was there to check; and whether a value
+    that failed fails the run, which it does unless the data is unchanged."""
 
     failed: int
     unchecked: int
+    strict: bool = True
 
     @property
     def status(self) -> int:
-        """The exit status: 1 when a value failed, 2 when none did but a quote is unchecked."""
-        return 1 if self.failed else 2 if self.unchecked else 0
+        """The exit status: 1 when a value failed and the run is strict, 2 when none did but a quote
+        is unchecked."""
+        return 1 if self.failed and self.strict else 2 if self.unchecked else 0
 
 
 def _sheet(name: str, url: str, known: str, timings: Timings) -> tuple[bool, bytes | str]:
@@ -88,8 +94,10 @@ def _sheet(name: str, url: str, known: str, timings: Timings) -> tuple[bool, byt
     return True, data
 
 
-def verify(snapshot: Snapshot, path: str | None = None) -> Outcome:
-    """Checks every record at the catalog's HEAD commit, reporting each value that fails or is unchecked."""
+def verify(snapshot: Snapshot, path: str | None = None, *, data_unchanged: bool = False) -> Outcome:
+    """Checks every record at the catalog's HEAD commit, reporting each value that fails or is
+    unchecked; with ``data_unchanged``, a value that fails as a warning the next collect resolves."""
+    warning = "::warning::" if data_unchanged else ""
     by_id = {filament["id"]: filament for filament in snapshot["filaments"]}
     with read_committed(*([path] if path else [])) as committed:
         every = records(committed.db)
@@ -115,7 +123,7 @@ def verify(snapshot: Snapshot, path: str | None = None) -> Outcome:
         for problem in found.problems:
             failed += 1
             quote = f"\n    {problem.quote}" if problem.quote else ""
-            print(f"{record['name']}: {problem.field}: {problem.reason}{quote}")
+            print(f"{warning}{record['name']}: {problem.field}: {problem.reason}{quote}")
         if found.unchecked:
             unchecked += len(found.unchecked)
             print(f"{record['name']}: {len(found.unchecked)} quotes unchecked against the sheet")
@@ -125,23 +133,30 @@ def verify(snapshot: Snapshot, path: str | None = None) -> Outcome:
             timings.pausing += PAUSE_SECONDS
     if failed:
         print(f"{failed} problems" + (f", and {unchecked} quotes unchecked" if unchecked else ""))
+        if data_unchanged:
+            print("catalog.db is unchanged: the next collect run holds these back, so they do not fail this run")
     elif unchecked:
         print(f"no value failed, but {unchecked} quotes are unchecked, which is not a pass")
     else:
         print("every published value passed")
     print(timings.summary())
-    return Outcome(failed, unchecked)
+    return Outcome(failed, unchecked, strict=not data_unchanged)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="catalog-verify", description=__doc__.split("\n\n")[0])
     parser.add_argument("snapshot", help="the Open Filament Database's all.json")
+    parser.add_argument(
+        "--data-unchanged",
+        action="store_true",
+        help="the pull request leaves catalog.db as it is: a value that fails is a warning, not a failure",
+    )
     args = parser.parse_args()
     # Each line as it is written, so CI's log times when it happened rather than the run's end.
     sys.stdout.reconfigure(line_buffering=True)  # type: ignore[union-attr]
     with open(args.snapshot, encoding="utf-8") as file:
         snapshot: Snapshot = json.load(file)
-    sys.exit(verify(snapshot).status)
+    sys.exit(verify(snapshot, data_unchanged=args.data_unchanged).status)
 
 
 if __name__ == "__main__":
