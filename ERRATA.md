@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a repeated row, another product's table, or a row that is not one result: a range, a bound or an approximate value is one, kept with its ends.
 
-1199 values held back from 342 filaments' sheets: 40 failed a check, 14 doubted by its reader, 1145 excluded by a rule. 106 sheets held back whole, and 17 not fetched or read.
+1200 values held back from 343 filaments' sheets: 40 failed a check, 14 doubted by its reader, 1146 excluded by a rule. 107 sheets held back whole, and 17 not fetched or read.
 
 ## Summary
 
@@ -17,7 +17,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | Why | Kind | Values | Makers |
 |---|---|---:|---:|
 | not one result: a value without its unit, or cells the sheet runs together | `excluded_by_rule` | 467 | 31 |
-| repeated: the sheet's first result for it is kept | `excluded_by_rule` | 171 | 15 |
+| repeated: the sheet's first result for it is kept | `excluded_by_rule` | 172 | 16 |
 | it depends on its test piece, neither the sheet nor its row says the piece was printed, and its numbers cannot be told apart | `excluded_by_rule` | 128 | 3 |
 | Vertical xz: Prusa's vertical pieces stand on their edge, still loaded along their layers, so not Z | `excluded_by_rule` | 98 | 1 |
 | its ± is drawn as two marks apart from its numbers, so they cannot be told apart | `excluded_by_rule` | 43 | 2 |
@@ -70,6 +70,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [American Filament](#american-filament) | 16 | 5 | 0 | 11 | 0 | 0 |
 | [Anycubic](#anycubic) | 1 | 0 | 0 | 1 | 3 | 0 |
 | [Arianeplast](#arianeplast) | 1 | 1 | 0 | 0 | 1 | 0 |
+| [AURAPOL](#aurapol) | 1 | 0 | 0 | 1 | 1 | 0 |
 | [Bambu Lab](#bambu-lab) | 5 | 1 | 0 | 4 | 2 | 0 |
 | [Devil Design](#devil-design) | 1 | 0 | 0 | 1 | 2 | 0 |
 | [ELEGOO](#elegoo) | 9 | 0 | 0 | 9 | 1 | 8 |
@@ -283,6 +284,16 @@ From <https://www.arianeplast.com/en/index.php?controller=attachment&id_attachme
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | izod\_impact\_strength\_notched | — | 16 J/m | `failed_check` | izod\_impact\_strength\_notched should be in kJ/m2, not J/m | Résilience Izod entaillé ASTM D256 J/m 16 |
+
+### AURAPOL
+
+#### PLA HT110
+
+From <https://drive.google.com/file/d/1jEsZI7amOxS-VA3SDtHMkaqvoH3HZBO7/view> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | 20 MPa | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Tensile stress at break ISO 527 20 MPa |
 
 ### Bambu Lab
 
@@ -3824,6 +3835,12 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | Filament | Sheet | Why |
 |---|---|---|
 | Silk PLA | <https://www.arianeplast.com/en/index.php?controller=attachment&id_attachment=160> | the sheet is for "Filament PLA+"; held back |
+
+### AURAPOL
+
+| Filament | Sheet | Why |
+|---|---|---|
+| ABS | <https://drive.google.com/file/d/1W7lHUyrL3-Mhov9DDaWcH1krceg3fZ9K/view> | the sheet is for "ASA"; held back |
 
 ### Bambu Lab
 
