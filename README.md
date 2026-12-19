@@ -102,7 +102,8 @@ its values still in the catalog, so `reason` ends by saying so, and from what sh
 A check that fails keeps why the sheet was held back before, so one sheet may give both. A sheet that
 fails again the same way, not fetched or not read, keeps the words of its first failure until a check
 clears it, since a failure's words vary from run to run (which of a busy site's sheets was asked
-first); a sheet beginning or ceasing to fail, or failing the other way, is committed on its own. A
+first); a sheet beginning or ceasing to fail, or failing the other way, is committed on its own, and
+so is one the site now says is gone (HTTP 404 or 410) after it failed to answer, as a timeout. A
 collect, `--no-sheets` too, forgets the checks of sheets no filament links any more, as one whose link
 moved to our own entry (`targets/`), so no erratum names a sheet that is not the filament's; a current
 sheet the run did not reach keeps its check; a snapshot that would unlink more than a quarter of the
@@ -421,7 +422,8 @@ PolySupport sheet is titled just "PolySupport™", and the wiki names it "PolySu
 pause between them. A run replaces a filament's record when its sheet is read, and keeps the old
 record when it is not, so a site being down loses nothing. A run is one Dolt commit.
 
-**What a fetch follows.** A sheet or store page, fetched to read it or by `catalog-verify` to check
+**What a fetch follows.** A sheet given at a plain HTTP address, as OFDB gives a few, is asked for over
+HTTPS; on collect's runner, OFDB's http://fiberthree.com links timed out each run rather than answering. A sheet or store page, fetched to read it or by `catalog-verify` to check
 it, follows a redirect over HTTPS to any public host, as a maker that moved its files to a file
 host's does (Nobufil's lead from nobufil.com to Wix's filesusr.com), but not to plain HTTP, nor to
 this machine or a private network's address (`src/catalog/datasheets/pdf.py`, `followable`). Nor
