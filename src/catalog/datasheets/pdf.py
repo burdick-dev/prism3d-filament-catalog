@@ -12,7 +12,8 @@ still checked as the sheet: its reader must read it, and every quote must be in 
 first given, only a file is taken, not a web page: a store page another site serves is not the
 maker's (:func:`_answer`). A busy answer there stops only that host for the run, not every tenant of
 a file host (:func:`_busy_key`). A sheet given at a plain HTTP address is asked for over HTTPS
-(:func:`_over_https`), as a redirect must lead.
+(:func:`_over_https`), as a redirect must lead, and one a maker shares on Google Drive is asked for
+from Drive's download address rather than its viewer page (:func:`_asked_at`).
 
 Requests to one site are ``SITE_PAUSE`` seconds apart, so a run that checks a store's many pages
 does not hurry it; asked ``slow``ly, as collect's checks are, a site that limits more tightly than
@@ -161,7 +162,8 @@ def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True, s
     copy = _copy(known) if known else None
     if copy is not None:
         return copy
-    ask = _Ask(_over_https(url), _over_https(url))
+    at = _asked_at(url)
+    ask = _Ask(at, at)
     with client() as http:
         while isinstance(answer := _exchange(http, ask, redirects, slow), _Ask):
             ask = answer
@@ -418,3 +420,15 @@ def _over_https(url: str) -> str:
     # A port comes after the last colon, past any IPv6 address's brackets.
     netloc = parts.netloc.rpartition(":")[0] if default else parts.netloc
     return urlunsplit(parts._replace(scheme="https", netloc=netloc))
+
+
+#: A file Google Drive shows in its viewer, "https://drive.google.com/file/d/<id>/view?usp=sharing".
+_DRIVE_VIEW = re.compile(r"^https://drive\.google\.com/file/d/([\w-]+)(?:/(?:view|edit|preview))?/?(?:[?#].*)?$")
+
+
+def _asked_at(url: str) -> str:
+    """Where ``url``'s sheet is asked for: over HTTPS (:func:`_over_https`), and a Google Drive file at
+    its download address, since the viewer page AURAPOL links is a web page with no sheet in it."""
+    url = _over_https(url)
+    drive = _DRIVE_VIEW.match(url)
+    return f"https://drive.google.com/uc?export=download&id={drive[1]}" if drive else url

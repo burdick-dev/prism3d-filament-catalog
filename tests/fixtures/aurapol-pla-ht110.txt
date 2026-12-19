@@ -1,0 +1,46 @@
+DATA SHEET
+PLA HT110 3D Filament
+Material properties
+Description Method Typical value
+Density ISO 1183 1,35 g/cm³
+Melt Flow Index ISO 1133 (190°C/2.16 kg) 4,7 g/10 min.
+Softening temperature (VST) * ISO 306 110°C
+Melting temperature ISO 3146-C 166°C
+Tensile strenght ISO 527 49 MPa
+Tensile modulus ISO 527 3300 Mpa
+Tensile stress at break ISO 527 20 MPa
+Charpy notched impact, 23°C ISO 179-1eA ≤ 5 kJ/m²
+Printing properties
+Hotend temperature 210 -250°C
+Heatbed temperature 40 - 60°C
+Cooling print object yes
+Nozzle diameter commonly used
+Printing environment open space or inside of box
+Bed surface commonly used (glassbed, PEI, steel etc..)
+Bed adhesive glue stick, 3Dlac
+Drying material
+Type of spool Weight of empty spool
+750 gr transparent 230gr
+1 kg transparent 250gr
+1 kg black 220gr
+2,5kg black 500gr
+* VST = Vicat softening temperature.
+The 3D printed object retains its shape up to a temperature of 110C.
+Three or more perimeters are recommended.
+2 -4 hours at 60
+°
+C
+Disclaimer
+The results presented in this datasheet are just for informa(cid:21)on and
+comparison. Values are dependent on print se(cid:24)ngs, operators
+experiences and surrounding condi(cid:21)ons. AURAPOL s.r.o. can not
+carry any responsibility for injuries or any loss caused by using of
+AURAPOL material.
+Based on biodegradable polymer compound derived from organic sources. It is the most common used 3D
+filament in FFF (FDM) printers. Odourless, biodegradable, good tensile strenght. Withstand temperatures up
+to 110°C (*VST) without annealing. Best PLA for hobby applica/on and prototyping.
+AURAPOL s.r.o.
+Stanislavova 1617/32, 66902 Znojmo
+IČ: 09318356, Vedená u Krajského soudu v Brně, C 118420
+tel: +420 511 110 077
+www.aurapol.com

@@ -615,6 +615,7 @@ are kept too, labelled `moulded`, `annealed` or not said, rather than left out.
 | American Filament | `src/catalog/datasheets/readers/americanfilament.py` | "Technical Data Sheet": Tough Pro PLA+'s columns by print orientation, from annealed pieces unless a row says "[amorphous]", as 3D-Fuel's Tough Pro; and PCTG's "Typical Properties", which do not say how their pieces were made |
 | SUNLU, and its second brand JAYO | `src/catalog/datasheets/readers/sunlu.py` | "SL-TE-WI" sheets, in English or in Chinese and English; results from pieces only with note [1], which says how they were printed; the drying temperature only when it is one number |
 | ELEGOO | `src/catalog/datasheets/readers/elegoo.py` | its store pages' "Specifications" (no data sheets); results that name their direction, X-Y or Z, as printed, so no Vicat or heat deflection; drying "50 ± 5 °C for 8h" as 50 °C for 8 hours; the smallest nozzle from "≥ 0.2 mm" |
+| AURAPOL | `src/catalog/datasheets/readers/aurapol.py` | "DATA SHEET", shared on Google Drive (fetched from Drive's download address): its rows, with heat deflection loads in kilograms-force, "(4.6 kg)" and "(18.6 kg)", and its printing properties; ASA's sheet, untitled, takes the material its description names; ABS's, titled "ASA", is held back |
 
 Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 31,
 the ones it updated in May and June 2025, in the same template as the rest, and 13 of the 49 the
