@@ -25,6 +25,21 @@ second time, as accordions for a narrow screen, so only the tabs inside an ``<x-
 one pass, none that a script or template holds. A page is read so only when it is neither a store
 page with a "specification-wrapper" nor a data sheet's page, so their text is as it was.
 
+ROSA3D's pages give a product's data sheet as an Astro component's properties: the ``props`` of an
+``<astro-island>``, JSON in Astro's form, where ``[0, value]`` is a value and ``[1, [...]]`` a list
+of them. The product's ``properties`` are each a name and a list of values: the settings by their
+name, "3D printing temperature [C]" or, on a page in Polish, "Temperatura dyszy [C]", and the
+results as numbered rows, ``parametr_nazwa_1`` (or ``parametr_1``) its label, ``wartosc_1`` its
+value, ``jednostka_1`` its unit and ``norma_1`` its standard. Their text is the product's name, then
+each setting a reader reads as "name: value", then each row with a value, its cells apart by " | ",
+a unit written "stC" or "C", alone or after a number, "23stC" or "(23 C)", as "°C":
+
+    FILAMENT 3D PLA Starter Black (1kg / 1.75mm)
+    3D printing temperature [C]: 190-250
+    tds-datem: 14.07.2025
+    Tensile modulus | 3495 | MPa | ASTM D882
+    HDT | 55 | °C | ASTM E2092
+
 Other makers publish their data sheets themselves as web pages: Siraya Tech's "Fibreheart ABS-GF
 Filament TDS". A page whose own heading says it is a data sheet is read as one: its text is that
 heading, then everything after it in the page's ``<main>``, each paragraph a line and each table's
@@ -65,7 +80,7 @@ def _plain(text: str) -> str:
 def page_text(data: bytes) -> str | None:
     """A store page's specifications as text, or a data sheet page's, or ``None`` when it is neither."""
     page = data.decode("utf-8", errors="replace")
-    return _store_text(page) or _sheet_text(page) or _tabs_text(page)
+    return _store_text(page) or _sheet_text(page) or _tabs_text(page) or _astro_text(page)
 
 
 def _store_text(page: str) -> str | None:
@@ -229,6 +244,109 @@ class _Tabs(HTMLParser):
         self.parts = []
         if line:
             self.lines.append(line)
+
+
+#: The settings of a ROSA3D product a reader reads, in English and in Polish, as its pages name them.
+_astro_settings = frozenset(
+    {
+        "3D printing temperature [C]",
+        "Temperatura dyszy [C]",
+        "Heated bed [C]",
+        "Temperatura stołu [C]",
+        "Cooling fan [%]",
+        "Nawiew [%]",
+        "Drying conditions [C/h]",
+        "Warunki suszenia [C/godz]",
+        "tds-datem",
+    }
+)
+#: A numbered row's cell: its label, value, unit or standard, and its number.
+_astro_cell = re.compile(r"^(parametr_nazwa|parametr|wartosc|jednostka|norma)_(\d+)$")
+_astro_cells = {"parametr_nazwa": 0, "parametr": 0, "wartosc": 1, "jednostka": 2, "norma": 3}
+
+
+class _Islands(HTMLParser):
+    """The ``props`` of each ``<astro-island>`` of a page, outside what a script or template holds."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.props: list[str] = []
+        self.hidden = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.hidden += tag in _unseen
+        props = dict(attrs).get("props")
+        if tag == "astro-island" and props and not self.hidden:
+            self.props.append(props)
+
+    def handle_endtag(self, tag: str) -> None:
+        self.hidden -= tag in _unseen and self.hidden > 0
+
+
+def _astro(value: object) -> object:
+    """A value in Astro's form as plain JSON: ``[0, value]`` the value, ``[1, [...]]`` a list."""
+    if isinstance(value, list) and len(value) == 2 and isinstance(value[0], int):
+        kind, inner = value
+        if kind == 1 and isinstance(inner, list):
+            return [_astro(item) for item in inner]
+        return {key: _astro(item) for key, item in inner.items()} if isinstance(inner, dict) else inner
+    return value
+
+
+def _astro_product(page: str) -> dict[str, object] | None:
+    """The first product an ``<astro-island>`` of the page holds that has numbered rows, or ``None``."""
+    reader = _Islands()
+    reader.feed(page)
+    reader.close()
+    products = (_product_of(props) for props in reader.props if "wartosc_" in props)
+    return next((product for product in products if product is not None), None)
+
+
+def _product_of(props: str) -> dict[str, object] | None:
+    """The product an island's ``props`` holds, or ``None`` when they are not JSON or hold none."""
+    try:
+        product = _astro(json.loads(props).get("product"))
+    except ValueError, AttributeError:
+        return None
+    return product if isinstance(product, dict) else None
+
+
+def _astro_text(page: str) -> str | None:
+    """A ROSA3D product's data sheet from its page's Astro properties, or ``None`` when it has no row."""
+    product = _astro_product(page)
+    if product is None:
+        return None
+    values = _astro_values(product.get("properties"))
+    rows = _astro_rows(values)
+    settings = [f"{name}: {value}" for name, value in values if name in _astro_settings]
+    return "\n".join([_plain(str(product.get("name") or "")), *settings, *rows]) if rows else None
+
+
+def _astro_rows(values: list[tuple[str, str]]) -> list[str]:
+    """Each numbered row with a value, in order, its cells apart by " | "."""
+    rows: dict[int, list[str]] = {}
+    for name, value in values:
+        if cell := _astro_cell.match(name):
+            rows.setdefault(int(cell[2]), ["", "", "", ""])[_astro_cells[cell[1]]] = value
+    return [" | ".join(_astro_row(row)) for _, row in sorted(rows.items()) if row[1]]
+
+
+def _astro_values(properties: object) -> list[tuple[str, str]]:
+    """Each property's name and its values, joined by " / ", for each that has a value."""
+    found: list[tuple[str, str]] = []
+    for each in properties if isinstance(properties, list) else []:
+        value = each.get("value") if isinstance(each, dict) else None
+        given = value.get("dataList") if isinstance(value, dict) else None
+        text = _plain(" / ".join(str(item) for item in given if item is not None)) if isinstance(given, list) else ""
+        if text:
+            found.append((_plain(str(each.get("name"))), text))
+    return found
+
+
+def _astro_row(row: list[str]) -> list[str]:
+    """A row's cells, with a temperature's unit written "stC" or "C" as "°C", alone or after a number."""
+    label, value, unit, standard = (re.sub(r"(?<=\d)\s?(?:stC|C)\b", "°C", cell) for cell in row)
+    return [label, value, "°C" if unit in ("stC", "C") else unit, standard]
 
 
 def html_text(data: bytes) -> str:

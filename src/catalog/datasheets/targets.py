@@ -99,13 +99,14 @@ FOUND = Path("targets")
 STORE_PAGES = frozenset({"ELEGOO"})
 
 #: Brands that publish their data sheets themselves as web pages, which are read as a PDF would be
-#: (catalog.datasheets.page), and Amolen, whose store pages, listed in targets/amolen.json, are its sheets.
-SHEET_PAGES = frozenset({"Siraya Tech", "Amolen"})
+#: (catalog.datasheets.page), Amolen, whose store pages, listed in targets/amolen.json, are its sheets,
+#: and ROSA3D, whose pages give each sheet as data, listed in targets/rosa3d-filaments.json.
+SHEET_PAGES = frozenset({"Siraya Tech", "Amolen", "ROSA3D Filaments"})
 
 #: The website a brand's sheets must be on, for a brand whose sheets are its store's pages: a sheet of
-#: Amolen's anywhere else, a page or a PDF, linked by the database or otherwise, is not read as its
-#: sheet, nor checked as one (catalog.datasheets.recheck).
-OWN_SITES = {"Amolen": "amolen.com"}
+#: Amolen's or ROSA3D's anywhere else, a page or a PDF, linked by the database or otherwise, is not
+#: read as its sheet, nor checked as one (catalog.datasheets.recheck).
+OWN_SITES = {"Amolen": "amolen.com", "ROSA3D Filaments": "rosa3d.pl"}
 
 
 def on_own_site(brand: str, url: str) -> bool:
