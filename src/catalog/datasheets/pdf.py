@@ -270,8 +270,9 @@ def site_of(url: str) -> str:
 
 def _busy_site(ask: _Ask) -> str | None:
     """Why ``ask`` is not made, when where it goes was still busy after every retry in this run."""
-    where = _busy_key(ask)
-    return f"{where.removeprefix(_HOST)} was busy earlier in this run; not asked again" if where in _busy else None
+    # A host found busy after a redirect stays busy when asked directly.
+    where = next((key for key in (_busy_key(ask), _host_key(ask.at)) if key in _busy), None)
+    return f"{where.removeprefix(_HOST)} was busy earlier in this run; not asked again" if where else None
 
 
 def _scope(url: str) -> str:
@@ -300,12 +301,15 @@ def _busy_key(ask: _Ask) -> str:
     """What a busy answer to ``ask`` stops asking: its site (or shared domain's host), or only its
     host once a redirect has led off the site first given, so a file host's busy tenant does not stop
     its others, as two makers' sheets on Wix's filesusr.com."""
-    if not _elsewhere(ask):
-        return _scope(ask.at)
+    return _host_key(ask.at) if _elsewhere(ask) else _scope(ask.at)
+
+
+def _host_key(url: str) -> str:
+    """The busy key of the host ``url`` names, kept apart from sites' keys by ``_HOST``."""
     try:
-        return _HOST + (urlsplit(ask.at).hostname or ask.at)
+        return _HOST + (urlsplit(url).hostname or url)
     except ValueError:
-        return _HOST + ask.at
+        return _HOST + url
 
 
 def _pace(url: str, slow: bool = False) -> None:

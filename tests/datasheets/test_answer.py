@@ -138,3 +138,11 @@ def test_off_the_site_first_given_a_busy_host_stops_only_itself() -> None:
 def test_a_busy_host_off_the_site_first_given_does_not_stop_its_site_asked_directly() -> None:
     _answer(httpx.Response(503), _Ask(URL, "https://maker.test/a.pdf", tries=len(RETRIES)), True)
     assert pdf._busy_site(_Ask("https://www.maker.test/b.pdf", "https://www.maker.test/b.pdf")) is None
+
+
+def test_a_host_busy_after_a_redirect_is_not_asked_directly() -> None:
+    _answer(httpx.Response(503), _Ask(URL, FILE_HOST, tries=len(RETRIES)), True)
+    assert (
+        pdf._busy_site(_Ask(FILE_HOST, FILE_HOST))
+        == "0c750ed7.filesusr.com was busy earlier in this run; not asked again"
+    )

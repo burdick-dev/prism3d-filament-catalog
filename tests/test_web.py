@@ -88,5 +88,7 @@ def test_an_address_carrying_a_private_ipv4_one_is_not_public() -> None:
     # NAT64 to 169.254.169.254 looks global as IPv6; what it leads to is not.
     assert not is_public(ipaddress.ip_address("64:ff9b::a9fe:a9fe"))
     assert not is_public(ipaddress.ip_address("2002:0a00:0001::1"))  # 6to4 from 10.0.0.1
+    assert not is_public(ipaddress.ip_address("::10.0.0.1"))  # IPv4-compatible
+    assert not is_public(ipaddress.ip_address("::127.0.0.1"))
     assert is_public(ipaddress.ip_address("64:ff9b::5db8:d70e"))  # NAT64 to 93.184.215.14
     assert is_public(ipaddress.ip_address("2606:2800:21f:cb07:6820:80da:af6b:8b2c"))

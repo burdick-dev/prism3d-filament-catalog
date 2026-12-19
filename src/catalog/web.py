@@ -25,17 +25,19 @@ MOST_DOWNLOADED = 64 * MIB
 
 #: Where NAT64 puts an IPv4 address in an IPv6 one (RFC 6052), as 64:ff9b::a9fe:a9fe for 169.254.169.254.
 _NAT64 = ipaddress.IPv6Network("64:ff9b::/96")
+#: Where an IPv4-compatible address (RFC 4291, deprecated) puts one, as ::10.0.0.1.
+_COMPAT = ipaddress.IPv6Network("::/96")
 
 
 def is_public(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    """Whether ``address`` is public, and so is any IPv4 address it carries: an IPv4-mapped, NAT64,
-    6to4 or Teredo address leads to the IPv4 one inside it."""
+    """Whether ``address`` is public, and so is any IPv4 address it carries: an IPv4-mapped, IPv4-compatible,
+    NAT64, 6to4 or Teredo address leads to the IPv4 one inside it."""
     if not address.is_global:
         return False
     if isinstance(address, ipaddress.IPv4Address):
         return True
     inside = [address.ipv4_mapped, address.sixtofour, *(address.teredo or ())]
-    if address in _NAT64:
+    if address in _NAT64 or address in _COMPAT:
         inside.append(ipaddress.IPv4Address(int(address) & 0xFFFFFFFF))
     return all(each.is_global for each in inside if each is not None)
 
