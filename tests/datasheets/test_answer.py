@@ -90,6 +90,13 @@ def test_a_site_still_busy_is_not_asked_and_an_error_is_the_answer_where_the_sit
         assert _exchange(http, _Ask(URL, URL), True) == "example.com was busy earlier in this run; not asked again"
 
 
+def test_a_site_found_busy_while_waiting_its_turn_is_not_asked(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Another worker's request is given up on while this one waits its turn.
+    monkeypatch.setattr(pdf, "_pace", lambda *_: pdf._busy.add("example.com"))
+    with client(httpx.MockTransport(lambda _: pytest.fail("a busy site was asked"))) as http:
+        assert _exchange(http, _Ask(URL, URL), True) == "example.com was busy earlier in this run; not asked again"
+
+
 def test_an_exchange_answers_with_what_the_response_comes_to_and_closes_it(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pdf, "_pace", lambda *_: None)
     with client(httpx.MockTransport(lambda _: httpx.Response(200, content=b"%PDF"))) as http:

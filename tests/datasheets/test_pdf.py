@@ -336,6 +336,8 @@ def test_each_host_on_a_shared_domain_takes_turns_of_its_own(
     pdf._pace("https://9f2e.filesusr.com/ugd/b.pdf")
     pdf._pace("https://0c750ed7.filesusr.com/ugd/c.pdf")
     assert unhurried_fetches == [pdf.SITE_PAUSE]
+    # A name ending in the root's dot is the same host.
+    assert pdf._scope("https://0c750ed7.filesusr.com./ugd/d.pdf") == "0c750ed7.filesusr.com"
 
 
 def test_an_address_without_a_readable_host_is_its_own_site() -> None:
