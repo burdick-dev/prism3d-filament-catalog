@@ -5,6 +5,7 @@ import pytest
 
 from catalog.storage.dolt import (
     Connection,
+    _fails_again,
     commit,
     hold_run,
     only_dates_changed,
@@ -88,3 +89,30 @@ def test_a_run_holds_its_catalog_and_frees_it_on_leaving_even_when_it_fails(tmp_
     with pytest.raises(KeyError):
         failing_run()
     assert not Path(f"{path}.run").exists()
+
+
+def test_a_sheet_that_timed_out_and_is_then_gone_is_news_and_takes_the_new_words(db: Connection) -> None:
+    assert put_sheet_checks(db, [("f", "u", "2026-12-01", None, "timed out", None)])
+    assert put_sheet_checks(db, [("f", "u", "2026-12-02", None, "HTTP 404", None)])
+    assert rows(db, "select failure from sheet_checks") == [{"failure": "HTTP 404"}]
+    # Gone, then not answering for the moment, or gone again, is only a date: it keeps "HTTP 404".
+    assert not put_sheet_checks(db, [("f", "u", "2026-12-03", None, "timed out", None)])
+    assert not put_sheet_checks(db, [("f", "u", "2026-12-04", None, "HTTP 410", None)])
+    assert rows(db, "select failure from sheet_checks") == [{"failure": "HTTP 404"}]
+
+
+@pytest.mark.parametrize(
+    ("before", "now", "again"),
+    [
+        ("timed out", "a 503", True),
+        ("HTTP 404", "HTTP 410", True),
+        ("HTTP 404", "timed out", True),
+        ("timed out", "HTTP 404", False),
+        ("not read: ValueError", "not read: KeyError", True),
+        ("HTTP 404", "not read: ValueError", False),
+        (None, "timed out", False),
+        ("timed out", None, False),
+    ],
+)
+def test_a_failure_is_the_last_failing_again_within_its_class(before: str | None, now: str | None, again: bool) -> None:
+    assert _fails_again(before, now) is again

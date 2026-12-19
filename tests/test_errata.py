@@ -184,20 +184,6 @@ def test_a_check_that_fails_keeps_why_its_sheet_was_held_back_and_a_new_failure_
     db.close()
 
 
-def test_a_sheet_that_timed_out_and_is_then_gone_is_news_and_takes_the_new_words(path: str) -> None:
-    db = open_catalog(path)
-    db.execute("begin")
-    assert put_sheet_checks(db, [("f", "u", "2026-12-01", None, "timed out", None)])
-    assert put_sheet_checks(db, [("f", "u", "2026-12-02", None, "HTTP 404", None)])
-    assert rows(db, "select failure from sheet_checks") == [{"failure": "HTTP 404"}]
-    # Gone, then not answering for the moment, or gone again, is only a date: it keeps "HTTP 404".
-    assert not put_sheet_checks(db, [("f", "u", "2026-12-03", None, "timed out", None)])
-    assert not put_sheet_checks(db, [("f", "u", "2026-12-04", None, "HTTP 410", None)])
-    assert rows(db, "select failure from sheet_checks") == [{"failure": "HTTP 404"}]
-    db.execute("rollback")
-    db.close()
-
-
 def test_a_catalog_from_before_errata_gets_the_table_and_the_column(tmp_path: Path) -> None:
     path = str(tmp_path / "old.db")
     db = connect(path)
