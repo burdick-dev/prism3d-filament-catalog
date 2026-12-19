@@ -380,13 +380,17 @@ def failure_class(failure: str | None) -> str | None:
     return "gone" if kind == "not_fetched" and str(failure).startswith(GONE) else kind
 
 
+#: A failure that, after one of the class it names, says nothing new of the sheet either.
+_NOT_NEWS: dict[str | None, str] = {"gone": "not_fetched"}
+
+
 def _fails_again(before: str | None, now: str | None) -> bool:
     """Whether ``now`` is ``before`` failing again (``failure_class``): one that was gone and now could
     not be had for the moment says nothing new of it either."""
-    if before is None or now is None:
+    if None in (before, now):
         return False
-    was, is_ = failure_class(before), failure_class(now)
-    return was == is_ or (was == "gone" and is_ == "not_fetched")
+    was = failure_class(before)
+    return failure_class(now) in {was, _NOT_NEWS.get(was)}
 
 
 def put_sheet_checks(db: Connection, checks: list[tuple[str, str, str, str | None, str | None, str | None]]) -> bool:
