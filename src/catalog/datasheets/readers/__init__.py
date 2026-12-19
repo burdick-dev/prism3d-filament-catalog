@@ -36,6 +36,7 @@ from catalog.datasheets.readers.mosaic import read_mosaic
 from catalog.datasheets.readers.nebula import read_nebula
 from catalog.datasheets.readers.ninjatek import read_ninjatek
 from catalog.datasheets.readers.nobufil import read_nobufil
+from catalog.datasheets.readers.novtau import read_novtau
 from catalog.datasheets.readers.overture import doubts as overture_doubts
 from catalog.datasheets.readers.overture import read_overture
 from catalog.datasheets.readers.polymaker import read_cospla, read_polymaker
@@ -96,6 +97,7 @@ READERS: dict[str, Reader] = {
     "Fillamentum": lambda text, _: read_fillamentum(text),
     "Francofil": lambda text, _: read_francofil(text),
     "NinjaTek": lambda text, _: read_ninjatek(text),
+    "NOVTAU": lambda text, _: read_novtau(text),
     "3D Printing Canada": lambda text, _: read_3d_printing_canada(text),
     "MatterHackers": lambda text, _: read_matterhackers(text),
     "Mosaic": lambda text, _: read_mosaic(text),
