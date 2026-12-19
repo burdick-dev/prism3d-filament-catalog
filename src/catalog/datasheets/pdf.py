@@ -143,6 +143,15 @@ def _copy(known: str) -> bytes | None:
     return data if fingerprint(data) == known else None
 
 
+def cached_copy(known: str) -> bytes | None:
+    """The cached sheet with this fingerprint; ``None`` when it is not there, no longer has it, or cannot
+    be read, so a caller that reads only the cache passes over it as it would a missing copy."""
+    try:
+        return _copy(known)
+    except OSError:
+        return None
+
+
 def cached(known: str) -> bool:
     """Whether the sheet with this fingerprint is already in the cache."""
     return _copy(known) is not None

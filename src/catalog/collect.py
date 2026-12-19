@@ -12,7 +12,8 @@ in targets/; the ones last checked ``--stale-days`` ago or more are fetched agai
 ``--sheet-budget`` of them, and read again (catalog.datasheets.refresh). Every other published record
 is checked again against its cached sheet with the checks as they are now, and a value that now
 fails is held back (catalog.datasheets.recheck), so a stricter check reaches every record in the
-next run, not only the sheets due.
+next run, not only the sheets due; and every sheet held back whole is read again from the cache
+(catalog.datasheets.refresh.reread_held), so a reader or OCR that came since reaches it as soon.
 ``--no-sheets`` fetches none and merges the records catalog.db has. An entry a source no longer lists
 is kept and marked with the day it went missing. ERRATA.md, beside catalog.db, is written from the
 catalog the run leaves (catalog.errata). A source whose snapshot drops more than a small
@@ -128,7 +129,9 @@ def _check_sheets(db: Connection, sheets: Sheets, today: str) -> list[refresh.Ch
     for note in refresh.settled_notes(sheets.snapshot):
         print(f"::warning::{note}", flush=True)
     held = {record["filament"]: record for record in records(db)}
-    return refresh.check_sheets(chosen, last, by_id(sheets.snapshot), today, held=held)
+    checked = refresh.check_sheets(chosen, last, by_id(sheets.snapshot), today, held=held)
+    done = {refresh.key(each.target) for each in checked}
+    return checked + refresh.reread_held(every, last, by_id(sheets.snapshot), held=held, skip=done)
 
 
 @dataclass(frozen=True)

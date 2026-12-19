@@ -70,6 +70,18 @@ class TestWhichSheetsAreDue:
         assert due([failed], last, TODAY, Schedule(30)) == []
         assert due([failed], last, "2026-12-13", Schedule(30)) == [failed]
 
+    def test_a_sheet_held_back_by_a_check_that_kept_no_bytes_is_due_the_next_day(self) -> None:
+        unkept, kept = target("unkept"), target("kept")
+        last = {
+            (unkept.filament, unkept.url): LastCheck("2026-12-11", None, held_back=True),
+            (kept.filament, kept.url): LastCheck("2026-12-11", None, held_back=True, held_sha256="abc"),
+        }
+        # Fetched again, it keeps the bytes it holds back, to read again from the cache.
+        assert due([unkept, kept], last, TODAY, Schedule(30)) == [unkept]
+        assert (
+            due([unkept], {**last, (unkept.filament, unkept.url): LastCheck(TODAY, None, held_back=True)}, TODAY) == []
+        )
+
     def test_a_failed_sheet_that_is_stale_anyway_keeps_its_place(self) -> None:
         failed, old = target("failed"), target("old")
         last = {
@@ -208,6 +220,7 @@ def test_a_changed_sheet_is_read_again_and_its_record_and_check_are_committed(
             "failure": None,
             "held_back": None,
             "unlinked": None,
+            "held_sha256": None,
         }
     ]
     assert rows(db, "select count(*) n from dolt_status") == [{"n": 0}]
@@ -347,6 +360,8 @@ def test_a_held_back_sheet_keeps_the_sha256_it_had_so_it_is_read_again_when_next
     (checked,) = refresh.check_sheets([sheet], last, {}, TODAY, fetch=lambda _: SHEET)
     assert (checked.sha256, checked.record, checked.failure) == (known, None, None)
     assert checked.note == "not a template this reader knows; held back"
+    # The bytes it held back are named apart, to be read again from the cache.
+    assert checked.held_sha256 == sha256(SHEET)
     # Next due, its bytes are not the ones it has on record, so its reader reads them again.
     read: list[bytes] = []
 
@@ -359,3 +374,31 @@ def test_a_held_back_sheet_keeps_the_sha256_it_had_so_it_is_read_again_when_next
         [sheet], {refresh.key(sheet): LastCheck(TODAY, checked.sha256)}, {}, "2027-01-11", fetch=lambda _: SHEET
     )
     assert read == [SHEET]
+
+
+def test_a_held_back_sheet_is_read_from_the_cache_by_a_later_run_before_it_is_due(
+    path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with_record(path, pla_basic(sha256(SHEET), 1.24))
+    fetches(monkeypatch, {PLA_BASIC[1]: SHEET})
+    monkeypatch.setattr(refresh, "read_fetched", lambda *_: "no text, in its text layer or as OCR reads it; held back")
+    # Keeping the bytes held back is news: committed, so the sheet is not fetched again tomorrow.
+    assert collect(snapshots(), TODAY, path, sheets()) is not None
+    db = open_catalog(path)
+    assert rows(db, "select held_back, held_sha256 from sheet_checks") == [
+        {"held_back": "no text, in its text layer or as OCR reads it; held back", "held_sha256": sha256(SHEET)}
+    ]
+    db.close()
+    # The next day, a reader that reads it now does so from the cache, though the sheet is not due.
+    cache = Path(".cache/sheets")
+    cache.mkdir(parents=True)
+    (cache / f"{sha256(SHEET)}.pdf").write_bytes(SHEET)
+    read = reads_as(monkeypatch, 1.25)
+    assert collect(snapshots(), "2026-12-13", path, sheets()) is not None
+    assert read == [SHEET]
+    db = open_catalog(path)
+    assert [(r["density"], r["sheet"]["retrieved"]) for r in records(db)] == [(1.25, TODAY)]
+    assert rows(db, "select checked_at, held_back, held_sha256 from sheet_checks") == [
+        {"checked_at": TODAY, "held_back": None, "held_sha256": None}
+    ]
+    db.close()
