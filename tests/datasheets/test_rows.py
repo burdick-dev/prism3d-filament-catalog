@@ -552,3 +552,19 @@ def test_kexcelleds_column_headings_name_a_direction(heading: str, direction: Di
     taken = read_row(f"Tensile strength (Mpa) 32~36 {heading}")
     assert isinstance(taken, list)
     assert [(each["direction"], each.get("low"), each.get("high")) for each in taken] == [(direction, 32, 36)]
+
+
+@pytest.mark.parametrize(
+    ("row", "property", "value", "standard"),
+    [
+        # American Filament lists a standard's parts, and gives Vicat's method with its load.
+        ("Tensile Stress at yield ISO 527 -1/- 2 MPa 50", "tensile_strength_yield", 50, "ISO 527 -1/- 2"),
+        ("Vicat Softening Temperature ISO 306/A50 ºC 79", "vicat_softening", 79, "ISO 306/A50"),
+        ("Heat Deflection Temperature ISO 75-1/-2 | 1.80 MPa ºC 61", "heat_deflection_18", 61, "ISO 75-1/-2, 1.80 MPa"),
+    ],
+)
+def test_a_standards_listed_parts_and_numbered_method_are_the_standard(
+    row: str, property: str, value: float, standard: str
+) -> None:
+    taken = one(row)
+    assert (taken["property"], taken["value"], taken["standard"]) == (property, value, standard)

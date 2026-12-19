@@ -12,7 +12,8 @@
 
 No sheet says its test pieces were printed, and LUVOCOM's are molded, so only the properties of the
 plastic itself are kept. Several of the sheets the Open Filament Database links are pictures without
-text, which no reader here reads.
+text, read by OCR (catalog.datasheets.ocr): the logo's words share the title's lines, and the print
+settings have no colon, "Nozzle temperature 185-215°C".
 """
 
 import itertools
@@ -27,6 +28,10 @@ from catalog.datasheets.text import normalize, range_of
 _heading = re.compile(r"(?:Technical Data|Product Specification) Sheet", re.IGNORECASE)
 _luvocom = re.compile(r"LUVOCOM®? 3F [A-Z][A-Z0-9® ]+")
 _product = re.compile(r"Product name: (.+)")
+#: An OCR'd sheet's title, with the logo's words read beside it: "Galaxy PLA 3D PRINTING MATERIALS"
+#: under "TECHNICAL DATA SHEET AP Orns".
+_ocr_heading = re.compile(r"TECHNICAL DATA SHEET\b.*")
+_ocr_title = re.compile(r"(.+) 3D PRINTING MATERIALS")
 #: "Date of update: 15-01-2025", or an older sheet's "Version: 1.0".
 _version = re.compile(r"(?:Date of update|Version): (\S+)")
 
@@ -43,9 +48,9 @@ _header = [re.compile(rf"^{name}$") for name in ("Properties", "Typical value", 
 #: The settings, from the sheet's lines run together: a box's "Heat bed: ± 90 - 100°C", or LUVOCOM's
 #: "print bed temperature: > 50 °C".
 _settings = {
-    "nozzle": re.compile(r"\bNozzle temp(?:erature)?: ([^°a-z]+)°C", re.IGNORECASE),
-    "bed": re.compile(r"\b(?:Heat bed|Print bed temperature): ([^°a-z]+)°C", re.IGNORECASE),
-    "fan": re.compile(r"\bFan speed: ([^%a-z]+)%", re.IGNORECASE),
+    "nozzle": re.compile(r"\bNozzle temp(?:erature)?:? ([^°a-z]+)°C", re.IGNORECASE),
+    "bed": re.compile(r"\b(?:Heat bed|(?:Print )?bed temperature):? ([^°a-z]+)°C", re.IGNORECASE),
+    "fan": re.compile(r"\bFan speed:? ([^%a-z]+)%", re.IGNORECASE),
     "print_speed": re.compile(r"\bPrint(?:ing)? speed:? ([^a-z]+) mm/s", re.IGNORECASE),
 }
 _min_nozzle = re.compile(r"\bNozzle(?: size)?: ≥ ?(\d+(?:\.\d+)?) ?mm")
@@ -75,9 +80,18 @@ def read_formfutura(text: str, items: list[Item]) -> Reading | None:
 
 
 def _title(lines: list[str]) -> str | None:
-    """The product's name: the line under the sheet's heading, or LUVOCOM's own."""
+    """The product's name: the line under the sheet's heading, an OCR'd sheet's beside the logo's
+    words, or LUVOCOM's own."""
     under = next((name for line, name in itertools.pairwise(lines) if _heading.fullmatch(line)), None)
-    return under or next((line for line in lines if _luvocom.fullmatch(line)), None)
+    return under or _ocr_title_of(lines) or next((line for line in lines if _luvocom.fullmatch(line)), None)
+
+
+def _ocr_title_of(lines: list[str]) -> str | None:
+    """The name on an OCR'd sheet's line under its heading, without the logo's "3D PRINTING MATERIALS"."""
+    for line, name in itertools.pairwise(lines):
+        if _ocr_heading.fullmatch(line) and (found := _ocr_title.fullmatch(name)):
+            return found[1]
+    return None
 
 
 def _version_of(lines: list[str]) -> str | None:
