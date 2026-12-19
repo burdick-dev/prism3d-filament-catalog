@@ -14,11 +14,14 @@ On one platform the text is the same every time. Across platforms it can differ 
 from a picture's lines (an Apple Silicon Mac and Linux x86_64 do), never yet in a table's rows: the
 catalog's text is Linux x86_64's, where collect and CI run.
 
-A misread number is the danger: "4.3" read as "43" passes every check. So a word with a digit in it,
-as "43" or "250°C", that Tesseract is less than :data:`SURE` sure of is written as
-catalog.datasheets.text.UNSURE, which no row or setting is read from: what is left of "55 - 60"
-without its "55" is not 60. On Fiberlogy's sheets every value is read at 74 or more, and the strays
-read from a picture beside a table, as the "7" of "Bed Temperature: 90°C 7", at 60 or less.
+A misread number is the danger: "37.6" read as "376" passes a check, or "31.6" every one. So a word
+with a number in it, as "43" or "250°C", is written as catalog.datasheets.text.UNSURE, which no row
+or setting is read from, unless Tesseract is at least :data:`SURE` sure of it and reads the same
+there when the page is drawn again at :data:`CHECK_DPI`. What is left of "55 - 60" without its "55"
+is not 60. On Fiberlogy's sheets every value is read at 74 or more, and the strays read from a
+picture beside a table, as the "7" of "Bed Temperature: 90°C 7", at 60 or less. Tesseract is sure
+of some misreads, as AzureFilm's small type, which it reads as "376", "31.6" and "37.6" for 37.6 at
+300, 600 and 450 dpi: one that two drawings agree on is far less likely to be one.
 
 PDFium is not safe to call from two threads at once, and collect reads several sites' sheets at
 once, so one sheet is read at a time.
@@ -26,6 +29,7 @@ once, so one sheet is read at a time.
 
 import re
 import threading
+from dataclasses import dataclass
 from pathlib import Path
 
 import pypdfium2 as pdfium  # type: ignore[import-untyped]
@@ -35,18 +39,33 @@ from catalog.datasheets.text import UNSURE
 
 #: How finely a page is drawn for Tesseract, in dots per inch.
 DPI = 300
+#: How finely it is drawn again, for each number to be read the same.
+CHECK_DPI = 450
 #: The folder of the pinned model.
 TESSDATA = Path(__file__).parent / "tessdata"
 #: How sure, out of 100, Tesseract must be of a number for it to stay in the text.
 SURE = 60
 
-#: A word with a number in it, as "90" or "1.75", or with its unit, as "250°C"; not a unit's power,
-#: as the 2 of "kJ/m?2" or "m2".
-_NUMBER = re.compile(r"(?<![A-Za-z/?^])\d")
+#: A word with a number in it, as "90" or "1.75", or with its unit, as "250°C"; not a unit's power or
+#: part, as the 2 of "kJ/m?2" or "m2" or the 10 of "g/10", nor the 3 of "3D".
+_NUMBER = re.compile(r"(?<![A-Za-z/?^\d])\d(?!D\b)")
+#: Each number in a word, as the 45 and 60 of "45-60" or the 2.5 of "2.5%".
+_NUMBERS = re.compile(r"\d+(?:[.,]\d+)?")
 #: One sheet at a time through PDFium and Tesseract.
 _one_at_a_time = threading.Lock()
 #: How Tesseract writes a unit's superscript 2, as "kJ/m?2" for "kJ/m²".
 _SQUARED = re.compile(r"(?<=/m)\?2\b")
+
+
+@dataclass(frozen=True)
+class _Word:
+    """A word as Tesseract reads it: where it is on the page, in :data:`DPI`'s pixels, how sure of it
+    Tesseract is, out of 100, and whether it ends its line."""
+
+    text: str
+    confidence: float
+    box: tuple[float, float, float, float]
+    ends_line: bool
 
 
 def ocr_text(data: bytes) -> str:
@@ -58,29 +77,22 @@ def ocr_text(data: bytes) -> str:
         try:
             with tesserocr.PyTessBaseAPI(path=f"{TESSDATA}/", lang="eng", psm=tesserocr.PSM.SINGLE_BLOCK) as api:
                 for page in document:
-                    api.SetImage(page.render(scale=DPI / 72).to_pil().convert("L"))
-                    api.Recognize()
-                    pages.extend(_lines(api))
+                    pages.extend(_lines(_read(api, page, DPI), _read(api, page, CHECK_DPI)))
         finally:
             document.close()
     return _SQUARED.sub("2", "\n".join(pages))
 
 
-def _lines(api: tesserocr.PyTessBaseAPI) -> list[str]:
-    """The lines of a recognised page, each its words, with :data:`UNSURE` for a word with a number
-    Tesseract is unsure of; none for a page with no word."""
-    lines: list[str] = []
-    words: list[str] = []
-    level = tesserocr.RIL.WORD
+def _read(api: tesserocr.PyTessBaseAPI, page: pdfium.PdfPage, dpi: int) -> list[_Word]:
+    """The words of a page drawn at ``dpi``, each where it is in :data:`DPI`'s pixels; none for a
+    blank page."""
+    api.SetImage(page.render(scale=dpi / 72).to_pil().convert("L"))
+    api.Recognize()
     found = _words_of(api)
     if found is None:
-        return lines
-    for word in tesserocr.iterate_level(found, level):
-        words.extend(_word_of(word, level))
-        if word.IsAtFinalElement(tesserocr.RIL.TEXTLINE, level):
-            lines.append(" ".join(words))
-            words = []
-    return [line for line in lines if line]
+        return []
+    level = tesserocr.RIL.WORD
+    return [_word_of(word, level, DPI / dpi) for word in tesserocr.iterate_level(found, level)]
 
 
 def _words_of(api: tesserocr.PyTessBaseAPI) -> tesserocr.PyResultIterator | None:
@@ -90,9 +102,45 @@ def _words_of(api: tesserocr.PyTessBaseAPI) -> tesserocr.PyResultIterator | None
     return None if found is None or not api.GetUTF8Text().strip() else found
 
 
-def _word_of(word: tesserocr.PyResultIterator, level: int) -> list[str]:
-    """A word as the text has it: :data:`UNSURE` for a number Tesseract is unsure of; none for no text."""
-    text = word.GetUTF8Text(level)
-    if not text:
-        return []
-    return [UNSURE if _NUMBER.search(text) and word.Confidence(level) < SURE else text]
+def _word_of(word: tesserocr.PyResultIterator, level: int, scale: float) -> _Word:
+    """A word from Tesseract's iterator, its box scaled by ``scale``."""
+    left, top, right, bottom = word.BoundingBox(level) or (0, 0, 0, 0)
+    box = (left * scale, top * scale, right * scale, bottom * scale)
+    ends_line = word.IsAtFinalElement(tesserocr.RIL.TEXTLINE, level)
+    return _Word(word.GetUTF8Text(level) or "", word.Confidence(level), box, ends_line)
+
+
+def _lines(words: list[_Word], again: list[_Word]) -> list[str]:
+    """The lines of a page's words, with :data:`UNSURE` for a number Tesseract is unsure of or reads
+    otherwise in ``again``, the page drawn at :data:`CHECK_DPI`."""
+    lines: list[str] = []
+    line: list[str] = []
+    for word in words:
+        if word.text:
+            line.append(_as_text(word, again))
+        if word.ends_line:
+            lines.append(" ".join(line))
+            line = []
+    lines.append(" ".join(line))
+    return [each for each in lines if each]
+
+
+def _as_text(word: _Word, again: list[_Word]) -> str:
+    """A word as the text has it: :data:`UNSURE` for a number below :data:`SURE`, or read otherwise
+    where it is in ``again``."""
+    if not _NUMBER.search(word.text):
+        return word.text
+    sure = word.confidence >= SURE and set(_NUMBERS.findall(word.text)) <= set(_NUMBERS.findall(_there(word, again)))
+    return word.text if sure else UNSURE
+
+
+def _there(word: _Word, again: list[_Word]) -> str:
+    """What ``again`` reads where ``word`` is: its words that overlap the word's box, apart by a
+    space. They may split or join words otherwise, as "45-60" for "45" and "60", or "250 °C" for
+    "250°C", so only their numbers are compared."""
+    left, top, right, bottom = word.box
+    return " ".join(
+        other.text
+        for other in again
+        if other.box[0] < right and left < other.box[2] and other.box[1] < bottom and top < other.box[3]
+    )

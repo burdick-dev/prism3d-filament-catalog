@@ -2,8 +2,6 @@ import hashlib
 import io
 from concurrent.futures import ThreadPoolExecutor
 
-import pytest
-import tesserocr  # type: ignore[import-untyped]
 from PIL import Image, ImageDraw, ImageFont
 
 from catalog.datasheets import ocr
@@ -71,52 +69,39 @@ def test_reads_one_sheet_at_a_time_from_several_threads() -> None:
     assert texts == ["Tensile Modulus ISO 527 MPa 2350"] * 4
 
 
-class _Word:
-    """A word as Tesseract's iterator gives it, and whether it ends its line."""
-
-    def __init__(self, text: str, confidence: float, ends_line: bool) -> None:
-        self.text, self.confidence, self.ends_line = text, confidence, ends_line
-
-    def GetUTF8Text(self, _level: int) -> str:
-        return self.text
-
-    def Confidence(self, _level: int) -> float:
-        return self.confidence
-
-    def IsAtFinalElement(self, _whole: int, _part: int) -> bool:
-        return self.ends_line
-
-
-def test_writes_a_number_it_is_unsure_of_as_unsure(monkeypatch: pytest.MonkeyPatch) -> None:
-    words = [
-        _Word("Bed", 96, False),
-        _Word("Temperature:", 96, False),
-        _Word("90°C", 59, False),
-        _Word("-", 90, False),
-        _Word("110°C", 96, True),
-        _Word("Flexural", 40, False),
-        _Word("Strength", 96, False),
-        _Word("55", 50, False),
-        _Word("7", 60, True),
-        _Word("Charpy", 96, False),
-        _Word("kJ/m?2", 30, False),
-        _Word("10", 90, True),
+def _words(*line: tuple[str, float]) -> list[ocr._Word]:
+    """One line of words, each 100 pixels wide, with how sure Tesseract is of it."""
+    return [
+        ocr._Word(text, sure, (100.0 * at, 0.0, 100.0 * at + 90, 30.0), at == len(line) - 1)
+        for at, (text, sure) in enumerate(line)
     ]
-    monkeypatch.setattr(tesserocr, "iterate_level", lambda found, _level: found)
 
-    class Api:
-        def GetIterator(self) -> list[_Word]:
-            return words
 
-        def GetUTF8Text(self) -> str:
-            return " ".join(word.text for word in words)
-
+def test_writes_a_number_it_is_unsure_of_as_unsure() -> None:
+    bed = _words(("Bed", 96), ("Temperature:", 96), ("90°C", 59), ("-", 90), ("110°C", 96), ("7", 40))
+    charpy = _words(("Charpy", 96), ("kJ/m?2", 30), ("10", 90), ("g/10", 30))
     # A word with a number below SURE, with its unit or not, is UNSURE; a unit's power is no number.
-    assert ocr._lines(Api()) == [
-        f"Bed Temperature: {UNSURE} - 110°C",
-        f"Flexural Strength {UNSURE} 7",
-        "Charpy kJ/m?2 10",
-    ]
+    assert ocr._lines(bed, bed) == [f"Bed Temperature: {UNSURE} - 110°C {UNSURE}"]
+    assert ocr._lines(charpy, charpy) == ["Charpy kJ/m?2 10 g/10"]
+
+
+def test_a_number_read_otherwise_at_the_finer_drawing_is_unsure() -> None:
+    row = _words(("Tensile", 96), ("strength", 96), ("376", 90), ("43.0", 92), ("MPa", 96))
+    again = _words(("Tensile", 96), ("strength", 96), ("37.6", 91), ("43.0", 93), ("MPa", 90))
+    assert ocr._lines(row, again) == [f"Tensile strength {UNSURE} 43.0 MPa"]
+    # Nothing there at all is no agreement either.
+    assert ocr._lines(row, []) == [f"Tensile strength {UNSURE} {UNSURE} MPa"]
+
+
+def test_a_number_split_or_joined_otherwise_at_the_finer_drawing_is_the_same_number() -> None:
+    row = [ocr._Word("250°C", 90, (0.0, 0.0, 120.0, 30.0), True)]
+    again = [ocr._Word("250", 90, (0.0, 0.0, 70.0, 30.0), False), ocr._Word("°C", 90, (80.0, 0.0, 120.0, 30.0), True)]
+    assert ocr._lines(row, again) == ["250°C"]
+    # "45" and "60" here, one "45-60" there.
+    row = _words(("45", 90), ("-", 90), ("60", 90))
+    assert ocr._lines(row, [ocr._Word("45-60", 90, (0.0, 0.0, 290.0, 30.0), True)]) == ["45 - 60"]
+    # Nor does a number there that overlaps a neighbour's box make this one another: "2.5" is not 25.
+    assert ocr._lines(_words(("25", 90)), _words(("2.5", 90))) == [UNSURE]
 
 
 def test_a_row_or_setting_with_an_unsure_number_is_not_read() -> None:
