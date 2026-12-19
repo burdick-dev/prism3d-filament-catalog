@@ -38,7 +38,7 @@ _drying_setting = re.compile(r"^(Drying conditions \[C/h\]|Warunki suszenia \[C/
 _drying = re.compile(r"^(\d+(?:[.,]\d+)?)(?:\s*-\s*\d+)?\s*/\s*(\d+(?:[.,]\d+)?)(?:\s*-\s*\d+)?$")
 #: "14.07.2025".
 _date = re.compile(r"^\d{2}\.\d{2}\.(\d{4})$")
-#: A temperature, "-30°C", "0 °C" or "(-30 C)", in a row's standard.
+#: A temperature, "-30°C", "0 °C" or "(-30 C)", in a row's label or standard.
 _temperature = re.compile(r"(?<![\d.,])(-?\d+)\s?°?\s?C\b")
 #: The temperature pieces were printed at, in a label: "(220 deg C)", "[260 °C]", "(220 st. C)".
 _print_temperature = re.compile(r"[(\[]\s*\d{3}\s*(?:°\s?C|deg C|st\. C)?\s*[)\]]")
@@ -64,6 +64,9 @@ ON_EDGE = "pieces printed along YX, on their edge, a direction the catalog has n
 OUT_OF_STEP = "its unit or standard cell names a property: the sheet's cells are out of step"
 PER_METRE = "an impact strength in J/m, per metre of notch, where the catalog keeps kJ/m2"
 SECOND_NUMBER = "its standard lends it a second number, which would be read as a result"
+#: Reasons a row's value would be misread, as another property or with another's number: such a row
+#: is held back under the property its label names, without a value.
+_MISREAD = frozenset({SECOND_NUMBER, OUT_OF_STEP, BARE_STRAIN, AT_YIELD})
 
 
 def read_rosa3d(text: str) -> Reading | None:
@@ -106,7 +109,8 @@ def _read_row(read: Reading, row: str, seen: set[str]) -> None:
     """One row into ``read``: passed over, when it would be misread, or read in its direction."""
     reason = _passed_over(row)
     if reason is not None:
-        pass_over(read, row, reason)
+        misread = reason in _MISREAD
+        pass_over(read, row, reason, row=row.split(" | ", maxsplit=1)[0] if misread else None, values=not misread)
         return
     axis = _axis.search(row.split(" | ", maxsplit=1)[0])
     take_row(read, row, seen, direction=None if axis is None else _axes[axis[1] or axis[2]])
@@ -137,9 +141,10 @@ def _results_of(row: str) -> int:
 
 
 def _cold(label: str, standard: str) -> bool:
-    """Whether an impact strength was tested at other than 23 °C."""
-    tested = [int(found) for found in _temperature.findall(standard)]
-    return "impact" in label.lower() and any(temperature != 23 for temperature in tested)
+    """Whether an impact strength, as its label names one, was tested at other than 23 °C, as its
+    label or its standard says: "Charpy (-30 °C)", or "ISO 180, -30°C"."""
+    tested = [int(found) for found in _temperature.findall(f"{label} {standard}")]
+    return "impact" in (label_of(label)[0] or "") and any(temperature != 23 for temperature in tested)
 
 
 def _other_test(label: str, standard: str) -> bool:

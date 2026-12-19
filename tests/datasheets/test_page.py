@@ -237,3 +237,8 @@ class TestTheTextOfARosa3dPage:
 
     def test_is_none_for_props_that_are_not_json(self) -> None:
         assert page_text(b'<!doctype html><astro-island props="{wartosc_1"></astro-island>') is None
+
+    def test_is_none_for_props_nested_deeper_than_can_be_read(self) -> None:
+        deep = b"[" * 100_000 + b"]" * 100_000
+        page = b'<!doctype html><astro-island props="{&quot;wartosc_1&quot;:' + deep + b'}"></astro-island>'
+        assert page_text(page) is None

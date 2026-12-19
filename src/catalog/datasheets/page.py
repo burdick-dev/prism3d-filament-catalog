@@ -306,7 +306,8 @@ def _product_of(props: str) -> dict[str, object] | None:
     """The product an island's ``props`` holds, or ``None`` when they are not JSON or hold none."""
     try:
         product = _astro(json.loads(props).get("product"))
-    except ValueError, AttributeError:
+    except ValueError, AttributeError, RecursionError:
+        # Not JSON, not an object, or nested deeper than it can be read: no product.
         return None
     return product if isinstance(product, dict) else None
 

@@ -16,6 +16,7 @@ from catalog.datasheets.readers.rosa3d import (
     TWO_TEMPERATURES,
     read_rosa3d,
 )
+from catalog.datasheets.recheck import SheetText, sheet_of
 from catalog.datasheets.record import Reading
 from catalog.datasheets.sheet import read_fetched
 from catalog.datasheets.targets import Target
@@ -92,6 +93,14 @@ class TestARosa3dSheet:
     def test_passes_over_an_impact_strength_at_a_low_temperature(self) -> None:
         assert why_held(PETG)["Izod impact strength (notched) | 4 | kJ/m2 | ISO 180, -30°C"] == COLD
         assert why_held(PETG)["Izod impact strength (notched) | 4 | kJ/m2 | ISO 180/A, 0°C"] == COLD
+        # As its label says it, and for a label that names the test but not "impact".
+        for row in (
+            "Charpy (-30 °C) | 8 | kJ/m2 | ISO 179",
+            "Charpy impact (-30 °C) | 8 | kJ/m2 | ISO 179",
+            "Charpy, notched | 6 | kJ/m2 | ISO 179, -30 °C",
+        ):
+            assert why_held(sheet(row)) == {row: COLD}
+        assert results(sheet("Charpy, notched | 6 | kJ/m2 | ISO 179, 23 °C")) == {"impact_strength_notched:None": 6}
 
     def test_reads_a_polish_and_english_label_and_a_decimal_comma(self) -> None:
         assert results(SPEED_MATT) == {
@@ -139,6 +148,16 @@ class TestARosa3dSheet:
             assert reading["measurements"] == []
             assert why_held(reading)[row] == reason
 
+    def test_holds_back_a_misread_row_by_its_label_without_a_value(self) -> None:
+        row = "Charpy impact strength - notched | 3,15 | kJ/m2 | PN-EN ISO 179-1:2023-11, 1eA"
+        held = sheet(row)["held_back"]
+        assert [(each["property"], each["value"]) for each in held] == [("impact_strength_notched", None)]
+        out_of_step = sheet("Charpy impact strength, notched | 6 | kJ/m2 | HDT B")["held_back"]
+        assert [(each["property"], each["value"]) for each in out_of_step] == [("impact_strength_notched", None)]
+        # A row passed over whose value is not in doubt keeps it.
+        edge = sheet("Tensile modulus YX axis | 2444 | MPa | ASTM D638")["held_back"]
+        assert [(each["property"], each["value"]) for each in edge] == [("tensile_modulus", 2444)]
+
     def test_passes_every_check(self) -> None:
         for name, reading in (
             ("rosa3d-petg-hs.html", PETG),
@@ -164,6 +183,19 @@ class TestARosa3dPageReadAsASheet:
         assert isinstance(record, dict)
         assert record["sheet"]["sha256"] == fingerprint(data)
         assert len(record["measurements"]) == 4
+
+    def test_a_pdf_on_rosa3ds_own_website_is_held_back(self) -> None:
+        assert read_fetched(TARGET, READERS[BRAND], None, "2026-12-19", b"%PDF-1.7") == (
+            "not a web page, as ROSA3D Filaments's sheets are; held back"
+        )
+
+    def test_a_record_whose_sheet_is_not_a_page_is_not_checked_against_it(self) -> None:
+        data = (FIXTURES / "rosa3d-pla-prospeed.html").read_bytes()
+        record = read_fetched(TARGET, READERS[BRAND], None, "2026-12-19", data)
+        assert isinstance(record, dict)
+        pdf = b"%PDF-1.7 not a page"
+        record["sheet"]["sha256"] = fingerprint(pdf)
+        assert sheet_of(record, pdf) == SheetText(None, unchecked="not a web page, as ROSA3D Filaments's sheets are")
 
     def test_off_rosa3ds_own_website_is_held_back(self) -> None:
         target = Target("rosa-pla", BRAND, TARGET.name, "PLA", "https://rosa3d.example.com/en/product/pdf/1083")

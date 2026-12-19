@@ -105,7 +105,8 @@ SHEET_PAGES = frozenset({"Siraya Tech", "Amolen", "ROSA3D Filaments"})
 
 #: The website a brand's sheets must be on, for a brand whose sheets are its store's pages: a sheet of
 #: Amolen's or ROSA3D's anywhere else, a page or a PDF, linked by the database or otherwise, is not
-#: read as its sheet, nor checked as one (catalog.datasheets.recheck).
+#: read as its sheet, nor checked as one, and neither is a sheet that is not a web page, as theirs all
+#: are (catalog.datasheets.recheck).
 OWN_SITES = {"Amolen": "amolen.com", "ROSA3D Filaments": "rosa3d.pl"}
 
 
