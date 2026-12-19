@@ -306,8 +306,18 @@ published record whose sheet it did not read, with the checks as they are now, a
 left for its next reading: some checks need the sheet's text, such as whether it says the filament
 is filled.
 
+**Every sheet held back whole is read again each run.** A reader or OCR that came since may read a
+sheet held back as a template no reader knew, or as an image with no text layer. So a check that holds
+a sheet back whole keeps the sha256 of its bytes (`sheet_checks.held_sha256`), and each run reads
+every such sheet it did not fetch again from `.cache/sheets` with the readers as they are now
+(`catalog.datasheets.refresh.reread_held`). A sheet now read gets its record, dated the day the sheet
+was fetched, and its check keeps that day, so the sheet is still fetched again when due. A sheet held
+back by a check from before those bytes were kept is due again, and its next fetch keeps them; a
+store page, whose pages give way to one another, waits for its fetch.
+
 **A run that only checked things commits nothing.** When nothing changed but `checks` and
-`sheet_checks`, besides why a sheet was held back whole, which ERRATA.md lists, the run rolls its transaction back and leaves `catalog.db` as it was, so the
+`sheet_checks`, besides why a sheet was held back whole, which ERRATA.md lists, and the bytes it
+held back, which the next run reads again, the run rolls its transaction back and leaves `catalog.db` as it was, so the
 workflow finds no change and opens no pull request. The next run that changes something records
 its own day for every source and sheet it checked. The sheets a run that committed nothing checked
 are due again the next day; sheets last checked on the same day are taken in an order that changes
