@@ -146,3 +146,9 @@ def test_a_host_busy_after_a_redirect_is_not_asked_directly() -> None:
         pdf._busy_site(_Ask(FILE_HOST, FILE_HOST))
         == "0c750ed7.filesusr.com was busy earlier in this run; not asked again"
     )
+
+
+def test_a_site_busy_when_asked_directly_is_not_reached_by_a_redirect_either() -> None:
+    _answer(httpx.Response(503), _Ask(URL, URL, tries=len(RETRIES)), True)
+    redirected = _Ask("https://another.test/a.pdf", "https://files.example.com/a.pdf")
+    assert pdf._busy_site(redirected) == "example.com was busy earlier in this run; not asked again"
