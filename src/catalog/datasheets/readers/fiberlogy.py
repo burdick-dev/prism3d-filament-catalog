@@ -6,7 +6,8 @@ the "Sample Printing Specifications" they were printed with. Only that page's re
 on a test piece are labelled printed; the first page's are labelled as not said, and its properties
 of the plastic itself, such as density, are kept.
 
-Some sheets are images with no text layer; those are not this reader's.
+Some sheets are images with no text layer, in the same template: their text is OCR's
+(catalog.datasheets.ocr), which keeps each row on one line as the text layer does.
 """
 
 import re
