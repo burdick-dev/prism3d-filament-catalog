@@ -329,6 +329,14 @@ class TestASheetForAFilament:
         assert for_filament(self.target("PLA Basic Gradient", self.GRADIENT), "PLA Basic")
         assert for_filament(self.target("PLA Silk Dual Color", self.DUAL), "PLA Silk")
 
+    def test_an_address_that_names_no_file_says_nothing_of_the_filament(self) -> None:
+        # AURAPOL's ABS sheet is titled ASA; its Google Drive address ends in "view", which names
+        # no other material, and must not vouch for it.
+        drive = Target("f", "AURAPOL", "ABS", "ABS", "https://drive.google.com/file/d/1W7l/view")
+        assert not for_filament(drive, "ASA")
+        assert for_filament(drive, "ABS")
+        assert not for_filament(Target("f", "Alzament", "ABS", "ABS", "https://dwn.alza.cz/manual/161246"), "ASA")
+
     def test_is_held_back_when_neither_its_title_nor_its_file_names_the_filament(self) -> None:
         assert not for_filament(self.target("PLA Silk Multi-Color", self.DUAL), "PLA Silk")
 
