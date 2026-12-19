@@ -13,7 +13,10 @@ up, fails them.
 3. Every value is within what that property can be for a filament, give or take
    :data:`TEMPERATURE_SLACK` for a temperature. A tensile or flexural modulus below
    :data:`RIGID_MODULUS` MPa is an elastomer's (:data:`ELASTOMERS`): a rigid plastic's that low is a
-   misprint, such as 3.8 MPa for PLA's 3.8 GPa.
+   misprint, such as 3.8 MPa for PLA's 3.8 GPa. A modulus above its material's
+   :data:`UNFILLED_MODULUS` is a filled grade's, such as a carbon fibre one: for a filament that
+   neither its name, its sheet's title nor its sheet's text says is filled (:data:`FILLED`), it is a
+   misprint, such as 25000 MPa for an ABS.
 4. A result agrees with the Open Filament Database's, where both have the same one: as one of them
    rounds to the other, or within :data:`TEMPERATURE_SLACK` for a temperature.
 5. A result that depends on how its test piece was made (catalog.datasheets.vocabulary.needs_printed_specimen)
@@ -35,7 +38,7 @@ import math
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, NotRequired, TypedDict
+from typing import Any, NotRequired, ReadOnly, TypedDict
 
 from catalog.datasheets.composition import LABELS, composition
 from catalog.datasheets.layout import Item, table_rows
@@ -71,6 +74,8 @@ class OfdbFilament(TypedDict):
 
     mechanical: NotRequired[list[OfdbResult] | None]
     material: NotRequired[str | None]
+    #: Read only, so that a snapshot's filament, whose name is always there, is one.
+    name: NotRequired[ReadOnly[str | None]]
 
 
 @dataclass(frozen=True)
@@ -110,6 +115,27 @@ RIGID_MODULUS = 100
 #: The Open Filament Database's materials that are elastomers, whose modulus may be below
 #: :data:`RIGID_MODULUS`.
 ELASTOMERS = frozenset({"TPU", "TPE", "TPC", "TPA", "TPV", "TPS", "TPO", "PEBA", "EVA"})
+
+#: The most, in MPa, a modulus can be for a filament of a material, by the Open Filament Database's
+#: name for it, with nothing in it: half again a typical sheet's highest, as PLA's 4 GPa, PETG's
+#: 2.2 or a nylon's 3.5 dry. Fibre, mineral or ceramic in it can raise its modulus to 25 GPa. A
+#: material not here has no ceiling but :data:`_bounds`.
+UNFILLED_MODULUS: dict[str, int] = (
+    dict.fromkeys(["PLA", "PHA", "PA6", "PA11", "PA12", "PPA", "POM", "PBT", "PEI", "PEEK", "PEKK", "PPS", "TPI"], 6000)
+    | dict.fromkeys(["ABS", "ASA", "HIPS", "PC", "PETG", "PET", "PCTG", "CPE", "PVB", "BVOH", "PVA", "PMMA"], 4500)
+    | dict.fromkeys(["PSU", "PES", "PPSU", "PPE", "PVDF", "PVC"], 4500)
+    | {"PP": 3000, "PCL": 1000}
+    | dict.fromkeys(ELASTOMERS, 1500)
+)
+
+#: What says a filament has something in it that stiffens it: "PA6-CF", "LCF", "GF30", carbon or
+#: glass fibre, carbon nanotubes or an ESD grade's carbon, a mineral or ceramic filler. "Glass" alone
+#: is not, which a sheet's glass transition and glass bed are.
+FILLED = re.compile(
+    r"\b(?:L?CF|GF|CNT|ESD)\d*\b|Stat\b|fib(?:re|er)|aramid|kevlar|reinforc|\bfill(?:ed|er)\b|mineral|ceramic"
+    r"|\btalc\b|carbon (?:black|nano)",
+    re.IGNORECASE,
+)
 
 #: What a setting can be: wide enough for PCL's 75 °C nozzle, PEEK's 520 °C one and PEI's 160 °C bed.
 _settings: dict[str, tuple[float, float]] = {
@@ -333,6 +359,26 @@ def _rigid_problem(result: Measurement, ofdb: OfdbFilament | None) -> str | None
     return f"{_js(lowest)} {result['unit']} is below any rigid plastic's modulus, and {material} is not an elastomer"
 
 
+def _unfilled_problem(result: Measurement, ofdb: OfdbFilament | None, filled: bool) -> str | None:
+    """Check 3 for a modulus: at most its material's :data:`UNFILLED_MODULUS`, when nothing says the
+    filament is filled and the database says what it is."""
+    material = (ofdb or {}).get("material")
+    ceiling = UNFILLED_MODULUS.get(material or "")
+    if filled or ceiling is None or not result["property"].endswith("_modulus"):
+        return None
+    highest = max(each for each in (result["value"], result.get("low"), result.get("high"), 0) if each is not None)
+    if highest <= ceiling:
+        return None
+    return f"{_js(highest)} {result['unit']} is above any unfilled {material}'s modulus, and nothing says it is filled"
+
+
+def _filled(record: DatasheetRecord, text: str | None, ofdb: OfdbFilament | None) -> bool:
+    """Whether the filament's name, its sheet's title or its sheet's text says it is filled
+    (:data:`FILLED`)."""
+    said = ((ofdb or {}).get("name"), record["sheet"]["title"], text)
+    return any(FILLED.search(each) for each in said if each)
+
+
 def _setting_problems(record: DatasheetRecord) -> list[Problem]:
     """Check 3 for the settings, which come from tables without a quote."""
     problems: list[Problem] = []
@@ -518,13 +564,15 @@ def check(
     problems = _setting_problems(record)
     specimen = record["specimen"]
     specimen_printed, doubted, moulded = _specimen_state(record, text, doubts)
+    filled = _filled(record, text, ofdb)
     if record["sheet"]["sha256"] == _empty_file:
         problems.append(Problem("sheet", None, "its sha256 is an empty file's, so the sheet read is not pinned"))
     for result in record["measurements"]:
         reasons = _result_problems(result)
         if not in_sheet(result["source_quote"]):
             reasons.append("the quote is not in the sheet")
-        reasons.extend(each for each in (_disagreement(result, ofdb), _rigid_problem(result, ofdb)) if each)
+        moduli = (_rigid_problem(result, ofdb), _unfilled_problem(result, ofdb, filled))
+        reasons.extend(each for each in (_disagreement(result, ofdb), *moduli) if each)
         found = [Problem(result["property"], result["source_quote"], reason) for reason in reasons]
         found.extend(_specimen_problems(result, specimen_printed, doubted, moulded, text))
         problems.extend(found)
