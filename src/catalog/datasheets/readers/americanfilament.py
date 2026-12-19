@@ -12,7 +12,7 @@
 
 import re
 
-from catalog.datasheets.record import Direction, Measurement, Range, Reading, reading
+from catalog.datasheets.record import Direction, Measurement, Range, Reading, Specimen, reading
 from catalog.datasheets.results import keep, pass_over, take_as_made, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.specimens import keep_printed
@@ -53,22 +53,30 @@ def read_american_filament(text: str) -> Reading | None:
 
 
 def _tough(text: str, title: str) -> Reading:
-    read = reading(title, None)
-    printed = _printed.search(text)
-    if printed is not None:
-        read["specimen"] = {"process": "printed", "source_quote": printed[0]}
+    read = reading(title, None, _specimen_of(text))
     seen: set[str] = set()
-    physical = _physical.search(text)
-    for row in [] if physical is None else physical[1].splitlines():
+    for row in _physical_rows(text):
         take_row(read, row, seen)
-    for row in _directed.finditer(text):
-        _take_directed(read, row, seen)
+    for directed in _directed.finditer(text):
+        _take_directed(read, directed, seen)
     if distortion := _distortion.search(text):
         take_as_made(read, " | ".join(distortion.groups()), "annealed")
     keep_printed(read)
     read["nozzle"] = _range(text, r"^3D Printing Temperature (\d+-\d+°C)")
     read["bed"] = _range(text, r"^Print Bed Temperature (\d+-\d+°C)")
     return read
+
+
+def _specimen_of(text: str) -> Specimen | None:
+    """The footnote saying the pieces were printed, and annealed."""
+    printed = _printed.search(text)
+    return None if printed is None else {"process": "printed", "source_quote": printed[0]}
+
+
+def _physical_rows(text: str) -> list[str]:
+    """The rows of the "PHYSICAL PROPERTIES" table, the plastic's own."""
+    physical = _physical.search(text)
+    return [] if physical is None else physical[1].splitlines()
 
 
 def _take_directed(read: Reading, row: re.Match[str], seen: set[str]) -> None:
@@ -80,17 +88,22 @@ def _take_directed(read: Reading, row: re.Match[str], seen: set[str]) -> None:
         quote = f"{row['label']} | {column} AXIS | ({value}) | {row['method']}"
         if column == "YX":
             pass_over(read, quote, SECOND_FLAT, values=False)
-            continue
-        results = read_row(quote)
-        if not isinstance(results, list):
-            take_row(read, quote, seen)
-            continue
-        direction: Direction = "XY" if column == "XY" else "Z"
-        for result in results:
-            directed: Measurement = {**result, "direction": direction}
-            if annealed:
-                directed["made"] = "annealed"
-            keep(read, directed, seen)
+        else:
+            _take_column(read, quote, "XY" if column == "XY" else "Z", annealed, seen)
+
+
+def _take_column(read: Reading, quote: str, direction: Direction, annealed: bool, seen: set[str]) -> None:
+    """One orientation's cell, quoted by ``quote``, in ``direction``: listed under ``unparsed`` when
+    it cannot be read."""
+    results = read_row(quote)
+    if not isinstance(results, list):
+        take_row(read, quote, seen)
+        return
+    for result in results:
+        directed: Measurement = {**result, "direction": direction}
+        if annealed:
+            directed["made"] = "annealed"
+        keep(read, directed, seen)
 
 
 def _typical_properties(text: str, title: str, table: str) -> Reading:
@@ -117,13 +130,19 @@ def _rows_of(lines: list[str]) -> list[str]:
     for line in lines:
         if _row.search(line):
             rows.append(" | ".join([*heads, line]))
-        elif _section.match(line):
-            heads = []
-        elif re.search(r"\d", line):
-            heads = [*heads[:1], line] if heads and not re.search(r"\d", heads[0]) else [line]
         else:
-            heads = [line]
+            heads = _heads_after(heads, line)
     return rows
+
+
+def _heads_after(heads: list[str], line: str) -> list[str]:
+    """The headings over the rows after ``line``, a line that is no row."""
+    if _section.match(line):
+        return []
+    if not re.search(r"\d", line):
+        return [line]
+    # A heading with a method is the second under a group's name, or a group of its own.
+    return [heads[0], line] if heads and not re.search(r"\d", heads[0]) else [line]
 
 
 def _range(text: str, pattern: str) -> Range | None:
