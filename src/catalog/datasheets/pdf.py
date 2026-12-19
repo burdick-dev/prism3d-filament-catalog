@@ -11,7 +11,8 @@ that leads to plain HTTP or a private address, or is larger, is not fetched. Wha
 still checked as the sheet: its reader must read it, and every quote must be in it. Off the site
 first given, only a file is taken, not a web page: a store page another site serves is not the
 maker's (:func:`_answer`). A busy answer there stops only that host for the run, not every tenant of
-a file host (:func:`_busy_key`).
+a file host (:func:`_busy_key`). A sheet given at a plain HTTP address is asked for over HTTPS
+(:func:`_over_https`), as a redirect must lead.
 
 Requests to one site are ``SITE_PAUSE`` seconds apart, so a run that checks a store's many pages
 does not hurry it; asked ``slow``ly, as collect's checks are, a site that limits more tightly than
@@ -32,7 +33,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 import pdfplumber
@@ -160,7 +161,7 @@ def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True, s
     copy = _copy(known) if known else None
     if copy is not None:
         return copy
-    ask = _Ask(url, url)
+    ask = _Ask(_over_https(url), _over_https(url))
     with client() as http:
         while isinstance(answer := _exchange(http, ask, redirects, slow), _Ask):
             ask = answer
@@ -400,3 +401,20 @@ def text_of(data: bytes) -> str:
     with pdfplumber.open(io.BytesIO(data)) as pdf:
         text = "\n".join(page.extract_text(x_tolerance=1, use_text_flow=True) or "" for page in pdf.pages)
     return text if has_words(text) else ocr_text(data)
+
+
+def _over_https(url: str) -> str:
+    """``url`` asked over HTTPS when it names plain HTTP, as a redirect is followed only to HTTPS. On
+    collect's runner, OFDB's http://fiberthree.com links timed out each run over plain HTTP rather than
+    answering the 404 they answer over HTTPS. HTTP's own port, 80, is dropped, so HTTPS's is asked;
+    any other port is kept."""
+    try:
+        parts = urlsplit(url)
+        default = parts.port == 80  # however it is written, as ":080"
+    except ValueError:
+        return url
+    if parts.scheme != "http":
+        return url
+    # A port comes after the last colon, past any IPv6 address's brackets.
+    netloc = parts.netloc.rpartition(":")[0] if default else parts.netloc
+    return urlunsplit(parts._replace(scheme="https", netloc=netloc))
