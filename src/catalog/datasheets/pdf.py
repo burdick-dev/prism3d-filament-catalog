@@ -183,9 +183,12 @@ class _Ask:
 def _exchange(http: httpx.Client, ask: _Ask, redirects: bool, slow: bool = False) -> bytes | str | _Ask:
     """One request, paced, and what its answer comes to (:func:`_answer`): or why a site is not asked."""
     busy = _busy_site(ask)
+    if busy is None:
+        _pace(ask.at, slow)
+        # Another site's worker may have found where this goes busy while this one waited its turn.
+        busy = _busy_site(ask)
     if busy is not None:
         return busy
-    _pace(ask.at, slow)
     try:
         response = http.send(http.build_request("GET", ask.at), stream=True, follow_redirects=False)
     except httpx.HTTPError as error:
@@ -283,7 +286,7 @@ def _scope(url: str) -> str:
     if where not in SHARED:
         return where
     try:
-        return urlsplit(url).hostname or url
+        return (urlsplit(url).hostname or url).rstrip(".")
     except ValueError:
         return url
 

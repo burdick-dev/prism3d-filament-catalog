@@ -1,5 +1,6 @@
 """One fetched sheet read into a record, or why it was held back."""
 
+import dataclasses
 import hashlib
 
 import pytest
@@ -159,3 +160,9 @@ class TestASheetsText:
         assert sheet._text_and_items(TARGET, b"<html></html>", True) == (
             "a web page, not a sheet, and Fiberlogy's store pages are not read; held back"
         )
+
+
+def test_a_store_page_that_led_to_a_file_is_not_read() -> None:
+    target = dataclasses.replace(TARGET, brand="ELEGOO", url="https://us.elegoo.com/products/pla", store_page=True)
+    data = pdf("BT /F1 9 Tf 20 100 Td (TRADE NAME: Fiberlogy R ABS) Tj ET")
+    assert read_fetched(target, never, None, "2026-12-12", data) == sheet.NOT_THE_PAGE
