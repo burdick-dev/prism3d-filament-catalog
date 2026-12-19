@@ -8,7 +8,22 @@ from typing import Any
 
 import pytest
 
-from catalog.collect import Refused, Snapshots, _forget, _known, _parser, _save, _sheets_of, collect, main
+from catalog.collect import (
+    Refused,
+    Sheets,
+    Snapshots,
+    _forget,
+    _known,
+    _parser,
+    _save,
+    _sheets_of,
+    _SheetWork,
+    collect,
+    main,
+)
+from catalog.datasheets import recheck
+from catalog.datasheets.readers.bambu import read_bambu
+from catalog.datasheets.recheck import SheetText
 from catalog.datasheets.record import DatasheetRecord
 from catalog.export import artifact
 from catalog.export.artifact import RetiredHeld, check_aliases, check_retired, plain_copy
@@ -22,6 +37,7 @@ from catalog.storage.compare import guard
 from catalog.storage.dolt import commit, connect, open_catalog, put_record, put_sheet_checks, rows
 from catalog.storage.schema import migrate
 from catalog.storage.sheet_errata import sheet_errata
+from tests import helpers
 from tests.merge.test_merge import JADE, PRUSA_ORANGE, RED, REUSED, SKY_TAG, acme_tags, fixture, with_elegoo_sky
 
 
@@ -734,7 +750,7 @@ def test_a_run_that_checks_no_sheets_checks_none_and_forgets_none(path: str) -> 
     db = open_catalog(path)
     db.execute("begin")
     put_sheet_checks(db, [("f", "https://example.test/f.pdf", "2026-12-14", None, "HTTP 404", None)])
-    assert _sheets_of(db, None, "2026-12-14") == ([], None)
+    assert _sheets_of(db, None, "2026-12-14") == _SheetWork()
     assert not _forget(db, None, 1, "2026-12-14")
     assert not _forget(db, set(), 1, "2026-12-14")
     assert _forget(db, {("g", "https://example.test/g.pdf")}, 1, "2026-12-14")
@@ -787,3 +803,20 @@ def test_the_guard_counts_the_checks_kept_before_the_run_not_those_it_wrote(
     assert rows(db, "select count(*) n from sheet_checks") == [{"n": 52}]
     db.execute("rollback")
     db.close()
+
+
+def test_a_run_holds_back_a_published_value_a_check_now_fails_without_reading_its_sheet(
+    path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sheet = helpers.fixture("bambu-v3.txt")
+    record = helpers.record_of(read_bambu(sheet), "Bambu Lab", filament="bambu-abs", name="ABS")
+    next(each for each in record["measurements"] if each["property"] == "tensile_modulus")["value"] = 25000
+    db = open_catalog(path)
+    put_record(db, record)
+    monkeypatch.setattr(recheck, "_from_cache", lambda _: SheetText(sheet))
+    snapshot = {"brands": [], "filaments": [{"id": "bambu-abs", "material": "ABS"}]}
+    work = _sheets_of(db, Sheets(snapshot, fetch=False), "2026-12-19")  # type: ignore[arg-type]
+    db.close()
+    [held] = work.rechecked
+    assert (work.checked, held["filament"]) == ([], "bambu-abs")
+    assert 25000 not in [each["value"] for each in held["measurements"]]

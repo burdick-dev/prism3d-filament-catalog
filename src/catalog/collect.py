@@ -9,7 +9,10 @@ A source given as a file is read from it instead of fetched, whatever the file h
 keeps each snapshot. Each is checked against its source's shape (catalog.feeds) before it is merged.
 The sheets are those the Open Filament Database snapshot links for a brand with a reader, and those
 in targets/; the ones last checked ``--stale-days`` ago or more are fetched again, at most
-``--sheet-budget`` of them, and read again (catalog.datasheets.refresh).
+``--sheet-budget`` of them, and read again (catalog.datasheets.refresh). Every other published record
+is checked again against its cached sheet with the checks as they are now, and a value that now
+fails is held back (catalog.datasheets.recheck), so a stricter check reaches every record in the
+next run, not only the sheets due.
 ``--no-sheets`` fetches none and merges the records catalog.db has. An entry a source no longer lists
 is kept and marked with the day it went missing. ERRATA.md, beside catalog.db, is written from the
 catalog the run leaves (catalog.errata). A source whose snapshot drops more than a small
@@ -28,6 +31,7 @@ from catalog.storage.dolt import (  # isort: skip  (loads DoltLite first)
     forget_checks,
     open_catalog,
     records,
+    replace_records,
     require_clean,
     rows,
     unlinked_checks,
@@ -42,6 +46,8 @@ from typing import Any
 
 from catalog import errata
 from catalog.datasheets import refresh
+from catalog.datasheets.recheck import recheck
+from catalog.datasheets.record import DatasheetRecord
 from catalog.datasheets.targets import Snapshot as SheetSnapshot
 from catalog.feeds import download, ofdb, openprinttag
 from catalog.merge.build import Merged, build
@@ -125,15 +131,27 @@ def _check_sheets(db: Connection, sheets: Sheets, today: str) -> list[refresh.Ch
     return refresh.check_sheets(chosen, last, by_id(sheets.snapshot), today, held=held)
 
 
-def _sheets_of(
-    db: Connection, sheets: Sheets | None, today: str
-) -> tuple[list[refresh.Checked], set[refresh.Key] | None]:
-    """The sheets checked this run, and every sheet the snapshot's filaments link; none of either for a
-    run that checks no sheets."""
+@dataclass(frozen=True)
+class _SheetWork:
+    """What a run did with the sheets: those checked, every one the snapshot's filaments link
+    (``None`` for a run that checks no sheets), and the other records a check now fails, their
+    values held back."""
+
+    checked: list[refresh.Checked] = field(default_factory=list)
+    current: set[refresh.Key] | None = None
+    rechecked: list[DatasheetRecord] = field(default_factory=list)
+
+
+def _sheets_of(db: Connection, sheets: Sheets | None, today: str) -> _SheetWork:
+    """The sheets checked this run, every sheet the snapshot's filaments link, and every other record
+    checked again; none of any for a run that checks no sheets."""
     if sheets is None:
-        return [], None
+        return _SheetWork()
     current = {refresh.key(t) for t in refresh.every_target(sheets.snapshot)}
-    return (_check_sheets(db, sheets, today) if sheets.fetch else []), current
+    checked = _check_sheets(db, sheets, today) if sheets.fetch else []
+    read = {each.target.filament for each in checked if each.failure is None}
+    others = [record for record in records(db) if record["filament"] not in read]
+    return _SheetWork(checked, current, recheck(others, by_id(sheets.snapshot)))
 
 
 #: A snapshot that unlinks more than this share of the checked sheets, and more than ``MOST_UNLINKED``
@@ -188,23 +206,19 @@ class _Merge:
     retired: dict[str, int] = field(default_factory=dict)
 
 
-def _merge(
-    db: Connection,
-    snapshots: Snapshots,
-    checked: list[refresh.Checked],
-    today: str,
-    current: set[refresh.Key] | None = None,
-) -> _Merge:
+def _merge(db: Connection, snapshots: Snapshots, work: _SheetWork, today: str) -> _Merge:
     """Merges everything into the open transaction. A run that changed only when things were checked
     is rolled back: it is not committed, so a day on which nothing else changed opens no pull request.
     The next run that changes something records its own day; the sheets checked today are due again,
-    and are taken in another order. With ``current``, every sheet the snapshot's filaments link, the
-    checks of sheets no filament links any more are forgotten."""
+    and are taken in another order. With ``work.current``, every sheet the snapshot's filaments link,
+    the checks of sheets no filament links any more are forgotten. The records ``work.rechecked``
+    holds values back in replace their published ones."""
     migrate(db)
     retired = tables.drop_retired(db)
     known = _known(db)
-    refused, held = write_checked(db, checked)
-    held |= _forget(db, current, known, today)
+    refused, held = write_checked(db, work.checked)
+    refused += [f"{work.rechecked[at]['name']}: refused: {error}" for at, error in replace_records(db, work.rechecked)]
+    held |= _forget(db, work.current, known, today)
     merged = build(snapshots.ofdb, snapshots.openprinttag, records(db), tables.history(db))
     _refuse_losses(db, merged)
     written = tables.write(db, merged, today)
@@ -239,15 +253,15 @@ def _collect(snapshots: Snapshots, today: str, path: str, sheets: Sheets | None)
     db = open_catalog(path)
     try:
         require_clean(db)
-        checked, current = _sheets_of(db, sheets, today)
+        work = _sheets_of(db, sheets, today)
         db.execute("begin")
         try:
-            done = _merge(db, snapshots, checked, today, current)
+            done = _merge(db, snapshots, work, today)
         except BaseException:
             db.execute("rollback")
             raise
         if sheets is not None:
-            for line in summary(checked, done.refused):
+            for line in summary(work.checked, done.refused):
                 print(line)
         if done.dates_only:
             print("only when things were checked changed; nothing is committed")
