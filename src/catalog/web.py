@@ -23,6 +23,23 @@ MIB = 1024 * 1024
 MOST_DOWNLOADED = 64 * MIB
 
 
+#: Where NAT64 puts an IPv4 address in an IPv6 one (RFC 6052), as 64:ff9b::a9fe:a9fe for 169.254.169.254.
+_NAT64 = ipaddress.IPv6Network("64:ff9b::/96")
+
+
+def is_public(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    """Whether ``address`` is public, and so is any IPv4 address it carries: an IPv4-mapped, NAT64,
+    6to4 or Teredo address leads to the IPv4 one inside it."""
+    if not address.is_global:
+        return False
+    if isinstance(address, ipaddress.IPv4Address):
+        return True
+    inside = [address.ipv4_mapped, address.sixtofour, *(address.teredo or ())]
+    if address in _NAT64:
+        inside.append(ipaddress.IPv4Address(int(address) & 0xFFFFFFFF))
+    return all(each.is_global for each in inside if each is not None)
+
+
 def public_addresses(host: str, port: int) -> list[str]:
     """The addresses to connect to for ``host``, in the order it resolves to them, when every one is public.
     Raises httpcore.ConnectError, which the client answers as httpx.ConnectError, when one is not, as
@@ -33,9 +50,9 @@ def public_addresses(host: str, port: int) -> list[str]:
         raise httpcore.ConnectError(f"{host} cannot be resolved ({error})") from error
     # A link-local IPv6 address names its interface after a "%"; the address is what comes before.
     addresses = [ipaddress.ip_address(str(info[4][0]).split("%")[0]) for info in found]
-    private = [address for address in addresses if not address.is_global]
-    if private or not addresses:
-        raise httpcore.ConnectError(f"{host} resolves to a private address ({private[0] if private else 'none'})")
+    # Which address is not named: the error reaches the public log and ERRATA.md.
+    if not addresses or not all(is_public(address) for address in addresses):
+        raise httpcore.ConnectError(f"{host} resolves to a private address")
     # One address may be given for two kinds of socket; each is tried once.
     return list(dict.fromkeys(str(address) for address in addresses))
 
