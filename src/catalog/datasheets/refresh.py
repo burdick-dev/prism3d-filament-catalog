@@ -63,7 +63,7 @@ class LastCheck:
     #: Whether it held the sheet back whole, no value read from it.
     held_back: bool = False
     #: The sha256 of the bytes it held back, so they are read again from the cache as readers change
-    #: (catalog.datasheets.recheck); ``None`` for a check made before those were kept.
+    #: (:func:`reread_held`); ``None`` for a check made before those were kept.
     held_sha256: str | None = None
 
 
@@ -246,7 +246,7 @@ def _reread(
         return None
     try:
         result = read_fetched(target, READERS[target.brand], ofdb.get(target.filament), before.checked_at, data)
-    except Exception:
+    except Exception:  # as in _check: any reader may trip on a sheet, and its next fetch reports it
         return None
     base = Checked(target, before.checked_at, before.sha256, None, "")
     checked = _conclude(base, had, _Read(result, sha, ""))
