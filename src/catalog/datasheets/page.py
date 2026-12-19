@@ -48,8 +48,8 @@ _specifications = re.compile(
     re.DOTALL,
 )
 _og_title = re.compile(r"""<meta\b[^>]*\bproperty="og:title"[^>]*\bcontent="([^"]*)\"""")
-#: A page's title, of at most 500 characters, so a page without its end is searched no further.
-_title = re.compile(r"<title\b[^>]{0,200}>(.{0,500}?)</title>", re.DOTALL | re.IGNORECASE)
+#: A page's title, of at most 2000 characters, so a page without its end is searched no further.
+_title = re.compile(r"<title\b[^>]{0,1000}>(.{0,2000}?)</title>", re.DOTALL | re.IGNORECASE)
 
 
 def is_page(data: bytes) -> bool:
@@ -107,14 +107,19 @@ def _tabs_text(page: str) -> str | None:
     reader.close()
     if not any(_specification_tab.search(title) and given for title, given in reader.tabs):
         return None
-    lines: list[str] = []
-    for title, given in reader.tabs:
-        if title and given and not _unread_tab.search(title):
-            lines.append(title)
-            lines.extend(given)
+    return "\n".join([_name_of(page), *_tab_lines(reader.tabs)])
+
+
+def _tab_lines(tabs: list[tuple[str, list[str]]]) -> list[str]:
+    """Each tab with lines, but one no reader reads: its title, then its lines."""
+    kept = [(title, given) for title, given in tabs if title and given and not _unread_tab.search(title)]
+    return [line for title, given in kept for line in (title, *given)]
+
+
+def _name_of(page: str) -> str:
+    """The page's name: its ``og:title``, or its ``<title>``; empty when it has neither."""
     named = _og_title.search(page) or _title.search(page)
-    name = "" if named is None else _plain(html.unescape(named[1]))
-    return "\n".join([name, *lines])
+    return "" if named is None else _plain(html.unescape(named[1]))
 
 
 #: Elements whose content a reader never sees as text.
@@ -174,7 +179,7 @@ class _Tabs(HTMLParser):
             self.reading, self.depth, self.parts, self.lines = "panel", 1, [], []
 
     def _inside_panel(self, tag: str) -> None:
-        self.depth += tag == "div"
+        self.depth += tag == "div" and not self.hidden
         if tag in ("br", "p") and not self.hidden:
             self._line()
 
@@ -189,7 +194,7 @@ class _Tabs(HTMLParser):
     def _end_in_panel(self, tag: str) -> None:
         if tag == "p" and not self.hidden:
             self._line()
-        self.depth -= tag == "div"
+        self.depth -= tag == "div" and not self.hidden
         if self.depth == 0:
             self._line()
             self.tabs.append((self.title, self.lines))
