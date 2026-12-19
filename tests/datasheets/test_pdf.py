@@ -435,3 +435,16 @@ def test_a_sheet_given_over_plain_http_is_asked_for_over_https(monkeypatch: pyte
     assert pdf.fetch_sheet("http://maker.test/downloads/a.pdf") == "HTTP 404"
     assert pdf.fetch_sheet("HTTP://maker.test/b.pdf") == "HTTP 404"
     assert asked == ["https://maker.test/downloads/a.pdf", "https://maker.test/b.pdf"]
+
+
+@pytest.mark.parametrize(
+    ("given", "asked"),
+    [
+        ("http://maker.test:80/a.pdf", "https://maker.test/a.pdf"),
+        ("http://maker.test:8080/a.pdf", "https://maker.test:8080/a.pdf"),
+        ("http://[2001:db8::1]:80/a.pdf", "https://[2001:db8::1]/a.pdf"),
+        ("https://maker.test:80/a.pdf", "https://maker.test:80/a.pdf"),
+    ],
+)
+def test_over_https_drops_only_http_s_own_port(given: str, asked: str) -> None:
+    assert pdf._over_https(given) == asked
