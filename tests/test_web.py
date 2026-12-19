@@ -1,0 +1,59 @@
+"""The client connects only to public addresses."""
+
+import socket
+
+import httpcore
+import httpx
+import pytest
+
+from catalog.web import client, public_address
+
+
+def resolving(monkeypatch: pytest.MonkeyPatch, *addresses: str) -> list[str]:
+    """Makes every name resolve to ``addresses``, and answers the names asked."""
+    asked: list[str] = []
+
+    def getaddrinfo(host: str, port: int, *_: object, **__: object) -> list[tuple[object, ...]]:
+        asked.append(host)
+        family = socket.AF_INET6 if ":" in addresses[0] else socket.AF_INET
+        return [(family, socket.SOCK_STREAM, 6, "", (address, port)) for address in addresses]
+
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+    return asked
+
+
+@pytest.mark.parametrize("address", ["127.0.0.1", "10.1.2.3", "169.254.169.254", "192.168.0.9", "::1", "fe80::1%en0"])
+def test_a_name_that_resolves_to_a_private_address_is_not_connected_to(
+    monkeypatch: pytest.MonkeyPatch, address: str
+) -> None:
+    resolving(monkeypatch, address)
+    with pytest.raises(httpcore.ConnectError, match="resolves to a private address"):
+        public_address("files.maker.test", 443)
+
+
+def test_one_private_address_among_public_ones_is_enough_to_refuse(monkeypatch: pytest.MonkeyPatch) -> None:
+    resolving(monkeypatch, "93.184.215.14", "10.0.0.1")
+    with pytest.raises(httpcore.ConnectError, match=r"private address \(10.0.0.1\)"):
+        public_address("files.maker.test", 443)
+
+
+def test_a_public_name_is_connected_to_at_the_address_checked(monkeypatch: pytest.MonkeyPatch) -> None:
+    asked = resolving(monkeypatch, "93.184.215.14", "2606:2800:21f:cb07:6820:80da:af6b:8b2c")
+    assert public_address("files.maker.test", 443) == "93.184.215.14"
+    assert asked == ["files.maker.test"]
+
+
+def test_a_name_that_cannot_be_resolved_is_not_connected_to(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(*_: object, **__: object) -> list[tuple[object, ...]]:
+        raise socket.gaierror("Name or service not known")
+
+    monkeypatch.setattr(socket, "getaddrinfo", fail)
+    with pytest.raises(httpcore.ConnectError, match="cannot be resolved"):
+        public_address("nowhere.test", 443)
+
+
+def test_the_client_goes_through_the_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The numeric alias of 127.0.0.1 a resolver accepts, which no syntactic check of the address sees.
+    resolving(monkeypatch, "127.0.0.1")
+    with client() as http, pytest.raises(httpx.ConnectError, match="2130706433 resolves to a private address"):
+        http.get("https://2130706433/a.pdf")

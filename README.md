@@ -424,7 +424,10 @@ record when it is not, so a site being down loses nothing. A run is one Dolt com
 **What a fetch follows.** A sheet or store page, fetched to read it or by `catalog-verify` to check
 it, follows a redirect over HTTPS to any public host, as a maker that moved its files to a file
 host's does (Nobufil's lead from nobufil.com to Wix's filesusr.com), but not to plain HTTP, nor to
-this machine or a private network's address (`src/catalog/datasheets/pdf.py`, `followable`). What a
+this machine or a private network's address (`src/catalog/datasheets/pdf.py`, `followable`). Nor
+does any download connect to a name that resolves to one, wherever its address came from: the name is
+resolved once, every address it gives must be public, and the connection is made to that address,
+while TLS checks the certificate against the name (`src/catalog/web.py`). What a
 redirect leads to is still checked as the sheet: its reader must read it and every quote must be in
 it. It follows at most 10, and reads at most 64 MiB, the budget the sources' snapshots have. A sheet
 that leads to plain HTTP or a private address, redirects too often or is larger is not fetched: it is a failure naming where it led or why, listed at the end of the run, and the

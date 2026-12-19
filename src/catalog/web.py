@@ -1,5 +1,18 @@
-"""The HTTP client every download uses: the open sources' snapshots and the makers' sheets alike."""
+"""The HTTP client every download uses: the open sources' snapshots and the makers' sheets alike.
 
+It connects only to public addresses. An address comes from the Open Filament Database, which anyone
+may edit, or from where a maker's redirect leads, and collect runs on a runner of our own: a name
+that resolves to this machine or a private network's address (10.x, 127.x, 169.254.169.254, ::1) is
+not connected to. The name is resolved once, every address it gives is checked, and the connection
+is made to a checked address, so a second lookup cannot answer otherwise; TLS still checks the
+certificate against the name.
+"""
+
+import ipaddress
+import socket
+from collections.abc import Iterable
+
+import httpcore
 import httpx
 
 USER_AGENT = "prism3d-filament-catalog (+https://github.com/burdick-dev/prism3d-filament-catalog)"
@@ -10,5 +23,50 @@ MIB = 1024 * 1024
 MOST_DOWNLOADED = 64 * MIB
 
 
+def public_address(host: str, port: int) -> str:
+    """The address to connect to for ``host``: the first it resolves to, when every one is public.
+    Raises httpcore.ConnectError, which the client answers as httpx.ConnectError, when one is not, as
+    for a numeric alias of 127.0.0.1 such as "2130706433", or when the name cannot be resolved."""
+    try:
+        found = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except (socket.gaierror, UnicodeError) as error:
+        raise httpcore.ConnectError(f"{host} cannot be resolved ({error})") from error
+    # A link-local IPv6 address names its interface after a "%"; the address is what comes before.
+    addresses = [ipaddress.ip_address(str(info[4][0]).split("%")[0]) for info in found]
+    private = [address for address in addresses if not address.is_global]
+    if private or not addresses:
+        raise httpcore.ConnectError(f"{host} resolves to a private address ({private[0] if private else 'none'})")
+    return str(addresses[0])
+
+
+class _PublicOnly(httpcore.SyncBackend):
+    """Connects to a host only at a public address it resolves to (:func:`public_address`)."""
+
+    def connect_tcp(
+        self,
+        host: str,
+        port: int,
+        timeout: float | None = None,
+        local_address: str | None = None,
+        socket_options: Iterable[httpcore.SOCKET_OPTION] | None = None,
+    ) -> httpcore.NetworkStream:
+        return super().connect_tcp(public_address(host, port), port, timeout, local_address, socket_options)
+
+
+def _public_transport() -> httpx.HTTPTransport:
+    """httpx's own transport with its connection pool made over :class:`_PublicOnly`. httpx does not
+    take a network backend, so its pool is replaced; test_web checks the client still goes through it."""
+    transport = httpx.HTTPTransport()
+    transport._pool = httpcore.ConnectionPool(ssl_context=httpx.create_ssl_context(), network_backend=_PublicOnly())
+    return transport
+
+
 def client(transport: httpx.BaseTransport | None = None) -> httpx.Client:
-    return httpx.Client(headers={"user-agent": USER_AGENT}, follow_redirects=True, timeout=60, transport=transport)
+    return httpx.Client(
+        headers={"user-agent": USER_AGENT},
+        follow_redirects=True,
+        timeout=60,
+        transport=transport or _public_transport(),
+        # A proxy from the environment would be connected to instead of the host, unchecked.
+        trust_env=False,
+    )
