@@ -105,3 +105,26 @@ def test_the_busy_and_redirect_handlers_answer_as_the_dispatcher_does() -> None:
     assert _redirect_answer(redirect("http://evil.test/x"), _Ask(URL, URL), True) == (
         "HTTP 301, a redirect to <http://evil.test/x>, not HTTPS; not followed"
     )
+
+
+FILE_HOST = "https://0c750ed7.filesusr.com/ugd/a.pdf"
+
+
+def test_off_the_site_first_given_a_file_is_taken_but_a_web_page_is_not() -> None:
+    page = httpx.Response(200, content=b"<!DOCTYPE html><html><body>Specifications</body></html>")
+    assert _answer(httpx.Response(200, content=b"%PDF"), _Ask(URL, FILE_HOST), True) == b"%PDF"
+    assert _answer(page, _Ask(URL, FILE_HOST), True) == "a web page on another site, filesusr.com; not read"
+    # On the maker's own site a page is its store page, read as it was before.
+    page = httpx.Response(200, content=b"<!DOCTYPE html><html><body>Specifications</body></html>")
+    assert isinstance(_answer(page, _Ask(URL, "https://eu.example.com/p"), True), bytes)
+
+
+def test_off_the_site_first_given_a_busy_host_stops_only_itself() -> None:
+    other = _Ask("https://www.another.test/b.pdf", "https://9f2e.filesusr.com/ugd/b.pdf")
+    _answer(httpx.Response(503), _Ask(URL, FILE_HOST, tries=len(RETRIES)), True)
+    assert pdf._busy == {"0c750ed7.filesusr.com"}
+    assert pdf._busy_site(_Ask(URL, FILE_HOST)) == "0c750ed7.filesusr.com was busy earlier in this run; not asked again"
+    assert pdf._busy_site(other) is None
+    # On its own site a busy answer still stops the whole site.
+    _answer(httpx.Response(503), _Ask(URL, URL, tries=len(RETRIES)), True)
+    assert pdf._busy_site(_Ask(URL, "https://eu.example.com/c.pdf")) is not None
