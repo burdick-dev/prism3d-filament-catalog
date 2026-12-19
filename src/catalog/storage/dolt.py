@@ -367,10 +367,32 @@ def failure_kind(failure: str | None) -> str | None:
     return "not_read" if failure.startswith("not read") else "not_fetched"
 
 
+#: How a failure begins when the site answered that the sheet is not there, rather than not answering.
+GONE = ("HTTP 404", "HTTP 410")
+
+
+def failure_class(failure: str | None) -> str | None:
+    """Which failures are one and the same, so a sheet failing again keeps its first words: its
+    ``failure_kind``, with a sheet the site says is gone (``GONE``) apart from one that could not be
+    had for now, as a timeout or a busy store. A sheet that timed out and is then answered 404 has
+    news: it is gone, not slow."""
+    kind = failure_kind(failure)
+    return "gone" if kind == "not_fetched" and str(failure).startswith(GONE) else kind
+
+
+def _fails_again(before: str | None, now: str | None) -> bool:
+    """Whether ``now`` is ``before`` failing again (``failure_class``): one that was gone and now could
+    not be had for the moment says nothing new of it either."""
+    if before is None or now is None:
+        return False
+    was, is_ = failure_class(before), failure_class(now)
+    return was == is_ or (was == "gone" and is_ == "not_fetched")
+
+
 def put_sheet_checks(db: Connection, checks: list[tuple[str, str, str, str | None, str | None, str | None]]) -> bool:
     """Records sheets as checked: (filament id, url, checked on, sha256, why it failed, why it was held
     back whole). A check that failed keeps why the sheet was held back before: it says nothing new of
-    the sheet. A sheet that fails again the same way, not fetched or not read (``failure_kind``),
+    the sheet. A sheet that fails again the same way, not fetched, gone or not read (``failure_class``),
     keeps why it first failed until a check clears it: the words of a failure vary from run to run,
     as which of a busy site's sheets was asked first, and would otherwise change its erratum daily.
     The caller holds the transaction. Answers whether a sheet began or stopped failing, failed another
@@ -382,16 +404,21 @@ def put_sheet_checks(db: Connection, checks: list[tuple[str, str, str, str | Non
 
     def news(filament: str, url: str, failure: str | None, held_back: str | None) -> bool:
         held_before, failed_before = before.get((filament, url), (None, None))
-        return failure_kind(failure) != failure_kind(failed_before) or (failure is None and held_back != held_before)
+        if failure is None:
+            return failed_before is not None or held_back != held_before
+        return not _fails_again(failed_before, failure)
+
+    def worded(filament: str, url: str, failure: str | None) -> str | None:
+        failed_before = before.get((filament, url), (None, None))[1]
+        return failed_before if _fails_again(failed_before, failure) else failure
 
     changed = any(news(filament, url, failure, held_back) for filament, url, _, _, failure, held_back in checks)
+    checks = [(f, u, at, sha, worded(f, u, failure), held) for f, u, at, sha, failure, held in checks]
     db.executemany(
         "insert into sheet_checks (filament_id, url, checked_at, sha256, failure, held_back) "
         "values (?, ?, ?, ?, ?, ?) on conflict (filament_id, url) do update set "
         "checked_at = excluded.checked_at, sha256 = excluded.sha256, "
-        "failure = case when excluded.failure is not null and sheet_checks.failure is not null "
-        "and (substr(sheet_checks.failure, 1, 8) = 'not read') = (substr(excluded.failure, 1, 8) = 'not read') "
-        "then sheet_checks.failure else excluded.failure end, "
+        "failure = excluded.failure, "
         "held_back = case when excluded.failure is null then excluded.held_back else sheet_checks.held_back end, "
         "unlinked = null",
         checks,
