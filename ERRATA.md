@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a repeated row, another product's table, or a row that is not one result: a range, a bound or an approximate value is one, kept with its ends.
 
-1181 values held back from 339 filaments' sheets: 33 failed a check, 14 doubted by its reader, 1134 excluded by a rule. 106 sheets held back whole, and 17 not fetched or read.
+1197 values held back from 341 filaments' sheets: 38 failed a check, 14 doubted by its reader, 1145 excluded by a rule. 106 sheets held back whole, and 17 not fetched or read.
 
 ## Summary
 
@@ -16,7 +16,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 | Why | Kind | Values | Makers |
 |---|---|---:|---:|
-| not one result: a value without its unit, or cells the sheet runs together | `excluded_by_rule` | 466 | 30 |
+| not one result: a value without its unit, or cells the sheet runs together | `excluded_by_rule` | 467 | 31 |
 | repeated: the sheet's first result for it is kept | `excluded_by_rule` | 171 | 15 |
 | it depends on its test piece, neither the sheet nor its row says the piece was printed, and its numbers cannot be told apart | `excluded_by_rule` | 128 | 3 |
 | Vertical xz: Prusa's vertical pieces stand on their edge, still loaded along their layers, so not Z | `excluded_by_rule` | 98 | 1 |
@@ -29,10 +29,12 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | it depends on its test piece, and its reader doubts the sheet's word that they were printed: at N °C, outside the N–N °C it recommends | `doubted` | 14 | 1 |
 | the sheet gives it as approximate | `excluded_by_rule` | 14 | 1 |
 | the sheet says a value is the base material's unless it says otherwise, and its row does not | `excluded_by_rule` | 12 | 1 |
+| a second flat orientation: the catalog keeps XY's | `excluded_by_rule` | 11 | 2 |
 | from the sheet's (Carbon Fiber) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
 | from the sheet's (Other filament) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
 | from the sheet's (Transparent) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
 | N MPa is below any rigid plastic's modulus, and PLA is not an elastomer | `failed_check` | 8 | 2 |
+| a property should be in kJ/m2, not J/m | `failed_check` | 8 | 4 |
 | printed on edge (X,Z-axis): the flat pieces' result is kept as X-Y | `excluded_by_rule` | 8 | 1 |
 | the row does not say whether its pieces were notched | `excluded_by_rule` | 8 | 1 |
 | a property should be in %, not MPa | `failed_check` | 7 | 3 |
@@ -40,14 +42,14 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | "Maximum force", the flexural strength only by the table it is in | `excluded_by_rule` | 6 | 1 |
 | an impact strength at a low temperature, which the catalog has no place for | `excluded_by_rule` | 6 | 1 |
 | it depends on its test piece, and neither the sheet nor its row says the piece was printed | `excluded_by_rule` | 6 | 1 |
-| a second flat orientation: the catalog keeps XY's | `excluded_by_rule` | 5 | 1 |
-| a property should be in kJ/m2, not J/m | `failed_check` | 4 | 3 |
+| an impact test below room temperature: the catalog keeps the one at N °C | `excluded_by_rule` | 4 | 1 |
 | N MPa is outside N to N | `failed_check` | 3 | 3 |
 | a property should be in g/10 min, not g/cm³ | `failed_check` | 3 | 2 |
 | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | `excluded_by_rule` | 3 | 1 |
 | ± N is larger than the value | `failed_check` | 2 | 2 |
 | N % is outside N to N | `failed_check` | 1 | 1 |
 | N MPa is below any rigid plastic's modulus, and PP is not an elastomer | `failed_check` | 1 | 1 |
+| N g/10 min is outside N to N | `failed_check` | 1 | 1 |
 | N is outside N to N | `failed_check` | 1 | 1 |
 | N kJ/m2 is outside N to N | `failed_check` | 1 | 1 |
 | a property should be in kJ/m2, not MPa | `failed_check` | 1 | 1 |
@@ -63,6 +65,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [3DJAKE](#3djake) | 3 | 1 | 0 | 2 | 0 | 0 |
 | [3DXTech](#3dxtech) | 2 | 0 | 0 | 2 | 0 | 0 |
 | [Add-North](#add-north) | 1 | 1 | 0 | 0 | 2 | 0 |
+| [American Filament](#american-filament) | 16 | 5 | 0 | 11 | 0 | 0 |
 | [Anycubic](#anycubic) | 1 | 0 | 0 | 1 | 3 | 0 |
 | [Arianeplast](#arianeplast) | 1 | 1 | 0 | 0 | 1 | 0 |
 | [Bambu Lab](#bambu-lab) | 5 | 1 | 0 | 4 | 2 | 0 |
@@ -218,6 +221,38 @@ From <https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/produ
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | flexural\_strength | — | 3008 MPa | `failed_check` | 3008 MPa is outside 1 to 400 | Flexural Strength \| ISO 178 \| MPa \| 3008 |
+
+### American Filament
+
+#### PCTG
+
+From <https://cdn.shopify.com/s/files/1/0560/2741/4702/files/AF_PCTG_Technical_Data_Sheet_-_TDS.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| izod\_impact\_strength\_notched | — | 5.2 kJ/m2 | `excluded_by_rule` | an impact test below room temperature: the catalog keeps the one at 23 °C | Izod Impact Resistance \| Notched ISO 178/A \| 0ºC kJ/m2 5.2 |
+| izod\_impact\_strength\_notched | — | 5.2 kJ/m2 | `excluded_by_rule` | an impact test below room temperature: the catalog keeps the one at 23 °C | Izod Impact Resistance \| Notched ISO 178/A \| -30ºC kJ/m2 5.2 |
+| izod\_impact\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Izod Impact Resistance \| Unnotched ISO 180/U \| 23ºC kJ/m2 Not Break |
+| izod\_impact\_strength | — | — | `excluded_by_rule` | an impact test below room temperature: the catalog keeps the one at 23 °C | Izod Impact Resistance \| Unnotched ISO 180/U \| 0ºC kJ/m2 Not Break |
+| izod\_impact\_strength | — | — | `excluded_by_rule` | an impact test below room temperature: the catalog keeps the one at 23 °C | Izod Impact Resistance \| Unnotched ISO 180/U \| -30ºC kJ/m2 Not Break |
+
+#### Tough Pro PLA+
+
+From <https://cdn.shopify.com/s/files/1/0560/2741/4702/files/AF_Tough_Pro_PLA_Plus_Technical_DataSheet.pdf?v=1736973837> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | — | `excluded_by_rule` | a second flat orientation: the catalog keeps XY's | Tensile Strength, psi (MPa) \| YX AXIS \| (32) \| D638 |
+| tensile\_modulus | — | — | `excluded_by_rule` | a second flat orientation: the catalog keeps XY's | Tensile Modulus, kpsi (MPa) \| YX AXIS \| (2,447) \| D638 |
+| flexural\_strength | — | — | `excluded_by_rule` | a second flat orientation: the catalog keeps XY's | Flexural strength, psi (MPa) \| YX AXIS \| (49) \| D790 |
+| flexural\_modulus | — | — | `excluded_by_rule` | a second flat orientation: the catalog keeps XY's | Flexural modulus, kpsi (MPa) \| YX AXIS \| (1,979) \| D790 |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | a second flat orientation: the catalog keeps XY's | Notched Izod Impact \[amorphous\], ft-lb/in (J/m) \| YX AXIS \| (21) \| D256 |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | a second flat orientation: the catalog keeps XY's | Notched Izod Impact \[crystalline\], ft-lb/in (J/m) \| YX AXIS \| (200) \| D256 |
+| melt\_flow\_rate | — | 45550 g/10 min | `failed_check` | 45550 g/10 min is outside 0.1 to 200 | MFR, g/10 min (2) 45550 D1238 |
+| izod\_impact\_strength\_notched | X-Y | 160 J/m | `failed_check` | izod\_impact\_strength\_notched should be in kJ/m2, not J/m | Notched Izod Impact \[amorphous\], ft-lb/in (J/m) \| XY AXIS \| (160) \| D256 |
+| izod\_impact\_strength\_notched | Z | 109 J/m | `failed_check` | izod\_impact\_strength\_notched should be in kJ/m2, not J/m | Notched Izod Impact \[amorphous\], ft-lb/in (J/m) \| ZX AXIS \| (109) \| D256 |
+| izod\_impact\_strength\_notched | X-Y | 233 J/m | `failed_check` | izod\_impact\_strength\_notched should be in kJ/m2, not J/m | Notched Izod Impact \[crystalline\], ft-lb/in (J/m) \| XY AXIS \| (233) \| D256 |
+| izod\_impact\_strength\_notched | Z | 64 J/m | `failed_check` | izod\_impact\_strength\_notched should be in kJ/m2, not J/m | Notched Izod Impact \[crystalline\], ft-lb/in (J/m) \| ZX AXIS \| (64) \| D256 |
 
 ### Anycubic
 
