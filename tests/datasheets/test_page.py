@@ -71,7 +71,7 @@ class TestTheTextOfAnAmolenPage:
 
     def test_keeps_a_line_the_pages_source_wraps_as_one(self) -> None:
         page = (
-            b'<!doctype html><meta property="og:title" content="PLA"><x-tabs>'
+            b'<!doctype html><meta property="og:title" content="PLA"><p class="h2">Specifications</p><x-tabs>'
             b'<button class="tabs-nav__button">Physical Properties</button>'
             b'<div role="tabpanel"><p>\xe2\x80\xa2 Heat Deflection Temperature: 55\n  \xc2\xb0C<br/>'
             b"\xe2\x80\xa2 Density: 1.24 g/cm\xc2\xb3</p>"
@@ -81,7 +81,7 @@ class TestTheTextOfAnAmolenPage:
 
     def test_is_none_when_its_specification_tabs_are_empty(self) -> None:
         page = (
-            b'<!doctype html><meta property="og:title" content="PLA"><x-tabs>'
+            b'<!doctype html><meta property="og:title" content="PLA"><p class="h2">Specifications</p><x-tabs>'
             b'<button class="tabs-nav__button">Physical Properties</button><div role="tabpanel"><p> </p></div>'
             b"</x-tabs>"
         )
@@ -93,7 +93,7 @@ class TestTheTextOfAnAmolenPage:
             b'<div role="tabpanel"><p>Density: 9 g/cm3</p></div>'
         )
         page = (
-            b'<!doctype html><meta property="og:title" content="PLA">'
+            b'<!doctype html><meta property="og:title" content="PLA"><p class="h2">Specifications</p>'
             + tab
             + b"<x-tabs><template>"
             + tab
@@ -103,7 +103,7 @@ class TestTheTextOfAnAmolenPage:
 
     def test_leaves_out_the_disclaimer_and_breaks_no_line_for_a_template_in_a_panel(self) -> None:
         page = (
-            b'<!doctype html><meta property="og:title" content="PLA"><x-tabs>'
+            b'<!doctype html><meta property="og:title" content="PLA"><p class="h2">Specifications</p><x-tabs>'
             b'<button class="tabs-nav__button">Physical Properties</button>'
             b'<div role="tabpanel"><p>Density: 1.24<template><p></p><br></template> g/cm3</p></div>'
             b'<button class="tabs-nav__button">Disclaimer</button><div role="tabpanel"><p>For reference only.</p></div>'
@@ -113,7 +113,7 @@ class TestTheTextOfAnAmolenPage:
 
     def test_is_none_when_only_a_tab_of_no_specifications_has_text(self) -> None:
         page = (
-            b'<!doctype html><meta property="og:title" content="PLA"><x-tabs>'
+            b'<!doctype html><meta property="og:title" content="PLA"><p class="h2">Specifications</p><x-tabs>'
             b'<button class="tabs-nav__button">Physical Properties</button><div role="tabpanel"></div>'
             b'<button class="tabs-nav__button">Other Information</button><div role="tabpanel"><p>Odor: low</p></div>'
             b"</x-tabs>"
@@ -122,10 +122,39 @@ class TestTheTextOfAnAmolenPage:
 
     def test_counts_no_div_a_template_holds_toward_the_panels_end(self) -> None:
         page = (
-            b'<!doctype html><meta property="og:title" content="PLA"><x-tabs>'
+            b'<!doctype html><meta property="og:title" content="PLA"><p class="h2">Specifications</p><x-tabs>'
             b'<button class="tabs-nav__button">Physical Properties</button>'
             b'<div role="tabpanel"><p>Density: 1.24 g/cm3</p><template><div></template>'
             b"<template></div></div></template><p>Melt Index: 5 g/10 min</p></div>"
             b"</x-tabs>"
         )
         assert page_text(page) == "PLA\nPhysical Properties\nDensity: 1.24 g/cm3\nMelt Index: 5 g/10 min"
+
+    def test_reads_only_the_tabs_from_the_specifications_heading_to_the_next_section_of_another_kind(self) -> None:
+        tab = (
+            b'<x-tabs><button class="tabs-nav__button">Physical Properties</button>'
+            b'<div role="tabpanel"><p>Density: %s g/cm3</p></div></x-tabs>'
+        )
+        page = (
+            b'<!doctype html><meta property="og:title" content="PLA">'
+            + tab % b"9.0"
+            + b'<div id="shopify-section-a" class="shopify-section shopify-section--tabs">'
+            + b'<p class="h2"><span>Specifications</span></p>'
+            + tab % b"1.24"
+            + b'</div><div id="shopify-section-b" class="shopify-section shopify-section--tabs">'
+            + tab % b"1.25"
+            + b'</div><div id="shopify-section-c" class="shopify-section shopify-section--related">'
+            + tab % b"8.0"
+            + b"</div>"
+        )
+        assert page_text(page) == (
+            "PLA\nPhysical Properties\nDensity: 1.24 g/cm3\nPhysical Properties\nDensity: 1.25 g/cm3"
+        )
+
+    def test_is_none_without_a_specifications_heading(self) -> None:
+        page = (
+            b'<!doctype html><meta property="og:title" content="PLA"><p class="h2">Reviews</p><x-tabs>'
+            b'<button class="tabs-nav__button">Physical Properties</button>'
+            b'<div role="tabpanel"><p>Density: 1.24 g/cm3</p></div></x-tabs>'
+        )
+        assert page_text(page) is None

@@ -147,10 +147,16 @@ class _Text(HTMLParser):
             self.parts.append(data)
 
 
+#: The heading of a product's specifications: Amolen's "Specifications", in a ``<p class="h2">``.
+_specifications_heading = re.compile(r"\bSpecifications$")
+
+
 class _Tabs(HTMLParser):
-    """The tabs inside a page's ``<x-tabs>``: each button's title, then the lines of the panel after
-    it, a line for each paragraph and each ``<br>``, the bullet before each dropped. What a script
-    or a template holds is not read, nor any tab outside an ``<x-tabs>``; read in one pass."""
+    """The tabs of a page's specifications: each button's title, then the lines of the panel after
+    it, a line for each paragraph and each ``<br>``, the bullet before each dropped. Only the tabs
+    inside an ``<x-tabs>`` from the page's "Specifications" heading on are read, up to the first
+    section of the page that is not one of tabs, so no other part of the page lends its rows to the
+    product. What a script or a template holds is not read; read in one pass."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -163,14 +169,25 @@ class _Tabs(HTMLParser):
         self.depth = 0
         self.in_tabs = 0
         self.hidden = 0
+        #: Where the page is, by its specifications: before their heading, in them, or past them.
+        self.region = "before"
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self.hidden += tag in _unseen
         self.in_tabs += tag == "x-tabs"
         if self.reading == "panel":
             self._inside_panel(tag)
-        elif self.in_tabs and not self.hidden:
-            self._start(tag, dict(attrs))
+        elif not self.hidden:
+            self._outside_panel(tag, dict(attrs))
+
+    def _outside_panel(self, tag: str, attrs: dict[str, str | None]) -> None:
+        classes = (attrs.get("class") or "").split()
+        if tag == "p" and "h2" in classes and self.region == "before":
+            self.reading, self.parts = "heading", []
+        elif tag == "div" and (attrs.get("id") or "").startswith("shopify-section-") and self.region == "in":
+            self.region = "in" if "shopify-section--tabs" in classes else "past"
+        elif self.in_tabs and self.region == "in":
+            self._start(tag, attrs)
 
     def _start(self, tag: str, attrs: dict[str, str | None]) -> None:
         if tag == "button" and "tabs-nav__button" in (attrs.get("class") or "").split():
@@ -186,7 +203,10 @@ class _Tabs(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         self.hidden -= tag in _unseen and self.hidden > 0
         self.in_tabs -= tag == "x-tabs" and self.in_tabs > 0
-        if self.reading == "title" and tag == "button" and not self.hidden:
+        if self.reading == "heading" and tag == "p" and not self.hidden:
+            heading = _specifications_heading.search(_plain("".join(self.parts)))
+            self.region, self.reading = ("in" if heading else "before"), None
+        elif self.reading == "title" and tag == "button" and not self.hidden:
             self.title, self.reading = _plain("".join(self.parts)), None
         elif self.reading == "panel":
             self._end_in_panel(tag)

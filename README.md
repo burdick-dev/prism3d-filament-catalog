@@ -497,8 +497,11 @@ Amolen publishes no data sheets, and the Open Filament Database links none of it
 `targets/amolen.json` lists each filament's page in Amolen's store, and Amolen is in `SHEET_PAGES`:
 the page is its sheet. Its "Specifications" are tabs, each a title, "Physical Properties", over
 "• title: value" lines; the page's text is its `og:title`, then each tab's title and lines, the
-bullets dropped, and its "Disclaimer" left out, so rewording it is no change to the sheet. The tabs
-show the same lines again as accordions for a narrow screen, which are not read. A page whose title does not name its filament, such as "PLA Matte Dual Filament" for Dual
+bullets dropped, and its "Disclaimer" left out, so rewording it is no change to the sheet. Only the
+tabs from the page's "Specifications" heading to the first section of the page that is not one of
+tabs are read, so no other part of the page lends the product its rows, and an Amolen page is read
+only from Amolen's own website, amolen.com (`OWN_SITES`), whoever links it. The tabs show the same
+lines again as accordions for a narrow screen, which are not read. A page whose title does not name its filament, such as "PLA Matte Dual Filament" for Dual
 Color Matte PLA, is left out of the list.
 
 A sheet is held back, and reported, when:
