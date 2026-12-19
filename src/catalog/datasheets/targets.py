@@ -102,6 +102,16 @@ STORE_PAGES = frozenset({"ELEGOO"})
 #: (catalog.datasheets.page), and Amolen, whose store pages, listed in targets/amolen.json, are its sheets.
 SHEET_PAGES = frozenset({"Siraya Tech", "Amolen"})
 
+#: The website a brand's sheet pages must be on, for a brand whose pages are its store's: a page of
+#: Amolen's linked from elsewhere, by the database or otherwise, is not read as its sheet.
+OWN_SITES = {"Amolen": "amolen.com"}
+
+
+def on_own_site(brand: str, url: str) -> bool:
+    """Whether ``url`` is on ``brand``'s own website (``OWN_SITES``), or the brand names none."""
+    site = OWN_SITES.get(brand)
+    return site is None or _on_site((urlsplit(url).hostname or "").rstrip(".").lower(), {site})
+
 
 def slug(brand: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", brand.lower())

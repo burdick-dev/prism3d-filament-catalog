@@ -109,3 +109,10 @@ class TestAnAmolenPageReadAsASheet:
         data = (FIXTURES / "amolen-petg.html").read_bytes()
         record = read_fetched(target, READERS["Amolen"], None, "2026-12-19", data)
         assert record == 'the sheet is for "PETG Basic 1.75mm, 1KG/2.2LB"; held back'
+
+    def test_off_amolens_own_website_is_held_back(self) -> None:
+        target = Target("amolen-petg", "Amolen", "PETG", "PETG", "https://amolen.example.com/products/petg-basic")
+        data = (FIXTURES / "amolen-petg.html").read_bytes()
+        assert read_fetched(target, READERS["Amolen"], None, "2026-12-19", data) == (
+            "a web page off Amolen's own website (amolen.com); held back"
+        )
