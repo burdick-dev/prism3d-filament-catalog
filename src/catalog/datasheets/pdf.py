@@ -8,7 +8,10 @@ A fetch follows a redirect to any public HTTPS address (:func:`followable`), as 
 moved its files to a file host's (Nobufil's, from nobufil.com to Wix's filesusr.com) does, and reads
 at most ``MOST_DOWNLOADED`` bytes, the budget the sources' snapshots have too (catalog.web): a sheet
 that leads to plain HTTP or a private address, or is larger, is not fetched. What it leads to is
-still checked as the sheet: its reader must read it, and every quote must be in it.
+still checked as the sheet: its reader must read it, and every quote must be in it. Off the site
+first given, only a file is taken, not a web page: a store page another site serves is not the
+maker's (:func:`_answer`). A busy answer there stops only that host for the run, not every tenant of
+a file host (:func:`_busy_key`).
 
 Requests to one site are ``SITE_PAUSE`` seconds apart, so a run that checks a store's many pages
 does not hurry it; asked ``slow``ly, as collect's checks are, a site that limits more tightly than
@@ -171,7 +174,7 @@ class _Ask:
 
 def _exchange(http: httpx.Client, ask: _Ask, redirects: bool, slow: bool = False) -> bytes | str | _Ask:
     """One request, paced, and what its answer comes to (:func:`_answer`): or why a site is not asked."""
-    busy = _busy_site(ask.at)
+    busy = _busy_site(ask)
     if busy is not None:
         return busy
     _pace(ask.at, slow)
@@ -195,14 +198,19 @@ def _answer(response: httpx.Response, ask: _Ask, redirects: bool) -> bytes | str
     if not response.is_success:
         return f"HTTP {response.status_code}"
     data = _body(response)
-    return f"larger than {MOST_DOWNLOADED // MIB} MiB; not fetched" if data is None else data
+    if data is None:
+        return f"larger than {MOST_DOWNLOADED // MIB} MiB; not fetched"
+    if _elsewhere(ask) and is_page(data):
+        # A file moved to a file host is the maker's own; a page another site serves is not its store page.
+        return f"a web page on another site, {site_of(ask.at)}; not read"
+    return data
 
 
 def _busy_answer(response: httpx.Response, ask: _Ask) -> str | _Ask:
     """A "not now": the request again after the wait the site names, or, after every retry, why its
     site is not asked again in this run."""
     if ask.tries == len(RETRIES):
-        _busy.add(site_of(ask.at))
+        _busy.add(_busy_key(ask))
         return (
             f"HTTP {response.status_code} after {ask.tries + 1} tries{_busy_detail(response)}; "
             "its site is not asked again this run"
@@ -252,9 +260,27 @@ def site_of(url: str) -> str:
     return site(host) if host else url
 
 
-def _busy_site(url: str) -> str | None:
-    """Why ``url`` is not asked, when its site was still busy after every retry in this run."""
-    return f"{site_of(url)} was busy earlier in this run; not asked again" if site_of(url) in _busy else None
+def _busy_site(ask: _Ask) -> str | None:
+    """Why ``ask`` is not made, when where it goes was still busy after every retry in this run."""
+    where = _busy_key(ask)
+    return f"{where} was busy earlier in this run; not asked again" if where in _busy else None
+
+
+def _elsewhere(ask: _Ask) -> bool:
+    """Whether a redirect has led ``ask`` off the site of the address first given."""
+    return site_of(ask.at) != site_of(ask.first)
+
+
+def _busy_key(ask: _Ask) -> str:
+    """What a busy answer to ``ask`` stops asking: its site, or only its host once a redirect has led
+    off the site first given, so a file host's busy tenant does not stop its others, as two makers'
+    sheets on Wix's filesusr.com."""
+    if not _elsewhere(ask):
+        return site_of(ask.at)
+    try:
+        return urlsplit(ask.at).hostname or ask.at
+    except ValueError:
+        return ask.at
 
 
 def _pace(url: str, slow: bool = False) -> None:
