@@ -28,7 +28,7 @@ class TestASheetWhoseTextIsAnImage:
 
     def test_is_held_back_as_having_no_text_layer_and_not_read(self) -> None:
         assert read_fetched(TARGET, never, None, "2026-12-12", self.IMAGE) == (
-            "no text layer (its text is an image); held back"
+            "no text, in its text layer or as OCR reads it; held back"
         )
 
     def test_is_also_not_fiberlogys_template_to_its_reader(self) -> None:
@@ -152,7 +152,7 @@ class TestASheetsText:
         assert not isinstance(text, str)
         assert text[0] == "TRADE NAME: Fiberlogy R ABS"
         assert sheet._text_and_items(TARGET, pdf("BT /F1 9 Tf 20 20 Td (* 1) Tj ET"), False) == (
-            "no text layer (its text is an image); held back"
+            "no text, in its text layer or as OCR reads it; held back"
         )
 
     def test_of_a_store_page_whose_brand_is_not_read_is_why(self) -> None:

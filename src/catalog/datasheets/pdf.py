@@ -31,6 +31,7 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 import pdfplumber
 
+from catalog.datasheets.ocr import ocr_text
 from catalog.datasheets.page import is_page, page_text
 from catalog.web import MIB, MOST_DOWNLOADED, client
 
@@ -319,12 +320,23 @@ def sheet_text(data: bytes) -> str | None:
     return page_text(data) if is_page(data) else text_of(data)
 
 
-def text_of(data: bytes) -> str:
-    """A PDF's text, every page in order.
+#: A word of two letters: a text layer without one draws its words as pictures.
+_WORD = re.compile(r"[^\W\d_]{2}")
 
-    The text is in the order the page draws it, as PDF.js reads it, so a table cell the sheet wraps
-    stays beside its row. A gap of a point between letters is a space: many sheets draw no space
-    characters.
+
+def has_words(text: str) -> bool:
+    """Whether ``text`` has a word in it, not only numbers, marks or nothing."""
+    return _WORD.search(text) is not None
+
+
+def text_of(data: bytes) -> str:
+    """A PDF's text, every page in order: its text layer's, or, when that has no word, as OCR reads
+    its pages (catalog.datasheets.ocr).
+
+    The text layer's is in the order the page draws it, as PDF.js reads it, so a table cell the
+    sheet wraps stays beside its row. A gap of a point between letters is a space: many sheets draw
+    no space characters.
     """
     with pdfplumber.open(io.BytesIO(data)) as pdf:
-        return "\n".join(page.extract_text(x_tolerance=1, use_text_flow=True) or "" for page in pdf.pages)
+        text = "\n".join(page.extract_text(x_tolerance=1, use_text_flow=True) or "" for page in pdf.pages)
+    return text if has_words(text) else ocr_text(data)
