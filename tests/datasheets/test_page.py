@@ -1,6 +1,7 @@
 """Any web page's visible text, for the guides values.toml quotes."""
 
 from catalog.datasheets.page import html_text, page_text
+from tests.helpers import FIXTURES
 
 
 def test_a_pages_text_is_what_a_reader_sees() -> None:
@@ -34,3 +35,36 @@ class TestADataSheetsPage:
         assert page_text(b"<!doctype html><main><h1>ABS-GF Filament</h1><p>See its TDS</p></main>") is None
         assert page_text(b"<!doctype html><main><p>TDS</p></main>") is None
         assert page_text(b"<!doctype html><h1>ABS TDS</h1>") is None
+
+
+def amolen_lines() -> list[str]:
+    text = page_text((FIXTURES / "amolen-petg.html").read_bytes())
+    assert text is not None
+    return text.split("\n")
+
+
+class TestTheTextOfAnAmolenPage:
+    def test_is_its_name_then_each_tab_and_its_lines_without_their_bullets(self) -> None:
+        lines = amolen_lines()
+        assert lines[:4] == [
+            "PETG Basic 1.75mm, 1KG/2.2LB",
+            "Recommended Printing Settings",
+            "Drying Settings: 65 ± 5 °C for 6–8 hours",
+            "Bed Temperature (Varies by Printer and Plate Types): 30–65°C",
+        ]
+        assert "Mechanical Properties (XY Axis Values)" in lines
+        assert "Impact Strength (unnotched, XY): 55 ± 5 kJ/m²" in lines
+        assert lines[lines.index("Testing Conditions Note") + 1].startswith("All mechanical properties were measured")
+
+    def test_reads_the_tabs_alone_not_the_same_specifications_again_in_the_accordions(self) -> None:
+        lines = amolen_lines()
+        assert lines.count("Recommended Printing Settings") == 1
+        assert lines.count("Density: 1.27 ± 0.02 g/cm³") == 1
+
+    def test_is_none_for_a_page_whose_tabs_hold_no_specifications(self) -> None:
+        page = (
+            b'<!doctype html><html><head><meta property="og:title" content="PLA Temperature"></head><body>'
+            b'<button class="tabs-nav__button">Shipping</button><div role="tabpanel"><p>Free over $50</p></div>'
+            b"</body></html>"
+        )
+        assert page_text(page) is None
