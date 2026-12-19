@@ -452,3 +452,17 @@ def test_a_sheet_given_over_plain_http_is_asked_for_over_https(monkeypatch: pyte
 )
 def test_over_https_drops_only_http_s_own_port(given: str, asked: str) -> None:
     assert pdf._over_https(given) == asked
+
+
+@pytest.mark.parametrize(
+    ("given", "asked"),
+    [
+        ("https://drive.google.com/file/d/1W7l-Mh_K/view", "https://drive.google.com/uc?export=download&id=1W7l-Mh_K"),
+        ("http://drive.google.com/file/d/abc/view?usp=sharing", "https://drive.google.com/uc?export=download&id=abc"),
+        ("https://drive.google.com/file/d/abc", "https://drive.google.com/uc?export=download&id=abc"),
+        ("https://drive.google.com/drive/folders/abc", "https://drive.google.com/drive/folders/abc"),
+        ("https://maker.test/file/d/abc/view", "https://maker.test/file/d/abc/view"),
+    ],
+)
+def test_a_google_drive_file_is_asked_for_at_its_download_address(given: str, asked: str) -> None:
+    assert pdf._asked_at(given) == asked

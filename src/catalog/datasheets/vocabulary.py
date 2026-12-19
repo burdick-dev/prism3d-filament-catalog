@@ -80,6 +80,8 @@ vocabulary: list[Term] = [
     ),
     _term(r"elongation\s*[,(]?\s*(@|at)?\s*yield|strain\s*at\s*yield", "elongation_at_yield"),
     _term(r"elongation|strain\s*at\s*break|wydłużenie|bruchdehnung|allongement", "elongation_at_break"),
+    # A tensile impact strength (ASTM D1822) pulls a piece apart: neither Izod nor Charpy.
+    _term(r"tensile\s*impact", None),
     _term(r"izod", "izod_impact_strength"),
     _term(r"charpy|impact\s*stre(ngth|nght)|schlag(festigkeit|zähigkeit)", "impact_strength"),
 ]

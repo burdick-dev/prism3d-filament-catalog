@@ -227,6 +227,28 @@ class TestWhatAResultIsCalled:
         # FormFutura's PPSU.
         assert one("Water Absorption (24h) 0.37% ASTM D570")["value"] == 0.37
 
+    def test_a_heat_deflection_load_in_kilograms_force_names_its_method(self) -> None:
+        # AURAPOL's ASA: 4.6 kgf/cm² is 0.45 MPa, 18.6 kgf/cm² 1.8 MPa.
+        low = one("Heat deflection temperature ASTM D648 (4.6 kg) 96°C")
+        assert (low["property"], low["value"]) == ("heat_deflection_045", 96)
+        high = one("Heat deflection temperature ASTM D648 (18.6 kg/cm²) 86°C")
+        assert (high["property"], high["value"]) == ("heat_deflection_18", 86)
+        # Not the end of another number, nor a melt flow's load.
+        assert read_row("Heat deflection temperature ASTM D648 (14.6 kg) 96°C") is None
+        assert one("Melt Flow Index ASTM D1238 (220°C/10 kg) 6 g/10 min")["property"] == "melt_flow_rate"
+        # Francofil's row gives both loads, so it names neither.
+        assert _load_of('TEMPERATURA (UNANNEALED),1/4" ASTM D648 18.56Kg /cm 4.6Kg /cm 81 94') is None
+
+    def test_a_tensile_impact_strength_is_not_kept(self) -> None:
+        assert read_row("Tensile Impact Strength (3.18mm) 399 kJ/m2 ASTM D1822") == "skip"
+
+    def test_a_pieces_thickness_in_brackets_is_no_part_of_what_the_row_measures(self) -> None:
+        # AURAPOL's ASA, whose "(3.2mm/yield)" rows are yield results.
+        assert one("Tensile strenght (3.2mm/yield) ASTM D638 (50mm/min) 40 Mpa")["property"] == "tensile_strength_yield"
+        assert one("Tensile elongation (3.2 mm/yield) ASTM D638 (50mm/min) 5 %")["property"] == "elongation_at_yield"
+        assert one("Tensile elongation (3.2 mm/break) ASTM D638 (50mm/min) 35 %")["property"] == "elongation_at_break"
+        assert one("Tensile modulus (3.2mm) ASTM D638 (1mm/min) 1726 Mpa")["value"] == 1726
+
     def test_a_load_in_capital_kg_is_a_condition(self) -> None:
         # FormFutura's ApolloX.
         assert one("Melt flow rate | 45 g/10min | ISO 1133 | 260° C/5Kg")["value"] == 45
