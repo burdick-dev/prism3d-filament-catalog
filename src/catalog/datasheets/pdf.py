@@ -33,7 +33,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 import pdfplumber
@@ -406,6 +406,12 @@ def text_of(data: bytes) -> str:
 def _over_https(url: str) -> str:
     """``url`` asked over HTTPS when it names plain HTTP, as a redirect is followed only to HTTPS. On
     collect's runner, OFDB's http://fiberthree.com links timed out each run over plain HTTP rather than
-    answering the 404 they answer over HTTPS."""
-    scheme, _, rest = url.partition(":")
-    return f"https:{rest}" if scheme.lower() == "http" else url
+    answering the 404 they answer over HTTPS. HTTP's own port, 80, is dropped, so HTTPS's is asked;
+    any other port is kept."""
+    parts = urlsplit(url)
+    if parts.scheme != "http":
+        return url
+    default = parts.netloc.endswith(":80") and parts.port == 80
+    return urlunsplit(
+        parts._replace(scheme="https", netloc=parts.netloc.removesuffix(":80") if default else parts.netloc)
+    )
