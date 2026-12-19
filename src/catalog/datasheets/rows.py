@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from catalog.datasheets.record import Direction, Measurement, num
-from catalog.datasheets.text import normalize
+from catalog.datasheets.text import UNSURE, normalize
 from catalog.datasheets.vocabulary import term_of
 
 
@@ -312,6 +312,9 @@ def read_row(
     table's specimens were kept, such as ``dry``, when its heading says; ``columns`` the direction of
     each value column, for a table with one column per direction.
     """
+    if UNSURE in source:
+        # A number OCR was unsure of: what is left of the row is not its result.
+        return None
     apart = _take_apart(source)
     if not isinstance(apart, _Apart):
         return apart
