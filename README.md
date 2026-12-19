@@ -397,7 +397,8 @@ without that secret, including fork pull requests, use the Python and GitHub Act
 rules and fail on findings.
 
 Sheets are read with [pdfplumber](https://github.com/jsvine/pdfplumber): its text in the order the
-page draws it, and each piece of text with where it sits.
+page draws it, and each piece of text with where it sits. A sheet whose text layer has no word, its
+words drawn as pictures, is read by OCR instead (below).
 
 The sheets are the ones the Open Filament Database links, and those we found on the maker's own
 site, listed in `targets/<brand>.json` with the page each was found on, so the link can be sent
@@ -460,7 +461,7 @@ it is not a change to the sheet, and the page is taken only by its own title, or
 entry in `targets/`.
 
 A sheet is held back, and reported, when:
-- it has no text layer: its words are drawn as pictures, so no quote could be checked against it,
+- it has no word to read, in its text layer or as OCR reads it, so no quote could be checked against it,
 - it is a web page that lists no specifications, or a web page of a brand whose store pages are
   not read and whose data sheets are not web pages,
 - its template is not one a reader knows,
@@ -595,8 +596,20 @@ are kept too, labelled `moulded`, `annealed` or not said, rather than left out.
 
 Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 31,
 the ones it updated in May and June 2025, in the same template as the rest, and 13 of the 49 the
-database links for FormFutura. No reader can take values from those, since no quote could be checked
-against them; they are held back as having no text layer.
+database links for FormFutura. Those are read by OCR (`src/catalog/datasheets/ocr.py`), and its text
+is the sheet's text everywhere: the maker's reader reads it, the checks check quotes against it, and
+`catalog-verify` derives it again from the sheet's bytes, as it extracts a text layer again. So the
+text comes out the same each time, everything that makes it is pinned: Tesseract 5.5.4, built into the
+tesserocr wheel `uv.lock` pins; its English model, `src/catalog/datasheets/tessdata/eng.traineddata`,
+from [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) at commit 8741641 (Apache 2.0);
+and each page drawn by pdfium at 300 dpi in grey and read as one block, which keeps a table's row on
+one line as a text layer does. The text can differ between platforms in the noise read from a picture
+beside a table, never yet in a row; the catalog's is Linux x86_64's, where collect and CI run.
+
+A misread number would pass every check, as "43" for "4.3" does, so a number Tesseract is less than
+60 sure of, out of 100, is left out of the text, and its row has no value to read: on Fiberlogy's
+sheets every value is read at 74 or more, and the strays read from a picture beside a table at 60 or
+less. Tesseract's "kJ/m?2", for a superscript 2, is written "kJ/m2".
 
 Brands with many sheets get a reader of their own. The long tail, makers with a handful of sheets
 each, will be read by Claude, and kept only where each value's `source_quote` appears word for word

@@ -127,7 +127,7 @@ def test_a_sheet_held_back_whole_is_an_erratum_saying_the_values_read_before_are
 ) -> None:
     with_record(path, pla_basic(sha256(SHEET), 1.24))
     fetches(monkeypatch, {PLA_BASIC[1]: SHEET})
-    why = "no text layer (its text is an image); held back"
+    why = "no text, in its text layer or as OCR reads it; held back"
     monkeypatch.setattr(refresh, "read_fetched", lambda *_: why)
     # Only why it was held back changed, besides the dates: that is committed, for ERRATA.md lists it.
     assert collect(snapshots(), TODAY, path, sheets(stale_days=0)) is not None
