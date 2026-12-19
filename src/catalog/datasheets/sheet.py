@@ -14,6 +14,9 @@ from catalog.datasheets.targets import SHEET_PAGES, STORE_PAGES, Target, for_fil
 
 #: Why a store page with no specifications is held back: its filament's next page is tried, if it has one.
 NO_SPECIFICATIONS = "the page lists no specifications; held back"
+#: Why a store page that led to a file is not read: a store page is read from the page, and a PDF it
+#: redirects to, perhaps on another site, is not the sheet the store names.
+NOT_THE_PAGE = "the store page led to a file, not a page; held back"
 
 
 def read_sheet(target: Target, read: Reader, ofdb: OfdbFilament | None, today: str) -> DatasheetRecord | str:
@@ -29,6 +32,8 @@ def read_fetched(
 ) -> DatasheetRecord | str:
     """A sheet already fetched, read on ``today``, or why it was not taken."""
     store_page = is_page(data)
+    if target.store_page and not store_page:
+        return NOT_THE_PAGE
     found = _text_and_items(target, data, store_page)
     if isinstance(found, str):
         return found

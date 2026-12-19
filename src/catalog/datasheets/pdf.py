@@ -4,9 +4,14 @@ A sheet is a PDF, or a maker's store page read as one (catalog.datasheets.page).
 kept under .cache/sheets by its fingerprint, so checking the published records again does not fetch
 what is already here.
 
-A fetch follows a redirect only to an HTTPS address on the same site as the address it was given
-(:func:`same_site`), and reads at most ``MOST_DOWNLOADED`` bytes, the budget the sources' snapshots
-have too (catalog.web): a sheet that leads elsewhere, or is larger, is not fetched.
+A fetch follows a redirect to any public HTTPS address (:func:`followable`), as a maker's site that
+moved its files to a file host's (Nobufil's, from nobufil.com to Wix's filesusr.com) does, and reads
+at most ``MOST_DOWNLOADED`` bytes, the budget the sources' snapshots have too (catalog.web): a sheet
+that leads to plain HTTP or a private address, or is larger, is not fetched. What it leads to is
+still checked as the sheet: its reader must read it, and every quote must be in it. Off the site
+first given, only a file is taken, not a web page: a store page another site serves is not the
+maker's (:func:`_answer`). A busy answer there stops only that host for the run, not every tenant of
+a file host (:func:`_busy_key`).
 
 Requests to one site are ``SITE_PAUSE`` seconds apart, so a run that checks a store's many pages
 does not hurry it; asked ``slow``ly, as collect's checks are, a site that limits more tightly than
@@ -19,6 +24,7 @@ wait per page.
 import email.utils
 import hashlib
 import io
+import ipaddress
 import re
 import threading
 import time
@@ -33,7 +39,7 @@ import pdfplumber
 
 from catalog.datasheets.ocr import ocr_text
 from catalog.datasheets.page import is_page, page_text
-from catalog.web import MIB, MOST_DOWNLOADED, client
+from catalog.web import MIB, MOST_DOWNLOADED, client, is_public
 
 CACHE = Path(".cache/sheets")
 
@@ -74,34 +80,39 @@ def site(host: str) -> str:
     return ".".join(labels[-3:] if long else labels[-2:])
 
 
-#: Domains whose hosts many owners share, such as each S3 bucket's or each Shopify store's: a host
-#: there is a site of its own, so a redirect may only stay on it.
+#: Domains whose hosts many owners share, such as each S3 bucket's, each Shopify store's or each Wix
+#: site's files: a host there is a site of its own (:func:`_scope`).
 SHARED = frozenset(
-    {"amazonaws.com", "cloudfront.net", "googleapis.com", "shopify.com", "myshopify.com"}
+    {"amazonaws.com", "cloudfront.net", "googleapis.com", "shopify.com", "myshopify.com", "filesusr.com"}
     | {"github.io", "githubusercontent.com", "azureedge.net", "windows.net", "r2.dev"}
 )
 
 
-def same_site(start: str, to: str) -> str | None:
-    """Why a redirect from ``start`` to ``to`` is not followed, or ``None`` when it may be: it must be
-    HTTPS, and to the same site as ``start``: a CDN under the maker's own domain is, another domain
-    is not. On a domain whose hosts many owners share (``SHARED``), only the same host is. No sheet
-    read today redirects across domains (the four that redirect go from elegoo.com to
-    www.elegoo.com)."""
+def followable(to: str) -> str | None:
+    """Why a redirect to ``to`` is not followed, or ``None`` when it may be: it must be HTTPS, to a
+    host with a name or a public address, not this machine's or a private network's."""
     try:
         parts = urlsplit(to)
-        host, first = parts.hostname, urlsplit(start).hostname
+        host = parts.hostname
     except ValueError:
         return "not an address"
     if parts.scheme != "https":
         return "not HTTPS"
-    if not host or not first:
+    if not host:
         return "no host"
-    if site(host) != site(first):
-        return "another site"
-    if site(first) in SHARED and host.lower() != first.lower():
-        return "another host on a shared domain"
-    return None
+    return "a private address" if _private(host) else None
+
+
+def _private(host: str) -> bool:
+    """Whether ``host`` is this machine or on a private network: "localhost", a ".local" or
+    ".internal" name, or an address that is not a public one."""
+    name = host.lower().rstrip(".")
+    if name == "localhost" or name.endswith((".localhost", ".local", ".internal")):
+        return True
+    try:
+        return not is_public(ipaddress.ip_address(name))
+    except ValueError:
+        return False
 
 
 def sha256(data: bytes) -> str:
@@ -139,7 +150,7 @@ def fetch_sheet(url: str, known: str | None = None, *, redirects: bool = True, s
     """A sheet's bytes, from the cache when ``known`` names a sheet there. A string says why not.
 
     A sheet the maker does not serve is unavailable, and that is a string; so is one that redirects
-    off its site (:func:`same_site`), or more than ``MOST_REDIRECTS`` times, and one larger than
+    to plain HTTP or a private address (:func:`followable`), or more than ``MOST_REDIRECTS`` times, and one larger than
     ``MOST_DOWNLOADED``. A transfer that breaks after the maker answered is not: it raises, so a
     check cannot pass without the sheet it checks. The copy is kept by its fingerprint, taken from
     the bytes as fetched. Without ``redirects``, no redirect is followed: it is unavailable, and
@@ -171,10 +182,13 @@ class _Ask:
 
 def _exchange(http: httpx.Client, ask: _Ask, redirects: bool, slow: bool = False) -> bytes | str | _Ask:
     """One request, paced, and what its answer comes to (:func:`_answer`): or why a site is not asked."""
-    busy = _busy_site(ask.at)
+    busy = _busy_site(ask)
+    if busy is None:
+        _pace(ask.at, slow)
+        # Another site's worker may have found where this goes busy while this one waited its turn.
+        busy = _busy_site(ask)
     if busy is not None:
         return busy
-    _pace(ask.at, slow)
     try:
         response = http.send(http.build_request("GET", ask.at), stream=True, follow_redirects=False)
     except httpx.HTTPError as error:
@@ -195,14 +209,19 @@ def _answer(response: httpx.Response, ask: _Ask, redirects: bool) -> bytes | str
     if not response.is_success:
         return f"HTTP {response.status_code}"
     data = _body(response)
-    return f"larger than {MOST_DOWNLOADED // MIB} MiB; not fetched" if data is None else data
+    if data is None:
+        return f"larger than {MOST_DOWNLOADED // MIB} MiB; not fetched"
+    if _elsewhere(ask) and is_page(data):
+        # A file moved to a file host is the maker's own; a page another site serves is not its store page.
+        return f"a web page on another site, {_scope(ask.at)}; not read"
+    return data
 
 
 def _busy_answer(response: httpx.Response, ask: _Ask) -> str | _Ask:
     """A "not now": the request again after the wait the site names, or, after every retry, why its
     site is not asked again in this run."""
     if ask.tries == len(RETRIES):
-        _busy.add(site_of(ask.at))
+        _busy.add(_busy_key(ask))
         return (
             f"HTTP {response.status_code} after {ask.tries + 1} tries{_busy_detail(response)}; "
             "its site is not asked again this run"
@@ -235,7 +254,7 @@ def _redirect_answer(response: httpx.Response, ask: _Ask, redirects: bool) -> st
     to = _join(ask.at, response.headers["location"])
     if not redirects:
         return f"HTTP {response.status_code}, a redirect to <{to}> not followed"
-    refused = same_site(ask.first, to)
+    refused = followable(to)
     if refused is not None:
         return f"HTTP {response.status_code}, a redirect to <{to}>, {refused}; not followed"
     if ask.hops + 1 > MOST_REDIRECTS:
@@ -252,15 +271,56 @@ def site_of(url: str) -> str:
     return site(host) if host else url
 
 
-def _busy_site(url: str) -> str | None:
-    """Why ``url`` is not asked, when its site was still busy after every retry in this run."""
-    return f"{site_of(url)} was busy earlier in this run; not asked again" if site_of(url) in _busy else None
+def _busy_site(ask: _Ask) -> str | None:
+    """Why ``ask`` is not made, when where it goes was still busy after every retry in this run."""
+    # Where it goes is busy whether its site (or shared domain's host) was found busy when asked
+    # directly or the host itself after a redirect, however this request reaches it.
+    where = next((key for key in (_scope(ask.at), _host_key(ask.at)) if key in _busy), None)
+    return f"{where.removeprefix(_HOST)} was busy earlier in this run; not asked again" if where else None
+
+
+def _scope(url: str) -> str:
+    """Whose an address is: its site, or its host on a domain whose hosts many owners share
+    (``SHARED``), where each host is a tenant of its own, as maker.github.io and other.github.io."""
+    where = site_of(url)
+    if where not in SHARED:
+        return where
+    try:
+        return (urlsplit(url).hostname or url).rstrip(".")
+    except ValueError:
+        return url
+
+
+def _elsewhere(ask: _Ask) -> bool:
+    """Whether a redirect has led ``ask`` off the site, or shared domain's host, first given."""
+    return _scope(ask.at) != _scope(ask.first)
+
+
+#: What a busy host's key starts with, so it never matches a site's: a busy host example.com off
+#: the site first given does not stop www.example.com asked directly.
+_HOST = "host "
+
+
+def _busy_key(ask: _Ask) -> str:
+    """What a busy answer to ``ask`` stops asking: its site (or shared domain's host), or only its
+    host once a redirect has led off the site first given, so a file host's busy tenant does not stop
+    its others, as two makers' sheets on Wix's filesusr.com."""
+    return _host_key(ask.at) if _elsewhere(ask) else _scope(ask.at)
+
+
+def _host_key(url: str) -> str:
+    """The busy key of the host ``url`` names, kept apart from sites' keys by ``_HOST``."""
+    try:
+        return _HOST + (urlsplit(url).hostname or url)
+    except ValueError:
+        return _HOST + url
 
 
 def _pace(url: str, slow: bool = False) -> None:
     """Takes ``url``'s site's next turn, its pause (``SITE_PAUSE``, or ``slow``, the site's in
-    ``SLOW_SITES``) after the last one taken, and waits for it."""
-    where = site_of(url)
+    ``SLOW_SITES``) after the last one taken, and waits for it. Each host on a shared domain
+    (``_scope``) takes turns of its own, so one tenant does not hold up another."""
+    where = _scope(url)
     with _turns:
         now = clock()
         last = _asked.get(where)
@@ -291,7 +351,7 @@ def _wait(retry_after: str | None, otherwise: float) -> float:
 
 def _join(at: str, location: str) -> str:
     """Where a redirect's ``location`` leads from ``at``; as it is written when it cannot be read, so
-    :func:`same_site` refuses it."""
+    :func:`followable` refuses it."""
     try:
         return urljoin(at, location)
     except ValueError:

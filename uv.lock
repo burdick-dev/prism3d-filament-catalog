@@ -319,6 +319,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "doltlite" },
+    { name = "httpcore" },
     { name = "httpx" },
     { name = "pdfplumber" },
     { name = "pillow" },
@@ -339,6 +340,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "doltlite", specifier = "==0.51.19" },
+    { name = "httpcore", specifier = ">=1.0.9" },
     { name = "httpx", specifier = ">=0.28" },
     { name = "pdfplumber", specifier = ">=0.11.7" },
     { name = "pillow", specifier = ">=13" },
