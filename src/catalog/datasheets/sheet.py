@@ -60,8 +60,8 @@ NO_TEXT = "no text, in its text layer or as OCR reads it; held back"
 def _text_and_items(target: Target, data: bytes, store_page: bool) -> tuple[str, list[Item]] | str:
     """A sheet's text and its pieces of text with where they sit, or a store page's specifications;
     else why it was held back."""
-    if not on_own_site(target.brand, target.url):
-        return f"off {target.brand}'s own website ({OWN_SITES[target.brand]}); held back"
+    if (unread := _not_its_sheet(target, store_page)) is not None:
+        return unread
     if store_page:
         return _page_of(target, data)
     text = text_of(data)
@@ -69,6 +69,17 @@ def _text_and_items(target: Target, data: bytes, store_page: bool) -> tuple[str,
         # Neither its text layer nor OCR has a word a quote could be checked against.
         return NO_TEXT
     return text, items_of(data)
+
+
+def _not_its_sheet(target: Target, store_page: bool) -> str | None:
+    """Why a sheet of a brand held to its own website (``OWN_SITES``) is not one of its sheets, or
+    ``None``: it is off that website, or it is not a web page, as every one of that brand's sheets
+    is, as a link on the site that redirects to a PDF elsewhere would not be."""
+    if not on_own_site(target.brand, target.url):
+        return f"off {target.brand}'s own website ({OWN_SITES[target.brand]}); held back"
+    if target.brand in OWN_SITES and not store_page:
+        return f"not a web page, as {target.brand}'s sheets are; held back"
+    return None
 
 
 def _page_of(target: Target, data: bytes) -> tuple[str, list[Item]] | str:

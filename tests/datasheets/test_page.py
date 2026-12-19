@@ -1,6 +1,7 @@
 """Any web page's visible text, for the guides values.toml quotes."""
 
 from catalog.datasheets.page import html_text, page_text
+from catalog.datasheets.pdf import fingerprint
 from tests.helpers import FIXTURES
 
 
@@ -166,4 +167,90 @@ class TestTheTextOfAnAmolenPage:
             b'<button class="tabs-nav__button">Physical Properties</button>'
             b'<div role="tabpanel"><p>Density: 9 g/cm3</p></div>'
         )
+        assert page_text(page) is None
+
+
+def astro_page(properties: str) -> bytes:
+    """A page whose ``<astro-island>`` holds a product named "FILAMENT 3D PLA" with ``properties``,
+    each in Astro's form, the whole escaped as an attribute is."""
+    props = '{"product":[0,{"name":[0,"FILAMENT 3D PLA"],"properties":[1,[' + properties + "]]}]}"
+    escaped = props.replace("&", "&amp;").replace('"', "&quot;").encode()
+    return b'<!doctype html><astro-island uid="1" props="' + escaped + b'"></astro-island>'
+
+
+def astro_property(name: str, *values: str) -> str:
+    listed = ",".join(f'[0,"{value}"]' for value in values)
+    return f'[0,{{"name":[0,"{name}"],"value":[0,{{"dataList":[1,[{listed}]]}}]}}]'
+
+
+class TestTheTextOfARosa3dPage:
+    def test_is_its_name_then_its_settings_then_its_rows(self) -> None:
+        text = page_text((FIXTURES / "rosa3d-petg-hs.html").read_bytes())
+        assert text is not None
+        lines = text.split("\n")
+        assert lines[:7] == [
+            "FILAMENT 3D PETG Standard HS Black (1kg / 1.75mm)",
+            "3D printing temperature [C]: 220-250",
+            "Heated bed [C]: 60-80",
+            "Cooling fan [%]: 0-60",
+            "Drying conditions [C/h]: 60/4",
+            "tds-datem: 14.07.2025",
+            "Density | 1.29 | g/cm3 | -",
+        ]
+        # The SKU is no setting a reader reads; a script's or template's island is not the product's.
+        assert not any(line.startswith(("SKU", "hidden")) for line in lines)
+
+    def test_writes_a_temperatures_unit_as_degrees(self) -> None:
+        page = astro_page(
+            ",".join(
+                (
+                    astro_property("parametr_nazwa_1", "VICAT"),
+                    astro_property("wartosc_1", "120"),
+                    astro_property("jednostka_1", "stC"),
+                    astro_property("norma_1", "ISO 306"),
+                    astro_property("parametr_2", "Charpy impact strength"),
+                    astro_property("wartosc_2", "8,7"),
+                    astro_property("jednostka_2", "kJ/m2"),
+                    astro_property("norma_2", "ISO 179/1 (23 C)"),
+                )
+            )
+        )
+        assert page_text(page) == (
+            "FILAMENT 3D PLA\nVICAT | 120 | °C | ISO 306\nCharpy impact strength | 8,7 | kJ/m2 | ISO 179/1 (23°C)"
+        )
+
+    def test_leaves_out_a_row_without_a_value(self) -> None:
+        page = astro_page(
+            ",".join(
+                (
+                    astro_property("parametr_nazwa_1", "Odor"),
+                    astro_property("parametr_nazwa_2", "Density"),
+                    astro_property("wartosc_2", "1,24"),
+                )
+            )
+        )
+        assert page_text(page) == "FILAMENT 3D PLA\nDensity | 1,24 |  | "
+
+    def test_is_none_for_a_product_with_no_row(self) -> None:
+        page = astro_page(astro_property("Heated bed [C]", "40-60"))
+        assert page_text(page) is None
+        assert page_text(astro_page(astro_property("parametr_nazwa_1", "Odor") + ',[0,{"wartosc_1":[0,1]}]')) is None
+
+    def test_is_none_for_props_that_are_not_json(self) -> None:
+        assert page_text(b'<!doctype html><astro-island props="{wartosc_1"></astro-island>') is None
+
+    def test_takes_no_row_numbered_beyond_six_digits(self) -> None:
+        long = "9" * 5000
+        page = astro_page(astro_property(f"parametr_{long}", "Density") + "," + astro_property(f"wartosc_{long}", "1"))
+        assert page_text(page) is None
+
+    def test_writes_a_lone_surrogate_so_the_text_encodes(self) -> None:
+        page = astro_page(astro_property("parametr_1", "Density \\ud800") + "," + astro_property("wartosc_1", "1,24"))
+        text = page_text(page)
+        assert text == "FILAMENT 3D PLA\nDensity ? | 1,24 |  | "
+        assert fingerprint(page)
+
+    def test_is_none_for_props_nested_deeper_than_can_be_read(self) -> None:
+        deep = b"[" * 100_000 + b"]" * 100_000
+        page = b'<!doctype html><astro-island props="{&quot;wartosc_1&quot;:' + deep + b'}"></astro-island>'
         assert page_text(page) is None

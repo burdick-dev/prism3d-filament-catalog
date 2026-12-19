@@ -1,6 +1,10 @@
+import copy
+
+import pytest
+
 from catalog.datasheets.checks import OfdbFilament
 from catalog.datasheets.readers.bambu import read_bambu
-from catalog.datasheets.recheck import SheetText, recheck, sheet_of
+from catalog.datasheets.recheck import SheetText, _not_read, recheck, sheet_of
 from catalog.datasheets.record import DatasheetRecord
 from tests.helpers import fixture, record_of
 
@@ -40,3 +44,26 @@ def test_a_sheet_not_fetched_or_changed_has_no_text() -> None:
     assert sheet_of(record, b"%PDF-1.7 another sheet").unchecked == (
         "the sheet has changed since it was read; scrape it again"
     )
+
+
+PAGE = b"<!doctype html><html></html>"
+PDF = b"%PDF-1.7"
+
+
+@pytest.mark.parametrize(
+    ("brand", "url", "data", "why"),
+    [
+        ("ROSA3D Filaments", "https://www.rosa3d.pl/en/product/pdf/1", PAGE, None),
+        ("ROSA3D Filaments", "https://cdn.example.com/a", PAGE, "off ROSA3D Filaments's own website"),
+        ("ROSA3D Filaments", "https://www.rosa3d.pl/a.pdf", PDF, "not a web page, as ROSA3D Filaments's sheets are"),
+        ("Bambu Lab", "https://example.com/a.pdf", PDF, None),
+        ("Bambu Lab", "https://example.com/a", PAGE, "a web page, and Bambu Lab's store pages are not read"),
+        ("ELEGOO", "https://us.elegoo.com/products/pla", PAGE, None),
+    ],
+)
+def test_a_sheet_is_not_read_off_its_brands_site_or_in_the_wrong_form(
+    brand: str, url: str, data: bytes, why: str | None
+) -> None:
+    record = copy.deepcopy(record_of(read_bambu(SHEET), brand))
+    record["sheet"]["url"] = url
+    assert _not_read(record, data) == why
