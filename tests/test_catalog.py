@@ -528,3 +528,34 @@ def test_verifying_takes_no_web_page_as_the_sheet_of_a_brand_whose_store_pages_a
     monkeypatch.setattr(verifying, "fetch_sheet", lambda *_: page)
     outcome = verifying.verify({"filaments": []}, path)  # type: ignore[typeddict-item]
     assert outcome.status == 2
+
+
+def test_a_value_that_fails_is_a_warning_when_the_data_is_unchanged(
+    path: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    melt: Measurement = {
+        "property": "melt_flow_rate",
+        "direction": None,
+        "value": 999,
+        "plus_minus": None,
+        "unit": "g/10 min",
+        "standard": None,
+        "conditioning": None,
+        "source_quote": "Melt flow rate 999 g/10 min",
+    }
+    db = open_catalog(path)
+    put_record(db, {**record("1", "PLA", 1.2), "measurements": [melt]})
+    commit(db, "read")
+    db.close()
+    monkeypatch.setattr(verifying, "cached", lambda _: True)
+    monkeypatch.setattr(verifying, "fetch_sheet", lambda *_: "HTTP 503")
+    strict = verifying.verify({"filaments": []}, path)  # type: ignore[typeddict-item]
+    assert (strict.failed, strict.status) == (1, 1)
+    assert "::warning::" not in capsys.readouterr().out
+    lenient = verifying.verify({"filaments": []}, path, data_unchanged=True)  # type: ignore[typeddict-item]
+    # The failed value no longer fails the run; the quote no sheet was there to check still does not pass.
+    assert (lenient.failed, lenient.status) == (1, 2)
+    out = capsys.readouterr().out
+    assert "::warning::PLA: melt_flow_rate: 999 g/10 min is outside 0.1 to 200" in out
+    assert "the next collect run holds these back" in out
+    assert verifying.Outcome(1, 0, strict=False).status == 0
