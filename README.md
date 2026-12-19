@@ -431,7 +431,8 @@ while TLS checks the certificate against the name (`src/catalog/web.py`). What a
 redirect leads to is still checked as the sheet: its reader must read it and every quote must be in
 it. It follows at most 10, and reads at most 64 MiB, the budget the sources' snapshots have. A sheet
 that leads to plain HTTP or a private address, redirects too often or is larger is not fetched: it is a failure naming where it led or why, listed at the end of the run, and the
-record it had is kept. Requests to one site are five seconds apart, besides the two-second pause
+record it had is kept. Requests to one site are five seconds apart (on a domain many owners share, as
+Wix's filesusr.com or GitHub Pages, to one host), besides the two-second pause
 between sheets, so a store's many pages are not fetched in a rush; collect asks ELEGOO's store 75 seconds apart
 (`SLOW_SITES`), a precaution for a Shopify store, while `catalog-verify`, on GitHub's runners, asks it
 at the usual pace. ELEGOO's store answers 429 to every request whose TLS handshake is that of Ubuntu
@@ -439,6 +440,7 @@ at the usual pace. ELEGOO's store answers 429 to every request whose TLS handsha
 `collect.yml` runs `catalog-collect` with Debian trixie's OpenSSL 3.5 loaded first, pinned by sha256. A site that answers 429 or 503
 is asked again after the wait its `Retry-After` names, at most a minute (10 s, then 30 s, when it
 names none), twice; still busy then, it is a failure, and the site is not asked again in that run,
+directly or by a redirect (a host a redirect led to, only that host),
 so a store that turns the runner away costs a run a few minutes rather than a wait per page.
 
 The scheduled collect run fetches and reads the stale sheets of every brand with a reader (see

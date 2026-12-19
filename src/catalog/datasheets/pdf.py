@@ -270,8 +270,9 @@ def site_of(url: str) -> str:
 
 def _busy_site(ask: _Ask) -> str | None:
     """Why ``ask`` is not made, when where it goes was still busy after every retry in this run."""
-    # A host found busy after a redirect stays busy when asked directly.
-    where = next((key for key in (_busy_key(ask), _host_key(ask.at)) if key in _busy), None)
+    # Where it goes is busy whether its site (or shared domain's host) was found busy when asked
+    # directly or the host itself after a redirect, however this request reaches it.
+    where = next((key for key in (_scope(ask.at), _host_key(ask.at)) if key in _busy), None)
     return f"{where.removeprefix(_HOST)} was busy earlier in this run; not asked again" if where else None
 
 
@@ -314,8 +315,9 @@ def _host_key(url: str) -> str:
 
 def _pace(url: str, slow: bool = False) -> None:
     """Takes ``url``'s site's next turn, its pause (``SITE_PAUSE``, or ``slow``, the site's in
-    ``SLOW_SITES``) after the last one taken, and waits for it."""
-    where = site_of(url)
+    ``SLOW_SITES``) after the last one taken, and waits for it. Each host on a shared domain
+    (``_scope``) takes turns of its own, so one tenant does not hold up another."""
+    where = _scope(url)
     with _turns:
         now = clock()
         last = _asked.get(where)

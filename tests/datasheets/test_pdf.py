@@ -327,6 +327,17 @@ def test_requests_made_at_once_to_one_site_each_take_a_turn_of_their_own(
     assert unhurried_fetches == [pdf.SITE_PAUSE, 2 * pdf.SITE_PAUSE]
 
 
+def test_each_host_on_a_shared_domain_takes_turns_of_its_own(
+    monkeypatch: pytest.MonkeyPatch, unhurried_fetches: list[float]
+) -> None:
+    monkeypatch.setattr(pdf, "clock", lambda: 100.0)
+    monkeypatch.setattr(pdf, "sleep", unhurried_fetches.append)
+    pdf._pace("https://0c750ed7.filesusr.com/ugd/a.pdf")
+    pdf._pace("https://9f2e.filesusr.com/ugd/b.pdf")
+    pdf._pace("https://0c750ed7.filesusr.com/ugd/c.pdf")
+    assert unhurried_fetches == [pdf.SITE_PAUSE]
+
+
 def test_an_address_without_a_readable_host_is_its_own_site() -> None:
     assert pdf.site_of("https://[broken/a.pdf") == "https://[broken/a.pdf"
     assert pdf.site_of("file:///a.pdf") == "file:///a.pdf"
