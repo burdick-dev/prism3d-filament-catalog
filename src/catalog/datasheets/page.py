@@ -48,7 +48,8 @@ _specifications = re.compile(
     re.DOTALL,
 )
 _og_title = re.compile(r"""<meta\b[^>]*\bproperty="og:title"[^>]*\bcontent="([^"]*)\"""")
-_title = re.compile(r"<title\b[^>]*>(.*?)</title>", re.DOTALL | re.IGNORECASE)
+#: A page's title, of at most 500 characters, so a page without its end is searched no further.
+_title = re.compile(r"<title\b[^>]{0,200}>(.{0,500}?)</title>", re.DOTALL | re.IGNORECASE)
 
 
 def is_page(data: bytes) -> bool:
@@ -95,6 +96,8 @@ def _store_text(page: str) -> str | None:
 
 #: A tab that holds specifications: a page whose tabs hold none of these is no store page's.
 _specification_tab = re.compile(r"^(Physical|Mechanical) Properties\b|^Recommended Printing Settings$")
+#: A tab no reader reads, left out so that rewording it is no change to the sheet.
+_unread_tab = re.compile(r"^Disclaimer$")
 
 
 def _tabs_text(page: str) -> str | None:
@@ -102,15 +105,13 @@ def _tabs_text(page: str) -> str | None:
     reader = _Tabs()
     reader.feed(page)
     reader.close()
-    if not any(_specification_tab.search(title) for title, _ in reader.tabs):
+    if not any(_specification_tab.search(title) and given for title, given in reader.tabs):
         return None
     lines: list[str] = []
     for title, given in reader.tabs:
-        if title and given:
+        if title and given and not _unread_tab.search(title):
             lines.append(title)
             lines.extend(given)
-    if not lines:
-        return None
     named = _og_title.search(page) or _title.search(page)
     name = "" if named is None else _plain(html.unescape(named[1]))
     return "\n".join([name, *lines])
@@ -174,19 +175,19 @@ class _Tabs(HTMLParser):
 
     def _inside_panel(self, tag: str) -> None:
         self.depth += tag == "div"
-        if tag in ("br", "p"):
+        if tag in ("br", "p") and not self.hidden:
             self._line()
 
     def handle_endtag(self, tag: str) -> None:
         self.hidden -= tag in _unseen and self.hidden > 0
         self.in_tabs -= tag == "x-tabs" and self.in_tabs > 0
-        if self.reading == "title" and tag == "button":
+        if self.reading == "title" and tag == "button" and not self.hidden:
             self.title, self.reading = _plain("".join(self.parts)), None
         elif self.reading == "panel":
             self._end_in_panel(tag)
 
     def _end_in_panel(self, tag: str) -> None:
-        if tag == "p":
+        if tag == "p" and not self.hidden:
             self._line()
         self.depth -= tag == "div"
         if self.depth == 0:

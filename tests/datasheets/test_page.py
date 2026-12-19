@@ -100,3 +100,22 @@ class TestTheTextOfAnAmolenPage:
             + b"</template></x-tabs>"
         )
         assert page_text(page) is None
+
+    def test_leaves_out_the_disclaimer_and_breaks_no_line_for_a_template_in_a_panel(self) -> None:
+        page = (
+            b'<!doctype html><meta property="og:title" content="PLA"><x-tabs>'
+            b'<button class="tabs-nav__button">Physical Properties</button>'
+            b'<div role="tabpanel"><p>Density: 1.24<template><p></p><br></template> g/cm3</p></div>'
+            b'<button class="tabs-nav__button">Disclaimer</button><div role="tabpanel"><p>For reference only.</p></div>'
+            b"</x-tabs>"
+        )
+        assert page_text(page) == "PLA\nPhysical Properties\nDensity: 1.24 g/cm3"
+
+    def test_is_none_when_only_a_tab_of_no_specifications_has_text(self) -> None:
+        page = (
+            b'<!doctype html><meta property="og:title" content="PLA"><x-tabs>'
+            b'<button class="tabs-nav__button">Physical Properties</button><div role="tabpanel"></div>'
+            b'<button class="tabs-nav__button">Other Information</button><div role="tabpanel"><p>Odor: low</p></div>'
+            b"</x-tabs>"
+        )
+        assert page_text(page) is None
