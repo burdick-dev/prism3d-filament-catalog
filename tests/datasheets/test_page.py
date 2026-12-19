@@ -1,6 +1,7 @@
 """Any web page's visible text, for the guides values.toml quotes."""
 
 from catalog.datasheets.page import html_text, page_text
+from catalog.datasheets.pdf import fingerprint
 from tests.helpers import FIXTURES
 
 
@@ -237,6 +238,17 @@ class TestTheTextOfARosa3dPage:
 
     def test_is_none_for_props_that_are_not_json(self) -> None:
         assert page_text(b'<!doctype html><astro-island props="{wartosc_1"></astro-island>') is None
+
+    def test_takes_no_row_numbered_beyond_six_digits(self) -> None:
+        long = "9" * 5000
+        page = astro_page(astro_property(f"parametr_{long}", "Density") + "," + astro_property(f"wartosc_{long}", "1"))
+        assert page_text(page) is None
+
+    def test_writes_a_lone_surrogate_so_the_text_encodes(self) -> None:
+        page = astro_page(astro_property("parametr_1", "Density \\ud800") + "," + astro_property("wartosc_1", "1,24"))
+        text = page_text(page)
+        assert text == "FILAMENT 3D PLA\nDensity ? | 1,24 |  | "
+        assert fingerprint(page)
 
     def test_is_none_for_props_nested_deeper_than_can_be_read(self) -> None:
         deep = b"[" * 100_000 + b"]" * 100_000
