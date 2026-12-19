@@ -10,7 +10,15 @@ from catalog.datasheets.page import is_page, page_text
 from catalog.datasheets.pdf import fetch_sheet, fingerprint, has_words, text_of
 from catalog.datasheets.readers import DOUBTS, Reader
 from catalog.datasheets.record import Columns, DatasheetRecord, Reading, as_record
-from catalog.datasheets.targets import SHEET_PAGES, STORE_PAGES, Target, for_filament, same_product
+from catalog.datasheets.targets import (
+    OWN_SITES,
+    SHEET_PAGES,
+    STORE_PAGES,
+    Target,
+    for_filament,
+    on_own_site,
+    same_product,
+)
 
 #: Why a store page with no specifications is held back: its filament's next page is tried, if it has one.
 NO_SPECIFICATIONS = "the page lists no specifications; held back"
@@ -52,16 +60,23 @@ NO_TEXT = "no text, in its text layer or as OCR reads it; held back"
 def _text_and_items(target: Target, data: bytes, store_page: bool) -> tuple[str, list[Item]] | str:
     """A sheet's text and its pieces of text with where they sit, or a store page's specifications;
     else why it was held back."""
+    if not on_own_site(target.brand, target.url):
+        return f"off {target.brand}'s own website ({OWN_SITES[target.brand]}); held back"
     if store_page:
-        if target.brand not in STORE_PAGES | SHEET_PAGES:
-            return f"a web page, not a sheet, and {target.brand}'s store pages are not read; held back"
-        page = page_text(data)
-        return NO_SPECIFICATIONS if page is None else (page, [])
+        return _page_of(target, data)
     text = text_of(data)
     if not has_words(text):
         # Neither its text layer nor OCR has a word a quote could be checked against.
         return NO_TEXT
     return text, items_of(data)
+
+
+def _page_of(target: Target, data: bytes) -> tuple[str, list[Item]] | str:
+    """A web page's specifications as text, for a brand whose pages are read; else why it was held back."""
+    if target.brand not in STORE_PAGES | SHEET_PAGES:
+        return f"a web page, not a sheet, and {target.brand}'s store pages are not read; held back"
+    page = page_text(data)
+    return NO_SPECIFICATIONS if page is None else (page, [])
 
 
 def _for_target(target: Target, read_as: Reading | Columns | None, store_page: bool) -> Reading | str:

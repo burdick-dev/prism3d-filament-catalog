@@ -12,6 +12,7 @@ from catalog.datasheets.checks import Doubts
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers.add_north import read_add_north
 from catalog.datasheets.readers.americanfilament import read_american_filament
+from catalog.datasheets.readers.amolen import read_amolen
 from catalog.datasheets.readers.anycubic import read_anycubic
 from catalog.datasheets.readers.arianeplast import read_arianeplast
 from catalog.datasheets.readers.aurapol import read_aurapol
@@ -130,6 +131,8 @@ READERS: dict[str, Reader] = {
     "PrimaValue": lambda text, _: read_prima(text),
     # Its store pages (catalog.datasheets.page), for ELEGOO has no data sheets.
     "ELEGOO": lambda text, _: read_elegoo(text),
+    # Its store pages, read as its sheets (catalog.datasheets.targets.SHEET_PAGES), for Amolen has none.
+    "Amolen": lambda text, _: read_amolen(text),
 }
 
 #: Each brand whose reader may doubt how a sheet says its pieces were printed, and so hold back results

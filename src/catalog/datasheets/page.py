@@ -17,6 +17,14 @@ a PDF's text and ``catalog-verify`` makes it again from the cached page. The res
 prices, reviews and stock, changes daily, so a page is pinned by the sha256 of this text, not of
 its bytes (catalog.datasheets.pdf.fingerprint).
 
+Amolen's Shopify pages list them under tabs instead: each a button, "Physical Properties", then
+a panel of "• title: value" lines apart by ``<br/>``, or a paragraph, such as its "Testing Conditions
+Note". Their text is made the same way, the name from the page's ``og:title``, then each tab's title
+on a line and each of its lines under it, the bullet dropped. The tabs show the specifications a
+second time, as accordions for a narrow screen, so only the tabs inside an ``<x-tabs>`` are read, in
+one pass, none that a script or template holds. A page is read so only when it is neither a store
+page with a "specification-wrapper" nor a data sheet's page, so their text is as it was.
+
 Other makers publish their data sheets themselves as web pages: Siraya Tech's "Fibreheart ABS-GF
 Filament TDS". A page whose own heading says it is a data sheet is read as one: its text is that
 heading, then everything after it in the page's ``<main>``, each paragraph a line and each table's
@@ -40,7 +48,8 @@ _specifications = re.compile(
     re.DOTALL,
 )
 _og_title = re.compile(r"""<meta\b[^>]*\bproperty="og:title"[^>]*\bcontent="([^"]*)\"""")
-_title = re.compile(r"<title\b[^>]*>(.*?)</title>", re.DOTALL | re.IGNORECASE)
+#: A page's title, of at most 2000 characters, so a page without its end is searched no further.
+_title = re.compile(r"<title\b[^>]{0,1000}>(.{0,2000}?)</title>", re.DOTALL | re.IGNORECASE)
 
 
 def is_page(data: bytes) -> bool:
@@ -56,7 +65,7 @@ def _plain(text: str) -> str:
 def page_text(data: bytes) -> str | None:
     """A store page's specifications as text, or a data sheet page's, or ``None`` when it is neither."""
     page = data.decode("utf-8", errors="replace")
-    return _store_text(page) or _sheet_text(page)
+    return _store_text(page) or _sheet_text(page) or _tabs_text(page)
 
 
 def _store_text(page: str) -> str | None:
@@ -85,6 +94,34 @@ def _store_text(page: str) -> str | None:
     return "\n".join([title, *lines])
 
 
+#: A tab that holds specifications: a page whose tabs hold none of these is no store page's.
+_specification_tab = re.compile(r"^(Physical|Mechanical) Properties\b|^Recommended Printing Settings$")
+#: A tab no reader reads, left out so that rewording it is no change to the sheet.
+_unread_tab = re.compile(r"^Disclaimer$")
+
+
+def _tabs_text(page: str) -> str | None:
+    """A store page's specifications from its tabs, or ``None`` when no tab holds any."""
+    reader = _Tabs()
+    reader.feed(page)
+    reader.close()
+    if not any(_specification_tab.search(title) and given for title, given in reader.tabs):
+        return None
+    return "\n".join([_name_of(page), *_tab_lines(reader.tabs)])
+
+
+def _tab_lines(tabs: list[tuple[str, list[str]]]) -> list[str]:
+    """Each tab with lines, but one no reader reads: its title, then its lines."""
+    kept = [(title, given) for title, given in tabs if title and given and not _unread_tab.search(title)]
+    return [line for title, given in kept for line in (title, *given)]
+
+
+def _name_of(page: str) -> str:
+    """The page's name: its ``og:title``, or its ``<title>``; empty when it has neither."""
+    named = _og_title.search(page) or _title.search(page)
+    return "" if named is None else _plain(html.unescape(named[1]))
+
+
 #: Elements whose content a reader never sees as text.
 _unseen = frozenset({"script", "style", "noscript", "template"})
 
@@ -108,6 +145,90 @@ class _Text(HTMLParser):
     def handle_data(self, data: str) -> None:
         if not self.hidden:
             self.parts.append(data)
+
+
+#: The heading of a product's specifications: Amolen's "Specifications", in a ``<p class="h2">``.
+_specifications_heading = re.compile(r"\bSpecifications$")
+
+
+class _Tabs(HTMLParser):
+    """The tabs of a page's specifications: each button's title, then the lines of the panel after
+    it, a line for each paragraph and each ``<br>``, the bullet before each dropped. Only the tabs
+    inside an ``<x-tabs>`` from the page's "Specifications" heading on are read, up to the first
+    section of the page that is not one of tabs, so no other part of the page lends its rows to the
+    product. What a script or a template holds is not read; read in one pass."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.tabs: list[tuple[str, list[str]]] = []
+        self.parts: list[str] = []
+        self.lines: list[str] = []
+        self.title = ""
+        #: What is being read: a tab's title, its panel, or neither.
+        self.reading: str | None = None
+        self.depth = 0
+        self.in_tabs = 0
+        self.hidden = 0
+        #: Where the page is, by its specifications: before their heading, in them, or past them.
+        self.region = "before"
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.hidden += tag in _unseen
+        self.in_tabs += tag == "x-tabs" and not self.hidden
+        if self.reading == "panel":
+            self._inside_panel(tag)
+        elif not self.hidden:
+            self._outside_panel(tag, dict(attrs))
+
+    def _outside_panel(self, tag: str, attrs: dict[str, str | None]) -> None:
+        classes = (attrs.get("class") or "").split()
+        if tag == "p" and "h2" in classes and self.region == "before":
+            self.reading, self.parts = "heading", []
+        elif tag == "div" and (attrs.get("id") or "").startswith("shopify-section-") and self.region == "in":
+            self.region = "in" if "shopify-section--tabs" in classes else "past"
+        elif self.in_tabs and self.region == "in":
+            self._start(tag, attrs)
+
+    def _start(self, tag: str, attrs: dict[str, str | None]) -> None:
+        if tag == "button" and "tabs-nav__button" in (attrs.get("class") or "").split():
+            self.reading, self.parts = "title", []
+        elif tag == "div" and attrs.get("role") == "tabpanel":
+            self.reading, self.depth, self.parts, self.lines = "panel", 1, [], []
+
+    def _inside_panel(self, tag: str) -> None:
+        self.depth += tag == "div" and not self.hidden
+        if tag in ("br", "p") and not self.hidden:
+            self._line()
+
+    def handle_endtag(self, tag: str) -> None:
+        self.hidden -= tag in _unseen and self.hidden > 0
+        self.in_tabs -= tag == "x-tabs" and self.in_tabs > 0 and not self.hidden
+        if self.reading == "heading" and tag == "p" and not self.hidden:
+            heading = _specifications_heading.search(_plain("".join(self.parts)))
+            self.region, self.reading = ("in" if heading else "before"), None
+        elif self.reading == "title" and tag == "button" and not self.hidden:
+            self.title, self.reading = _plain("".join(self.parts)), None
+        elif self.reading == "panel":
+            self._end_in_panel(tag)
+
+    def _end_in_panel(self, tag: str) -> None:
+        if tag == "p" and not self.hidden:
+            self._line()
+        self.depth -= tag == "div" and not self.hidden
+        if self.depth == 0:
+            self._line()
+            self.tabs.append((self.title, self.lines))
+            self.reading, self.title = None, ""
+
+    def handle_data(self, data: str) -> None:
+        if self.reading and not self.hidden:
+            self.parts.append(data)
+
+    def _line(self) -> None:
+        line = _plain(re.sub(r"^\s*•\s*", "", "".join(self.parts)))
+        self.parts = []
+        if line:
+            self.lines.append(line)
 
 
 def html_text(data: bytes) -> str:
