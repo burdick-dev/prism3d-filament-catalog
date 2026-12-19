@@ -138,6 +138,8 @@ class TestARedirect:
             ("https://10.0.0.7/a.pdf", "a private address"),
             ("https://169.254.169.254/latest", "a private address"),
             ("https://[::1]/a.pdf", "a private address"),
+            ("https://[64:ff9b::a9fe:a9fe]/latest", "a private address"),
+            ("https://[::ffff:10.0.0.7]/a.pdf", "a private address"),
             ("https://[broken/a.pdf", "not an address"),
             ("https://:443/a.pdf", "no host"),
         ],

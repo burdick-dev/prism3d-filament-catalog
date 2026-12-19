@@ -1,12 +1,13 @@
 """The client connects only to public addresses."""
 
+import ipaddress
 import socket
 
 import httpcore
 import httpx
 import pytest
 
-from catalog.web import _PublicOnly, client, public_addresses
+from catalog.web import _PublicOnly, client, is_public, public_addresses
 
 
 def resolving(monkeypatch: pytest.MonkeyPatch, *addresses: str) -> list[str]:
@@ -22,7 +23,10 @@ def resolving(monkeypatch: pytest.MonkeyPatch, *addresses: str) -> list[str]:
     return asked
 
 
-@pytest.mark.parametrize("address", ["127.0.0.1", "10.1.2.3", "169.254.169.254", "192.168.0.9", "::1", "fe80::1%en0"])
+@pytest.mark.parametrize(
+    "address",
+    ["127.0.0.1", "10.1.2.3", "169.254.169.254", "192.168.0.9", "::1", "fe80::1%en0", "64:ff9b::a9fe:a9fe"],
+)
 def test_a_name_that_resolves_to_a_private_address_is_not_connected_to(
     monkeypatch: pytest.MonkeyPatch, address: str
 ) -> None:
@@ -33,7 +37,8 @@ def test_a_name_that_resolves_to_a_private_address_is_not_connected_to(
 
 def test_one_private_address_among_public_ones_is_enough_to_refuse(monkeypatch: pytest.MonkeyPatch) -> None:
     resolving(monkeypatch, "93.184.215.14", "10.0.0.1")
-    with pytest.raises(httpcore.ConnectError, match=r"private address \(10.0.0.1\)"):
+    # Which address is not named: the error reaches the public log and ERRATA.md.
+    with pytest.raises(httpcore.ConnectError, match=r"^files.maker.test resolves to a private address$"):
         public_addresses("files.maker.test", 443)
 
 
@@ -77,3 +82,11 @@ def test_each_checked_address_is_tried_until_one_answers(monkeypatch: pytest.Mon
     resolving(monkeypatch, "93.184.215.14")
     with pytest.raises(httpcore.ConnectError, match=r"files.maker.test at 93.184.215.14: refused"):
         _PublicOnly().connect_tcp("files.maker.test", 443)
+
+
+def test_an_address_carrying_a_private_ipv4_one_is_not_public() -> None:
+    # NAT64 to 169.254.169.254 looks global as IPv6; what it leads to is not.
+    assert not is_public(ipaddress.ip_address("64:ff9b::a9fe:a9fe"))
+    assert not is_public(ipaddress.ip_address("2002:0a00:0001::1"))  # 6to4 from 10.0.0.1
+    assert is_public(ipaddress.ip_address("64:ff9b::5db8:d70e"))  # NAT64 to 93.184.215.14
+    assert is_public(ipaddress.ip_address("2606:2800:21f:cb07:6820:80da:af6b:8b2c"))

@@ -39,7 +39,7 @@ import pdfplumber
 
 from catalog.datasheets.ocr import ocr_text
 from catalog.datasheets.page import is_page, page_text
-from catalog.web import MIB, MOST_DOWNLOADED, client
+from catalog.web import MIB, MOST_DOWNLOADED, client, is_public
 
 CACHE = Path(".cache/sheets")
 
@@ -80,6 +80,14 @@ def site(host: str) -> str:
     return ".".join(labels[-3:] if long else labels[-2:])
 
 
+#: Domains whose hosts many owners share, such as each S3 bucket's, each Shopify store's or each Wix
+#: site's files: a host there is a site of its own (:func:`_scope`).
+SHARED = frozenset(
+    {"amazonaws.com", "cloudfront.net", "googleapis.com", "shopify.com", "myshopify.com", "filesusr.com"}
+    | {"github.io", "githubusercontent.com", "azureedge.net", "windows.net", "r2.dev"}
+)
+
+
 def followable(to: str) -> str | None:
     """Why a redirect to ``to`` is not followed, or ``None`` when it may be: it must be HTTPS, to a
     host with a name or a public address, not this machine's or a private network's."""
@@ -102,7 +110,7 @@ def _private(host: str) -> bool:
     if name == "localhost" or name.endswith((".localhost", ".local", ".internal")):
         return True
     try:
-        return not ipaddress.ip_address(name).is_global
+        return not is_public(ipaddress.ip_address(name))
     except ValueError:
         return False
 
@@ -202,7 +210,7 @@ def _answer(response: httpx.Response, ask: _Ask, redirects: bool) -> bytes | str
         return f"larger than {MOST_DOWNLOADED // MIB} MiB; not fetched"
     if _elsewhere(ask) and is_page(data):
         # A file moved to a file host is the maker's own; a page another site serves is not its store page.
-        return f"a web page on another site, {site_of(ask.at)}; not read"
+        return f"a web page on another site, {_scope(ask.at)}; not read"
     return data
 
 
@@ -263,24 +271,41 @@ def site_of(url: str) -> str:
 def _busy_site(ask: _Ask) -> str | None:
     """Why ``ask`` is not made, when where it goes was still busy after every retry in this run."""
     where = _busy_key(ask)
-    return f"{where} was busy earlier in this run; not asked again" if where in _busy else None
+    return f"{where.removeprefix(_HOST)} was busy earlier in this run; not asked again" if where in _busy else None
+
+
+def _scope(url: str) -> str:
+    """Whose an address is: its site, or its host on a domain whose hosts many owners share
+    (``SHARED``), where each host is a tenant of its own, as maker.github.io and other.github.io."""
+    where = site_of(url)
+    if where not in SHARED:
+        return where
+    try:
+        return urlsplit(url).hostname or url
+    except ValueError:
+        return url
 
 
 def _elsewhere(ask: _Ask) -> bool:
-    """Whether a redirect has led ``ask`` off the site of the address first given."""
-    return site_of(ask.at) != site_of(ask.first)
+    """Whether a redirect has led ``ask`` off the site, or shared domain's host, first given."""
+    return _scope(ask.at) != _scope(ask.first)
+
+
+#: What a busy host's key starts with, so it never matches a site's: a busy host example.com off
+#: the site first given does not stop www.example.com asked directly.
+_HOST = "host "
 
 
 def _busy_key(ask: _Ask) -> str:
-    """What a busy answer to ``ask`` stops asking: its site, or only its host once a redirect has led
-    off the site first given, so a file host's busy tenant does not stop its others, as two makers'
-    sheets on Wix's filesusr.com."""
+    """What a busy answer to ``ask`` stops asking: its site (or shared domain's host), or only its
+    host once a redirect has led off the site first given, so a file host's busy tenant does not stop
+    its others, as two makers' sheets on Wix's filesusr.com."""
     if not _elsewhere(ask):
-        return site_of(ask.at)
+        return _scope(ask.at)
     try:
-        return urlsplit(ask.at).hostname or ask.at
+        return _HOST + (urlsplit(ask.at).hostname or ask.at)
     except ValueError:
-        return ask.at
+        return _HOST + ask.at
 
 
 def _pace(url: str, slow: bool = False) -> None:
