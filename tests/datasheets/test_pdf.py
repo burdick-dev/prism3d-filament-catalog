@@ -422,3 +422,16 @@ def test_a_redirect_may_lead_to_any_public_host() -> None:
     assert pdf.followable("https://other.s3.us-west-2.amazonaws.com/sheet.pdf") is None
     assert pdf.followable("https://8.8.8.8/a.pdf") is None
     assert pdf.followable("https://files.internal/a.pdf") == "a private address"
+
+
+def test_a_sheet_given_over_plain_http_is_asked_for_over_https(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    asked: list[str] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        asked.append(str(request.url))
+        return httpx.Response(404)
+
+    serve(monkeypatch, tmp_path, answer)
+    assert pdf.fetch_sheet("http://maker.test/downloads/a.pdf") == "HTTP 404"
+    assert pdf.fetch_sheet("HTTP://maker.test/b.pdf") == "HTTP 404"
+    assert asked == ["https://maker.test/downloads/a.pdf", "https://maker.test/b.pdf"]
