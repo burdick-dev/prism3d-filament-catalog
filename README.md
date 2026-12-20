@@ -414,6 +414,10 @@ and at least 95% for the lines a pull request adds or changes. To generate the r
 uv run --locked pytest --cov --cov-report=lcov:coverage.lcov
 ```
 
+[Attribution](.github/workflows/attribution.yml) checks the pull request description and new commit
+messages for agent credits on opening, reopening, editing or pushing to a pull request. Keep human
+co-author and data source credits. CodeRabbit puts its summary in the walkthrough comment.
+
 [Semgrep](.github/workflows/semgrep.yml) scans pull requests, pushes to `main`, and daily. Set the
 `SEMGREP_APP_TOKEN` Actions secret to use the organization's Semgrep policies and dashboard. Runs
 without that secret, including fork pull requests, use the Python and GitHub Actions registry
