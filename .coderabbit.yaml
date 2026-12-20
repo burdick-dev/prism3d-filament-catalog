@@ -4,6 +4,9 @@
 version: 3
 inheritance: true
 reviews:
+  output:
+    summary:
+      placement: walkthrough
   behavior:
     path_filters:
       - "!catalog.db"
