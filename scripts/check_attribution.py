@@ -16,18 +16,38 @@ CREDIT = re.compile(
     re.IGNORECASE,
 )
 AGENT = re.compile(
-    r"\b(?:Claude(?: Code| Opus| Sonnet| Fable| Haiku)|Copilot|ChatGPT|Codex|"
+    r"\b(?:Claude(?: Code| Opus| Sonnet| Fable| Haiku)|(?:GitHub )?Copilot|ChatGPT|Codex|"
     r"Cursor|Devin AI|Gemini|CodeRabbit|OpenAI|Delta Cloud Runner|AI agent)\b|"
-    r"^(?:Claude|Devin|AI|Delta)\s*$|"
-    r"<(?:noreply@(?:anthropic\.com|cursor\.com|openai\.com)|runner@delta\.dev)>|\[bot\]",
+    r"^(?:Claude|Devin|AI|Delta)$|\[bot\]",
     re.IGNORECASE,
 )
+AGENT_EMAIL = re.compile(r"noreply@(?:anthropic|cursor|openai)\.com|runner@delta\.dev", re.IGNORECASE)
+SIGNATURE = re.compile(r"^\s*(?:—|–|--)\s+(.+)$")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+
+
+def is_agent_credit(line: str) -> bool:
+    credit = CREDIT.match(line)
+    match = credit or SIGNATURE.match(line)
+    if not match:
+        return False
+    name, _, address = match[1].partition("<")
+    if AGENT_EMAIL.fullmatch(address.strip().removesuffix(">")):
+        return True
+    name = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", name).strip(" \t.*_`!?,;:")
+    # A signature must be just a name, not a sentence mentioning a tool.
+    return bool(AGENT.search(name) if credit else AGENT.fullmatch(name))
 
 
 def has_credit(text: str) -> bool:
+    fence = ""
     for line in text.splitlines():
-        match = CREDIT.match(line)
-        if match and AGENT.search(match[1]):
+        if marker := FENCE.match(line):
+            if not fence:
+                fence = marker[1]
+            elif marker[1].startswith(fence) and not marker[2].strip():
+                fence = ""
+        elif not fence and is_agent_credit(line):
             return True
     return False
 
