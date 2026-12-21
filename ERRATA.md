@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a repeated row, another product's table, or a row that is not one result: a range, a bound or an approximate value is one, kept with its ends.
 
-1360 values held back from 383 filaments' sheets: 50 failed a check, 14 doubted by its reader, 1296 excluded by a rule. 82 sheets held back whole, and 27 not fetched or read.
+1392 values held back from 388 filaments' sheets: 50 failed a check, 14 doubted by its reader, 1328 excluded by a rule. 79 sheets held back whole, and 21 not fetched or read.
 
 ## Summary
 
@@ -16,7 +16,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 | Why | Kind | Values | Makers |
 |---|---|---:|---:|
-| not one result: a value without its unit, or cells the sheet runs together | `excluded_by_rule` | 571 | 32 |
+| not one result: a value without its unit, or cells the sheet runs together | `excluded_by_rule` | 603 | 32 |
 | repeated: the sheet's first result for it is kept | `excluded_by_rule` | 173 | 17 |
 | it depends on its test piece, neither the sheet nor its row says the piece was printed, and its numbers cannot be told apart | `excluded_by_rule` | 128 | 3 |
 | Vertical xz: Prusa's vertical pieces stand on their edge, still loaded along their layers, so not Z | `excluded_by_rule` | 98 | 1 |
@@ -84,24 +84,24 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [AURAPOL](#aurapol) | 1 | 0 | 0 | 1 | 1 | 0 |
 | [Bambu Lab](#bambu-lab) | 5 | 1 | 0 | 4 | 2 | 0 |
 | [Devil Design](#devil-design) | 1 | 0 | 0 | 1 | 2 | 0 |
-| [ELEGOO](#elegoo) | 9 | 0 | 0 | 9 | 1 | 8 |
+| [ELEGOO](#elegoo) | 9 | 0 | 0 | 9 | 1 | 9 |
 | [Eryone](#eryone) | 62 | 6 | 0 | 56 | 13 | 0 |
 | [eSUN](#esun) | 42 | 2 | 0 | 40 | 0 | 0 |
 | [extrudr](#extrudr) | 36 | 3 | 0 | 33 | 0 | 0 |
-| [Fiberlogy](#fiberlogy) | 21 | 3 | 0 | 18 | 7 | 0 |
+| [Fiberlogy](#fiberlogy) | 26 | 3 | 0 | 23 | 1 | 0 |
 | [Fiberon](#fiberon) | 68 | 0 | 0 | 68 | 0 | 0 |
 | [FiberThree](#fiberthree) | 33 | 0 | 0 | 33 | 0 | 2 |
 | [Filamentive](#filamentive) | 5 | 1 | 0 | 4 | 1 | 0 |
 | [Filamentworld](#filamentworld) | 5 | 1 | 0 | 4 | 1 | 0 |
 | [Fillamentum](#fillamentum) | 28 | 0 | 0 | 28 | 0 | 0 |
-| [FormFutura](#formfutura) | 176 | 6 | 0 | 170 | 4 | 0 |
+| [FormFutura](#formfutura) | 203 | 6 | 0 | 197 | 0 | 0 |
 | [Francofil](#francofil) | 0 | 0 | 0 | 0 | 1 | 0 |
 | [Inslogic](#inslogic) | 2 | 0 | 0 | 2 | 0 | 0 |
 | [kexcelled](#kexcelled) | 16 | 0 | 0 | 16 | 0 | 0 |
 | [MatterHackers](#matterhackers) | 8 | 0 | 0 | 8 | 3 | 0 |
 | [Nebula](#nebula) | 100 | 0 | 0 | 100 | 0 | 0 |
 | [NinjaTek](#ninjatek) | 2 | 0 | 0 | 2 | 1 | 0 |
-| [Nobufil](#nobufil) | 1 | 0 | 0 | 1 | 0 | 7 |
+| [Nobufil](#nobufil) | 1 | 0 | 0 | 1 | 7 | 0 |
 | [NOVTAU](#novtau) | 5 | 0 | 0 | 5 | 0 | 0 |
 | [Overture](#overture) | 72 | 0 | 14 | 58 | 1 | 0 |
 | [Panchroma](#panchroma) | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -1135,6 +1135,18 @@ From <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_FIBERFLEX30D_TDS.pdf> 
 |---|---|---|---|---|---|
 | tensile\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Tensile Strength: @ Break ASTM D638 MPa 22 @ 5% Strain ASTM D638 MPa 1 @ 10% Strain ASTM D638 MPa 2 |
 
+#### TPU FiberFlex 40D
+
+From <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_FIBERFLEX40D_TDS.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| — | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Shore A ASTM � - 91 |
+| — | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Shore D ASTM � - 40 |
+| — | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Shore D 15s ASTM � - 37 |
+| tensile\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Tensile Strength: @ Break ASTM D638 MPa 28 @ 5% Strain ASTM D638 MPa 2 @ 10% Strain ASTM D638 MPa 4 |
+| melting\_temperature | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melting Temperature Tm ASTM D3418 °C 157 Tear Strength ASTM D1004 kN/m 115 Fioerlogy TECHNICAL DATA SHEET CHEMICAL RESISTANCE: Chemical Rating Chemical Rating Acetaldehyde Gasoline Acetic acid Glycerin Acetone Fair n-Hexane Acetylene Hydrazine Amine Hydrochloric acid Poor Aniline Poor Isopropyl alcohol ASTM oil No. 1 Iso-octane ASTM oil No. 3 m-Cresol ASTM ref. fuel A Methyl alcohol ASTM ref. fuel B Methyl ethyl ketone ASTM ref. fuel C Poor Methylene chloride Benzene Fair Naphthalene Fair Butane Nitric acid Butyl acetate Fair o-Chlorophenol Carbon monoxide Perchlorethylene Carbon tetrachloride Poor Petroleum ether Chlorobenzene Phenol Chloroform Potassium hydroxide Good Chlorosulfonic acid Poor Sea water Chloric acid Good Silicone grease Cresol Poor NaCl satd. water Cyclohexane Good Sodium hydroxide Good Dimethyl formamide Fair Steam (100°C) Fair � Sulfuric acid 5% Good Ethyl acetate Fair Sulfuric acid 10% Fair Ethyl alcohol Sulfuric acid 50% “Soluble Ethylene chloride THF Fair Ethylene dichloride Toluene Fair Ethylene glycol Trichloroethane Se Ethylene oxide Triethanolamine Formaldehyde Fair Water Formic acid Fair Water (100°C) Fair Freon Xylene Good |
+
 ### Fiberon
 
 #### PA12-CF10
@@ -1482,6 +1494,20 @@ From <https://fillamentum.com/wp-content/uploads/2020/10/Technical-Data-Sheet_PL
 
 ### FormFutura
 
+#### ABSpro
+
+From <https://www.formfutura.com/web/content/254657?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Density |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Impact strenght 33 kgcm/cm ASTM D256 Izod notched 23°C |
+| tensile\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Tensile strenght at break |
+| tensile\_modulus | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Tensile modulus |
+| elongation\_at\_yield | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Elongation at yield |
+| melting\_temperature | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melting temperature |
+| glass\_transition | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Glass transition temperature |
+
 #### ABSpro Flame Retardant
 
 From <https://www.formfutura.com/web/content/254655?download=true> (`maker`).
@@ -1616,6 +1642,20 @@ From <https://www.formfutura.com/web/content/256494?download=true> (`maker`).
 |---|---|---|---|---|---|
 | heat\_deflection | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | HDT 77°C ISO 306 |
 
+#### EasyFil ABS
+
+From <https://www.formfutura.com/web/content/256508?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Density |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Impact strenght 33 kgcm/cm ASTM D256 Izod notched 23°C |
+| tensile\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Tensile strenght at break |
+| tensile\_modulus | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Tensile modulus |
+| elongation\_at\_yield | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Elongation at yield |
+| melting\_temperature | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melting temperature |
+| glass\_transition | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Glass transition temperature |
+
 #### EasyFil ABS - Glow in the Dark
 
 From <https://www.formfutura.com/web/content/256509?download=true> (`maker`).
@@ -1643,6 +1683,19 @@ From <https://www.formfutura.com/web/content/256521?download=true> (`maker`).
 | vicat\_softening | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Vicat softening temperature |
 | tensile\_modulus | — | 3.5 MPa | `failed_check` | 3.5 MPa is below any rigid plastic's modulus, and PLA is not an elastomer | Tensile modulus 3,5 MPa ASTM D882 |
 | flexural\_modulus | — | 3.8 MPa | `failed_check` | 3.8 MPa is below any rigid plastic's modulus, and PLA is not an elastomer | Flexural modulus 3,8 MPa ASTM D790 |
+
+#### EasyFil HIPS
+
+From <https://www.formfutura.com/web/content/256512?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Specific gravity |
+| tensile\_modulus | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Tensile modulus |
+| elongation\_at\_yield | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Elongation at yield |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Elongation at break |
+| melting\_temperature | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melting temperature |
+| glass\_transition | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Glass transition temperature |
 
 #### EasyWood
 
@@ -1908,6 +1961,20 @@ From <https://www.formfutura.com/web/content/256624?download=true> (`maker`).
 | elongation\_at\_break | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Elongation at break |
 | flexural\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Flexural strenght |
 | flexural\_modulus | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Flexural modulus |
+| melting\_temperature | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melting temperature |
+| vicat\_softening | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Vicat softening temperature |
+| glass\_transition | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Glass transition temperature |
+
+#### ReForm - rPET
+
+From <https://www.formfutura.com/web/content/256630?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Density |
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melt flow rate |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Impact strenght 101 J/m ISO D256 Izod notched 23°C |
+| tensile\_modulus | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Tensile modulus |
 | melting\_temperature | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melting temperature |
 | vicat\_softening | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Vicat softening temperature |
 | glass\_transition | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Glass transition temperature |
@@ -4341,13 +4408,7 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 
 | Filament | Sheet | Why |
 |---|---|---|
-| ABS PLUS | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_ABSPLUS_TDS.pdf> | no text layer (its text is an image); held back |
-| ASA | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_ASA_TDS.pdf> | no text layer (its text is an image); held back |
-| EASY ABS | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_EASYABS_TDS.pdf> | no text layer (its text is an image); held back |
-| Gf10 GF PCTG | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_PCTGGF_TDS.pdf> | no text layer (its text is an image); held back |
-| HS Clear High Speed PLA | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_HSPLACLEAR_TDS.pdf> | no text layer (its text is an image); held back |
-| PCTG | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_PCTG_TDS.pdf> | no text layer (its text is an image); held back |
-| TPU FiberFlex 40D | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_FIBERFLEX40D_TDS.pdf> | no text layer (its text is an image); held back |
+| HS Clear High Speed PLA | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_HSPLACLEAR_TDS.pdf> | the sheet is for "Fiberlogy HS PLA CLEAR"; held back |
 
 ### Filamentive
 
@@ -4360,15 +4421,6 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | Filament | Sheet | Why |
 |---|---|---|
 | Metallic Silk PETG | <https://filamentworld.de/fact-sheets/Filamentworld_PETG_Datenblatt.pdf> | the sheet is for "PETG"; held back |
-
-### FormFutura
-
-| Filament | Sheet | Why |
-|---|---|---|
-| ABSpro | <https://www.formfutura.com/web/content/254657?download=true> | no text layer (its text is an image); held back |
-| EasyFil ABS | <https://www.formfutura.com/web/content/256508?download=true> | no text layer (its text is an image); held back |
-| EasyFil HIPS | <https://www.formfutura.com/web/content/256512?download=true> | no text layer (its text is an image); held back |
-| ReForm - rPET | <https://www.formfutura.com/web/content/256630?download=true> | no text layer (its text is an image); held back |
 
 ### Francofil
 
@@ -4389,6 +4441,18 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | Filament | Sheet | Why |
 |---|---|---|
 | TPU | <https://ninjatek.com/wp-content/uploads/TDS_EEL-Revision1_26-06_V1.pdf> | not a template this reader knows; held back |
+
+### Nobufil
+
+| Filament | Sheet | Why |
+|---|---|---|
+| Glow ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | the sheet is for "ABSx"; held back |
+| Glow PETG | <https://www.nobufil.com/_files/ugd/c9047f_bfc04fd990cb4d21a3805af1e1a2dd78.pdf> | the sheet is for "PETG"; held back |
+| X Astro ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | the sheet is for "ABSx"; held back |
+| X Candy ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | the sheet is for "ABSx"; held back |
+| X Industrial ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | the sheet is for "ABSx"; held back |
+| X Matt Matte ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | the sheet is for "ABSx"; held back |
+| X Neon ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | the sheet is for "ABSx"; held back |
 
 ### Overture
 
@@ -4506,6 +4570,7 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 |---|---|---|---|
 | Galaxy PLA | <https://eu.elegoo.com/products/galaxy-pla-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/galaxy-pla-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
 | PAHT-CF | <https://eu.elegoo.com/products/paht-cf-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/paht-cf-filament-1-75mm-colored-1kg on 2026-12-14 are kept |
+| PETG | <https://eu.elegoo.com/products/orangestorm-giga-large-3kg-filament> | `not_fetched` | not fetched: HTTP 429 after 3 tries (retry-after 60, cf-ray a6d7e892d9acca19-ORD, x-request-id eadc0a52-ae6f-4157-8179-32ed8c302750-1797866821); its site is not asked again this run |
 | PLA Plus | <https://eu.elegoo.com/products/elegoo-pla-plus-3d-printer-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/elegoo-pla-plus-3d-printer-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
 | PLA Wood | <https://eu.elegoo.com/products/pla-wood> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/pla-wood on 2026-12-14 are kept |
 | RAPID PETG | <https://eu.elegoo.com/products/rapid-petg-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/rapid-petg-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
@@ -4517,17 +4582,5 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 
 | Filament | Sheet | Kind | Why |
 |---|---|---|---|
-| F3 GF | <http://fiberthree.com/downloads/tdb/filaments/TDS_F3_PLA_GF_English_vers12_2024.pdf> | `not_fetched` | not fetched: timed out |
-| F3 PA Pure Lite | <http://fiberthree.com/downloads/tdb/filaments/TDS_F3_PA_Pure_Lite_English_vers12_2024.pdf> | `not_fetched` | not fetched: timed out |
-
-### Nobufil
-
-| Filament | Sheet | Kind | Why |
-|---|---|---|---|
-| Glow ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | `not_fetched` | not fetched: HTTP 301, a redirect to \<https://0c750ed7-d5ea-47bd-8313-4b5f8e3e53da.filesusr.com/ugd/c9047f\_2108dd4236f84f0c867d0881177428ec.pdf\>, another site; not followed |
-| Glow PETG | <https://www.nobufil.com/_files/ugd/c9047f_bfc04fd990cb4d21a3805af1e1a2dd78.pdf> | `not_fetched` | not fetched: HTTP 301, a redirect to \<https://0c750ed7-d5ea-47bd-8313-4b5f8e3e53da.filesusr.com/ugd/c9047f\_bfc04fd990cb4d21a3805af1e1a2dd78.pdf\>, another site; not followed |
-| X Astro ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | `not_fetched` | not fetched: HTTP 301, a redirect to \<https://0c750ed7-d5ea-47bd-8313-4b5f8e3e53da.filesusr.com/ugd/c9047f\_2108dd4236f84f0c867d0881177428ec.pdf\>, another site; not followed |
-| X Candy ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | `not_fetched` | not fetched: HTTP 301, a redirect to \<https://0c750ed7-d5ea-47bd-8313-4b5f8e3e53da.filesusr.com/ugd/c9047f\_2108dd4236f84f0c867d0881177428ec.pdf\>, another site; not followed |
-| X Industrial ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | `not_fetched` | not fetched: HTTP 301, a redirect to \<https://0c750ed7-d5ea-47bd-8313-4b5f8e3e53da.filesusr.com/ugd/c9047f\_2108dd4236f84f0c867d0881177428ec.pdf\>, another site; not followed |
-| X Matt Matte ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | `not_fetched` | not fetched: HTTP 301, a redirect to \<https://0c750ed7-d5ea-47bd-8313-4b5f8e3e53da.filesusr.com/ugd/c9047f\_2108dd4236f84f0c867d0881177428ec.pdf\>, another site; not followed |
-| X Neon ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | `not_fetched` | not fetched: HTTP 301, a redirect to \<https://0c750ed7-d5ea-47bd-8313-4b5f8e3e53da.filesusr.com/ugd/c9047f\_2108dd4236f84f0c867d0881177428ec.pdf\>, another site; not followed |
+| F3 GF | <http://fiberthree.com/downloads/tdb/filaments/TDS_F3_PLA_GF_English_vers12_2024.pdf> | `not_fetched` | not fetched: HTTP 404 |
+| F3 PA Pure Lite | <http://fiberthree.com/downloads/tdb/filaments/TDS_F3_PA_Pure_Lite_English_vers12_2024.pdf> | `not_fetched` | not fetched: HTTP 404 |
