@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a repeated row, another product's table, or a row that is not one result: a range, a bound or an approximate value is one, kept with its ends.
 
-1310 values held back from 371 filaments' sheets: 44 failed a check, 14 doubted by its reader, 1252 excluded by a rule. 90 sheets held back whole, and 27 not fetched or read.
+1360 values held back from 383 filaments' sheets: 50 failed a check, 14 doubted by its reader, 1296 excluded by a rule. 82 sheets held back whole, and 27 not fetched or read.
 
 ## Summary
 
@@ -16,7 +16,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 | Why | Kind | Values | Makers |
 |---|---|---:|---:|
-| not one result: a value without its unit, or cells the sheet runs together | `excluded_by_rule` | 534 | 32 |
+| not one result: a value without its unit, or cells the sheet runs together | `excluded_by_rule` | 571 | 32 |
 | repeated: the sheet's first result for it is kept | `excluded_by_rule` | 173 | 17 |
 | it depends on its test piece, neither the sheet nor its row says the piece was printed, and its numbers cannot be told apart | `excluded_by_rule` | 128 | 3 |
 | Vertical xz: Prusa's vertical pieces stand on their edge, still loaded along their layers, so not Z | `excluded_by_rule` | 98 | 1 |
@@ -26,18 +26,18 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | a density given as a range, a bound or an approximate value, where the records keep one | `excluded_by_rule` | 21 | 13 |
 | a heat deflection whose load only a footnote gives, which its quote cannot be checked with | `excluded_by_rule` | 18 | 3 |
 | it depends on its test piece, and the sheet's results come from moulded and printed pieces without saying which | `excluded_by_rule` | 16 | 1 |
+| the row does not say whether its pieces were notched | `excluded_by_rule` | 15 | 1 |
 | it depends on its test piece, and its reader doubts the sheet's word that they were printed: at N °C, outside the N–N °C it recommends | `doubted` | 14 | 1 |
 | the sheet gives it as approximate | `excluded_by_rule` | 14 | 1 |
 | one of two results, of pieces printed at different temperatures | `excluded_by_rule` | 13 | 1 |
+| N MPa is below any rigid plastic's modulus, and PLA is not an elastomer | `failed_check` | 12 | 3 |
 | the sheet says a value is the base material's unless it says otherwise, and its row does not | `excluded_by_rule` | 12 | 1 |
 | a second flat orientation: the catalog keeps XY's | `excluded_by_rule` | 11 | 2 |
 | from the sheet's (Carbon Fiber) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
 | from the sheet's (Other filament) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
 | from the sheet's (Transparent) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
-| a property should be in kJ/m2, not J/m | `failed_check` | 9 | 5 |
-| N MPa is below any rigid plastic's modulus, and PLA is not an elastomer | `failed_check` | 8 | 2 |
+| a property should be in kJ/m2, not J/m | `failed_check` | 10 | 5 |
 | printed on edge (X,Z-axis): the flat pieces' result is kept as X-Y | `excluded_by_rule` | 8 | 1 |
-| the row does not say whether its pieces were notched | `excluded_by_rule` | 8 | 1 |
 | a property should be in %, not MPa | `failed_check` | 7 | 3 |
 | an impact strength at a low temperature, which the catalog has no place for | `excluded_by_rule` | 7 | 2 |
 | from the sheet's (Wet Status) table: the dry results are read | `excluded_by_rule` | 7 | 1 |
@@ -55,6 +55,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | N MPa is above any unfilled TPU's modulus, and nothing says it is filled | `failed_check` | 2 | 2 |
 | ± N is larger than the value | `failed_check` | 2 | 2 |
 | N % is outside N to N | `failed_check` | 1 | 1 |
+| N MPa is above any unfilled ABS's modulus, and nothing says it is filled | `failed_check` | 1 | 1 |
 | N MPa is above any unfilled PC's modulus, and nothing says it is filled | `failed_check` | 1 | 1 |
 | N MPa is below any rigid plastic's modulus, and ABS is not an elastomer | `failed_check` | 1 | 1 |
 | N MPa is below any rigid plastic's modulus, and PCTG is not an elastomer | `failed_check` | 1 | 1 |
@@ -87,13 +88,13 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [Eryone](#eryone) | 62 | 6 | 0 | 56 | 13 | 0 |
 | [eSUN](#esun) | 42 | 2 | 0 | 40 | 0 | 0 |
 | [extrudr](#extrudr) | 36 | 3 | 0 | 33 | 0 | 0 |
-| [Fiberlogy](#fiberlogy) | 19 | 2 | 0 | 17 | 11 | 0 |
+| [Fiberlogy](#fiberlogy) | 21 | 3 | 0 | 18 | 7 | 0 |
 | [Fiberon](#fiberon) | 68 | 0 | 0 | 68 | 0 | 0 |
 | [FiberThree](#fiberthree) | 33 | 0 | 0 | 33 | 0 | 2 |
 | [Filamentive](#filamentive) | 5 | 1 | 0 | 4 | 1 | 0 |
 | [Filamentworld](#filamentworld) | 5 | 1 | 0 | 4 | 1 | 0 |
 | [Fillamentum](#fillamentum) | 28 | 0 | 0 | 28 | 0 | 0 |
-| [FormFutura](#formfutura) | 136 | 1 | 0 | 135 | 9 | 0 |
+| [FormFutura](#formfutura) | 176 | 6 | 0 | 170 | 4 | 0 |
 | [Francofil](#francofil) | 0 | 0 | 0 | 0 | 1 | 0 |
 | [Inslogic](#inslogic) | 2 | 0 | 0 | 2 | 0 | 0 |
 | [kexcelled](#kexcelled) | 16 | 0 | 0 | 16 | 0 | 0 |
@@ -118,7 +119,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [ROSA3D Filaments](#rosa3d-filaments) | 56 | 3 | 0 | 53 | 0 | 0 |
 | [Siddament](#siddament) | 14 | 0 | 0 | 14 | 8 | 0 |
 | [Siraya Tech](#siraya-tech) | 56 | 1 | 0 | 55 | 0 | 0 |
-| [Snapmaker](#snapmaker) | 19 | 0 | 0 | 19 | 0 | 0 |
+| [Snapmaker](#snapmaker) | 27 | 0 | 0 | 27 | 1 | 0 |
 | [Spectrum](#spectrum) | 114 | 8 | 0 | 106 | 0 | 0 |
 | [SUNLU](#sunlu) | 1 | 0 | 0 | 1 | 1 | 0 |
 | [The Filament](#the-filament) | 8 | 0 | 0 | 8 | 0 | 0 |
@@ -1094,6 +1095,22 @@ From <https://fiberlogy.com/app/uploads/2026/08/FIBERLOGY_PP_TDS.pdf> (`maker`).
 | vicat\_softening | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Vicat Softening Temperature ISO 306 A 120 °C 110 |
 | vicat\_softening | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Vicat Softening Temperature ISO 306 B 120 °C 49 |
 
+#### R ABS
+
+From <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_RABS_TDS.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| elongation\_at\_yield | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Elongation @ Yield ISO 527 % � |
+
+#### R PLA
+
+From <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_RPLA_TDS.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| izod\_impact\_strength\_notched | — | 16 J/m | `failed_check` | izod\_impact\_strength\_notched should be in kJ/m2, not J/m | Izod Impact Strength (Notched) @ 23°C ASTM D256 J/m 16 |
+
 #### Refill R ABS
 
 From <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_RABS_TDS.pdf> (`maker`).
@@ -1465,6 +1482,21 @@ From <https://fillamentum.com/wp-content/uploads/2020/10/Technical-Data-Sheet_PL
 
 ### FormFutura
 
+#### ABSpro Flame Retardant
+
+From <https://www.formfutura.com/web/content/254655?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Density |
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melt flow rate |
+| tensile\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Tensile strenght at break |
+| elongation\_at\_yield | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Elongation at yield |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Elongation at break |
+| flexural\_modulus | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Flexural modulus |
+| melting\_temperature | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melting temperature |
+| glass\_transition | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Glass transition temperature |
+
 #### ASA ApolloX
 
 From <https://www.formfutura.com/web/content/256142?download=true> (`maker`).
@@ -1598,6 +1630,20 @@ From <https://www.formfutura.com/web/content/256509?download=true> (`maker`).
 | melting\_temperature | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melting temperature |
 | glass\_transition | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Glass transition temperature |
 
+#### EasyFil ePLA
+
+From <https://www.formfutura.com/web/content/256521?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Density |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Impact strenght 16 J/m ASTM D256 Izod notched 23°C |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Elongation at break |
+| melting\_temperature | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melting temperature |
+| vicat\_softening | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Vicat softening temperature |
+| tensile\_modulus | — | 3.5 MPa | `failed_check` | 3.5 MPa is below any rigid plastic's modulus, and PLA is not an elastomer | Tensile modulus 3,5 MPa ASTM D882 |
+| flexural\_modulus | — | 3.8 MPa | `failed_check` | 3.8 MPa is below any rigid plastic's modulus, and PLA is not an elastomer | Flexural modulus 3,8 MPa ASTM D790 |
+
 #### EasyWood
 
 From <https://www.formfutura.com/web/content/256523?download=true> (`maker`).
@@ -1613,6 +1659,20 @@ From <https://www.formfutura.com/web/content/256523?download=true> (`maker`).
 | heat\_deflection | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Heat deflection temperature |
 | vicat\_softening | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Vicat softening temperature |
 | glass\_transition | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Glass transition temperature |
+
+#### Galaxy PLA
+
+From <https://www.formfutura.com/web/content/256560?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Density |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Impact strenght 16 J/m ASTM D256 Izod notched 23°C |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Elongation at break |
+| melting\_temperature | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melting temperature |
+| vicat\_softening | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Vicat softening temperature |
+| tensile\_modulus | — | 3.5 MPa | `failed_check` | 3.5 MPa is below any rigid plastic's modulus, and PLA is not an elastomer | Tensile modulus 3,5 MPa ASTM D882 |
+| flexural\_modulus | — | 3.8 MPa | `failed_check` | 3.8 MPa is below any rigid plastic's modulus, and PLA is not an elastomer | Flexural modulus 3,8 MPa ASTM D790 |
 
 #### Hdglass
 
@@ -1835,6 +1895,23 @@ From <https://www.formfutura.com/web/content/256619?download=true> (`maker`).
 |---|---|---|---|---|---|
 | heat\_deflection | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | HDT-B 74°C - |
 
+#### ReFill PETG
+
+From <https://www.formfutura.com/web/content/256624?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Specific gravity |
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melt flow rate |
+| tensile\_strength\_yield | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Tensile strenght at yield |
+| elongation\_at\_yield | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Elongation at yield |
+| elongation\_at\_break | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Elongation at break |
+| flexural\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Flexural strenght |
+| flexural\_modulus | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Flexural modulus |
+| melting\_temperature | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melting temperature |
+| vicat\_softening | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Vicat softening temperature |
+| glass\_transition | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Glass transition temperature |
+
 #### ReForm - rTitan
 
 From <https://www.formfutura.com/web/content/256633?download=true> (`maker`).
@@ -1873,6 +1950,21 @@ From <https://www.formfutura.com/web/content/256639?download=true> (`maker`).
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | water\_absorption | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Moisture Absortpion (23 ºC / 50% r.h.) 2% ISO 62 |
+
+#### TitanX
+
+From <https://www.formfutura.com/web/content/256648?download=true> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Density |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Impact strenght 33 kgcm/cm ASTM D256 Izod notched 23°C |
+| tensile\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Tensile strenght at break |
+| tensile\_modulus | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Tensile modulus |
+| elongation\_at\_yield | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Elongation at yield |
+| melting\_temperature | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melting temperature |
+| glass\_transition | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Glass transition temperature |
+| flexural\_modulus | — | 25000 MPa | `failed_check` | 25000 MPa is above any unfilled ABS's modulus, and nothing says it is filled | Flexural modulus 25000 MPa ASTM D790 |
 
 ### Inslogic
 
@@ -3529,6 +3621,23 @@ From <https://siraya.tech/pages/roamr-tpu-air-hr-85a-tds> (`maker`).
 
 ### Snapmaker
 
+#### ASA
+
+From <https://s3.us-west-2.amazonaws.com/snapmaker.com/download/manual/Snapmaker+ASA+Technical+Data+Sheet+V1.0.1.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| impact\_strength | Z | — | `excluded_by_rule` | the row does not say whether its pieces were notched | Impact Strength (Z) ISO 179, GB/T 1043 6.7 ± 1.4 kJ/m² |
+
+#### PEBA 90A
+
+From <https://s3.us-west-2.amazonaws.com/snapmaker.com/download/manual/Snapmaker+PEBA+90A+Technical+Data+Sheet-V1.0.0.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| melt\_flow\_rate | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Melt Index 210°C, 2.16 kg 8 g-16 g/10 min |
+| impact\_strength | Z | — | `excluded_by_rule` | the row does not say whether its pieces were notched | Impact Strength (Z) ISO 179, GB/T 1043 N/A Maximum Resilience ASTM D2632 65%-70% DIN Abrasion\* ISO 4649 \< 50 mm³ |
+
 #### PETG HF
 
 From <https://s3.us-west-2.amazonaws.com/snapmaker.com/download/manual/Snapmaker+PETG+HF+Technical+Data+Sheet+V1.0.0.pdf> (`maker`).
@@ -3538,13 +3647,39 @@ From <https://s3.us-west-2.amazonaws.com/snapmaker.com/download/manual/Snapmaker
 | impact\_strength | X-Y | 20.24 ± 3.95 kJ/m2 | `excluded_by_rule` | the unnotched result beside the notched one: only the notched result is read | Impact Strength (X-Y) ISO 179, GB/T 1043 4.95 ± 0.55 kJ/m² (Notched); 20.24 ± 3.95 kJ/m² |
 | impact\_strength | Z | — | `excluded_by_rule` | the row does not say whether its pieces were notched | Impact Strength (Z) ISO 179, GB/T 1043 15.74 ± 3.91 kJ/m² |
 
-#### PLA Full Spectrum
+#### PETG-CF
+
+From <https://s3.us-west-2.amazonaws.com/snapmaker.com/download/manual/Snapmaker+PETG-CF+Technical+Data+Sheet+V1.0.0.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| impact\_strength | X-Y | — | `excluded_by_rule` | the row does not say whether its pieces were notched | Impact Strength (X-Y) ISO 179, GB/T 1043 30.91 ± 2.12 kJ/m² |
+| impact\_strength | Z | — | `excluded_by_rule` | the row does not say whether its pieces were notched | Impact Strength (Z) ISO 179, GB/T 1043 8.71 ± 1.51 kJ/m² |
+
+#### PLA Full Spectrum (Gray Edition)
 
 From <https://s3.us-west-2.amazonaws.com/snapmaker.com/download/manual/Snapmaker+PLA+Full+Spectrum+Filament+Bundle+Technical+Data+Sheet+V1.0.0.pdf> (`maker`).
 
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | impact\_strength | X-Y | — | `excluded_by_rule` | the row does not say whether its pieces were notched | Impact Strength (X-Y) ISO 179, GB/T 1043 3.3 ± 0.2 kJ/m² |
+
+#### PLA Glow
+
+From <https://s3.us-west-2.amazonaws.com/snapmaker.com/download/manual/Snapmaker+PLA+Glow+Technical+Data+Sheet+V1.0.2.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| impact\_strength | X-Y | — | `excluded_by_rule` | the row does not say whether its pieces were notched | Impact Strength (X-Y) ISO 179, GB/T 1043 30.1 ± 1.2 kJ/m² |
+| impact\_strength | Z | — | `excluded_by_rule` | the row does not say whether its pieces were notched | Impact Strength (Z) ISO 179, GB/T 1043 18.3 ± 0.9 kJ/m² (continued) |
+
+#### PLA Rainbow
+
+From <https://s3.us-west-2.amazonaws.com/snapmaker.com/download/manual/Snapmaker+PLA+Rainbow+Filament+Technical+Data+Sheet+V1.0.0.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| impact\_strength | X-Y | — | `excluded_by_rule` | the row does not say whether its pieces were notched | Impact Strength (X-Y) ISO 179, GB/T 1043 6.7±0.5kJ/m² |
 
 #### Silk Dual-Color PLA
 
@@ -4210,12 +4345,8 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | ASA | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_ASA_TDS.pdf> | no text layer (its text is an image); held back |
 | EASY ABS | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_EASYABS_TDS.pdf> | no text layer (its text is an image); held back |
 | Gf10 GF PCTG | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_PCTGGF_TDS.pdf> | no text layer (its text is an image); held back |
-| HIPS | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_HIPS_TDS.pdf> | no text layer (its text is an image); held back |
 | HS Clear High Speed PLA | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_HSPLACLEAR_TDS.pdf> | no text layer (its text is an image); held back |
 | PCTG | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_PCTG_TDS.pdf> | no text layer (its text is an image); held back |
-| PCTG CF | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_PCTGCF_TDS.pdf> | no text layer (its text is an image); held back |
-| R ABS | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_RABS_TDS.pdf> | no text layer (its text is an image); held back |
-| R PLA | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_RPLA_TDS.pdf> | no text layer (its text is an image); held back |
 | TPU FiberFlex 40D | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_FIBERFLEX40D_TDS.pdf> | no text layer (its text is an image); held back |
 
 ### Filamentive
@@ -4235,14 +4366,9 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | Filament | Sheet | Why |
 |---|---|---|
 | ABSpro | <https://www.formfutura.com/web/content/254657?download=true> | no text layer (its text is an image); held back |
-| ABSpro Flame Retardant | <https://www.formfutura.com/web/content/254655?download=true> | no text layer (its text is an image); held back |
 | EasyFil ABS | <https://www.formfutura.com/web/content/256508?download=true> | no text layer (its text is an image); held back |
-| EasyFil ePLA | <https://www.formfutura.com/web/content/256521?download=true> | no text layer (its text is an image); held back |
 | EasyFil HIPS | <https://www.formfutura.com/web/content/256512?download=true> | no text layer (its text is an image); held back |
-| Galaxy PLA | <https://www.formfutura.com/web/content/256560?download=true> | no text layer (its text is an image); held back |
-| ReFill PETG | <https://www.formfutura.com/web/content/256624?download=true> | no text layer (its text is an image); held back |
 | ReForm - rPET | <https://www.formfutura.com/web/content/256630?download=true> | no text layer (its text is an image); held back |
-| TitanX | <https://www.formfutura.com/web/content/256648?download=true> | no text layer (its text is an image); held back |
 
 ### Francofil
 
@@ -4337,6 +4463,12 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | TPU 95A HF V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_TPU95A_TDS.pdf?v=1779204094> | the sheet is for "TPU95A"; held back |
 | Translucent PETG | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_PETG_Datasheet_6d5961c9-850a-4f4f-a603-9268ed02ab7b.pdf?v=1777571362> | the sheet is for "PETG"; held back |
 | Translucent PETG V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_PLUS__TDS.pdf?v=1779204062> | the sheet is for "PETG+"; held back |
+
+### Snapmaker
+
+| Filament | Sheet | Why |
+|---|---|---|
+| SnapSpeed PLA CMYK Lithophane Filament Bundle | <https://s3.us-west-2.amazonaws.com/snapmaker.com/download/manual/SnapSpeed+PLA+CMYK+Lithophane+Filament+Bundle+Technical+Data+Sheet+V1.0.1.pdf> | not a template this reader knows; held back |
 
 ### SUNLU
 
