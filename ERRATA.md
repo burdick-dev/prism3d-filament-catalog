@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a repeated row, another product's table, or a row that is not one result: a range, a bound or an approximate value is one, kept with its ends.
 
-1392 values held back from 388 filaments' sheets: 50 failed a check, 14 doubted by its reader, 1328 excluded by a rule. 79 sheets held back whole, and 21 not fetched or read.
+1390 values held back from 387 filaments' sheets: 50 failed a check, 14 doubted by its reader, 1326 excluded by a rule. 79 sheets held back whole, and 20 not fetched or read.
 
 ## Summary
 
@@ -42,11 +42,11 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | an impact strength at a low temperature, which the catalog has no place for | `excluded_by_rule` | 7 | 2 |
 | from the sheet's (Wet Status) table: the dry results are read | `excluded_by_rule` | 7 | 1 |
 | "Maximum force", the flexural strength only by the table it is in | `excluded_by_rule` | 6 | 1 |
-| it depends on its test piece, and neither the sheet nor its row says the piece was printed | `excluded_by_rule` | 6 | 1 |
 | its label names one test and its standard another | `excluded_by_rule` | 6 | 1 |
 | both directions, each a range and its average, in one row: not read | `excluded_by_rule` | 5 | 1 |
 | an impact strength in J/m, per metre of notch, where the catalog keeps kJ/m2 | `excluded_by_rule` | 4 | 1 |
 | an impact test below room temperature: the catalog keeps the one at N °C | `excluded_by_rule` | 4 | 1 |
+| it depends on its test piece, and neither the sheet nor its row says the piece was printed | `excluded_by_rule` | 4 | 1 |
 | pieces printed along YX, on their edge, a direction the catalog has no place for | `excluded_by_rule` | 4 | 1 |
 | N MPa is outside N to N | `failed_check` | 3 | 3 |
 | a property should be in g/10 min, not g/cm³ | `failed_check` | 3 | 2 |
@@ -84,7 +84,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [AURAPOL](#aurapol) | 1 | 0 | 0 | 1 | 1 | 0 |
 | [Bambu Lab](#bambu-lab) | 5 | 1 | 0 | 4 | 2 | 0 |
 | [Devil Design](#devil-design) | 1 | 0 | 0 | 1 | 2 | 0 |
-| [ELEGOO](#elegoo) | 9 | 0 | 0 | 9 | 1 | 9 |
+| [ELEGOO](#elegoo) | 7 | 0 | 0 | 7 | 1 | 8 |
 | [Eryone](#eryone) | 62 | 6 | 0 | 56 | 13 | 0 |
 | [eSUN](#esun) | 42 | 2 | 0 | 40 | 0 | 0 |
 | [extrudr](#extrudr) | 36 | 3 | 0 | 33 | 0 | 0 |
@@ -370,15 +370,6 @@ From <https://eu.elegoo.com/products/paht-cf-filament-1-75mm-colored-1kg> (`make
 |---|---|---|---|---|---|
 | vicat\_softening | — | 225 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 225 °C |
 | heat\_deflection\_045 | — | 194 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 194 °C |
-
-#### PLA Wood
-
-From <https://eu.elegoo.com/products/pla-wood> (`maker`).
-
-| Property | Direction | Value | Kind | Why | Quote |
-|---|---|---|---|---|---|
-| vicat\_softening | — | 60 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 60 °C |
-| heat\_deflection\_045 | — | 55 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 55 °C |
 
 #### Silk PLA
 
@@ -4572,7 +4563,6 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | PAHT-CF | <https://eu.elegoo.com/products/paht-cf-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/paht-cf-filament-1-75mm-colored-1kg on 2026-12-14 are kept |
 | PETG | <https://eu.elegoo.com/products/orangestorm-giga-large-3kg-filament> | `not_fetched` | not fetched: HTTP 429 after 3 tries (retry-after 60, cf-ray a6d7e892d9acca19-ORD, x-request-id eadc0a52-ae6f-4157-8179-32ed8c302750-1797866821); its site is not asked again this run |
 | PLA Plus | <https://eu.elegoo.com/products/elegoo-pla-plus-3d-printer-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/elegoo-pla-plus-3d-printer-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
-| PLA Wood | <https://eu.elegoo.com/products/pla-wood> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/pla-wood on 2026-12-14 are kept |
 | RAPID PETG | <https://eu.elegoo.com/products/rapid-petg-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/rapid-petg-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
 | Rapid TPU 95A | <https://eu.elegoo.com/products/rapid-tpu-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/rapid-tpu-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
 | Silk PLA | <https://eu.elegoo.com/products/elegoo-silk-pla-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/elegoo-silk-pla-filament-1-75mm-colored-1kg on 2026-12-15 are kept |
