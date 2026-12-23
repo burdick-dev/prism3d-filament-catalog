@@ -30,6 +30,9 @@ AUTHOR = "github-actions[bot]"
 _marker = re.compile(r"<!-- catalog-triage (\S+) ([0-9a-f,]*) -->")
 _ticked = re.compile(r"^- \[[xX]\] .*<!-- item ([0-9a-f]+) -->\s*$", re.MULTILINE)
 
+#: Why an issue is closed when what it lists is not to come back.
+_SETTLES = ("not_planned", "duplicate")
+
 #: Asks GitHub's API: a method, a path and what to send, for what it answers.
 Api = Callable[[str, str, dict[str, Any] | None], Any]
 
@@ -47,6 +50,11 @@ class Issue:
     closed_on: str
     key: str
     ids: frozenset[str]
+
+    @property
+    def settles(self) -> bool:
+        """Whether what it lists is not to come back."""
+        return not self.open and self.closed_as in _SETTLES
 
 
 @dataclass(frozen=True)
@@ -118,36 +126,36 @@ def plan(findings: list[Finding], issues: list[Issue]) -> list[Change]:
 
 def _for_finding(finding: Finding, issues: list[Issue]) -> Change | None:
     """What to do for one finding, from its issues, newest first."""
-    current = next((issue for issue in issues if issue.open), None)
-    settled = {each for issue in issues if not issue.open and issue.closed_as in _SETTLES for each in issue.ids}
+    settled = frozenset(each for issue in issues if issue.settles for each in issue.ids)
     items = [item for item in finding.items.values() if finding.ids(item) - settled]
+    current = next((issue for issue in issues if issue.open), None)
     if current is not None:
         return _update(finding, items, current) if items else _close(current)
-    done = next((issue for issue in issues if issue.closed_as not in _SETTLES), None)
-    if done is not None:
-        # An item it lists counts once its sheet was read again after the day the issue was closed.
-        left = [item for item in items if finding.ids(item) - settled - done.ids or item.checked > done.closed_on]
-        if not finding.enough(len(left)):
-            return None
-        return Change(
-            f"reopened #{done.number}, {done.title}",
-            done.number,
-            {"state": "open", "body": text_of(finding, left)},
-            "Reopened: these are in the errata since it was closed.\n\n" + _listed(left),
-            opens=True,
-        )
+    done = next((issue for issue in issues if not issue.settles), None)
+    return _open(finding, items) if done is None else _reopen(finding, items, settled, done)
+
+
+def _open(finding: Finding, items: list[Item]) -> Change | None:
     if not finding.enough(len(items)):
         return None
     title = title_of(finding)
+    fields = {"title": title, "body": text_of(finding, items), "labels": [LABEL]}
+    return Change(f"opened {title}", fields=fields, opens=True)
+
+
+def _reopen(finding: Finding, items: list[Item], settled: frozenset[str], done: Issue) -> Change | None:
+    """Reopens an issue closed as completed for the items it does not list, and those it does whose
+    sheet was read again after the day it was closed."""
+    left = [item for item in items if finding.ids(item) - settled - done.ids or item.checked > done.closed_on]
+    if not finding.enough(len(left)):
+        return None
     return Change(
-        f"opened {title}",
-        fields={"title": title, "body": text_of(finding, items), "labels": [LABEL]},
+        f"reopened #{done.number}, {done.title}",
+        done.number,
+        {"state": "open", "body": text_of(finding, left)},
+        "Reopened: these are in the errata since it was closed.\n\n" + _listed(left),
         opens=True,
     )
-
-
-#: Why an issue is closed when what it lists is not to come back.
-_SETTLES = ("not_planned", "duplicate")
 
 
 def _update(finding: Finding, items: list[Item], issue: Issue) -> Change | None:
