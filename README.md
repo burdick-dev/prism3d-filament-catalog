@@ -150,7 +150,8 @@ Dependabot keeps one pull request for each update:
   and cause opens another.
 - Close one as **completed** when it is fixed. It is reopened if an item is still there once its sheet
   was read again, or if a new one comes.
-- A run opens or reopens five at most: links first, then values, then readers.
+- Five are open at most: a run opens or reopens one only where there is room, links first, then
+  values, then readers. The rest wait until one is closed. Only the workflow's own issues count.
 
 With `--look` too, as the workflow runs it, a link to check comes with what the maker's own pages say,
 under it. The filament's pages in the maker's store are read, and the page of data sheets they lead to:
