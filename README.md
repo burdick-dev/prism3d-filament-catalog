@@ -160,7 +160,14 @@ under it. The filament's pages in the maker's store are read, and the page of da
 
 These are hints: open the page before using one. A maker linking a sheet does not make it the
 filament's (see [Decided by hand](#reading-sheets)). What was found is kept in the issue,
-and looked up again after 30 days. Pages are asked for at collect's pace, for 20 minutes a run at most.
+and looked up again after 30 days. Pages are asked for at collect's pace, for 30 minutes a run at most.
+
+Where the runner has our own language model (`LLM_ROUTER_URL`, `LLM_ROUTER_API_KEY` and
+`LLM_ROUTER_CA_FILE`, on the aurora runners), it is given the filament's page and its sheet, and asked
+whether they are the same material (`src/catalog/triage_model.py`). Its guess is shown as one, and only
+with quotes that are in the page or the sheet word for word; without any it is dropped. It decides
+nothing: an entry in `decisions/` does. No paid model is asked in its place: when ours does not answer,
+the issue comes without a guess, and the next run asks again.
 
 `--dry-run` says what it would do to the issues, and does none of it.
 

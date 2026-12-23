@@ -3,7 +3,8 @@
 For a filament whose linked sheet is not taken, its pages in its maker's own store are read
 (``store_links``), as a person would: whether they link the same sheet, and whether they, or the
 maker's page of data sheets they lead to, link one whose title or file name is the filament's. What
-is found is a hint on the issue. Nothing here changes a link, the catalog or any source.
+is found is a hint on the issue, as is what our own model makes of the page and the sheet, where there
+is one to ask (catalog.triage_model). Nothing here changes a link, the catalog or any source.
 """
 
 from catalog.storage.dolt import Connection, rows  # isort: skip  (loads DoltLite first)
@@ -25,14 +26,15 @@ from catalog.datasheets.record import Columns
 from catalog.datasheets.sheet import column_for
 from catalog.datasheets.targets import Target, for_filament
 from catalog.export.errata import _link
-from catalog.triage import Finding, Item, code
+from catalog.triage import WRONG_SHEET, Context, Finding, Item, code, plain
+from catalog.triage_model import LocalModel, Question
 
 #: The most filaments of one item, pages of one filament and sheets of one page that are opened.
 MOST_FILAMENTS = 3
 MOST_PAGES = 2
 MOST_SHEETS = 4
 #: How long a run looks things up, in seconds; what is left waits for the next.
-MOST_SECONDS = 20 * 60.0
+MOST_SECONDS = 30 * 60.0
 
 #: Where a store keeps its page of data sheets when no page of its products links it, as Siddament's.
 USUAL_INDEX = "/pages/tds"
@@ -56,6 +58,8 @@ class Page:
     url: str
     sheets: dict[str, str]
     indexes: list[str]
+    #: Its words, without its scripts.
+    text: str = ""
 
 
 class _Links(HTMLParser):
@@ -101,7 +105,14 @@ def page_of(url: str, data: bytes) -> Page:
     # A store's page may keep a file's address in its data alone, behind a button.
     for found in _pdf.findall(html.unescape(text).replace("\\/", "/")):
         sheets.setdefault(urljoin(url, found), "")
-    return Page(url, sheets, [each for each in dict.fromkeys(indexes) if each != url])
+    return Page(url, sheets, [each for each in dict.fromkeys(indexes) if each != url], _shown(text))
+
+
+def _shown(page: str) -> str:
+    """The words a page shows, from its main part when it marks one: a store's menus come first."""
+    page = re.sub(r"(?is)<(script|style|noscript|svg|template)\b.*?</\1>", " ", page)
+    main = re.search(r"(?is)<main\b.*", page)
+    return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", main[0] if main else page)).split())
 
 
 def _data_sheets(page: Page) -> dict[str, str]:
@@ -131,23 +142,53 @@ class Look:
     db: Connection
     fetch: Fetch = fetch_sheet
     clock: Callable[[], float] = time.monotonic
+    ask: LocalModel | None = None
     _had: dict[str, bytes | None] = field(default_factory=dict)
     _started: float | None = None
 
-    def __call__(self, finding: Finding, item: Item) -> list[str] | None:
+    @property
+    def asks(self) -> bool:
+        return self.ask is not None and not self.ask.down
+
+    def __call__(self, finding: Finding, item: Item, today: str) -> Context | None:
         """What to say under an item, in Markdown; nothing when nothing was found, and ``None`` when it
         could not be looked up now."""
         if finding.cause.action != "link" or self._out_of_time():
             return None
-        said: list[str] = []
-        opened = False
-        for filament in item.filament_ids[:MOST_FILAMENTS]:
-            target = self._target(finding.brand, filament, item.url)
-            urls = self._pages(finding.brand, filament)
-            pages = self._open(urls)
-            opened = opened or bool(pages) or not urls
-            said += self._says(target, pages, several=len(item.filament_ids) > 1)
-        return list(dict.fromkeys(said)) if opened else None
+        each = [self._of(finding, item, filament) for filament in item.filament_ids[:MOST_FILAMENTS]]
+        said = [lines for lines in each if lines is not None]
+        lines = tuple(dict.fromkeys(line for lines in said for line in lines))
+        return Context(today, lines, asked=self.asks) if said else None
+
+    def _of(self, finding: Finding, item: Item, filament: str) -> list[str] | None:
+        """What to say of one of an item's filaments; ``None`` when none of its pages can be had now."""
+        target = self._target(finding.brand, filament, item.url)
+        urls = self._pages(finding.brand, filament)
+        pages = self._open(urls)
+        if urls and not pages:
+            return None
+        of = f"{code(target.name)}: " if len(item.filament_ids) > 1 else ""
+        said = self._says(target, pages, of)
+        return said + self._reads(target, pages, of) if finding.cause is WRONG_SHEET else said
+
+    def _reads(self, target: Target, pages: list[Page], of: str) -> list[str]:
+        """What the local model makes of the filament's page and its sheet, with its quotes."""
+        if self.ask is None or self.ask.down or not pages:
+            return []
+        sheet = self._words_of(target.url)
+        read = self.ask(Question(target.brand, target.name, sheet, pages[0].text)) if sheet else None
+        if read is None:
+            return []
+        quotes = "; ".join(f"{source} {code(text)}" for source, text in read.quotes)
+        return [f"{of}a local model's guess, to check: {read.answer}. {plain(read.why)} Quotes: {quotes}"]
+
+    def _words_of(self, url: str) -> str | None:
+        """The text of the sheet at ``url``; ``None`` when none can be had, and it is for a person."""
+        data = self._get(url)
+        try:
+            return None if data is None or is_page(data) else text_of(data)
+        except Exception:  # as a file that is no PDF
+            return None
 
     def _out_of_time(self) -> bool:
         """Whether the run has looked things up for long enough; the first look starts its time."""
@@ -158,8 +199,7 @@ class Look:
         """The pages of ``urls`` that can be had."""
         return [page_of(url, data) for url in urls if (data := self._get(url)) is not None and is_page(data)]
 
-    def _says(self, target: Target, pages: list[Page], several: bool) -> list[str]:
-        of = f"{code(target.name)}: " if several else ""
+    def _says(self, target: Target, pages: list[Page], of: str) -> list[str]:
         said = []
         same = next((page for page in pages if _file(target.url) in map(_file, page.sheets)), None)
         if same is not None:

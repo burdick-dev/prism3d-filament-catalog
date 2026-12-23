@@ -12,16 +12,19 @@ permissions:
   contents: read
 jobs:
   triage:
-    runs-on: ubuntu-latest
+    # The aurora runners: only they reach our own model (catalog.triage_model), whose address and key
+    # are in their environment. Without them the run does the rest.
+    runs-on: aurora-catalog
     permissions:
       contents: read
       issues: write
-    # Looking on the makers' pages takes at most 20 (catalog.triage_look.MOST_SECONDS), and a page more.
-    timeout-minutes: 40
+    # Looking things up takes at most 30 (catalog.triage_look.MOST_SECONDS), and one item more.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/setup-gh
       # DoltLite takes the place of the sqlite3 module's library, which needs a Python that links
       # libsqlite3 dynamically: this one, not one uv downloads.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -38,4 +41,11 @@ jobs:
           if [ -z "$DRY_RUN" ]; then
             gh label create errata --force --description "Kept by the weekly triage of the errata" --color fbca04
           fi
-          uv run catalog-triage --out "$GITHUB_STEP_SUMMARY" --issues "$GITHUB_REPOSITORY" --look $DRY_RUN
+          uv run catalog-triage --out "$RUNNER_TEMP/report.md" --issues "$GITHUB_REPOSITORY" --look $DRY_RUN
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          # In the log too, which can be read from the command line. It holds makers' own words, so
+          # nothing in it is taken for a command to the runner.
+          stop=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+          echo "::stop-commands::$stop"
+          cat "$RUNNER_TEMP/report.md"
+          echo "::$stop::"

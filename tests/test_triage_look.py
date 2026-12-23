@@ -1,12 +1,15 @@
 """What catalog-triage finds on the makers' own pages for a sheet to check. No test touches the network."""
 
+import json
 from pathlib import Path
 
+import httpx
 import pytest
 
 from catalog.storage.dolt import Connection, open_catalog
 from catalog.triage import SUSPECT, WRONG_SHEET, Cause, Finding, Item
 from catalog.triage_look import MOST_SECONDS, Look, page_of
+from catalog.triage_model import LocalModel
 from tests.helpers import pdf
 
 SHOP = "https://maker.test/products/matte-pla"
@@ -45,7 +48,9 @@ def db(tmp_path: Path) -> Connection:
     return made
 
 
-def looked(db: Connection, there: dict[str, bytes], cause: Cause = WRONG_SHEET) -> tuple[list[str] | None, list[str]]:
+def looked(
+    db: Connection, there: dict[str, bytes], cause: Cause = WRONG_SHEET, ask: LocalModel | None = None
+) -> tuple[list[str] | None, list[str]]:
     """What is found with ``there`` the pages and sheets to be had, and what was asked for."""
     asked: list[str] = []
 
@@ -54,7 +59,9 @@ def looked(db: Connection, there: dict[str, bytes], cause: Cause = WRONG_SHEET) 
         return there.get(url, "HTTP 404")
 
     item = Item(SHEET, 'the sheet is for "PLA"; held back', None, ["Matte PLA"], ["f"])
-    return Look(db, fetch)(Finding("b", "Maker", cause, {(SHEET, item.reason, None): item}), item), asked
+    found = Look(db, fetch, ask=ask)(Finding("b", "Maker", cause, {(SHEET, item.reason, None): item}), item, "today")
+    assert found is None or (found.looked, found.asked) == ("today", ask is not None and not ask.down)
+    return None if found is None else list(found.lines), asked
 
 
 def test_the_makers_page_linking_the_same_sheet_is_said_whichever_upload_it_links(db: Connection) -> None:
@@ -107,8 +114,47 @@ def test_a_run_stops_looking_after_its_time(db: Connection) -> None:
     look = Look(db, lambda _: shop(a(SHEET)), lambda: next(times))
     item = Item(SHEET, "why", None, ["Matte PLA"], ["f"])
     finding = Finding("b", "Maker", WRONG_SHEET, {(SHEET, "why", None): item})
-    assert look(finding, item)
-    assert look(finding, item) is None
+    assert look(finding, item, "today")
+    assert look(finding, item, "today") is None
+
+
+def test_what_the_local_model_makes_of_the_page_and_the_sheet_is_said_as_a_guess(db: Connection) -> None:
+    given: list[dict[str, str]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        given.append(json.loads(json.loads(request.content)["messages"][1]["content"]))
+        said = {
+            "answer": "different",
+            "why": "It has a matting agent, @someone.",
+            "quotes": [{"from": "page", "text": "A matting agent gives it a soft look"}],
+        }
+        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(said)}}]})
+
+    page = shop(
+        "<nav>Menu</nav><main><h1>Matte PLA</h1> A matting agent gives it a soft look<script>x</script>", a(SHEET)
+    )
+    there = {SHOP: page, SHEET: sheet("PLA technical data")}
+    ask = LocalModel("https://router.test/v1", "key", httpx.MockTransport(handle))
+    said, _ = looked(db, there, ask=ask)
+    assert said is not None
+    assert said[-1] == (
+        "a local model's guess, to check: the sheet looks to be for another material. It has a matting agent, "
+        "@<!-- -->someone. Quotes: page `A matting agent gives it a soft look`"
+    )
+    assert given == [
+        {
+            "maker": "Maker",
+            "filament": "Matte PLA",
+            "sheet": "PLA technical data",
+            "page": "Matte PLA A matting agent gives it a soft look TDS",
+        }
+    ]
+
+
+def test_a_model_that_is_down_leaves_what_the_pages_say(db: Connection) -> None:
+    down = LocalModel("https://router.test/v1", "key", httpx.MockTransport(lambda _: httpx.Response(503)))
+    there = {SHOP: shop(a(SHEET)), SHEET: sheet("PLA technical data")}
+    assert looked(db, there, ask=down)[0] == [f"[the maker's page](<{SHOP}>) links this sheet too"]
 
 
 def test_a_page_gives_a_sheet_it_keeps_in_its_data_and_only_its_own_sites_data_sheets() -> None:

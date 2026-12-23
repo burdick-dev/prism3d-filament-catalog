@@ -2,12 +2,13 @@
 
 import json
 import subprocess
+from collections.abc import Mapping
 from typing import Any
 
 import pytest
 
 from catalog import triage_issues
-from catalog.triage import CONVERTIBLE, SUSPECT, WRONG_SHEET, Cause, Finding, Item
+from catalog.triage import CONVERTIBLE, SUSPECT, WRONG_SHEET, Cause, Context, Finding, Item
 from catalog.triage_issues import AUTHOR, MOST_OPENED, gh, keep
 
 
@@ -195,6 +196,18 @@ def test_github_is_asked_for_every_page_and_sent_json(monkeypatch: pytest.Monkey
     assert json.loads(ran[1][1] or "") == {"title": "t"}
 
 
+class Looker:
+    """Finds what it is given to find, by the item's quote; what it is not given cannot be looked up."""
+
+    def __init__(self, found: Mapping[str, tuple[str, ...]], asks: bool = False) -> None:
+        self.found, self.asks, self.asked = dict(found), asks, list[str]()
+
+    def __call__(self, finding: Finding, item: Item, today: str) -> Context | None:
+        self.asked.append(str(item.quote))
+        lines = self.found.get(str(item.quote))
+        return None if lines is None else Context(today, lines, asked=self.asks)
+
+
 class TestWhatIsLookedUp:
     LINK = finding(item("a"), item("b"), cause=WRONG_SHEET)
 
@@ -205,46 +218,53 @@ class TestWhatIsLookedUp:
     def test_is_put_under_its_item_and_kept_until_it_is_looked_up_again(
         self, github: GitHub, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        asked: list[str] = []
-
-        def look(_: Finding, each: Item) -> list[str] | None:
-            asked.append(str(each.quote))
-            return [f"found {each.quote} {len(asked)}", "and more"] if each.quote == "a" else []
-
+        look = Looker({"a": ("found", "and more"), "b": ()})
         self.at(monkeypatch, "2027-01-01")
         keep([self.LINK], "o/r", api=github, look=look)
         body = github.issues[0]["body"]
-        assert "looked 2027-01-01 -->\n  - found a 1\n  - and more\n- [ ] one: `b`" in body
+        assert "looked 2027-01-01 -->\n  - found\n  - and more\n- [ ] one: `b`" in body
         # Kept with its tick by a run that looks nothing up, and by one that would too soon.
         github.issues[0]["body"] = body.replace("- [ ] one: `a`", "- [x] one: `a`").replace("\n", "\r\n")
         assert keep([self.LINK], "o/r", api=github)[0] == []
         self.at(monkeypatch, "2027-01-30")
         assert keep([self.LINK], "o/r", api=github, look=look)[0] == []
-        assert asked == ["a", "b"]
+        assert look.asked == ["a", "b"]
         self.at(monkeypatch, "2027-01-31")
+        look.found["a"] = ("found anew",)
         keep([self.LINK], "o/r", api=github, look=look)
         assert "- [x] one: `a`" in github.issues[0]["body"]
-        assert "  - found a 3" in github.issues[0]["body"]
+        assert "  - found anew\n- [ ]" in github.issues[0]["body"]
         assert not github.comments
 
     def test_keeps_what_was_found_when_it_cannot_be_looked_up_again(
         self, github: GitHub, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         self.at(monkeypatch, "2027-01-01")
-        keep([self.LINK], "o/r", api=github, look=lambda *_: ["found"])
+        keep([self.LINK], "o/r", api=github, look=Looker({"a": ("found",)}))
         self.at(monkeypatch, "2027-03-01")
-        assert keep([self.LINK], "o/r", api=github, look=lambda *_: None)[0] == []
+        assert keep([self.LINK], "o/r", api=github, look=Looker({}))[0] == []
         assert "  - found" in github.issues[0]["body"]
 
+    def test_is_looked_up_again_once_there_is_a_model_to_ask(
+        self, github: GitHub, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self.at(monkeypatch, "2027-01-01")
+        there = {"a": ("found",), "b": ("found",)}
+        keep([self.LINK], "o/r", api=github, look=Looker(there))
+        self.at(monkeypatch, "2027-01-08")
+        look = Looker(there, asks=True)
+        for _ in range(2):
+            keep([self.LINK], "o/r", api=github, look=look)
+        assert look.asked == ["a", "b"]
+        assert "looked 2027-01-08 asked -->\n  - found" in github.issues[0]["body"]
+        # What it said stays while it is down.
+        assert keep([self.LINK], "o/r", api=github, look=Looker(there))[0] == []
+
     def test_is_only_what_the_issues_kept_this_run_list(self, github: GitHub) -> None:
-        asked: list[str] = []
-
-        def look(which: Finding, _: Item) -> list[str]:
-            asked.append(which.brand_id)
-            return []
-
-        keep([finding(item("a"), brand=f"b{n}") for n in range(MOST_OPENED + 2)], "o/r", api=github, look=look)
-        assert asked == [f"b{n}" for n in range(MOST_OPENED)]
+        look = Looker({})
+        findings = [finding(item(f"q{n}"), brand=f"b{n}") for n in range(MOST_OPENED + 2)]
+        keep(findings, "o/r", api=github, look=look)
+        assert look.asked == [f"q{n}" for n in range(MOST_OPENED)]
 
 
 def test_an_issue_with_its_causes_earlier_title_is_renamed_and_one_named_by_hand_is_not(github: GitHub) -> None:

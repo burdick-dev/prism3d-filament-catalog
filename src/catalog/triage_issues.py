@@ -20,8 +20,8 @@ import json
 import re
 import subprocess
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
-from typing import Any
+from dataclasses import dataclass, field, replace
+from typing import Any, Protocol
 
 from catalog.triage import ACTIONS, MOST_ITEMS, NO_CONTEXTS, Context, Finding, Item, body, line
 
@@ -32,15 +32,25 @@ LABEL = "errata"
 AUTHOR = "github-actions[bot]"
 
 _marker = re.compile(r"<!-- catalog-triage (\S+) ([0-9a-f,]*) -->")
-_item = re.compile(r"^- \[([ xX])\] .*<!-- item ([0-9a-f]+)(?: looked (\d{4}-\d\d-\d\d))? -->\s*$")
+_item = re.compile(r"^- \[([ xX])\] .*<!-- item ([0-9a-f]+)(?: looked (\d{4}-\d\d-\d\d)( asked)?)? -->\s*$")
 #: How long what was found of an item is kept before it is looked up again, in days.
 LOOK_AGAIN_DAYS = 30
 
 #: Why an issue is closed when what it lists is not to come back.
 _SETTLES = ("not_planned", "duplicate")
 
-#: What to say under an item, looked up now, or ``None`` when it cannot be (catalog.triage_look).
-Look = Callable[[Finding, Item], list[str] | None]
+
+class Look(Protocol):
+    """Looks an item up now (catalog.triage_look)."""
+
+    @property
+    def asks(self) -> bool:
+        """Whether a model can be asked now: what was looked up without one is then worth another look."""
+
+    def __call__(self, finding: Finding, item: Item, today: str) -> Context | None:
+        """What was found of it, or ``None`` when it cannot be looked up."""
+
+
 #: Asks GitHub's API: a method, a path and what to send, for what it answers.
 Api = Callable[[str, str, dict[str, Any] | None], Any]
 
@@ -79,9 +89,10 @@ class Issue:
             if (item := _item.match(each)) is not None:
                 at = item[2] if item[3] else None
                 if at is not None:
-                    found[at] = Context(item[3])
+                    found[at] = Context(item[3], asked=item[4] is not None)
             elif at is not None and each.startswith("  - "):
-                found[at] = Context(found[at].looked, (*found[at].lines, each.removeprefix("  - ").rstrip()))
+                lines = (*found[at].lines, each.removeprefix("  - ").rstrip())
+                found[at] = replace(found[at], lines=lines)
             else:
                 at = None
         return found
@@ -251,17 +262,22 @@ def gh(method: str, path: str, sent: dict[str, Any] | None) -> Any:
 
 def look_up(changes: list[Change], known: Mapping[str, Context], look: Look, today: str) -> dict[str, Context]:
     """What ``look`` finds of the items the issues will list that were not looked up in the last
-    ``LOOK_AGAIN_DAYS``. One it cannot look up now keeps what is known, and is tried again next run."""
+    ``LOOK_AGAIN_DAYS``, or were without the model it now has. One it cannot look up now keeps what is
+    known, and is tried again next run."""
     since = (datetime.date.fromisoformat(today) - datetime.timedelta(days=LOOK_AGAIN_DAYS)).isoformat()
     found: dict[str, Context] = {}
     for finding, items in (change.lists for change in changes if change.lists is not None):
         for item in items[:MOST_ITEMS]:
-            before = known.get(item.id)
-            if before is not None and before.looked > since:
-                continue
-            if (lines := look(finding, item)) is not None:
-                found[item.id] = Context(today, tuple(lines))
+            now = None if _still_good(known.get(item.id), since, look) else look(finding, item, today)
+            if now is not None:
+                found[item.id] = now
     return found
+
+
+def _still_good(before: Context | None, since: str, look: Look) -> bool:
+    """Whether what is known of an item needs no other look: it is of after ``since``, and no model could
+    now be asked that was not then."""
+    return before is not None and before.looked > since and (before.asked or not look.asks)
 
 
 def _today() -> str:
