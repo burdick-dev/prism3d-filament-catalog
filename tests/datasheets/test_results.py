@@ -58,8 +58,11 @@ def test_a_row_not_read_says_why_of_the_text_it_was_read_from() -> None:
     read = reading("PLA", None)
     quote = "X-Y | Z | Tensile Strength 40 41 MPa"
     not_read(read, quote, "Tensile Strength 40")
-    not_read(read, quote, "Tensile Strength 40 MPa")
+    not_read(read, quote, "Colour Black")
     assert [(each["source_quote"], each["reason"]) for each in read["held_back"]] == [
         (quote, NO_UNIT),
         (quote, NOT_EXACT),
     ]
+    # What each is of is the row's to say too, and the sheet's own words are what is listed.
+    assert [each["property"] for each in read["held_back"]] == ["tensile_strength", None]
+    assert read["unparsed"] == [quote, quote]
