@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a repeated row, another product's table, or a row that is not one result: a range, a bound or an approximate value is one, kept with its ends.
 
-1383 values held back from 384 filaments' sheets: 50 failed a check, 14 doubted by its reader, 1319 excluded by a rule. 89 sheets held back whole, and 2 not fetched or read.
+1411 values held back from 397 filaments' sheets: 50 failed a check, 14 doubted by its reader, 1347 excluded by a rule. 69 sheets held back whole, and 2 not fetched or read.
 
 ## Summary
 
@@ -22,8 +22,8 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | Vertical xz: Prusa's vertical pieces stand on their edge, still loaded along their layers, so not Z | `excluded_by_rule` | 98 | 1 |
 | its ± is drawn as two marks apart from its numbers, so they cannot be told apart | `excluded_by_rule` | 43 | 2 |
 | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | `excluded_by_rule` | 38 | 1 |
-| the row states two test conditions and one result, and not which of them it was measured at | `excluded_by_rule` | 26 | 1 |
-| a density given as a range, a bound or an approximate value, where the records keep one | `excluded_by_rule` | 21 | 13 |
+| the row states two test conditions and one result, and not which of them it was measured at | `excluded_by_rule` | 37 | 1 |
+| a density given as a range, a bound or an approximate value, where the records keep one | `excluded_by_rule` | 22 | 14 |
 | a heat deflection whose load only a footnote gives, which its quote cannot be checked with | `excluded_by_rule` | 18 | 3 |
 | it depends on its test piece, and the sheet's results come from moulded and printed pieces without saying which | `excluded_by_rule` | 16 | 1 |
 | the row does not say whether its pieces were notched | `excluded_by_rule` | 15 | 1 |
@@ -32,6 +32,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | one of two results, of pieces printed at different temperatures | `excluded_by_rule` | 13 | 1 |
 | N MPa is below any rigid plastic's modulus, and PLA is not an elastomer | `failed_check` | 12 | 3 |
 | the sheet says a value is the base material's unless it says otherwise, and its row does not | `excluded_by_rule` | 12 | 1 |
+| a heat deflection whose row gives more than one load | `excluded_by_rule` | 11 | 1 |
 | a second flat orientation: the catalog keeps XY's | `excluded_by_rule` | 11 | 2 |
 | from the sheet's (Carbon Fiber) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
 | from the sheet's (Other filament) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
@@ -46,6 +47,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | both directions, each a range and its average, in one row: not read | `excluded_by_rule` | 5 | 1 |
 | an impact strength in J/m, per metre of notch, where the catalog keeps kJ/m2 | `excluded_by_rule` | 4 | 1 |
 | an impact test below room temperature: the catalog keeps the one at N °C | `excluded_by_rule` | 4 | 1 |
+| its row has no number besides its test conditions | `excluded_by_rule` | 4 | 1 |
 | pieces printed along YX, on their edge, a direction the catalog has no place for | `excluded_by_rule` | 4 | 1 |
 | N MPa is outside N to N | `failed_check` | 3 | 3 |
 | a property should be in g/10 min, not g/cm³ | `failed_check` | 3 | 2 |
@@ -61,6 +63,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | N g/10 min is outside N to N | `failed_check` | 1 | 1 |
 | N is outside N to N | `failed_check` | 1 | 1 |
 | N kJ/m2 is outside N to N | `failed_check` | 1 | 1 |
+| a heat deflection whose row does not give a load the catalog keeps, N or N MPa | `excluded_by_rule` | 1 | 1 |
 | a property should be in kJ/m2, not MPa | `failed_check` | 1 | 1 |
 | dropped with the rest of its print speed setting: N is outside N to N | `failed_check` | 1 | 1 |
 | from annealed pieces, in columns whose numbers its reader cannot tell apart | `excluded_by_rule` | 1 | 1 |
@@ -77,16 +80,16 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [Add-North](#add-north) | 1 | 1 | 0 | 0 | 2 | 0 |
 | [American Filament](#american-filament) | 16 | 5 | 0 | 11 | 0 | 0 |
 | [Amolen](#amolen) | 0 | 0 | 0 | 0 | 10 | 0 |
-| [Anycubic](#anycubic) | 1 | 0 | 0 | 1 | 3 | 0 |
+| [Anycubic](#anycubic) | 1 | 0 | 0 | 1 | 0 | 0 |
 | [Arianeplast](#arianeplast) | 1 | 1 | 0 | 0 | 1 | 0 |
 | [AURAPOL](#aurapol) | 1 | 0 | 0 | 1 | 1 | 0 |
-| [Bambu Lab](#bambu-lab) | 5 | 1 | 0 | 4 | 2 | 0 |
+| [Bambu Lab](#bambu-lab) | 5 | 1 | 0 | 4 | 1 | 0 |
 | [Devil Design](#devil-design) | 1 | 0 | 0 | 1 | 2 | 0 |
 | [ELEGOO](#elegoo) | 0 | 0 | 0 | 0 | 1 | 0 |
-| [Eryone](#eryone) | 62 | 6 | 0 | 56 | 13 | 0 |
+| [Eryone](#eryone) | 84 | 6 | 0 | 78 | 2 | 0 |
 | [eSUN](#esun) | 42 | 2 | 0 | 40 | 0 | 0 |
 | [extrudr](#extrudr) | 36 | 3 | 0 | 33 | 0 | 0 |
-| [Fiberlogy](#fiberlogy) | 26 | 3 | 0 | 23 | 1 | 0 |
+| [Fiberlogy](#fiberlogy) | 26 | 3 | 0 | 23 | 0 | 0 |
 | [Fiberon](#fiberon) | 68 | 0 | 0 | 68 | 0 | 0 |
 | [FiberThree](#fiberthree) | 33 | 0 | 0 | 33 | 0 | 2 |
 | [Filamentive](#filamentive) | 5 | 1 | 0 | 4 | 1 | 0 |
@@ -96,7 +99,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [Francofil](#francofil) | 0 | 0 | 0 | 0 | 1 | 0 |
 | [Inslogic](#inslogic) | 2 | 0 | 0 | 2 | 0 | 0 |
 | [kexcelled](#kexcelled) | 16 | 0 | 0 | 16 | 0 | 0 |
-| [MatterHackers](#matterhackers) | 8 | 0 | 0 | 8 | 3 | 0 |
+| [MatterHackers](#matterhackers) | 13 | 0 | 0 | 13 | 0 | 0 |
 | [Nebula](#nebula) | 100 | 0 | 0 | 100 | 0 | 0 |
 | [NinjaTek](#ninjatek) | 2 | 0 | 0 | 2 | 1 | 0 |
 | [Nobufil](#nobufil) | 1 | 0 | 0 | 1 | 7 | 0 |
@@ -115,7 +118,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [Protopasta](#protopasta) | 14 | 0 | 0 | 14 | 16 | 0 |
 | [Prusament](#prusament) | 135 | 1 | 0 | 134 | 0 | 0 |
 | [ROSA3D Filaments](#rosa3d-filaments) | 56 | 3 | 0 | 53 | 0 | 0 |
-| [Siddament](#siddament) | 14 | 0 | 0 | 14 | 8 | 0 |
+| [Siddament](#siddament) | 15 | 0 | 0 | 15 | 7 | 0 |
 | [Siraya Tech](#siraya-tech) | 56 | 1 | 0 | 55 | 0 | 0 |
 | [Snapmaker](#snapmaker) | 27 | 0 | 0 | 27 | 1 | 0 |
 | [Spectrum](#spectrum) | 114 | 8 | 0 | 106 | 0 | 0 |
@@ -507,6 +510,33 @@ From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Burnt_Titani
 | heat\_deflection | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 53 |
 | melt\_flow\_rate | — | 6 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 6 |
 
+#### PLA Burnt Titanium Dual-Color
+
+From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Burnt_Titanium_PLA-TDS.pdf?v=1747276429> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row gives more than one load | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 53 |
+| melt\_flow\_rate | — | 6 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 6 |
+
+#### PLA Burnt Titanium Rainbow
+
+From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Burnt_Titanium_PLA-TDS.pdf?v=1747276429> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row gives more than one load | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 53 |
+| melt\_flow\_rate | — | 6 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 6 |
+
+#### PLA Burnt Titanium Triple Color
+
+From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Burnt_Titanium_PLA-TDS.pdf?v=1747276429> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row gives more than one load | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 53 |
+| melt\_flow\_rate | — | 6 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 6 |
+
 #### PLA Galaxy
 
 From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-PLA_Galaxy-TDS.pdf?v=1747276803> (`maker`).
@@ -542,6 +572,24 @@ From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Matte_PLA-TD
 | heat\_deflection | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 55 |
 | melt\_flow\_rate | — | 6.3 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 6.3 |
 
+#### PLA Matte Dual-Color
+
+From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Matte_PLA-TDS.pdf?v=1747277166> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row gives more than one load | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 55 |
+| melt\_flow\_rate | — | 6.3 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 6.3 |
+
+#### PLA Matte Gradient
+
+From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Matte_PLA-TDS.pdf?v=1747277166> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row gives more than one load | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 55 |
+| melt\_flow\_rate | — | 6.3 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 6.3 |
+
 #### PLA Matte High Speed
 
 From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Matte_PLA-TDS.pdf?v=1747276290> (`maker`).
@@ -549,6 +597,33 @@ From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Matte_PLA
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | heat\_deflection | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 55 |
+| melt\_flow\_rate | — | 6.3 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 6.3 |
+
+#### PLA Matte High Speed Gradient Multi-Color
+
+From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Matte_PLA-TDS.pdf?v=1747276290> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row gives more than one load | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 55 |
+| melt\_flow\_rate | — | 6.3 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 6.3 |
+
+#### PLA Matte High Speed Triple-Color
+
+From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Matte_PLA-TDS.pdf?v=1747276290> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row gives more than one load | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 55 |
+| melt\_flow\_rate | — | 6.3 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 6.3 |
+
+#### PLA Matte Rainbow
+
+From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Matte_PLA-TDS.pdf?v=1747277166> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row gives more than one load | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 55 |
 | melt\_flow\_rate | — | 6.3 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 6.3 |
 
 #### PLA Silk
@@ -559,6 +634,33 @@ From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Silk_PLA_Dua
 |---|---|---|---|---|---|
 | heat\_deflection | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 53 |
 | melt\_flow\_rate | — | 20.5 ± 1.5 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 20.5±1.5 |
+
+#### PLA Silk High-Speed Dual-Color
+
+From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Silk_PLA-TDS.pdf?v=1747277768> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row gives more than one load | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 50 |
+| melt\_flow\_rate | — | 20 ± 1.5 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 20±1.5 |
+
+#### PLA Silk High-Speed Quadruple
+
+From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Silk_PLA-TDS.pdf?v=1747277768> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row gives more than one load | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 50 |
+| melt\_flow\_rate | — | 20 ± 1.5 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 20±1.5 |
+
+#### PLA Silk High-Speed Triple-Color
+
+From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Silk_PLA-TDS.pdf?v=1747277768> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row gives more than one load | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 50 |
+| melt\_flow\_rate | — | 20 ± 1.5 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 20±1.5 |
 
 #### PLA Silk Rainbow
 
@@ -2053,6 +2155,18 @@ From <https://www.matterhackers.com/r/Awk9Mv> (`maker`).
 | tensile\_strength\_yield | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Tensile Strength at Yield 8010 PSI ASTM D638, Type IV |
 | flexural\_modulus | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Flexural Modulus 603 KPSI ASTM D790 |
 
+#### Mh Build Series Flexible TPU
+
+From <https://www.matterhackers.com/r/AfgVfK> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| density | — | — | `excluded_by_rule` | a density given as a range, a bound or an approximate value, where the records keep one | Density \| 1.12g/cm-3 |
+| heat\_deflection | — | — | `excluded_by_rule` | its row has no number besides its test conditions | Heat Deflection Temperature \| Untested |
+| flexural\_modulus | — | — | `excluded_by_rule` | its row has no number besides its test conditions | Flexural Modulus \| No Data |
+| flexural\_strength | — | — | `excluded_by_rule` | its row has no number besides its test conditions | Flexural Strength \| No Data |
+| izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | its row has no number besides its test conditions | Notched Izod Impact \| No Data |
+
 #### PA6
 
 From <https://www.matterhackers.com/r/RczMCr> (`maker`).
@@ -3432,6 +3546,14 @@ From <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_PETG_Matt
 |---|---|---|---|---|---|
 | heat\_deflection | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Heat deflection temp. (HDT) ISO 75 °C 68 |
 
+#### Matte PETG V2
+
+From <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_PLUS_TDS_Rev2.pdf?v=1793354104> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row does not give a load the catalog keeps, 0.45 or 1.8 MPa | Heat deflection temperature 60-80 °C |
+
 #### PCTG V2
 
 From <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PCTG_TDS_Rev2.pdf?v=1796191907> (`maker`).
@@ -4320,14 +4442,6 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | TPU | <https://amolen.com/products/tpu-basic> | the page lists no specifications; held back |
 | Triple Color Silk PLA | <https://amolen.com/products/pla-silk-triple> | the page lists no specifications; held back |
 
-### Anycubic
-
-| Filament | Sheet | Why |
-|---|---|---|
-| PLA Silk Dual-Tricolor | <https://cdn.shopify.com/s/files/1/0685/7578/9245/files/ANYCUBIC_TDS_PLA_silk_V3.0.pdf?v=1757561075> | the sheet is for "Anycubic PLA Silk"; held back |
-| PLA Special | <https://cdn.shopify.com/s/files/1/0685/7578/9245/files/ANYCUBIC_TDS_PLA_V3.0_d5a11606-9321-44e9-b3a0-270fcf13fc35.pdf?v=1757560320> | the sheet is for "Anycubic PLA"; held back |
-| Translucent PETG | <https://cdn.shopify.com/s/files/1/0698/1235/5357/files/ANYCUBIC_TDS_PETG_V3.0.pdf?v=1757584046> | the sheet is for "Anycubic PETG"; held back |
-
 ### Arianeplast
 
 | Filament | Sheet | Why |
@@ -4345,7 +4459,6 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | Filament | Sheet | Why |
 |---|---|---|
 | PLA Lite | <https://www.bigdipper.com.ar/File/hojas-de-datos/BL-A18-D0-1.75-1000-SPL.pdf> | not a template this reader knows; held back |
-| PLA Silk Multi-Color | <https://cdn.shopify.com/s/files/1/0584/7236/6216/files/Bambu_PLA_Silk_Dual_Color_Technical_Data_Sheet.pdf> | the sheet is for "PLA Silk"; held back |
 
 ### Devil Design
 
@@ -4364,25 +4477,8 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 
 | Filament | Sheet | Why |
 |---|---|---|
-| PLA Burnt Titanium Dual-Color | <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Burnt_Titanium_PLA-TDS.pdf?v=1747276429> | the sheet is for "Burnt Titanium PLA"; held back |
-| PLA Burnt Titanium Rainbow | <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Burnt_Titanium_PLA-TDS.pdf?v=1747276429> | the sheet is for "Burnt Titanium PLA"; held back |
-| PLA Burnt Titanium Triple Color | <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Burnt_Titanium_PLA-TDS.pdf?v=1747276429> | the sheet is for "Burnt Titanium PLA"; held back |
-| PLA Matte Dual-Color | <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Matte_PLA-TDS.pdf?v=1747277166> | the sheet is for "Matte PLA"; held back |
-| PLA Matte Gradient | <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Matte_PLA-TDS.pdf?v=1747277166> | the sheet is for "Matte PLA"; held back |
-| PLA Matte High Speed Gradient Multi-Color | <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Matte_PLA-TDS.pdf?v=1747276290> | the sheet is for "Hyper Speed Matte PLA"; held back |
 | PLA Matte High Speed Rock Rainbow | <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Matte_PLA-TDS.pdf?v=1747276290> | the sheet is for "Hyper Speed Matte PLA"; held back |
-| PLA Matte High Speed Triple-Color | <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Matte_PLA-TDS.pdf?v=1747276290> | the sheet is for "Hyper Speed Matte PLA"; held back |
-| PLA Matte Rainbow | <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Matte_PLA-TDS.pdf?v=1747277166> | the sheet is for "Matte PLA"; held back |
-| PLA Silk High-Speed Dual-Color | <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Silk_PLA-TDS.pdf?v=1747277768> | the sheet is for "Hyper Speed Silk PLA"; held back |
-| PLA Silk High-Speed Quadruple | <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Silk_PLA-TDS.pdf?v=1747277768> | the sheet is for "Hyper Speed Silk PLA"; held back |
-| PLA Silk High-Speed Triple-Color | <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Silk_PLA-TDS.pdf?v=1747277768> | the sheet is for "Hyper Speed Silk PLA"; held back |
 | PLA Ultra Silk | <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Silk_PLA_Dual-Color-TDS.pdf?v=1747277692> | the sheet is for "Silk PLA Dual-Color"; held back |
-
-### Fiberlogy
-
-| Filament | Sheet | Why |
-|---|---|---|
-| HS Clear High Speed PLA | <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_HSPLACLEAR_TDS.pdf> | the sheet is for "Fiberlogy HS PLA CLEAR"; held back |
 
 ### Filamentive
 
@@ -4401,14 +4497,6 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | Filament | Sheet | Why |
 |---|---|---|
 | Glow PLA | <https://francofil.fr/wp-content/uploads/2023/12/Fiche-technique-PLA.pdf> | the sheet is for "PLA"; held back |
-
-### MatterHackers
-
-| Filament | Sheet | Why |
-|---|---|---|
-| Mh Build Series Flexible TPU | <https://www.matterhackers.com/r/AfgVfK> | the sheet is for "Build Series TPU"; held back |
-| PA12 CF | <https://www.matterhackers.com/r/9UK0fw> | the sheet is for "NylonX"; held back |
-| PA12 GF | <https://www.matterhackers.com/r/eZ4iY1> | the sheet is for "NylonG"; held back |
 
 ### NinjaTek
 
@@ -4444,7 +4532,7 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 
 | Filament | Sheet | Why |
 |---|---|---|
-| Gradient Panchroma PLA | <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/TDS_PANCHROMA_V2.pdf> | the sheet has no column for "Gradient Panchroma PLA"; held back |
+| Gradient Panchroma PLA | <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/TDS_PANCHROMA_V2.pdf> | reviewed: not a sheet for "Gradient Panchroma PLA"; held back |
 | HT-PLA | <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/Polymaker_HT-PLA_TDS_EN_V1.1.pdf> | not a template this reader knows; held back |
 | HT-PLA-GF | <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/Polymaker_HT-PLA-GF_TDS_EN_V1.1.pdf> | not a template this reader knows; held back |
 | PA12 CF | <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolyMide_PA12_CF_TDS_V5.1.1.pdf?v=1640828798> | not a template this reader knows; held back |
@@ -4493,14 +4581,13 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 
 | Filament | Sheet | Why |
 |---|---|---|
-| Matte PETG V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_PLUS__TDS.pdf?v=1779204062> | the sheet is for "PETG+"; held back |
-| Matte PLA | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_PLA_Datasheet_a648ea82-cfd4-4a84-b071-e15356a46dbf.pdf?v=1777571417> | the sheet is for "PLA"; held back |
+| Matte PLA | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/PLA_Matte_TDS_Siddament.pdf?v=1745839600> | not a template this reader knows; held back |
 | Matte PLA V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_PLA_Matte_Compliance_Summary.pdf?v=1777566345> | not a template this reader knows; held back |
-| PETG HF V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_PLUS__TDS.pdf?v=1779204062> | the sheet is for "PETG+"; held back |
+| PETG HF V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_PLUS__TDS.pdf?v=1779204062> | reviewed: not a sheet for "PETG HF V2"; held back |
 | PLA+ V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PLA_PLUS__MSDS.pdf?v=1779204018> | not a template this reader knows; held back |
-| TPU 95A HF V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_TPU95A_TDS.pdf?v=1779204094> | the sheet is for "TPU95A"; held back |
+| TPU 95A HF V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_TPU95A_TDS.pdf?v=1779204094> | reviewed: not a sheet for "TPU 95A HF V2"; held back |
 | Translucent PETG | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_PETG_Datasheet_6d5961c9-850a-4f4f-a603-9268ed02ab7b.pdf?v=1777571362> | the sheet is for "PETG"; held back |
-| Translucent PETG V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_PLUS__TDS.pdf?v=1779204062> | the sheet is for "PETG+"; held back |
+| Translucent PETG V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_PLUS__TDS.pdf?v=1779204062> | reviewed: not a sheet for "Translucent PETG V2"; held back |
 
 ### Snapmaker
 
