@@ -1,12 +1,13 @@
 """What the local model is asked and which of its answers are kept. No test touches the network."""
 
 import json
+import ssl
 from typing import Any
 
 import httpx
 import pytest
 
-from catalog.triage_model import MOST_PAGE, MOST_SHEET, LocalModel, Question, Reading, reading_of
+from catalog.triage_model import MOST_PAGE, MOST_SHEET, LocalModel, Question, Reading, kind_of, reading_of
 
 QUESTION = Question(
     "Maker",
@@ -62,7 +63,17 @@ class TestAsking:
         assert ask(QUESTION) is None
         assert ask(QUESTION) is None
         assert (ask.down, len(asked)) == (True, 1)
-        assert "router.test" not in "".join(capsys.readouterr())
+        said = "".join(capsys.readouterr())
+        assert "HTTPStatusError 500" in said
+        assert "router.test" not in said
+
+    def test_what_lies_under_a_failure_is_named_without_its_words(self) -> None:
+        refused = httpx.ConnectError("router.test refused")
+        refused.__cause__ = ConnectionRefusedError(111, "10.0.0.1 refused")
+        assert kind_of(refused) == "ConnectError from ConnectionRefusedError 111"
+        untrusted = ssl.SSLCertVerificationError(1, "router.test")
+        untrusted.verify_code = 20
+        assert kind_of(untrusted) == "SSLCertVerificationError 20"
 
     def test_an_answer_of_no_use_does_not_stop_the_next(self) -> None:
         ask, asked = model("I cannot tell.")

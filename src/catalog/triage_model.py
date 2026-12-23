@@ -37,6 +37,9 @@ LEAST_QUOTE = 12
 #: An address in the model's own sentence, which GitHub would make a link of.
 _address = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 
+#: How often a connection that fails is tried again.
+CONNECTS = 3
+
 _ANSWERS = {
     "same": "the sheet looks to be this filament's",
     "different": "the sheet looks to be for another material",
@@ -103,13 +106,14 @@ class LocalModel:
         try:
             said = self._ask(question)
         except (httpx.HTTPError, OSError, ValueError, KeyError, IndexError, TypeError) as error:
-            # The error's kind only: its text may name an address, and the log is public.
-            self._stop(f"did not answer ({type(error).__name__})")
+            self._stop(f"did not answer ({kind_of(error)})")
             return None
         return None if said is None else reading_of(said, question)
 
     def _ask(self, question: Question) -> str | None:
         verify = ssl.create_default_context(cafile=self.ca) if self.ca else True
+        # A connection that fails is tried again; a request that was sent is not.
+        transport = self.transport or httpx.HTTPTransport(verify=verify, retries=CONNECTS)
         sent = {
             "model": MODEL,
             "messages": [{"role": "system", "content": _ASKED}, {"role": "user", "content": _given(question)}],
@@ -117,7 +121,7 @@ class LocalModel:
             "temperature": 0,
             "disable_fallbacks": True,
         }
-        with httpx.Client(verify=verify, timeout=WAIT, transport=self.transport, trust_env=False) as http:
+        with httpx.Client(timeout=WAIT, transport=transport, trust_env=False) as http:
             answer = http.post(
                 f"{self.url.rstrip('/')}/chat/completions", json=sent, headers={"Authorization": f"Bearer {self.key}"}
             )
@@ -131,6 +135,24 @@ class LocalModel:
     def _stop(self, why: str) -> None:
         self.down = True
         print(f"::warning::the local model {why}; not asked again this run", file=sys.stderr, flush=True)
+
+
+def kind_of(error: BaseException) -> str:
+    """What kind of error this is and what lies under it, by name and number only: an error's text may
+    name an address, and the log is public."""
+    kinds: list[str] = []
+    under: BaseException | None = error
+    while under is not None and len(kinds) < 6:
+        kind = type(under).__name__
+        if isinstance(under, httpx.HTTPStatusError):
+            kind += f" {under.response.status_code}"
+        elif isinstance(under, ssl.SSLCertVerificationError):
+            kind += f" {under.verify_code}"
+        elif isinstance(under, OSError) and under.errno is not None:
+            kind += f" {under.errno}"
+        kinds.append(kind)
+        under = under.__cause__ or under.__context__
+    return " from ".join(dict.fromkeys(kinds))
 
 
 #: Answers a question, or ``None``.

@@ -41,4 +41,11 @@ jobs:
           if [ -z "$DRY_RUN" ]; then
             gh label create errata --force --description "Kept by the weekly triage of the errata" --color fbca04
           fi
-          uv run catalog-triage --out "$GITHUB_STEP_SUMMARY" --issues "$GITHUB_REPOSITORY" --look $DRY_RUN
+          uv run catalog-triage --out "$RUNNER_TEMP/report.md" --issues "$GITHUB_REPOSITORY" --look $DRY_RUN
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          # In the log too, which can be read from the command line. It holds makers' own words, so
+          # nothing in it is taken for a command to the runner.
+          stop=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+          echo "::stop-commands::$stop"
+          cat "$RUNNER_TEMP/report.md"
+          echo "::$stop::"
