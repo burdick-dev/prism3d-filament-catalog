@@ -1,0 +1,46 @@
+[
+  {
+    "filament": "c3d948fc-8bf8-592c-aa35-f56daf0103c0",
+    "name": "PLA Special",
+    "url": "https://cdn.shopify.com/s/files/1/0685/7578/9245/files/ANYCUBIC_TDS_PLA_V3.0_d5a11606-9321-44e9-b3a0-270fcf13fc35.pdf?v=1757560320",
+    "sha256": "115057fb6fff62dd7b53ee18881d86551e0099cd81fd33afbcad29de505324a3",
+    "covers": true,
+    "why": "Anycubic's page calls it PLA Basic in special colors, and links the sheet PLA Basic's page links.",
+    "evidence": [
+      {
+        "url": "https://store.anycubic.com/products/pla-basic-special-color-filament",
+        "quote": "Anycubic PLA Basic in Special Color 3D Printer Filament"
+      },
+      {
+        "url": "https://store.anycubic.com/products/pla-basic-special-color-filament",
+        "quote": "ANYCUBIC_TDS_PLA_V3.0.pdf"
+      },
+      {
+        "url": "https://store.anycubic.com/products/pla-filament",
+        "quote": "ANYCUBIC_TDS_PLA_V3.0.pdf"
+      }
+    ]
+  },
+  {
+    "filament": "0440a8b0-67d9-570f-83f6-100e2f24f502",
+    "name": "Translucent PETG",
+    "url": "https://cdn.shopify.com/s/files/1/0698/1235/5357/files/ANYCUBIC_TDS_PETG_V3.0.pdf?v=1757584046",
+    "sha256": "2a0cb293e33a055374aafde9fc3ed97aa66eaa900407311b5255f73eae8537ae",
+    "covers": true,
+    "why": "Its page gives a table of properties of its own, and every value and setting in it is the plain PETG's. It links the same sheet too.",
+    "evidence": [
+      {
+        "url": "https://store.anycubic.com/products/petg-filament-translucent",
+        "quote": "Density 1.23 g/cm³ Melt Index 25±3 g/10 min (250℃/2.16kg) Melting Point Temperature 210 ℃ Vicat Softening Temperature 72 ℃ Heat Deflection Temperature (0.45MPa) 69 ℃"
+      },
+      {
+        "url": "https://store.anycubic.com/products/petg-filament",
+        "quote": "Density 1.23 g/cm³ Melt Index 25±3 g/10 min (250℃/2.16kg) Melting Point Temperature 210 ℃ Vicat Softening Temperature 72 ℃ Heat Deflection Temperature (0.45MPa) 69 ℃"
+      },
+      {
+        "url": "https://store.anycubic.com/products/petg-filament-translucent",
+        "quote": "ANYCUBIC_TDS_PETG_V3.0.pdf?v=1757584046"
+      }
+    ]
+  }
+]

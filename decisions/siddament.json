@@ -1,0 +1,66 @@
+[
+  {
+    "filament": "1061d2a4-d48b-5f08-9723-e0a5eb6faf04",
+    "name": "Matte PETG V2",
+    "url": "https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_PLUS_TDS_Rev2.pdf?v=1793354104",
+    "sha256": "3992358b65fce4b363dc53be1e27e78e13799ab12dfa8930965810425abcbd71",
+    "covers": true,
+    "why": "The sheet calls the V2 PETG+ a matte PETG.",
+    "evidence": [
+      {
+        "url": "https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_PLUS_TDS_Rev2.pdf?v=1793354104",
+        "quote": "V2 RANGE TECHNICAL DATA SHEET PETG+ Matte PETG filament · 1.75 mm"
+      }
+    ]
+  },
+  {
+    "filament": "bd733434-c842-5864-8efb-5aebb8737a80",
+    "name": "Translucent PETG V2",
+    "url": "https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_PLUS__TDS.pdf?v=1779204062",
+    "sha256": "606fb34e60545d9d3c4b1b2c78441ded0be44a37c39c386a63d489589f3401f7",
+    "covers": false,
+    "why": "The sheet's second revision, with the same values, says the filament holds a matte filler and does not reflect. The translucent one is see-through, so it is another material, though its page links this sheet.",
+    "evidence": [
+      {
+        "url": "https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_PLUS_TDS_Rev2.pdf?v=1793354104",
+        "quote": "PETG modified with a matte filler and copolymer for a better surface."
+      },
+      {
+        "url": "https://siddament.com.au/products/translucent-green-petg-v2",
+        "quote": "Translucent finish which makes the PETG See through!"
+      }
+    ]
+  },
+  {
+    "filament": "23447093-3abd-5965-8db5-35ad054b97c6",
+    "name": "PETG HF V2",
+    "url": "https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_PLUS__TDS.pdf?v=1779204062",
+    "sha256": "606fb34e60545d9d3c4b1b2c78441ded0be44a37c39c386a63d489589f3401f7",
+    "covers": false,
+    "why": "The HF filament is a formulation of its own that flows faster, though its page links this sheet.",
+    "evidence": [
+      {
+        "url": "https://siddament.com.au/products/petg-hf-black-v2",
+        "quote": "The HF formulation melts and flows faster than standard PETG"
+      }
+    ]
+  },
+  {
+    "filament": "c7c5c718-c578-5294-8db1-dabe7696f92d",
+    "name": "TPU 95A HF V2",
+    "url": "https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_TPU95A_TDS.pdf?v=1779204094",
+    "sha256": "6ecbfc41325398c1484cdb760e0cbb4e33223cfa06626c21dd5e30df98a8a335",
+    "covers": false,
+    "why": "The sheet is for the general-purpose TPU 95A. The HF filament is sold as a faster one than that, though its page links this sheet.",
+    "evidence": [
+      {
+        "url": "https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_TPU95A_TDS.pdf?v=1779204094",
+        "quote": "flagship general-purpose TPU grade"
+      },
+      {
+        "url": "https://siddament.com.au/products/blue-tpu-95a-hf",
+        "quote": "It prints up to 3× faster than regular TPU 95A"
+      }
+    ]
+  }
+]

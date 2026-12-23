@@ -377,6 +377,14 @@ def held_sheets(db: Connection) -> HeldSheets:
     return {(str(row["filament_id"]), str(row["url"])): row["held_sha256"] for row in found}
 
 
+def held_reasons(db: Connection) -> dict[tuple[str, str], str]:
+    """Why each sheet whose last check held it back whole was (``held_sheets``)."""
+    held = held_sheets(db)
+    found = rows(db, "select filament_id, url, held_back from sheet_checks") if held else []
+    why = {(str(row["filament_id"]), str(row["url"])): row["held_back"] for row in found}
+    return {where: str(why[where]) for where in held}
+
+
 def put_held_sha256(db: Connection, held: list[tuple[str, str, str | None]]) -> bool:
     """Keeps the sha256 of each sheet held back whole, ``None`` for one read since: (filament id, url,
     sha256). The caller holds the transaction and has written the checks. Answers whether any changed:

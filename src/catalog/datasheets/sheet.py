@@ -5,6 +5,7 @@ store page (catalog.datasheets.page)."""
 import re
 
 from catalog.datasheets.checks import OfdbFilament, check, hold_back
+from catalog.datasheets.decisions import Decision, decided
 from catalog.datasheets.layout import Item, items_of
 from catalog.datasheets.page import is_page, page_text
 from catalog.datasheets.pdf import fetch_sheet, fingerprint, has_words, text_of
@@ -46,7 +47,7 @@ def read_fetched(
     if isinstance(found, str):
         return found
     text, items = found
-    reading = _for_target(target, read(text, items), store_page)
+    reading = _for_target(target, read(text, items), store_page, decided(target.decisions, fingerprint(data)))
     if isinstance(reading, str):
         return reading
     record = as_record(reading, target.filament, target.brand, target.name, target.url, fingerprint(data), today)
@@ -90,17 +91,31 @@ def _page_of(target: Target, data: bytes) -> tuple[str, list[Item]] | str:
     return NO_SPECIFICATIONS if page is None else (page, [])
 
 
-def _for_target(target: Target, read_as: Reading | Columns | None, store_page: bool) -> Reading | str:
+def _for_target(
+    target: Target, read_as: Reading | Columns | None, store_page: bool, decision: Decision | None = None
+) -> Reading | str:
     """The reading of ``target``'s filament: the sheet's, when its title is the filament's, or its
-    column of a sheet for a product line; else why the sheet was held back."""
+    column of a sheet for a product line; else why the sheet was held back. A ``decision`` on the
+    sheet settles whether it is the filament's, whatever its title says."""
+    if decision is not None and not decision["covers"]:
+        return f'reviewed: not a sheet for "{target.name}"; held back'
     if read_as is None:
         return "not a template this reader knows; held back"
     if isinstance(read_as, Columns):
-        column = column_for(target, read_as)
+        column = _column_of(target, read_as, decision)
         return f'the sheet has no column for "{target.name}"; held back' if column is None else column
+    if decision is not None:
+        return read_as
     if not (page_names(target, read_as["title"]) if store_page else for_filament(target, read_as["title"])):
         return f'the sheet is for "{read_as["title"]}"; held back'
     return read_as
+
+
+def _column_of(target: Target, columns: Columns, decision: Decision | None) -> Reading | None:
+    """The column decided to be ``target``'s, or the one its name picks when no decision names one."""
+    if decision is not None and "column" in decision:
+        return columns.readings.get(decision["column"])
+    return column_for(target, columns)
 
 
 def column_for(target: Target, columns: Columns) -> Reading | None:

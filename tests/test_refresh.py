@@ -1,5 +1,7 @@
 """Which held-back sheets are due, and reading them again from the cache (catalog.datasheets.refresh)."""
 
+from dataclasses import replace
+
 import pytest
 
 from catalog.datasheets import refresh
@@ -80,6 +82,18 @@ class TestReadingHeldBackSheetsAgainFromTheCache:
         had = pla_basic("abc", 1.24, "2026-12-01")
         self.serve(monkeypatch, {"abc"}, had)
         assert refresh.reread_held([sheet], last, {}, held={"held": had}) == []
+
+    def test_a_sheet_now_held_back_for_another_reason_says_so_at_once(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # As once it is decided not to be the filament's: its erratum need not wait for the next fetch.
+        sheet, was = target("held"), 'the sheet is for "PETG"; held back'
+        last = {refresh.key(sheet): replace(self.HELD, why=was)}
+        self.serve(monkeypatch, {"abc"}, was)
+        assert refresh.reread_held([sheet], last, {}) == []
+        now = 'reviewed: not a sheet for "held"; held back'
+        self.serve(monkeypatch, {"abc"}, now)
+        (checked,) = refresh.reread_held([sheet], last, {})
+        assert (checked.checked_at, checked.record, checked.held_back) == ("2026-12-01", None, now)
+        assert checked.held_sha256 == "abc"
 
     def test_older_bytes_do_not_replace_a_record_read_since(self, monkeypatch: pytest.MonkeyPatch) -> None:
         sheet = target("held")

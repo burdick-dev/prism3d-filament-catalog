@@ -1,0 +1,28 @@
+[
+  {
+    "filament": "114f0fd9-d9bb-5529-9e02-058f1587f405",
+    "name": "Gradient Panchroma PLA",
+    "url": "https://cdn.shopify.com/s/files/1/0548/7299/7945/files/TDS_PANCHROMA_V2.pdf",
+    "sha256": "fe20e69c8fdc7d278a2bc373fa2b824b603a989edb563015785d0986a10f6ad3",
+    "covers": false,
+    "why": "The database files two products under this name: its Satin Rainbow is Gradient Satin PLA and its Translucent Rainbow is Gradient Translucent PLA. They are in two of the sheet's columns, so no one column is the filament's.",
+    "evidence": [
+      {
+        "url": "https://raw.githubusercontent.com/SimplyPrint/open-filament-database/main/data/polymaker/PLA/gradient_panchroma_pla/satin_rainbow/sizes.json",
+        "quote": "https://us.polymaker.com/products/gradient-satin-pla"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/SimplyPrint/open-filament-database/main/data/polymaker/PLA/gradient_panchroma_pla/translucent_rainbow/sizes.json",
+        "quote": "https://us.polymaker.com/products/gradient-translucent-pla"
+      },
+      {
+        "url": "https://us.polymaker.com/products/gradient-satin-pla",
+        "quote": "Panchroma™ Gradient Satin PLA"
+      },
+      {
+        "url": "https://us.polymaker.com/products/gradient-translucent-pla",
+        "quote": "Panchroma™ Gradient Translucent PLA"
+      }
+    ]
+  }
+]

@@ -31,7 +31,7 @@ from catalog.datasheets.pdf import cached_copy, fetch_sheet, fingerprint, site_o
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import DatasheetRecord
 from catalog.datasheets.sheet import NO_SPECIFICATIONS, read_fetched
-from catalog.datasheets.targets import Snapshot, Target, found_for, settled, slug, targets
+from catalog.datasheets.targets import Snapshot, Target, brand_targets, found_for, settled, slug
 
 #: Seconds between two fetches, so a maker's site is not hurried.
 PAUSE_SECONDS = 2.0
@@ -65,6 +65,8 @@ class LastCheck:
     #: The sha256 of the bytes it held back, so they are read again from the cache as readers change
     #: (:func:`reread_held`); ``None`` for a check made before those were kept.
     held_sha256: str | None = None
+    #: Why it held the sheet back, or ``None`` when it did not, or that is not known.
+    why: str | None = None
 
 
 @dataclass(frozen=True)
@@ -96,7 +98,7 @@ def key(target: Target) -> Key:
 
 def every_target(snapshot: Snapshot) -> list[Target]:
     """Every sheet of every brand a reader reads."""
-    return [target for brand in READERS for target in targets(snapshot, brand, found_for(brand))]
+    return [target for brand in READERS for target in brand_targets(snapshot, brand)]
 
 
 def settled_notes(snapshot: Snapshot) -> list[str]:
@@ -218,7 +220,8 @@ def reread_held(
     reader or OCR that came since may read it (catalog.datasheets.ocr), and it need not wait until it
     is due to be fetched again. Its check keeps the day the sheet was fetched, so it is still fetched
     again then; a reading dates its record to that day too. ``skip`` is the sheets this run already
-    checked. Only a sheet now read comes back: one still held back, or read as the record it has, is
+    checked. Only a sheet now read, or held back for another reason, as once it is decided whose it is
+    (catalog.datasheets.decisions), comes back: one held back as it was, or read as the record it has, is
     left as it is, its record checked again (catalog.datasheets.recheck), until it is fetched. A store
     page, whose pages give way to one another, waits until it is due, as does a sheet whose bytes are
     not in the cache, and one whose filament has a record read since it was held back."""
@@ -254,7 +257,8 @@ def _reread(
         return None
     base = Checked(target, before.checked_at, before.sha256, None, "")
     checked = _conclude(base, had, _Read(result, sha, ""))
-    if checked.record is None:
+    reworded = checked.held_back is not None and before.why is not None and checked.held_back != before.why
+    if checked.record is None and not reworded:
         return None
     print(f"{target.brand} {target.name}: read again from the cache: {checked.note}", flush=True)
     return checked

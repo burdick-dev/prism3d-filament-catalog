@@ -15,6 +15,7 @@ from catalog.storage.dolt import (  # isort: skip  (loads DoltLite first)
     PATH,
     Connection,
     commit,
+    held_reasons,
     held_sheets,
     hold_run,
     squash,
@@ -38,7 +39,7 @@ from catalog import errata
 from catalog.datasheets.checks import OfdbFilament
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.refresh import UNCHANGED, Checked, Key, LastCheck, check_sheets
-from catalog.datasheets.targets import Snapshot, found_for, targets
+from catalog.datasheets.targets import Snapshot, brand_targets
 from catalog.storage import tables
 from catalog.storage.schema import migrate
 
@@ -49,9 +50,9 @@ def _today() -> str:
 
 def last_checks(db: Connection) -> dict[Key, LastCheck]:
     """When each filament's sheet was last checked, as catalog.db records it."""
-    held = held_sheets(db)
+    held, why = held_sheets(db), held_reasons(db)
     return {
-        where: LastCheck(at, sha, failed, where in held, held.get(where))
+        where: LastCheck(at, sha, failed, where in held, held.get(where), why.get(where))
         for where, (at, sha, failed) in sheet_checks(db).items()
     }
 
@@ -139,7 +140,7 @@ def _scrape(snapshot: Snapshot, brand: str, path: str | None) -> str | None:
     with closing(open_catalog(*([path] if path else []))) as db:
         require_clean(db)
         today = _today()
-        chosen = targets(snapshot, brand, found_for(brand))
+        chosen = brand_targets(snapshot, brand)
         held = {record["filament"]: record for record in records(db)}
         checked = check_sheets(chosen, last_checks(db), by_id(snapshot), today, held=held)
         refused, changed = _write(db, checked)

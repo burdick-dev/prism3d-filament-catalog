@@ -8,6 +8,7 @@ from catalog.storage.dolt import (
     _fails_again,
     commit,
     connect,
+    held_reasons,
     held_sheets,
     hold_run,
     only_dates_changed,
@@ -129,9 +130,11 @@ def test_a_sheet_held_back_whole_keeps_its_bytes_apart_until_read_or_failed(db: 
     assert put_held_sha256(db, [("1", URL, "def"), ("2", "https://example.com/b.pdf", None)])
     assert not put_held_sha256(db, [("1", URL, "def")])
     assert held_sheets(db) == {("1", URL): "def"}
+    assert held_reasons(db) == {("1", URL): "an image"}
     # A check that failed since is a failure, not a sheet held back.
     put_sheet_checks(db, [("1", URL, "2026-12-15", None, "HTTP 404", None)])
     assert held_sheets(db) == {}
+    assert held_reasons(db) == {}
 
 
 def test_a_catalog_not_yet_migrated_has_no_bytes_held_back(tmp_path: Path) -> None:

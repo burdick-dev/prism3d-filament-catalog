@@ -118,7 +118,7 @@ def test_a_scrape_leaves_the_catalog_one_commit_under_its_message(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
-    monkeypatch.setattr(scraper, "targets", lambda *_: [TARGET])
+    monkeypatch.setattr(scraper, "brand_targets", lambda *_: [TARGET])
     monkeypatch.setattr(refresh, "fetch_sheet", lambda *_, **__: b"sheet")
     monkeypatch.setattr(refresh, "read_fetched", lambda *_: record("1", "PLA", 1.24))
     monkeypatch.setattr(scraper, "_today", lambda: "2026-12-14")
@@ -140,7 +140,7 @@ def test_a_second_scrape_that_changes_only_the_day_commits_nothing_but_still_rep
 ) -> None:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
-    monkeypatch.setattr(scraper, "targets", lambda *_: [TARGET])
+    monkeypatch.setattr(scraper, "brand_targets", lambda *_: [TARGET])
     monkeypatch.setattr(refresh, "fetch_sheet", lambda *_, **__: b"sheet")
     monkeypatch.setattr(refresh, "read_fetched", lambda *_: record("1", "PLA", 1.24))
     monkeypatch.setattr(scraper, "_today", lambda: "2026-12-14")
