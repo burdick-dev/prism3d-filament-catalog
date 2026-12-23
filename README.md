@@ -134,6 +134,13 @@ the catalog they leave, so each collect pull request carries it with `catalog.db
 job runs `uv run catalog-errata --check`, which fails a change whose ERRATA.md is not the one its
 `catalog.db` makes. `uv run catalog-errata` writes it again. A catalog of another name, such as `other.db`, has its own report beside it, `other.ERRATA.md`.
 
+Most errata are held back on purpose. `uv run catalog-triage` sorts out the ones a person could act
+on, by fixed rules: a link to check, a suspect value to review, or a reader to improve. Each finding
+is one maker and one cause, under a key that does not change from run to run. A cause that is only a
+few of a maker's rows is listed apart, and what is held back on purpose is counted by reason, so a
+reason sorted wrongly shows. [triage.yml](.github/workflows/triage.yml) runs it each week and puts
+the report in the run's summary. It opens no issue, and changes neither the catalog nor any source.
+
 ### Filament types
 
 Each filament is placed in a type, so a gap in its settings can be filled with its type's default and
@@ -411,6 +418,7 @@ git show main:catalog.db > ../base.db && uv run catalog-guard ../base.db
 uv run catalog-collect                               # fetch and merge every source into catalog.db
 uv run catalog-publish dist/catalog 2                # the files a catalog-* tag publishes
 uv run catalog-errata                                # write ERRATA.md from catalog.db (--check: fail if it differs)
+uv run catalog-triage                                # sort the errata into what a person could act on
 uv run catalog-rebuild                               # squash catalog.db to one commit after committing to it by hand
 uv run catalog-quotes                                # check values.toml's quotes are still on their pages
 uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
@@ -713,7 +721,7 @@ The package is `src/catalog`, in areas that depend on each other one way only
 `collation` and `jsontext` are shared by every area. `context.jsonld` stays at the package's root:
 each published line names it there, at its release's tag.
 
-The commands, `scrape`, `verify`, `collect`, `guard`, `publish`, `gather` and `errata`, are thin `argparse`
+The commands, `scrape`, `verify`, `collect`, `guard`, `publish`, `gather`, `errata` and `triage`, are thin `argparse`
 entrypoints at the root that put the areas together. A new maker is a module in
 `datasheets/readers/`, its entry in `READERS` there, and its fixtures; a new open source is its typed
 records and download in `feeds/` and its offers in `merge/`.
