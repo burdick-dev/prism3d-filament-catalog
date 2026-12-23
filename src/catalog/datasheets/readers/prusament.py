@@ -17,7 +17,7 @@ import re
 
 from catalog.datasheets.composition import row_of
 from catalog.datasheets.record import Range, Reading, Specimen, num, reading
-from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over, stated, take_as_made, take_row
+from catalog.datasheets.results import keep, leave_out, not_read, pass_over, stated, take_as_made, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.text import normalize, range_of
 from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
@@ -204,7 +204,7 @@ def _general(read: Reading, row: str, lines: list[str], seen: set[str]) -> None:
             return
         taken = read_row(f"{row}; {note}")
         if not isinstance(taken, list):
-            pass_over(read, f"{row}; {note}", NOT_EXACT)
+            not_read(read, f"{row}; {note}")
             return
         for result in taken:
             standard = result["standard"]
@@ -236,11 +236,12 @@ def _printed(read: Reading, row: str, header: str, seen: set[str]) -> None:
     if re.search(r"notch(?!ed)", cells["label"], re.IGNORECASE):
         pass_over(read, row, "a notched impact result the row reader cannot name as notched")
         return
-    taken = read_row(f"{cells['label']} {horizontal} {cells['method']}")
+    text = f"{cells['label']} {horizontal} {cells['method']}"
+    taken = read_row(text)
     if taken == "skip":
         return
     if taken is None:
-        pass_over(read, row, NOT_EXACT)
+        not_read(read, row, text)
         return
     for result in taken:
         keep(read, {**result, "direction": "XY", "source_quote": f"{header} | {row}"}, seen)

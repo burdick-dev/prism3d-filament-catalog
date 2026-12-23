@@ -13,7 +13,7 @@ row's label, unit and column heading, as "Tensile strength | (Mpa) | 32~36 | X,Y
 import re
 
 from catalog.datasheets.record import Direction, Range, Reading, Specimen, reading
-from catalog.datasheets.results import NOT_EXACT, keep, leave_out, pass_over, take_row
+from catalog.datasheets.results import keep, leave_out, not_read, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import group_of, normalize, range_of
@@ -90,7 +90,7 @@ def _take_quoted(read: Reading, quote: str, row: str, seen: set[str]) -> None:
     if taken == "skip":
         return
     if taken is None:
-        pass_over(read, quote, NOT_EXACT, row=row)
+        not_read(read, quote, row=row)
         return
     for result in taken:
         keep(read, {**result, "source_quote": quote}, seen)

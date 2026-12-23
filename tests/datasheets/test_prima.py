@@ -3,7 +3,7 @@ import pytest
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.prima import FOOTNOTED_LOAD, read_prima
 from catalog.datasheets.record import Reading
-from catalog.datasheets.results import NOT_EXACT
+from catalog.datasheets.rows import SEVERAL_NUMBERS
 from tests.helpers import fixture, record_of, unprinted, values
 
 
@@ -57,7 +57,7 @@ class TestAPrimaSheet:
         assert ends["Melt temperature ~160°C ISO 11357"] == (160, None, None, True)
         # Its footnote's mark runs into its range.
         held = {each["source_quote"]: each["reason"] for each in reading["held_back"]}
-        assert held["Melt flow rate (MFR) 1 5~10g/10min ISO 1133"] == NOT_EXACT
+        assert held["Melt flow rate (MFR) 1 5~10g/10min ISO 1133"] == SEVERAL_NUMBERS
         assert read("primavalue-pla-plus")["density"] is None
 
     def test_labels_vicat_as_not_said_and_holds_back_heat_deflection_whose_load_a_footnote_gives(self) -> None:

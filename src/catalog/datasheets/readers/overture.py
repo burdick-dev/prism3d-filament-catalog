@@ -31,7 +31,7 @@ name a direction, and why is listed under ``unparsed``.
 import re
 
 from catalog.datasheets.record import Reading, Specimen, num, reading
-from catalog.datasheets.results import NOT_EXACT, keep, pass_over
+from catalog.datasheets.results import keep, not_read, pass_over
 from catalog.datasheets.rows import plain, read_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize, opening_title, range_of
@@ -95,7 +95,7 @@ def _take_dry(read: Reading, row: str, qualifier: str | None, seen: set[str]) ->
     # Each row has one value cell: a second number is a value the PDF split, as in
     # "4.85 ± 0. 35", never a second result.
     if taken is None or len(taken) != 1:
-        pass_over(read, row, NOT_EXACT, values=False)
+        not_read(read, row, values=False)
     else:
         keep(read, taken[0], seen)
 

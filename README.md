@@ -82,6 +82,12 @@ for a setting, which keeps no quote), why in `reason`, and its `kind`:
 | `doubted` | its reader doubts the sheet's statement it depends on (`DOUBTS` in `src/catalog/datasheets/readers/__init__.py`) | Overture's ABS results, whose pieces the sheet says were printed at 205 °C, outside its own 245–265 °C |
 | `excluded_by_rule` | a rule leaves it out | Prusament's Vertical xz results; another product's table; a repeated row; a row that is not one result, such as a value without its unit; a row whose numbers its reader cannot tell apart |
 
+A row the shared row reader takes no result from says why (`why_unread` in
+`src/catalog/datasheets/rows.py`): the piece did not break, the row gives no number, no unit or no
+load, its unit is one the reader does not take, its number has a gap in it, or it gives several
+numbers, units or loads. A row held back before that, as "not one result: …", says so until its sheet
+is read again.
+
 A record keeps them as `held_back` (one per value, beside the `unparsed` and `excluded` notes it
 always had), set as the sheet is read: the reader, the row reader and the checks each add the values
 they hold back, with why. A record read before held-back values were kept has none until its sheet
@@ -127,6 +133,13 @@ ERRATA.md is generated, never edited by hand: `catalog-collect` and `catalog-scr
 the catalog they leave, so each collect pull request carries it with `catalog.db`, and CI's `guard`
 job runs `uv run catalog-errata --check`, which fails a change whose ERRATA.md is not the one its
 `catalog.db` makes. `uv run catalog-errata` writes it again. A catalog of another name, such as `other.db`, has its own report beside it, `other.ERRATA.md`.
+
+Most errata are held back on purpose. `uv run catalog-triage` sorts out the ones a person could act
+on, by fixed rules: a link to check, a suspect value to review, or a reader to improve. Each finding
+is one maker and one cause, under a key that does not change from run to run. A cause that is only a
+few of a maker's rows is listed apart, and what is held back on purpose is counted by reason, so a
+reason sorted wrongly shows. [triage.yml](.github/workflows/triage.yml) runs it each week and puts
+the report in the run's summary. It opens no issue, and changes neither the catalog nor any source.
 
 ### Filament types
 
@@ -405,6 +418,7 @@ git show main:catalog.db > ../base.db && uv run catalog-guard ../base.db
 uv run catalog-collect                               # fetch and merge every source into catalog.db
 uv run catalog-publish dist/catalog 2                # the files a catalog-* tag publishes
 uv run catalog-errata                                # write ERRATA.md from catalog.db (--check: fail if it differs)
+uv run catalog-triage                                # sort the errata into what a person could act on
 uv run catalog-rebuild                               # squash catalog.db to one commit after committing to it by hand
 uv run catalog-quotes                                # check values.toml's quotes are still on their pages
 uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
@@ -707,7 +721,7 @@ The package is `src/catalog`, in areas that depend on each other one way only
 `collation` and `jsontext` are shared by every area. `context.jsonld` stays at the package's root:
 each published line names it there, at its release's tag.
 
-The commands, `scrape`, `verify`, `collect`, `guard`, `publish`, `gather` and `errata`, are thin `argparse`
+The commands, `scrape`, `verify`, `collect`, `guard`, `publish`, `gather`, `errata` and `triage`, are thin `argparse`
 entrypoints at the root that put the areas together. A new maker is a module in
 `datasheets/readers/`, its entry in `READERS` there, and its fixtures; a new open source is its typed
 records and download in `feeds/` and its offers in `merge/`.

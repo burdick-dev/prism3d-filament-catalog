@@ -26,6 +26,7 @@ catalog-collect = "catalog.collect:main"
 catalog-guard = "catalog.guard:main"
 catalog-publish = "catalog.publish:main"
 catalog-errata = "catalog.errata:main"
+catalog-triage = "catalog.triage:main"
 catalog-rebuild = "catalog.rebuild:main"
 catalog-quotes = "catalog.quotes:main"
 

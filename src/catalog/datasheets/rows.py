@@ -12,7 +12,7 @@ from typing import Literal
 
 from catalog.datasheets.record import Direction, Measurement, num
 from catalog.datasheets.text import UNSURE, normalize
-from catalog.datasheets.vocabulary import term_of
+from catalog.datasheets.vocabulary import Named, term_of
 
 
 @dataclass(frozen=True)
@@ -342,6 +342,89 @@ def read_row(
         _extend(measurement, result)
         taken.append(measurement)
     return taken
+
+
+#: Why :func:`read_row` takes no result from a row, as an erratum gives it (:func:`why_unread`).
+OCR_UNSURE = "text recognition was unsure of a digit in its row"
+NO_BREAK = "the test piece did not break, so the sheet gives no number"
+SPLIT_NUMBER = "its number has a gap in it, as the sheet's text gives it"
+UNREAD_UNIT = "its unit is one the row reader does not take, such as J/m, kg·cm/cm, psi or cm³/10 min"
+NO_NUMBER = "its row has no number besides its test conditions"
+NO_LOAD = "a heat deflection whose row does not give a load the catalog keeps, 0.45 or 1.8 MPa"
+SEVERAL_LOADS = "a heat deflection whose row gives more than one load"
+NO_UNIT = "its row gives no unit"
+SEVERAL_UNITS = "its row gives more than one unit"
+UNCLEAR_BOUND = "its number is a bound written twice, or one with a ±"
+SEVERAL_NUMBERS = "its row has more than one number, and does not say which is the result"
+
+_no_break = re.compile(r"\b(?:no|not|non)\s+break|\bNB\b", re.IGNORECASE)
+#: "0. 3 5", "3 .9", "± 5 2.4", and "2 800 MPa", its thousands apart.
+_split_number = re.compile(r"\d\s+\.\s*\d|\d\.\s+\d|±\s*\d+\s+\d|(?<![\d.])\d{1,3}\s\d{3}(?=\s*MPa)")
+#: Units :data:`_units` lacks, and J/m, whose number :data:`_conditions` takes for a load's. Not a
+#: "kJ/m 2" whose power is set apart.
+_unread_units = re.compile(
+    r"kgf?\s*[·∙*.]?\s*cm\s*/\s*cm|cm\s*[3³]\s*/\s*10|\bk?psi\b|\bppm\b|\bg\s*/\s*min\b|\bk?J\s*/\s*m\b(?!\s*\^?\s*[2²])|\bJm-1",
+    re.IGNORECASE,
+)
+
+
+def why_unread(source: str) -> str | None:
+    """Why :func:`read_row` takes no result from ``source``: the first cause that holds, from what no
+    reader could mend to what one may; ``None`` for a row it takes or passes over."""
+    if UNSURE in source:
+        return OCR_UNSURE
+    if read_row(source) is not None:
+        return None
+    row = plain(source)
+    if _no_break.search(row):
+        return NO_BREAK
+    named = term_of(row)
+    return None if named is None else _why_no_result(row, named)
+
+
+def _why_no_result(row: str, named: Named) -> str:
+    """Why a row that names a property gives no one result: from its numbers as written, then from what
+    is left of them once its loads and method are taken out."""
+    # A load can sit in the label itself, as in "HDT/B", so they are looked for in the whole row.
+    loads = _pieces(row, _loads) if named.term.property == "heat_deflection" else None
+    rest = _without_label(row, named, loads or [])
+    if _split_number.search(rest):
+        return SPLIT_NUMBER
+    if loads is None and _unread_units.search(rest):
+        return UNREAD_UNIT
+    rest, _ = _without_method(rest, _conditions if named.term.kind == "thermal" else [*_conditions, _temperature])
+    return _why_no_value(rest, None if loads is None else _why_no_load(row, loads))
+
+
+def _without_label(row: str, named: Named, loads: list[Piece]) -> str:
+    """``row`` with its label, directions, ``loads`` and standards blanked out."""
+    rest = _directions.sub(lambda found: " " * len(found[0]), _blank(row, named.start, named.end))
+    for load in loads:
+        rest = _blank(rest, load.start, load.end)
+    return _without_method(rest, [_standards])[0]
+
+
+def _why_no_load(row: str, loads: list[Piece]) -> str | None:
+    """Why a heat deflection has no load of the catalog's: the row gives more than one, or none of
+    them; ``None`` when it has one."""
+    if _load_of(row) is not None:
+        return None
+    return SEVERAL_LOADS if len({_load_name(load.text) for load in loads}) > 1 else NO_LOAD
+
+
+def _why_no_value(rest: str, no_load: str | None) -> str:
+    """Why what is left of a row, its method taken out, is no one result: it has no number, or else
+    ``no_load``, its units, or its numbers."""
+    rest, units = _without_units(rest)
+    if not _result.search(rest):
+        return NO_NUMBER
+    if no_load is not None:
+        return no_load
+    if len(units) != 1:
+        return SEVERAL_UNITS if units else NO_UNIT
+    values = list(_result.finditer(rest))
+    bound = values[0]["bound"] or _limit.search(rest)
+    return UNCLEAR_BOUND if len(values) == 1 and bound else SEVERAL_NUMBERS
 
 
 def _extend(measurement: Measurement, result: Result) -> None:

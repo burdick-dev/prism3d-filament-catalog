@@ -20,7 +20,7 @@ import re
 from collections.abc import Set
 
 from catalog.datasheets.record import Direction, Drying, Range, Reading, Specimen, num, reading
-from catalog.datasheets.results import NOT_EXACT, keep, pass_over, take_row
+from catalog.datasheets.results import keep, not_read, pass_over, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.specimens import keep_printed, says_moulded
 from catalog.datasheets.text import normalize, range_of
@@ -110,9 +110,10 @@ def _take_directions(read: Reading, row: str, seen: set[str]) -> None:
     for direction in _directions:
         if cells[direction] == "-":
             continue
-        taken = read_row(f"{cells['label']} {cells[direction]} {cells['rest']}")
+        text = f"{cells['label']} {cells[direction]} {cells['rest']}"
+        taken = read_row(text)
         if not isinstance(taken, list):
-            pass_over(read, quote, NOT_EXACT)
+            not_read(read, quote, text)
             return
         for result in taken:
             keep(read, {**result, "direction": direction, "source_quote": quote}, seen)

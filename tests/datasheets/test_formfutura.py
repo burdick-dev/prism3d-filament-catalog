@@ -9,7 +9,7 @@ from catalog.datasheets.layout import Item
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.readers.formfutura import read_formfutura
 from catalog.datasheets.record import Drying, Reading
-from catalog.datasheets.results import NOT_EXACT
+from catalog.datasheets.rows import SEVERAL_NUMBERS
 from tests.helpers import FIXTURES, fixture, made, record_of, values
 
 NAMES = ["apollox", "apollox-foaming", "kratos-pc", "styx-pa6-cf15", "luvocom-paht-9936"]
@@ -65,7 +65,7 @@ class TestAFormFuturaSheet:
         assert made(read("apollox"))["Tensile modulus | 2020 Mpa | ISO 527 | 1mm/min"] is None
 
     def test_takes_water_absorption_at_saturation_not_in_humid_air(self) -> None:
-        assert why(read("styx-pa6-cf15"))["Moisture Absortpion (23 ºC / 50% r.h.) 2,5% ISO 62"] == NOT_EXACT
+        assert why(read("styx-pa6-cf15"))["Moisture Absortpion (23 ºC / 50% r.h.) 2,5% ISO 62"] == SEVERAL_NUMBERS
 
     @pytest.mark.parametrize("name", NAMES)
     def test_passes_the_checks(self, name: str) -> None:

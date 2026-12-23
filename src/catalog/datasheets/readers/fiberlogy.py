@@ -13,7 +13,7 @@ Some sheets are images with no text layer, in the same template: their text is O
 import re
 
 from catalog.datasheets.record import Measurement, Range, Reading, Specimen, reading
-from catalog.datasheets.results import NOT_EXACT, keep, pass_over, take_as_made, take_row
+from catalog.datasheets.results import keep, not_read, take_as_made, take_row
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.text import normalize, range_of
 from catalog.datasheets.vocabulary import needs_printed_specimen, term_of
@@ -82,7 +82,7 @@ def _take_general(read: Reading, row: str, seen: set[str]) -> None:
         # The first page does not say how its pieces were made.
         take_as_made(read, row, None)
     elif taken is None:
-        pass_over(read, row, NOT_EXACT)
+        not_read(read, row)
     else:
         _keep_all(read, taken, seen)
 

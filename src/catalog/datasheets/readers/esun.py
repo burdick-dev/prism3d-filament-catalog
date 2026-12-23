@@ -29,7 +29,7 @@ from itertools import takewhile
 
 from catalog.datasheets.layout import Item
 from catalog.datasheets.record import Measurement, Reading, Specimen, num, reading
-from catalog.datasheets.results import NOT_EXACT, keep, pass_over, take_as_made
+from catalog.datasheets.results import keep, not_read, take_as_made
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.specimens import keep_printed, says_moulded
 from catalog.datasheets.text import normalize, range_of
@@ -135,7 +135,7 @@ def _take_row(read: Reading, cells: list[str], where: tuple[str, Specimen | None
     if _lacks_specimen(cells, where):
         take_as_made(read, quote, "moulded" if says_moulded(where[2]) else None)
     elif taken is None:
-        pass_over(read, quote, NOT_EXACT)
+        not_read(read, quote)
     else:
         _keep_all(read, taken, quote, seen)
 

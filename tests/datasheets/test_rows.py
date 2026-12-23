@@ -2,8 +2,10 @@
 
 import pytest
 
+from catalog.datasheets import rows
 from catalog.datasheets.record import Direction, Measurement
 from catalog.datasheets.rows import _conditions, _load_of, _standards, _without_method, _without_units, read_row
+from catalog.datasheets.text import UNSURE
 
 
 def one(row: str, columns: list[Direction] | None = None) -> Measurement:
@@ -590,3 +592,45 @@ def test_a_standards_listed_parts_and_numbered_method_are_the_standard(
 ) -> None:
     taken = one(row)
     assert (taken["property"], taken["value"], taken["standard"]) == (property, value, standard)
+
+
+@pytest.mark.parametrize(
+    ("row", "why"),
+    [
+        (f"Vicat softening temperature {UNSURE} °C ISO 306", rows.OCR_UNSURE),
+        ("Charpy impact strength (KJ/m^2) Did not break ISO 179", rows.NO_BREAK),
+        ("CHARPY impact strength Unnotched NB kJ/m2 ISO 179-1eU", rows.NO_BREAK),
+        ("Young's modulus (Z) ISO 527, GB/T 1040 2200.1 ± 5 2.4 (MPa)", rows.SPLIT_NUMBER),
+        ("Charpy impact strength (Z) ISO 179, GB/T 1043 15.7 ± 3 .9 (kJ/㎡ )", rows.SPLIT_NUMBER),
+        ("Tensile modulus (23°C, 1mm/min) 2 900 MPa ISO 527-1/-2", rows.SPLIT_NUMBER),
+        ("Notched Izod Impact 16 J/m D 256", rows.UNREAD_UNIT),
+        ("Izod Notched Impact Strength (23°C) 70 kg∙cm/cm ASTM D 256", rows.UNREAD_UNIT),
+        ("Tensile Strength at Break 955 psi", rows.UNREAD_UNIT),
+        ("Melt volume index 9,5 cm3/10 min ISO 1133 200 °C, 5 kg", rows.UNREAD_UNIT),
+        ("Melt Index 210 °C, 2.16 kg 39.4 ± 3.2 g/min", rows.UNREAD_UNIT),
+        ("Elongation at break > 50 % (Min)", rows.UNCLEAR_BOUND),
+        ("Elongation at break > 50 ± 2 %", rows.UNCLEAR_BOUND),
+        ("Water absorption < 0.3 % < 0.5 %", rows.SEVERAL_NUMBERS),
+        ("Density", rows.NO_NUMBER),
+        ("Bending modulus (X-Y) ISO 178, GB/T 9341", rows.NO_NUMBER),
+        ("Heat deflection temperature", rows.NO_NUMBER),
+        ("Heat Deflection Temperature 70°C D 648", rows.NO_LOAD),
+        ("Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 53", rows.SEVERAL_LOADS),
+        # One load in its label and another beside it.
+        ("HDT B (1.81mn/m2) 129°C ASTM D 648", rows.SEVERAL_LOADS),
+        # Its number is missing before its load is.
+        ("Heat deflection temperature 1.8 MPa 0.45 MPa ISO 75", rows.NO_NUMBER),
+        ("HDT 8 0. 5 °C 0.45 MPa", rows.SPLIT_NUMBER),
+        ("HDT Method B 101 0.45 MPa", rows.NO_UNIT),
+        ("Melt Flow Index GB/T 3682 4.8 (190°C/2.16kg)", rows.NO_UNIT),
+        ("Tensile Strength ISO 527 33 MPa 4 %", rows.SEVERAL_UNITS),
+        ("Tensile Strength (Z) ISO 527 37.3 ± 0.7 MPa 32.4 ± 0.4 MPa", rows.SEVERAL_NUMBERS),
+        ("Tensile Strength 40 MPa ISO 527", None),
+        ("Tensile Strength N/A", None),
+        ("Colour Black", None),
+    ],
+)
+def test_why_a_row_is_not_read(row: str, why: str | None) -> None:
+    assert rows.why_unread(row) == why
+    # A cause is given exactly for the rows the reader takes nothing from.
+    assert (rows.read_row(row) is None) == (why is not None)

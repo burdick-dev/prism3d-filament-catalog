@@ -18,8 +18,8 @@ from catalog.datasheets.readers.snapmaker import read_snapmaker
 from catalog.datasheets.readers.sunlu import read_sunlu
 from catalog.datasheets.readers.threedxtech import read_threedxtech
 from catalog.datasheets.record import Measurement, Reading, reading
-from catalog.datasheets.results import DENSITY_NOT_EXACT, NOT_EXACT, keep, stated, take_row
-from catalog.datasheets.rows import label_of
+from catalog.datasheets.results import DENSITY_NOT_EXACT, keep, stated, take_row
+from catalog.datasheets.rows import NO_UNIT, label_of
 from catalog.datasheets.specimens import keep_printed
 from tests.helpers import FIXTURES, fixture, record_of
 
@@ -160,7 +160,7 @@ def test_a_repeated_row_and_a_row_that_is_no_exact_result_are_held_back_by_a_rul
         ("tensile_strength", 50, "excluded_by_rule"),
         ("elongation_at_break", None, "excluded_by_rule"),
     ]
-    assert read["held_back"][1]["reason"] == NOT_EXACT
+    assert read["held_back"][1]["reason"] == NO_UNIT
 
 
 def test_a_row_no_term_names_is_held_back_without_a_property() -> None:
@@ -241,7 +241,7 @@ def test_results_that_needed_a_specimen_quote_not_in_the_sheet_are_held_back_as_
             "Impact Strength Charpy notch. [kJ/m2](4) 6 ± 1 3 ± 1 ISO 179-1",
             "a notched impact result the row reader cannot name as notched",
         ),
-        ("Flexural Strength [MPa] 66 ± 2 70 ± 1 ISO 178", "Flexural Strength 66 ± 2 70 ± 1 ISO 178", NOT_EXACT),
+        ("Flexural Strength [MPa] 66 ± 2 70 ± 1 ISO 178", "Flexural Strength 66 ± 2 70 ± 1 ISO 178", NO_UNIT),
     ],
 )
 def test_a_prusament_row_not_read_is_held_back_with_why(before: str, after: str, reason: str) -> None:
@@ -357,8 +357,7 @@ def test_a_bambu_cell_that_is_no_exact_result_is_held_back() -> None:
     read = read_bambu_tds(fixture("bambu-tds-petg-matte.txt").replace("42.9 ± 1 MPa", "42.9 ± 1"), found)
     assert read is not None
     assert any(
-        held["reason"] == NOT_EXACT and (held["source_quote"] or "").endswith("| 42.9 ± 1")
-        for held in read["held_back"]
+        held["reason"] == NO_UNIT and (held["source_quote"] or "").endswith("| 42.9 ± 1") for held in read["held_back"]
     )
 
 

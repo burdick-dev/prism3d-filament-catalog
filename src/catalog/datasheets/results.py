@@ -18,10 +18,11 @@ from catalog.datasheets.record import (
     held,
     reading,
 )
-from catalog.datasheets.rows import label_of, read_row
+from catalog.datasheets.rows import label_of, read_row, why_unread
 
-#: Why a row that cannot be read as one result, exact, a range or a bound, is held back.
-NOT_EXACT = "not one result: a value without its unit, or cells the sheet runs together"
+#: Why a row is held back that a reader cannot take, though the row reader names no cause
+#: (catalog.datasheets.rows.why_unread): the reader could not fit it to its table.
+NOT_EXACT = "not one result, as its reader takes the table"
 
 #: Why a density given as a range, a bound or an approximate value is held back: a filament records
 #: one exact density.
@@ -55,18 +56,16 @@ def _key(result: Measurement) -> str:
     return f"{result['property']}:{result['direction']}:{result.get('made', '')}"
 
 
-def take_as_made(
-    read: Reading | DatasheetRecord, quote: str, made: Made | None, row: str | None = None, listed: str | None = None
-) -> None:
+def take_as_made(read: Reading | DatasheetRecord, quote: str, made: Made | None, row: str | None = None) -> None:
     """A row of results whose pieces the sheet says were ``made`` otherwise than printed, or does not
     say how (``None``): each kept, so labelled, quoting ``quote``, and read from ``row`` (``quote`` by
     default, its cells apart by " | " read as one row). One that cannot be read is listed under
-    ``unparsed`` (``listed``, or ``quote``)."""
+    ``unparsed``."""
     taken = read_row((quote if row is None else row).replace(" | ", " "))
     if taken == "skip":
         return
     if taken is None:
-        pass_over(read, quote, NOT_EXACT, listed=listed, row=row)
+        not_read(read, quote, row)
         return
     seen = {_key(result) for result in read["measurements"]}
     for result in taken:
@@ -84,7 +83,7 @@ def take_row(
     if taken == "skip":
         return
     if taken is None:
-        pass_over(read, row, NOT_EXACT)
+        not_read(read, row)
         return
     for result in taken:
         keep(read, result if direction is None else {**result, "direction": direction}, seen)
@@ -160,3 +159,10 @@ def pass_over(
     held back for ``reason`` (:func:`stated`)."""
     read["unparsed"].append(quote if listed is None else listed)
     read.setdefault("held_back", []).extend(stated(quote, reason, row=row, values=values))
+
+
+def not_read(read: Reading | DatasheetRecord, quote: str, row: str | None = None, values: bool = True) -> None:
+    """A row the row reader takes no one result from, passed over (:func:`pass_over`) for why it does
+    not. ``row`` is what it was given, when that is not ``quote``."""
+    reason = why_unread((quote if row is None else row).replace(" | ", " ")) or NOT_EXACT
+    pass_over(read, quote, reason, row=row, values=values)

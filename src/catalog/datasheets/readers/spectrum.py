@@ -22,7 +22,7 @@ from typing import NamedTuple
 
 from catalog.datasheets.layout import Item
 from catalog.datasheets.record import Drying, Made, Range, Reading, num, reading
-from catalog.datasheets.results import NOT_EXACT, keep, pass_over, take_as_made
+from catalog.datasheets.results import keep, not_read, take_as_made
 from catalog.datasheets.rows import label_of, read_row
 from catalog.datasheets.specimens import says_moulded
 from catalog.datasheets.text import normalize, range_of, span_of
@@ -219,7 +219,7 @@ def _keep_exact(read: Reading, quote: str, said: list[str], seen: set[str]) -> N
     """Each result a row states, or the row listed as not one exact result."""
     taken = read_row(quote.replace(" | ", " "))
     if taken is None:
-        pass_over(read, quote, NOT_EXACT)
+        not_read(read, quote)
     elif taken != "skip":
         for result in taken:
             if needs_printed_specimen(result["property"]):
