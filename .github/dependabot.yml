@@ -1,0 +1,30 @@
+version: 2
+# Proposes each release once it has been out for a week, so a bad or malicious one can be withdrawn
+# first. A fix for a security alert does not wait. Checked daily, so nothing falls further behind.
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+    groups:
+      python:
+        # DoltLite writes catalog.db, so its updates are reviewed on their own.
+        exclude-patterns:
+          - doltlite
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        update-types:
+          - minor
+          - patch
