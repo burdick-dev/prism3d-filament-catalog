@@ -176,11 +176,10 @@ def _json_in(said: str) -> dict[str, Any] | None:
 
 def _quoted(each: object, sources: Mapping[str, str]) -> tuple[str, str] | None:
     """A quote and where it is from, when it is there word for word."""
-    if not isinstance(each, dict) or not isinstance(each.get("text"), str) or each.get("from") not in sources:
+    if not isinstance(each, dict) or not isinstance(each.get("text"), str):
         return None
-    text = _spaced(each["text"])
-    there = LEAST_QUOTE <= len(text) <= MOST_QUOTE and text in sources[each["from"]]
-    return (each["from"], text) if there else None
+    source, text = str(each.get("from")), _spaced(each["text"])
+    return (source, text) if LEAST_QUOTE <= len(text) <= MOST_QUOTE and text in sources.get(source, "") else None
 
 
 def _spaced(text: str) -> str:

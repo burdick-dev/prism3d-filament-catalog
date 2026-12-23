@@ -155,18 +155,21 @@ class Look:
         could not be looked up now."""
         if finding.cause.action != "link" or self._out_of_time():
             return None
-        said: list[str] = []
-        opened = False
-        for filament in item.filament_ids[:MOST_FILAMENTS]:
-            target = self._target(finding.brand, filament, item.url)
-            urls = self._pages(finding.brand, filament)
-            pages = self._open(urls)
-            opened = opened or bool(pages) or not urls
-            of = f"{code(target.name)}: " if len(item.filament_ids) > 1 else ""
-            said += self._says(target, pages, of)
-            if finding.cause is WRONG_SHEET:
-                said += self._reads(target, pages, of)
-        return Context(today, tuple(dict.fromkeys(said)), asked=self.asks) if opened else None
+        each = [self._of(finding, item, filament) for filament in item.filament_ids[:MOST_FILAMENTS]]
+        said = [lines for lines in each if lines is not None]
+        lines = tuple(dict.fromkeys(line for lines in said for line in lines))
+        return Context(today, lines, asked=self.asks) if said else None
+
+    def _of(self, finding: Finding, item: Item, filament: str) -> list[str] | None:
+        """What to say of one of an item's filaments; ``None`` when none of its pages can be had now."""
+        target = self._target(finding.brand, filament, item.url)
+        urls = self._pages(finding.brand, filament)
+        pages = self._open(urls)
+        if urls and not pages:
+            return None
+        of = f"{code(target.name)}: " if len(item.filament_ids) > 1 else ""
+        said = self._says(target, pages, of)
+        return said + self._reads(target, pages, of) if finding.cause is WRONG_SHEET else said
 
     def _reads(self, target: Target, pages: list[Page], of: str) -> list[str]:
         """What the local model makes of the filament's page and its sheet, with its quotes."""

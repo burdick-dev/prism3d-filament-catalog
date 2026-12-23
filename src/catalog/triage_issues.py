@@ -268,12 +268,16 @@ def look_up(changes: list[Change], known: Mapping[str, Context], look: Look, tod
     found: dict[str, Context] = {}
     for finding, items in (change.lists for change in changes if change.lists is not None):
         for item in items[:MOST_ITEMS]:
-            before = known.get(item.id)
-            if before is not None and before.looked > since and (before.asked or not look.asks):
-                continue
-            if (now := look(finding, item, today)) is not None:
+            now = None if _still_good(known.get(item.id), since, look) else look(finding, item, today)
+            if now is not None:
                 found[item.id] = now
     return found
+
+
+def _still_good(before: Context | None, since: str, look: Look) -> bool:
+    """Whether what is known of an item needs no other look: it is of after ``since``, and no model could
+    now be asked that was not then."""
+    return before is not None and before.looked > since and (before.asked or not look.asks)
 
 
 def _today() -> str:

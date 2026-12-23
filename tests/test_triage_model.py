@@ -87,7 +87,9 @@ class TestAnAnswer:
             f'<think>{{"answer": "same"}}</think>{answer(PAGE)}',
             # A quote that is not there, too short, or from nowhere is left out, and one twice is one.
             answer(PAGE, PAGE, {"from": "sheet", "text": "High flow PETG filament"}, {"from": "page", "text": "PETG"}),
-            answer({"from": "elsewhere", "text": PAGE["text"]}, "words", {"from": "page"}, PAGE),
+            answer(
+                {"from": "elsewhere", "text": PAGE["text"]}, "words", {"from": "page"}, {**PAGE, "from": ["page"]}, PAGE
+            ),
         ],
         ids=["plain", "fenced", "after thinking", "with quotes not there", "with quotes of no shape"],
     )
