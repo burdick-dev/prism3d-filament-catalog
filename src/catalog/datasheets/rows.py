@@ -354,6 +354,7 @@ NO_LOAD = "a heat deflection whose row does not give a load the catalog keeps, 0
 SEVERAL_LOADS = "a heat deflection whose row gives more than one load"
 NO_UNIT = "its row gives no unit"
 SEVERAL_UNITS = "its row gives more than one unit"
+UNCLEAR_BOUND = "its number is a bound written twice, or one with a ±"
 SEVERAL_NUMBERS = "its row has more than one number, and does not say which is the result"
 
 _no_break = re.compile(r"\b(?:no|not|non)\s+break|\bNB\b", re.IGNORECASE)
@@ -362,7 +363,7 @@ _split_number = re.compile(r"\d\s+\.\s*\d|\d\.\s+\d|±\s*\d+\s+\d|(?<![\d.])\d{1
 #: Units :data:`_units` lacks, and J/m, whose number :data:`_conditions` takes for a load's. Not a
 #: "kJ/m 2" whose power is set apart.
 _unread_units = re.compile(
-    r"kgf?\s*[·∙*.]?\s*cm\s*/\s*cm|cm\s*[3³]\s*/\s*10|\bk?psi\b|\bppm\b|\bk?J\s*/\s*m\b(?!\s*\^?\s*[2²])|\bJm-1",
+    r"kgf?\s*[·∙*.]?\s*cm\s*/\s*cm|cm\s*[3³]\s*/\s*10|\bk?psi\b|\bppm\b|\bg\s*/\s*min\b|\bk?J\s*/\s*m\b(?!\s*\^?\s*[2²])|\bJm-1",
     re.IGNORECASE,
 )
 
@@ -386,6 +387,7 @@ def _why_no_result(row: str, named: Named) -> str:
     is left of them once its loads and method are taken out."""
     rest = _directions.sub(lambda found: " " * len(found[0]), _blank(row, named.start, named.end))
     heat = named.term.property == "heat_deflection"
+    # A load can sit in the label itself, as in "HDT/B", so they are looked for in the whole row.
     loads = _pieces(row, _loads) if heat else []
     for load in loads:
         rest = _blank(rest, load.start, load.end)
@@ -399,16 +401,23 @@ def _why_no_result(row: str, named: Named) -> str:
     if not _result.search(rest):
         return NO_NUMBER
     if heat and _load_of(row) is None:
-        return SEVERAL_LOADS if len({_load_name(load.text) for load in loads}) > 1 else NO_LOAD
-    return _why_no_unit(units)
+        return _why_no_load(loads)
+    return _why_no_value(rest, units)
 
 
-def _why_no_unit(units: list[str]) -> str:
+def _why_no_load(loads: list[Piece]) -> str:
+    """Why a heat deflection has no load of the catalog's: the row gives more than one, or none of them."""
+    return SEVERAL_LOADS if len({_load_name(load.text) for load in loads}) > 1 else NO_LOAD
+
+
+def _why_no_value(rest: str, units: list[str]) -> str:
     """Why a row with a number, and a load where it needs one, gives no one result: its units, or else
     its numbers."""
     if len(units) != 1:
         return SEVERAL_UNITS if units else NO_UNIT
-    return SEVERAL_NUMBERS
+    values = list(_result.finditer(rest))
+    bound = values[0]["bound"] or _limit.search(rest)
+    return UNCLEAR_BOUND if len(values) == 1 and bound else SEVERAL_NUMBERS
 
 
 def _extend(measurement: Measurement, result: Result) -> None:
