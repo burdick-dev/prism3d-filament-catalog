@@ -139,7 +139,20 @@ on, by fixed rules: a link to check, a suspect value to review, or a reader to i
 is one maker and one cause, under a key that does not change from run to run. A cause that is only a
 few of a maker's rows is listed apart, and what is held back on purpose is counted by reason, so a
 reason sorted wrongly shows. [triage.yml](.github/workflows/triage.yml) runs it each week and puts
-the report in the run's summary. It opens no issue, and changes neither the catalog nor any source.
+the report in the run's summary. It changes neither the catalog nor any source.
+
+With `--issues` it also keeps one issue of this repository for each finding, labelled `errata`, as
+Dependabot keeps one pull request for each update:
+
+- An open issue is brought up to date in place. Its ticks are kept, and it gets a comment only when
+  something new is on it. It is closed when nothing on it is left.
+- Close one as **not planned** to settle what it lists for good. Only something new for that maker
+  and cause opens another.
+- Close one as **completed** when it is fixed. It is reopened if an item is still there once its sheet
+  was read again, or if a new one comes.
+- A run opens or reopens five at most: links first, then values, then readers.
+
+`--dry-run` says what it would do to the issues, and does none of it.
 
 ### Filament types
 

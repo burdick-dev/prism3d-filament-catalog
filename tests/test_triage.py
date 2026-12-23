@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from catalog import triage
+from catalog import triage, triage_issues
 from catalog.datasheets import refresh, rows
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import HeldBack
@@ -95,13 +95,12 @@ def test_the_report_lists_what_to_act_on_and_counts_the_rest(
     monkeypatch.setattr(sys, "argv", ["catalog-triage", "--catalog", path])
     triage.main()
     text = capsys.readouterr().out
-    assert "2 findings. No issue was opened." in text
-    assert "## Check a link (0)" in text
+    assert "2 findings.\n\n## Check a link (0)" in text
     assert "<summary>Bambu Lab: rows with no unit found (30)</summary>" in text
     # Why, once for a finding whose items share it.
     assert text.count(f"Why: {rows.NO_UNIT}") == 1
     assert "- and 5 more" in text
-    assert f"- [ ] PLA Basic: Tensile strength 9000 MPa <{PLA_BASIC[1]}>" in text
+    assert f"- [ ] PLA Basic: `Tensile strength 9000 MPa` <{PLA_BASIC[1]}>" in text
     assert "- Bambu Lab: numbers have a gap in them (1)" in text
     assert "## Held back on purpose (1)" in text
 
@@ -130,7 +129,42 @@ def test_filaments_that_share_a_sheet_are_one_item() -> None:
     for quote, reason in [("a", "x"), ("b", "y")]:
         finding.items[("u", reason, quote)] = triage.Item("https://example.test", reason, quote, ["One", "Two"])
     # Items held back for reasons of their own each say why.
-    assert triage.body(finding) == [
-        "- [ ] One, Two: a (x) <https://example.test>",
-        "- [ ] One, Two: b (y) <https://example.test>",
+    assert triage.body(list(finding.items.values())) == [
+        "- [ ] One, Two: `a` (x) <https://example.test>",
+        "- [ ] One, Two: `b` (y) <https://example.test>",
     ]
+
+
+def test_a_sheets_words_mention_no_one() -> None:
+    item = triage.Item("https://example.test", 'the sheet is for "PLA @home #1"', "HDT @0.45 `MPa`", ["PLA"])
+    assert triage.line(item) == (
+        'PLA: `` HDT @0.45 `MPa` `` (the sheet is for "PLA @<!-- -->home #<!-- -->1") <https://example.test>'
+    )
+    assert len(triage.line(triage.Item("u", "r", "x" * 2000, ["PLA"]))) < 400
+
+
+def test_an_item_is_the_same_when_its_sheet_is_uploaded_again() -> None:
+    def item(url: str) -> str:
+        return triage.Item(url, "r", "q").id
+
+    assert item("https://example.test/a.pdf?v=1747") == item("https://example.test/a.pdf?v=1845")
+    assert item("https://example.test/a.pdf?id=1") != item("https://example.test/a.pdf?id=2")
+
+
+def test_issues_are_kept_only_when_asked_and_the_report_says_what_was_done(
+    path: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    asked = []
+
+    def gh(method: str, path: str, _: object) -> list[object]:
+        asked.append((method, path))
+        return []
+
+    monkeypatch.setattr(triage_issues.keep, "__defaults__", (False, gh))
+    monkeypatch.setattr(sys, "argv", ["catalog-triage", "--catalog", path])
+    triage.main()
+    assert not asked
+    monkeypatch.setattr(sys, "argv", ["catalog-triage", "--catalog", path, "--issues", "o/r", "--dry-run"])
+    triage.main()
+    assert [method for method, _ in asked] == ["GET"]
+    assert "- opened Review a suspect value: Bambu Lab: values fail a check" in capsys.readouterr().out
