@@ -344,6 +344,63 @@ def read_row(
     return taken
 
 
+#: Why :func:`read_row` takes no result from a row, as an erratum gives it (:func:`why_unread`).
+OCR_UNSURE = "text recognition was unsure of a digit in its row"
+NO_BREAK = "the test piece did not break, so the sheet gives no number"
+SPLIT_NUMBER = "its number has a gap in it, as the sheet's text gives it"
+UNREAD_UNIT = "its unit is one the row reader does not take, such as J/m, kg·cm/cm, psi or cm³/10 min"
+NO_NUMBER = "its row has no number besides its test conditions"
+NO_LOAD = "a heat deflection whose row does not give a load the catalog keeps, 0.45 or 1.8 MPa"
+SEVERAL_LOADS = "a heat deflection whose row gives more than one load"
+NO_UNIT = "its row gives no unit"
+SEVERAL_UNITS = "its row gives more than one unit"
+SEVERAL_NUMBERS = "its row has more than one number, and does not say which is the result"
+
+_no_break = re.compile(r"\b(?:no|not|non)\s+break|\bNB\b", re.IGNORECASE)
+#: "0. 3 5", "3 .9", "± 5 2.4", and "2 800 MPa", its thousands apart.
+_split_number = re.compile(r"\d\s+\.\s*\d|\d\.\s+\d|±\s*\d+\s+\d|(?<![\d.])\d{1,3}\s\d{3}(?=\s*MPa)")
+#: Units :data:`_units` lacks, and J/m, whose number :data:`_conditions` takes for a load's. Not a
+#: "kJ/m 2" whose power is set apart.
+_unread_units = re.compile(
+    r"kgf?\s*[·∙*.]?\s*cm\s*/\s*cm|cm\s*[3³]\s*/\s*10|\bk?psi\b|\bppm\b|\bk?J\s*/\s*m\b(?!\s*\^?\s*[2²])|\bJm-1",
+    re.IGNORECASE,
+)
+
+
+def why_unread(source: str) -> str | None:
+    """Why :func:`read_row` takes no result from ``source``: the first cause that holds, from what no
+    reader could mend to what one may; ``None`` for a row it takes or passes over."""
+    if UNSURE in source:
+        return OCR_UNSURE
+    if read_row(source) is not None:
+        return None
+    row = plain(source)
+    if _no_break.search(row):
+        return NO_BREAK
+    named = term_of(row)
+    if named is None:
+        return None
+    rest = _directions.sub(lambda found: " " * len(found[0]), _blank(row, named.start, named.end))
+    heat = named.term.property == "heat_deflection"
+    loads = _pieces(row, _loads) if heat else []
+    for load in loads:
+        rest = _blank(rest, load.start, load.end)
+    rest, _ = _without_method(rest, [_standards])
+    if _split_number.search(rest):
+        return SPLIT_NUMBER
+    if not heat and _unread_units.search(rest):
+        return UNREAD_UNIT
+    rest, _ = _without_method(rest, _conditions if named.term.kind == "thermal" else [*_conditions, _temperature])
+    rest, units = _without_units(rest)
+    if not _result.search(rest):
+        return NO_NUMBER
+    if heat and _load_of(row) is None:
+        return SEVERAL_LOADS if len({_load_name(load.text) for load in loads}) > 1 else NO_LOAD
+    if len(units) != 1:
+        return SEVERAL_UNITS if units else NO_UNIT
+    return SEVERAL_NUMBERS
+
+
 def _extend(measurement: Measurement, result: Result) -> None:
     """What a result that is not one exact value adds to its measurement: the ends of its range or
     bound, or that it is approximate."""

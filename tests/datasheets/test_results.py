@@ -1,7 +1,8 @@
 import re
 
 from catalog.datasheets.record import reading
-from catalog.datasheets.results import NOT_EXACT, table_of, take_as_made, take_row, take_rows
+from catalog.datasheets.results import NOT_EXACT, not_read, table_of, take_as_made, take_row, take_rows
+from catalog.datasheets.rows import NO_UNIT, SEVERAL_UNITS
 
 
 def test_a_row_is_kept_passed_over_or_listed_as_not_exact() -> None:
@@ -16,7 +17,7 @@ def test_a_row_is_kept_passed_over_or_listed_as_not_exact() -> None:
         ("tensile_strength", 40, 50)
     ]
     assert read["unparsed"] == ["Tensile Strength ISO 527 33 MPa 4 %"]
-    assert {each["reason"] for each in read["held_back"]} == {NOT_EXACT}
+    assert {each["reason"] for each in read["held_back"]} == {SEVERAL_UNITS}
 
 
 def test_a_row_taken_as_made_is_labelled_skipped_or_listed() -> None:
@@ -51,3 +52,14 @@ def test_a_table_is_its_title_version_and_rows_or_none() -> None:
     read, rows = found
     assert (read["title"], read["version"], rows) == ("PLA v2", "2", ["Density 1.24 g/cm3", "Melt 6 g/10 min"])
     assert table_of("Sheet PLA", title, table, version) is None
+
+
+def test_a_row_not_read_says_why_of_the_text_it_was_read_from() -> None:
+    read = reading("PLA", None)
+    quote = "X-Y | Z | Tensile Strength 40 41 MPa"
+    not_read(read, quote, "Tensile Strength 40")
+    not_read(read, quote, "Tensile Strength 40 MPa")
+    assert [(each["source_quote"], each["reason"]) for each in read["held_back"]] == [
+        (quote, NO_UNIT),
+        (quote, NOT_EXACT),
+    ]

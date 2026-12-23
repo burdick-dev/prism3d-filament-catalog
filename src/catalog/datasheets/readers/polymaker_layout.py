@@ -33,7 +33,7 @@ from typing import NamedTuple
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers.polymaker import setting_range
 from catalog.datasheets.record import Measurement, Reading, Specimen, num, reading
-from catalog.datasheets.results import NOT_EXACT, keep, pass_over, take_as_made, take_row
+from catalog.datasheets.results import keep, not_read, pass_over, take_as_made, take_row
 from catalog.datasheets.rows import label_of, read_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize
@@ -151,7 +151,7 @@ def _take_row(read: Reading, row: list[str], seen: set[str], footnote: str) -> N
     if taken == "skip" or _set_aside(read, row, quote, footnote):
         return
     if taken is None:
-        pass_over(read, quote, NOT_EXACT)
+        not_read(read, quote)
     else:
         _keep_all(read, taken, quote, seen)
 

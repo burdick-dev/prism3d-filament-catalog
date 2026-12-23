@@ -18,7 +18,7 @@ from catalog.datasheets.readers.spectrum import (
 )
 from catalog.datasheets.record import Reading
 from catalog.datasheets.record import reading as empty_reading
-from catalog.datasheets.results import NOT_EXACT
+from catalog.datasheets.rows import NO_LOAD
 from tests.helpers import fixture, made, record_of, values
 
 TOP = "TECHNICAL DATA SHEET\nPLA Test\nwww.spectrumfilaments.com Preparation date: 01-10-2023"
@@ -140,8 +140,8 @@ class TestItsResults:
         }
         assert ends["Glass Transition Temperature | 55-60°C | D3418"] == (None, 55, 60)
         assert ends["Water absorption, 23°C/24h | <0.3% | ISO 62"] == (None, None, 0.3)
-        # Only a row whose cells it cannot tell apart is listed.
-        assert set(why(TOUGH).values()) == {NOT_EXACT}
+        # Only the heat deflection without its load is listed.
+        assert set(why(TOUGH).values()) == {NO_LOAD}
         assert TOUGH["unparsed"] == ["Heat Distortion Temperature | 55°C | E 2092 | 3D printed horizontal (XY axis)"]
 
     def test_a_footnote_no_row_points_to_speaks_of_the_whole_table(self) -> None:

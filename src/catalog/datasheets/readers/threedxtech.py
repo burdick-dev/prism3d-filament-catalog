@@ -20,7 +20,7 @@ pieces were printed in a table, "Printer Nozzle Temp (°C) … Infill" and its r
 import re
 
 from catalog.datasheets.record import Direction, Reading, Specimen, reading
-from catalog.datasheets.results import NOT_EXACT, keep, pass_over, take_row
+from catalog.datasheets.results import keep, not_read, take_row
 from catalog.datasheets.rows import label_of, read_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize
@@ -129,7 +129,7 @@ def _take_oriented(read: Reading, row: str, orientation: str, seen: set[str]) ->
     if taken == "skip":
         return
     if taken is None:
-        pass_over(read, row, NOT_EXACT)
+        not_read(read, row)
         return
     for result in taken:
         keep(read, {**result, "direction": _orientations[orientation], "source_quote": row}, seen)

@@ -10,7 +10,7 @@ import re
 from catalog.datasheets.layout import Item, table_rows
 from catalog.datasheets.readers.bambu import setting, setting_labels
 from catalog.datasheets.record import Reading, Specimen, reading
-from catalog.datasheets.results import NOT_EXACT, keep, pass_over
+from catalog.datasheets.results import keep, not_read
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize, rows_of
@@ -41,7 +41,7 @@ def read_bambu_tds(text: str, items: list[Item]) -> Reading | None:
         if taken == "skip":
             continue
         if taken is None:
-            pass_over(read, quote, NOT_EXACT)
+            not_read(read, quote)
             continue
         for result in taken:
             keep(read, {**result, "source_quote": quote}, seen)

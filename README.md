@@ -82,6 +82,12 @@ for a setting, which keeps no quote), why in `reason`, and its `kind`:
 | `doubted` | its reader doubts the sheet's statement it depends on (`DOUBTS` in `src/catalog/datasheets/readers/__init__.py`) | Overture's ABS results, whose pieces the sheet says were printed at 205 °C, outside its own 245–265 °C |
 | `excluded_by_rule` | a rule leaves it out | Prusament's Vertical xz results; another product's table; a repeated row; a row that is not one result, such as a value without its unit; a row whose numbers its reader cannot tell apart |
 
+A row the shared row reader takes no result from says why (`why_unread` in
+`src/catalog/datasheets/rows.py`): the piece did not break, the row gives no number, no unit or no
+load, its unit is one the reader does not take, its number has a gap in it, or it gives several
+numbers, units or loads. A row held back before that, as "not one result: …", says so until its sheet
+is read again.
+
 A record keeps them as `held_back` (one per value, beside the `unparsed` and `excluded` notes it
 always had), set as the sheet is read: the reader, the row reader and the checks each add the values
 they hold back, with why. A record read before held-back values were kept has none until its sheet

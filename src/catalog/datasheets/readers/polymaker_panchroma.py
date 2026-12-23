@@ -16,7 +16,7 @@ import re
 from catalog.datasheets.layout import Item
 from catalog.datasheets.readers.polymaker import setting_range
 from catalog.datasheets.record import Columns, Reading, Specimen, num, reading
-from catalog.datasheets.results import NOT_EXACT, keep, pass_over
+from catalog.datasheets.results import keep, not_read, pass_over
 from catalog.datasheets.rows import read_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize
@@ -156,7 +156,11 @@ def _read_column(
     seen: set[str] = set()
     for label, values, cells in rows:
         if cells is None:
-            pass_over(read, " | ".join([*label, *(item["text"] for item in values)]), NOT_EXACT)
+            pass_over(
+                read,
+                " | ".join([*label, *(item["text"] for item in values)]),
+                "its cells are not the table's columns",
+            )
             continue
         _take(read, label, normalize(cells[name]["text"]), seen)
     keep_printed(read)
@@ -177,7 +181,7 @@ def _take(read: Reading, label: list[str], value: str, seen: set[str]) -> None:
     if taken == "skip":
         return
     if taken is None:
-        pass_over(read, quote, NOT_EXACT)
+        not_read(read, quote)
         return
     for result in taken:
         keep(read, {**result, "source_quote": quote}, seen)

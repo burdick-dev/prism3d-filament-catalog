@@ -3,7 +3,7 @@ import pytest
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.threedjake import read_3djake
 from catalog.datasheets.record import Reading
-from catalog.datasheets.results import NOT_EXACT
+from catalog.datasheets.rows import SEVERAL_LOADS
 from tests.helpers import fixture, record_of, unprinted, values
 
 
@@ -47,7 +47,7 @@ class TestA3djakeSheet:
         reading = read("pctg")
         assert reading["density"] == 1.23
         row = "Heat Distortion Temp @0,455 MPa/@ 1,820 MPa 76 / 64 °C ISO 75"
-        assert [each["reason"] for each in reading["held_back"] if each["source_quote"] == row] == [NOT_EXACT]
+        assert [each["reason"] for each in reading["held_back"] if each["source_quote"] == row] == [SEVERAL_LOADS]
 
     @pytest.mark.parametrize(
         ("name", "nozzle", "bed"), [("asa", (210, 250), (60, 100)), ("pctg", (250, 270), (90, 110))]
