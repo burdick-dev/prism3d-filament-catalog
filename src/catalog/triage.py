@@ -8,7 +8,8 @@ left is one finding for each maker and cause, under a key that stays the same fr
 whatever is in it. The report lists each finding, and counts what asks for nothing by reason, so a
 reason sorted wrongly shows. With ``--issues`` each finding also keeps one issue of that repository
 (catalog.triage_issues); without it, nothing is changed. With ``--look``, what the makers' own pages
-say of each link to check is put under it (catalog.triage_look).
+say of each link to check is put under it (catalog.triage_look), and what a local model makes of it
+where the environment gives one (catalog.triage_model).
 """
 
 from catalog.storage.dolt import PATH, Connection, read_committed, rows  # isort: skip  (loads DoltLite first)
@@ -221,7 +222,7 @@ def triage(db: Connection) -> tuple[list[Finding], Counter[tuple[str, str]]]:
     )
 
 
-def _plain(text: str) -> str:
+def plain(text: str) -> str:
     """Text as Markdown that shows it as it is, and that GitHub takes for no mention of a person or an
     issue: a sheet may well say "HDT @0.45 MPa"."""
     return re.sub(r"[@#]", r"\g<0><!-- -->", _escape(text))
@@ -238,8 +239,8 @@ def code(text: str) -> str:
 def line(item: Item, reason: bool = True) -> str:
     """One item, and why it is held back when ``reason`` is set."""
     quote = f": {code(item.quote)}" if item.quote else ""
-    why = f" ({_plain(item.reason)})" if reason else ""
-    return f"{_plain(', '.join(item.filaments))}{quote}{why} {_link(item.url)}"
+    why = f" ({plain(item.reason)})" if reason else ""
+    return f"{plain(', '.join(item.filaments))}{quote}{why} {_link(item.url)}"
 
 
 @dataclass(frozen=True)
@@ -248,6 +249,8 @@ class Context:
 
     looked: str
     lines: tuple[str, ...] = ()
+    #: Whether the local model was asked too (catalog.triage_model).
+    asked: bool = False
 
 
 #: When nothing was looked up.
@@ -264,10 +267,10 @@ def body(
     whose id is ``ticked`` is, and what ``contexts`` has of it, by its id, is under it; each line carries
     its item's id and the day it was looked up, unseen, when ``marked`` is set."""
     shared = len({item.reason for item in items}) == 1
-    lines = [f"Why: {_plain(items[0].reason)}", ""] if shared else []
+    lines = [f"Why: {plain(items[0].reason)}", ""] if shared else []
     for item in items[:MOST_ITEMS]:
         context = contexts.get(item.id)
-        looked = "" if context is None else f" looked {context.looked}"
+        looked = "" if context is None else f" looked {context.looked}{' asked' * context.asked}"
         mark = f" <!-- item {item.id}{looked} -->" if marked else ""
         lines.append(f"- [{'x' if item.id in ticked else ' '}] {line(item, reason=not shared)}{mark}")
         lines += [] if context is None else [f"  - {each}" for each in context.lines]
@@ -286,7 +289,7 @@ def report(
     few = [finding for finding in findings if not finding.due]
     lines = ["# Errata to act on", "", f"{len(due)} findings."]
     if issues is not None:
-        lines += ["", f"## Issues ({len(issues)} changed)", "", *(f"- {_plain(each)}" for each in issues)]
+        lines += ["", f"## Issues ({len(issues)} changed)", "", *(f"- {plain(each)}" for each in issues)]
     for action in ACTIONS:
         lines += _to_act_on(action, [finding for finding in due if finding.cause.action == action], contexts)
     lines += ["", f"## Fewer than {FEWEST_ROWS} rows, so not yet worth a reader's change ({len(few)})", ""]
@@ -326,13 +329,13 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true", help="say what --issues would do, and do none of it")
     args = parser.parse_args()
     # Imported here, as they take the findings from this module.
-    from catalog import triage_issues, triage_look  # noqa: PLC0415
+    from catalog import triage_issues, triage_look, triage_model  # noqa: PLC0415
 
     changed, contexts = None, NO_CONTEXTS
     with read_committed(args.catalog) as committed:
         findings, nothing = triage(committed.db)
         if args.issues:
-            look = triage_look.Look(committed.db) if args.look else None
+            look = triage_look.Look(committed.db, ask=triage_model.LocalModel.of()) if args.look else None
             changed, contexts = triage_issues.keep(findings, args.issues, args.dry_run, look=look)
     made = report(findings, nothing, changed, contexts)
     if args.out is None:
