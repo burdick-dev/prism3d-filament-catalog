@@ -1,9 +1,11 @@
 import hashlib
+import logging
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import httpx
 import pytest
+from pdfminer.pdffont import PDFFont
 
 from catalog.datasheets import pdf
 from catalog.web import client
@@ -482,3 +484,12 @@ def test_over_https_drops_only_http_s_own_port(given: str, asked: str) -> None:
 )
 def test_a_google_drive_file_is_asked_for_at_its_download_address(given: str, asked: str) -> None:
     assert pdf._asked_at(given) == asked
+
+
+def test_a_font_without_a_bounding_box_is_not_warned_of_and_anything_else_is(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    assert PDFFont._parse_bbox({}) == (0.0, 0.0, 0.0, 0.0)
+    assert not caplog.records
+    logging.getLogger("pdfminer.pdffont").warning("Something else is wrong")
+    assert [record.getMessage() for record in caplog.records] == ["Something else is wrong"]
