@@ -618,6 +618,9 @@ def test_a_standards_listed_parts_and_numbered_method_are_the_standard(
         ("Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 53", rows.SEVERAL_LOADS),
         # One load in its label and another beside it.
         ("HDT B (1.81mn/m2) 129°C ASTM D 648", rows.SEVERAL_LOADS),
+        # Its number is missing before its load is.
+        ("Heat deflection temperature 1.8 MPa 0.45 MPa ISO 75", rows.NO_NUMBER),
+        ("HDT 8 0. 5 °C 0.45 MPa", rows.SPLIT_NUMBER),
         ("HDT Method B 101 0.45 MPa", rows.NO_UNIT),
         ("Melt Flow Index GB/T 3682 4.8 (190°C/2.16kg)", rows.NO_UNIT),
         ("Tensile Strength ISO 527 33 MPa 4 %", rows.SEVERAL_UNITS),

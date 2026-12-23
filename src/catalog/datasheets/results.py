@@ -56,18 +56,16 @@ def _key(result: Measurement) -> str:
     return f"{result['property']}:{result['direction']}:{result.get('made', '')}"
 
 
-def take_as_made(
-    read: Reading | DatasheetRecord, quote: str, made: Made | None, row: str | None = None, listed: str | None = None
-) -> None:
+def take_as_made(read: Reading | DatasheetRecord, quote: str, made: Made | None, row: str | None = None) -> None:
     """A row of results whose pieces the sheet says were ``made`` otherwise than printed, or does not
     say how (``None``): each kept, so labelled, quoting ``quote``, and read from ``row`` (``quote`` by
     default, its cells apart by " | " read as one row). One that cannot be read is listed under
-    ``unparsed`` (``listed``, or ``quote``)."""
+    ``unparsed``."""
     taken = read_row((quote if row is None else row).replace(" | ", " "))
     if taken == "skip":
         return
     if taken is None:
-        not_read(read, quote, listed=listed, row=row)
+        not_read(read, quote, row)
         return
     seen = {_key(result) for result in read["measurements"]}
     for result in taken:
@@ -163,16 +161,8 @@ def pass_over(
     read.setdefault("held_back", []).extend(stated(quote, reason, row=row, values=values))
 
 
-def not_read(
-    read: Reading | DatasheetRecord,
-    quote: str,
-    text: str | None = None,
-    listed: str | None = None,
-    row: str | None = None,
-    values: bool = True,
-) -> None:
+def not_read(read: Reading | DatasheetRecord, quote: str, row: str | None = None, values: bool = True) -> None:
     """A row the row reader takes no one result from, passed over (:func:`pass_over`) for why it does
-    not. ``text`` is what it was given, when that is neither ``row`` nor ``quote``."""
-    given = text if text is not None else quote if row is None else row
-    reason = why_unread(given.replace(" | ", " ")) or NOT_EXACT
-    pass_over(read, quote, reason, listed=listed, row=row, values=values)
+    not. ``row`` is what it was given, when that is not ``quote``."""
+    reason = why_unread((quote if row is None else row).replace(" | ", " ")) or NOT_EXACT
+    pass_over(read, quote, reason, row=row, values=values)

@@ -385,34 +385,36 @@ def why_unread(source: str) -> str | None:
 def _why_no_result(row: str, named: Named) -> str:
     """Why a row that names a property gives no one result: from its numbers as written, then from what
     is left of them once its loads and method are taken out."""
-    rest = _directions.sub(lambda found: " " * len(found[0]), _blank(row, named.start, named.end))
-    heat = named.term.property == "heat_deflection"
     # A load can sit in the label itself, as in "HDT/B", so they are looked for in the whole row.
-    loads = _pieces(row, _loads) if heat else []
-    for load in loads:
+    loads = _pieces(row, _loads) if named.term.property == "heat_deflection" else None
+    rest = _directions.sub(lambda found: " " * len(found[0]), _blank(row, named.start, named.end))
+    for load in loads or []:
         rest = _blank(rest, load.start, load.end)
     rest, _ = _without_method(rest, [_standards])
     if _split_number.search(rest):
         return SPLIT_NUMBER
-    if not heat and _unread_units.search(rest):
+    if loads is None and _unread_units.search(rest):
         return UNREAD_UNIT
     rest, _ = _without_method(rest, _conditions if named.term.kind == "thermal" else [*_conditions, _temperature])
-    rest, units = _without_units(rest)
-    if not _result.search(rest):
-        return NO_NUMBER
-    if heat and _load_of(row) is None:
-        return _why_no_load(loads)
-    return _why_no_value(rest, units)
+    return _why_no_value(rest, None if loads is None else _why_no_load(row, loads))
 
 
-def _why_no_load(loads: list[Piece]) -> str:
-    """Why a heat deflection has no load of the catalog's: the row gives more than one, or none of them."""
+def _why_no_load(row: str, loads: list[Piece]) -> str | None:
+    """Why a heat deflection has no load of the catalog's: the row gives more than one, or none of
+    them; ``None`` when it has one."""
+    if _load_of(row) is not None:
+        return None
     return SEVERAL_LOADS if len({_load_name(load.text) for load in loads}) > 1 else NO_LOAD
 
 
-def _why_no_value(rest: str, units: list[str]) -> str:
-    """Why a row with a number, and a load where it needs one, gives no one result: its units, or else
-    its numbers."""
+def _why_no_value(rest: str, no_load: str | None) -> str:
+    """Why what is left of a row, its method taken out, is no one result: it has no number, or else
+    ``no_load``, its units, or its numbers."""
+    rest, units = _without_units(rest)
+    if not _result.search(rest):
+        return NO_NUMBER
+    if no_load is not None:
+        return no_load
     if len(units) != 1:
         return SEVERAL_UNITS if units else NO_UNIT
     values = list(_result.finditer(rest))
