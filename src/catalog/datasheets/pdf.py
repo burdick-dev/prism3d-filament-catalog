@@ -27,6 +27,7 @@ import email.utils
 import hashlib
 import io
 import ipaddress
+import logging
 import re
 import threading
 import time
@@ -44,6 +45,15 @@ from catalog.datasheets.page import is_page, page_text
 from catalog.web import MIB, MOST_DOWNLOADED, client, is_public
 
 CACHE = Path(".cache/sheets")
+
+
+def _worth_saying(record: logging.LogRecord) -> bool:
+    """Whether a warning of pdfminer's is worth a line of a run's log: not that a font leaves out its
+    bounding box, which it says for every such font of a sheet, and reads the sheet all the same."""
+    return not record.getMessage().startswith("Could not get FontBBox from font descriptor")
+
+
+logging.getLogger("pdfminer.pdffont").addFilter(_worth_saying)
 
 #: The most redirects one fetch follows.
 MOST_REDIRECTS = 10
