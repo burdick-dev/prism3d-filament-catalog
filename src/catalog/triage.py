@@ -254,29 +254,30 @@ def report(findings: list[Finding], nothing: Counter[tuple[str, str]], issues: l
     lines = ["# Errata to act on", "", f"{len(due)} findings."]
     if issues is not None:
         lines += ["", f"## Issues ({len(issues)} changed)", "", *(f"- {_plain(each)}" for each in issues)]
-    for action, name in ACTIONS.items():
-        of_action = [finding for finding in due if finding.cause.action == action]
-        lines += ["", f"## {name} ({len(of_action)})"]
-        for finding in of_action:
-            lines += ["", f"<details><summary>{_html(finding.title)} ({len(finding.items)})</summary>", ""]
-            lines += [f"`{finding.key}`", "", *body(list(finding.items.values())), "", "</details>"]
+    for action in ACTIONS:
+        lines += _to_act_on(action, [finding for finding in due if finding.cause.action == action])
     lines += ["", f"## Fewer than {FEWEST_ROWS} rows, so not yet worth a reader's change ({len(few)})", ""]
     lines += [f"- {_escape(finding.title)} ({len(finding.items)})" for finding in few]
-    unknown = sum(count for (reason, _), count in nothing.items() if reason == NOT_KNOWN)
-    lines += ["", f"## Cause not known yet ({unknown})", "", f"Each was {NOT_KNOWN}."]
-    lines += [
-        "",
-        f"## Held back on purpose ({nothing.total() - unknown})",
-        "",
-        "| Why | Kind | Errata |",
-        "|---|---|---:|",
-    ]
-    lines += [
-        f"| {_escape(reason)} | `{kind}` | {count} |"
-        for (reason, kind), count in sorted(nothing.items(), key=lambda each: (-each[1], each[0]))
-        if reason != NOT_KNOWN
-    ]
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines + _held_back(nothing)) + "\n"
+
+
+def _to_act_on(action: str, findings: list[Finding]) -> list[str]:
+    """The report's section of the findings that ask for one action."""
+    lines = ["", f"## {ACTIONS[action]} ({len(findings)})"]
+    for finding in findings:
+        lines += ["", f"<details><summary>{_html(finding.title)} ({len(finding.items)})</summary>", ""]
+        lines += [f"`{finding.key}`", "", *body(list(finding.items.values())), "", "</details>"]
+    return lines
+
+
+def _held_back(nothing: Counter[tuple[str, str]]) -> list[str]:
+    """The report's sections of what asks for nothing: what is not known yet, and each reason's count."""
+    known = Counter({key: count for key, count in nothing.items() if key[0] != NOT_KNOWN})
+    unknown = nothing.total() - known.total()
+    lines = ["", f"## Cause not known yet ({unknown})", "", f"Each was {NOT_KNOWN}."]
+    lines += ["", f"## Held back on purpose ({known.total()})", "", "| Why | Kind | Errata |", "|---|---|---:|"]
+    by_count = sorted(known.items(), key=lambda each: (-each[1], each[0]))
+    return lines + [f"| {_escape(reason)} | `{kind}` | {count} |" for (reason, kind), count in by_count]
 
 
 def _html(text: str) -> str:
