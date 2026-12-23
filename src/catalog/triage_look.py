@@ -153,17 +153,14 @@ class Look:
     def __call__(self, finding: Finding, item: Item, today: str) -> Context | None:
         """What to say under an item, in Markdown; nothing when nothing was found, and ``None`` when it
         could not be looked up now."""
-        if finding.cause.action != "link":
-            return None
-        self._started = self.clock() if self._started is None else self._started
-        if self.clock() - self._started > MOST_SECONDS:
+        if finding.cause.action != "link" or self._out_of_time():
             return None
         said: list[str] = []
         opened = False
         for filament in item.filament_ids[:MOST_FILAMENTS]:
             target = self._target(finding.brand, filament, item.url)
             urls = self._pages(finding.brand, filament)
-            pages = [page_of(url, data) for url in urls if (data := self._get(url)) is not None and is_page(data)]
+            pages = self._open(urls)
             opened = opened or bool(pages) or not urls
             of = f"{code(target.name)}: " if len(item.filament_ids) > 1 else ""
             said += self._says(target, pages, of)
@@ -173,18 +170,31 @@ class Look:
 
     def _reads(self, target: Target, pages: list[Page], of: str) -> list[str]:
         """What the local model makes of the filament's page and its sheet, with its quotes."""
-        data = self._get(target.url) if self.asks and pages else None
-        if self.ask is None or data is None or is_page(data):
+        if self.ask is None or self.ask.down or not pages:
             return []
-        try:
-            sheet = text_of(data)
-        except Exception:  # a sheet no text can be had of is for a person
-            return []
-        read = self.ask(Question(target.brand, target.name, sheet, pages[0].text))
+        sheet = self._words_of(target.url)
+        read = self.ask(Question(target.brand, target.name, sheet, pages[0].text)) if sheet else None
         if read is None:
             return []
         quotes = "; ".join(f"{source} {code(text)}" for source, text in read.quotes)
         return [f"{of}a local model's guess, to check: {read.answer}. {plain(read.why)} Quotes: {quotes}"]
+
+    def _words_of(self, url: str) -> str | None:
+        """The text of the sheet at ``url``; ``None`` when none can be had, and it is for a person."""
+        data = self._get(url)
+        try:
+            return None if data is None or is_page(data) else text_of(data)
+        except Exception:  # as a file that is no PDF
+            return None
+
+    def _out_of_time(self) -> bool:
+        """Whether the run has looked things up for long enough; the first look starts its time."""
+        self._started = self.clock() if self._started is None else self._started
+        return self.clock() - self._started > MOST_SECONDS
+
+    def _open(self, urls: list[str]) -> list[Page]:
+        """The pages of ``urls`` that can be had."""
+        return [page_of(url, data) for url in urls if (data := self._get(url)) is not None and is_page(data)]
 
     def _says(self, target: Target, pages: list[Page], of: str) -> list[str]:
         said = []
@@ -207,8 +217,7 @@ class Look:
         usually has when they lead to none."""
         usual = (urljoin(page.url, USUAL_INDEX) for page in pages)
         to = next((url for page in pages for url in page.indexes), next(usual, None))
-        data = None if to is None else self._get(to)
-        return [] if to is None or data is None or not is_page(data) else [page_of(to, data)]
+        return [] if to is None else self._open([to])
 
     def _sheet_on(self, page: Page, target: Target) -> tuple[str, str] | None:
         """The first sheet ``page`` links that is ``target``'s, and its title, the likeliest by name first."""
@@ -225,21 +234,26 @@ class Look:
 
     def _title_for(self, url: str, target: Target) -> str | None:
         """The title of the sheet at ``url`` when it is ``target``'s, matched as a collect does; else ``None``."""
+        there = Target(target.filament, target.brand, target.name, target.material, url)
+        read = self._read(url, target.brand)
+        if isinstance(read, Columns):
+            return None if (column := column_for(there, read)) is None else column["title"]
+        return read if read and for_filament(there, read) else None
+
+    def _read(self, url: str, brand: str) -> Columns | str | None:
+        """The title of the sheet at ``url``, or its columns when it is a product line's."""
         data = self._get(url)
         if data is None or is_page(data):
             return None
-        there = Target(target.filament, target.brand, target.name, target.material, url)
         try:
             text = text_of(data)
-            read = READERS[target.brand](text, items_of(data)) if target.brand in READERS else None
+            read = READERS[brand](text, items_of(data)) if brand in READERS else None
         except Exception:  # any reader may trip on a sheet that is not its own
             return None
-        if isinstance(read, Columns):
-            return None if (column := column_for(there, read)) is None else column["title"]
-        # In a layout its reader does not know, a sheet's first line is most likely its title.
-        first = next((line.strip() for line in text.splitlines() if line.strip()), "")
-        title = first if read is None else read["title"]
-        return title if title and for_filament(there, title) else None
+        if read is None:
+            # In a layout its reader does not know, a sheet's first line is most likely its title.
+            return next((line.strip() for line in text.splitlines() if line.strip()), None)
+        return read if isinstance(read, Columns) else read["title"]
 
     def _get(self, url: str) -> bytes | None:
         if url not in self._had:
