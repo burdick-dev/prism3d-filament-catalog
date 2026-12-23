@@ -1,0 +1,132 @@
+[
+  {
+    "filament": "8b99c48c-7ba6-532f-aba3-a5672f64028e",
+    "name": "X Astro ABS",
+    "url": "https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf",
+    "sha256": "32429cf718eb282f9c43eacf2f0882640828bd97395568dc3197c2ba55337962",
+    "covers": true,
+    "why": "Nobufil sells the Astro ones as ABSx, with the plain ABSx's description and print settings. Its page of data sheets for all its filaments has this one for ABSx, and none for Astro.",
+    "evidence": [
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-astro-black",
+        "quote": "Die physikalischen Eigenschaften von Nobufil ABSx umfassen"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-astro-black",
+        "quote": "Print temperature: 260°C ± 10 - Bed temp: 100°C ± 10 - Printing surface: textured PEI sheet - Fan speed: max 15%"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-black",
+        "quote": "Print temperature: 260°C ± 10 - Bed temp: 100°C ± 10 - Printing surface: textured PEI sheet - Fan speed: max 15%"
+      },
+      {
+        "url": "https://www.nobufil.com/technical-datasheets",
+        "quote": "Hier findest du die technischen Datenblätter zu allen unseren 3D-Druckfilamenten: ABSx, PETG, PCTG, ASA, PETG CF, ASAx CF, PCTG CF, PLA PLAx, PLAx CF, PLAx GF, ABSx ESD, PCx, PCx CF, PETG GF, PLAx LW."
+      }
+    ]
+  },
+  {
+    "filament": "fed4119f-823d-5288-9893-667ef2563349",
+    "name": "X Candy ABS",
+    "url": "https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf",
+    "sha256": "32429cf718eb282f9c43eacf2f0882640828bd97395568dc3197c2ba55337962",
+    "covers": true,
+    "why": "Nobufil sells the Candy ones as ABSx, with the plain ABSx's description and print settings. Its page of data sheets for all its filaments has this one for ABSx, and none for Candy.",
+    "evidence": [
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-candy-red",
+        "quote": "Die physikalischen Eigenschaften von Nobufil ABSx umfassen"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-candy-red",
+        "quote": "Print temperature: 260°C ± 10 - Bed temp: 100°C ± 10 - Printing surface: textured PEI sheet - Fan speed: max 15%"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-black",
+        "quote": "Print temperature: 260°C ± 10 - Bed temp: 100°C ± 10 - Printing surface: textured PEI sheet - Fan speed: max 15%"
+      },
+      {
+        "url": "https://www.nobufil.com/technical-datasheets",
+        "quote": "Hier findest du die technischen Datenblätter zu allen unseren 3D-Druckfilamenten: ABSx, PETG, PCTG, ASA, PETG CF, ASAx CF, PCTG CF, PLA PLAx, PLAx CF, PLAx GF, ABSx ESD, PCx, PCx CF, PETG GF, PLAx LW."
+      }
+    ]
+  },
+  {
+    "filament": "42bcad06-d374-5cd3-a020-079c5b627a1b",
+    "name": "X Industrial ABS",
+    "url": "https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf",
+    "sha256": "32429cf718eb282f9c43eacf2f0882640828bd97395568dc3197c2ba55337962",
+    "covers": true,
+    "why": "Nobufil sells the Industrial ones as ABSx, with the plain ABSx's description and print settings. Its page of data sheets for all its filaments has this one for ABSx, and none for Industrial.",
+    "evidence": [
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-industrial-blue",
+        "quote": "Die physikalischen Eigenschaften von Nobufil ABSx umfassen"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-industrial-blue",
+        "quote": "Print temperature: 260°C ± 10 - Bed temp: 100°C ± 10 - Printing surface: textured PEI sheet - Fan speed: max 15%"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-black",
+        "quote": "Print temperature: 260°C ± 10 - Bed temp: 100°C ± 10 - Printing surface: textured PEI sheet - Fan speed: max 15%"
+      },
+      {
+        "url": "https://www.nobufil.com/technical-datasheets",
+        "quote": "Hier findest du die technischen Datenblätter zu allen unseren 3D-Druckfilamenten: ABSx, PETG, PCTG, ASA, PETG CF, ASAx CF, PCTG CF, PLA PLAx, PLAx CF, PLAx GF, ABSx ESD, PCx, PCx CF, PETG GF, PLAx LW."
+      }
+    ]
+  },
+  {
+    "filament": "c97a9486-2c56-5d06-976b-4ae6856332d5",
+    "name": "X Matt Matte ABS",
+    "url": "https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf",
+    "sha256": "32429cf718eb282f9c43eacf2f0882640828bd97395568dc3197c2ba55337962",
+    "covers": true,
+    "why": "Nobufil sells the Matt ones as ABSx, with the plain ABSx's description and print settings. Its page of data sheets for all its filaments has this one for ABSx, and none for Matt.",
+    "evidence": [
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-matt-black",
+        "quote": "Die physikalischen Eigenschaften von Nobufil ABSx umfassen"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-matt-black",
+        "quote": "Print temperature: 260°C ± 10 - Bed temp: 100°C ± 10 - Printing surface: textured PEI sheet - Fan speed: max 15%"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-black",
+        "quote": "Print temperature: 260°C ± 10 - Bed temp: 100°C ± 10 - Printing surface: textured PEI sheet - Fan speed: max 15%"
+      },
+      {
+        "url": "https://www.nobufil.com/technical-datasheets",
+        "quote": "Hier findest du die technischen Datenblätter zu allen unseren 3D-Druckfilamenten: ABSx, PETG, PCTG, ASA, PETG CF, ASAx CF, PCTG CF, PLA PLAx, PLAx CF, PLAx GF, ABSx ESD, PCx, PCx CF, PETG GF, PLAx LW."
+      }
+    ]
+  },
+  {
+    "filament": "0c6d25e8-32a0-5050-82d5-58e3691ce9a4",
+    "name": "X Neon ABS",
+    "url": "https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf",
+    "sha256": "32429cf718eb282f9c43eacf2f0882640828bd97395568dc3197c2ba55337962",
+    "covers": true,
+    "why": "Nobufil sells the Neon ones as ABSx, with the plain ABSx's description and print settings. Its page of data sheets for all its filaments has this one for ABSx, and none for Neon.",
+    "evidence": [
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-neon-pink",
+        "quote": "Die physikalischen Eigenschaften von Nobufil ABSx umfassen"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-neon-pink",
+        "quote": "Print temperature: 260°C ± 10 - Bed temp: 100°C ± 10 - Printing surface: textured PEI sheet - Fan speed: max 15%"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-black",
+        "quote": "Print temperature: 260°C ± 10 - Bed temp: 100°C ± 10 - Printing surface: textured PEI sheet - Fan speed: max 15%"
+      },
+      {
+        "url": "https://www.nobufil.com/technical-datasheets",
+        "quote": "Hier findest du die technischen Datenblätter zu allen unseren 3D-Druckfilamenten: ABSx, PETG, PCTG, ASA, PETG CF, ASAx CF, PCTG CF, PLA PLAx, PLAx CF, PLAx GF, ABSx ESD, PCx, PCx CF, PETG GF, PLAx LW."
+      }
+    ]
+  }
+]
