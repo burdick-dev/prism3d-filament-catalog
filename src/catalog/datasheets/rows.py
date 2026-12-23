@@ -12,7 +12,7 @@ from typing import Literal
 
 from catalog.datasheets.record import Direction, Measurement, num
 from catalog.datasheets.text import UNSURE, normalize
-from catalog.datasheets.vocabulary import term_of
+from catalog.datasheets.vocabulary import Named, term_of
 
 
 @dataclass(frozen=True)
@@ -378,8 +378,12 @@ def why_unread(source: str) -> str | None:
     if _no_break.search(row):
         return NO_BREAK
     named = term_of(row)
-    if named is None:
-        return None
+    return None if named is None else _why_no_result(row, named)
+
+
+def _why_no_result(row: str, named: Named) -> str:
+    """Why a row that names a property gives no one result: from its numbers as written, then from what
+    is left of them once its loads and method are taken out."""
     rest = _directions.sub(lambda found: " " * len(found[0]), _blank(row, named.start, named.end))
     heat = named.term.property == "heat_deflection"
     loads = _pieces(row, _loads) if heat else []
@@ -396,6 +400,12 @@ def why_unread(source: str) -> str | None:
         return NO_NUMBER
     if heat and _load_of(row) is None:
         return SEVERAL_LOADS if len({_load_name(load.text) for load in loads}) > 1 else NO_LOAD
+    return _why_no_unit(units)
+
+
+def _why_no_unit(units: list[str]) -> str:
+    """Why a row with a number, and a load where it needs one, gives no one result: its units, or else
+    its numbers."""
     if len(units) != 1:
         return SEVERAL_UNITS if units else NO_UNIT
     return SEVERAL_NUMBERS
