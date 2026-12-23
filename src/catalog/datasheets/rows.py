@@ -387,16 +387,21 @@ def _why_no_result(row: str, named: Named) -> str:
     is left of them once its loads and method are taken out."""
     # A load can sit in the label itself, as in "HDT/B", so they are looked for in the whole row.
     loads = _pieces(row, _loads) if named.term.property == "heat_deflection" else None
-    rest = _directions.sub(lambda found: " " * len(found[0]), _blank(row, named.start, named.end))
-    for load in loads or []:
-        rest = _blank(rest, load.start, load.end)
-    rest, _ = _without_method(rest, [_standards])
+    rest = _without_label(row, named, loads or [])
     if _split_number.search(rest):
         return SPLIT_NUMBER
     if loads is None and _unread_units.search(rest):
         return UNREAD_UNIT
     rest, _ = _without_method(rest, _conditions if named.term.kind == "thermal" else [*_conditions, _temperature])
     return _why_no_value(rest, None if loads is None else _why_no_load(row, loads))
+
+
+def _without_label(row: str, named: Named, loads: list[Piece]) -> str:
+    """``row`` with its label, directions, ``loads`` and standards blanked out."""
+    rest = _directions.sub(lambda found: " " * len(found[0]), _blank(row, named.start, named.end))
+    for load in loads:
+        rest = _blank(rest, load.start, load.end)
+    return _without_method(rest, [_standards])[0]
 
 
 def _why_no_load(row: str, loads: list[Piece]) -> str | None:
