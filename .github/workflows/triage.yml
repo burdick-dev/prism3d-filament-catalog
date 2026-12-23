@@ -3,9 +3,9 @@ name: triage
 # the makers' own pages for what the links ask, keeps one issue for each finding, and puts the report
 # in the run's summary. It changes nothing else.
 on:
-  # Weekly, Monday, at an hour that isn't on the hour, when GitHub's scheduler is busiest.
+  # Weekly, Sunday, at an hour that isn't on the hour, when GitHub's scheduler is busiest.
   schedule:
-    - cron: "23 8 * * 1"
+    - cron: "23 8 * * 0"
   workflow_dispatch:
 concurrency: triage
 permissions:

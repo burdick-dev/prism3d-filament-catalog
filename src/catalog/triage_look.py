@@ -24,7 +24,7 @@ from catalog.datasheets.pdf import fetch_sheet, site_of, text_of
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import Columns
 from catalog.datasheets.sheet import column_for
-from catalog.datasheets.targets import Target, for_filament
+from catalog.datasheets.targets import Target, for_filament, other_product
 from catalog.export.errata import _link
 from catalog.triage import WRONG_SHEET, Context, Finding, Item, code, plain
 from catalog.triage_model import LocalModel, Question
@@ -60,29 +60,48 @@ class Page:
     indexes: list[str]
     #: Its words, without its scripts.
     text: str = ""
+    #: The name it gives its product.
+    title: str = ""
 
 
 class _Links(HTMLParser):
-    """Each link of a page and its words."""
+    """Each link of a page and its words, and the name the page gives its product."""
 
     def __init__(self) -> None:
         super().__init__()
         self.found: list[tuple[str, str]] = []
         self._at: str | None = None
         self._words: list[str] = []
+        self._named: str | None = None
+        self._title: list[str] = []
+        self._in_title = False
+
+    @property
+    def title(self) -> str:
+        """The name it gives where it is shared, else its title; "" when it has neither."""
+        return " ".join((self._named or "".join(self._title)).split())
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "a":
             self.handle_endtag(tag)
             self._at, self._words = dict(attrs).get("href"), []
+        elif tag == "title":
+            # Only the first: a drawing in the page may have one too.
+            self._in_title = not self._title
+        elif tag == "meta" and self._named is None and dict(attrs).get("property") == "og:title":
+            self._named = dict(attrs).get("content")
 
     def handle_data(self, data: str) -> None:
         self._words.append(data)
+        if self._in_title:
+            self._title.append(data)
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "a" and self._at:
             self.found.append((self._at, " ".join(" ".join(self._words).split())))
             self._at = None
+        elif tag == "title":
+            self._in_title = False
 
 
 def page_of(url: str, data: bytes) -> Page:
@@ -105,7 +124,7 @@ def page_of(url: str, data: bytes) -> Page:
     # A store's page may keep a file's address in its data alone, behind a button.
     for found in _pdf.findall(html.unescape(text).replace("\\/", "/")):
         sheets.setdefault(urljoin(url, found), "")
-    return Page(url, sheets, [each for each in dict.fromkeys(indexes) if each != url], _shown(text))
+    return Page(url, sheets, [each for each in dict.fromkeys(indexes) if each != url], _shown(text), parser.title)
 
 
 def _shown(page: str) -> str:
@@ -168,8 +187,15 @@ class Look:
         if urls and not pages:
             return None
         of = f"{code(target.name)}: " if len(item.filament_ids) > 1 else ""
-        said = self._says(target, pages, of)
-        return said + self._reads(target, pages, of) if finding.cause is WRONG_SHEET else said
+        # A page for another product says nothing of this one, and the model is not asked about it.
+        others = [page for page in pages if other_product(target.name, page.title, target.brand, target.material)]
+        own = [page for page in pages if page not in others]
+        said = [
+            f"{of}[the maker's page]({_link(page.url)}) the catalog links looks to be another product's: "
+            f"{code(page.title)}"
+            for page in others
+        ] + self._says(target, own, of)
+        return said + self._reads(target, own, of) if finding.cause is WRONG_SHEET else said
 
     def _reads(self, target: Target, pages: list[Page], of: str) -> list[str]:
         """What the local model makes of the filament's page and its sheet, with its quotes."""

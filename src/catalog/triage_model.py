@@ -49,7 +49,8 @@ _ANSWERS = {
 _ASKED = """You compare a 3D printing filament with a technical data sheet. Decide whether the sheet's \
 measured values are for that filament's material, or for another one.
 
-- A filament that differs from the sheet's only in color is the same material.
+- A filament that differs from the sheet's only in color is the same material. How many colors it has, and \
+how they change along it, is color too: dual, triple, quadruple, multicolor, gradient and rainbow.
 - One with another base plastic, a filler (carbon, glass, wood, a matting agent), or a formulation of its \
 own (high flow, high speed, matte, silk, tough) is a different material.
 - That the maker's page links the sheet is not enough: makers link sheets of other products.
