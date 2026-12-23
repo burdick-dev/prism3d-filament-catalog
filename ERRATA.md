@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a repeated row, another product's table, or a row that is not one result: a range, a bound or an approximate value is one, kept with its ends.
 
-1390 values held back from 387 filaments' sheets: 50 failed a check, 14 doubted by its reader, 1326 excluded by a rule. 79 sheets held back whole, and 20 not fetched or read.
+1383 values held back from 384 filaments' sheets: 50 failed a check, 14 doubted by its reader, 1319 excluded by a rule. 89 sheets held back whole, and 2 not fetched or read.
 
 ## Summary
 
@@ -46,12 +46,10 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | both directions, each a range and its average, in one row: not read | `excluded_by_rule` | 5 | 1 |
 | an impact strength in J/m, per metre of notch, where the catalog keeps kJ/m2 | `excluded_by_rule` | 4 | 1 |
 | an impact test below room temperature: the catalog keeps the one at N °C | `excluded_by_rule` | 4 | 1 |
-| it depends on its test piece, and neither the sheet nor its row says the piece was printed | `excluded_by_rule` | 4 | 1 |
 | pieces printed along YX, on their edge, a direction the catalog has no place for | `excluded_by_rule` | 4 | 1 |
 | N MPa is outside N to N | `failed_check` | 3 | 3 |
 | a property should be in g/10 min, not g/cm³ | `failed_check` | 3 | 2 |
 | a tensile modulus at yield, whose value is a stress | `excluded_by_rule` | 3 | 1 |
-| not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | `excluded_by_rule` | 3 | 1 |
 | N MPa is above any unfilled TPU's modulus, and nothing says it is filled | `failed_check` | 2 | 2 |
 | ± N is larger than the value | `failed_check` | 2 | 2 |
 | N % is outside N to N | `failed_check` | 1 | 1 |
@@ -78,13 +76,13 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [3DXTech](#3dxtech) | 2 | 0 | 0 | 2 | 0 | 0 |
 | [Add-North](#add-north) | 1 | 1 | 0 | 0 | 2 | 0 |
 | [American Filament](#american-filament) | 16 | 5 | 0 | 11 | 0 | 0 |
-| [Amolen](#amolen) | 0 | 0 | 0 | 0 | 0 | 10 |
+| [Amolen](#amolen) | 0 | 0 | 0 | 0 | 10 | 0 |
 | [Anycubic](#anycubic) | 1 | 0 | 0 | 1 | 3 | 0 |
 | [Arianeplast](#arianeplast) | 1 | 1 | 0 | 0 | 1 | 0 |
 | [AURAPOL](#aurapol) | 1 | 0 | 0 | 1 | 1 | 0 |
 | [Bambu Lab](#bambu-lab) | 5 | 1 | 0 | 4 | 2 | 0 |
 | [Devil Design](#devil-design) | 1 | 0 | 0 | 1 | 2 | 0 |
-| [ELEGOO](#elegoo) | 7 | 0 | 0 | 7 | 1 | 8 |
+| [ELEGOO](#elegoo) | 0 | 0 | 0 | 0 | 1 | 0 |
 | [Eryone](#eryone) | 62 | 6 | 0 | 56 | 13 | 0 |
 | [eSUN](#esun) | 42 | 2 | 0 | 40 | 0 | 0 |
 | [extrudr](#extrudr) | 36 | 3 | 0 | 33 | 0 | 0 |
@@ -359,36 +357,6 @@ From <https://devildesign.com/download/HIPS_-_product_card.pdf> (`maker`).
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | vicat\_softening | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Vicat Softening Temperature 96°C ISO 306/A120 |
-
-### ELEGOO
-
-#### PAHT-CF
-
-From <https://eu.elegoo.com/products/paht-cf-filament-1-75mm-colored-1kg> (`maker`).
-
-| Property | Direction | Value | Kind | Why | Quote |
-|---|---|---|---|---|---|
-| vicat\_softening | — | 225 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 225 °C |
-| heat\_deflection\_045 | — | 194 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 194 °C |
-
-#### Silk PLA
-
-From <https://eu.elegoo.com/products/elegoo-silk-pla-filament-1-75mm-colored-1kg> (`maker`).
-
-| Property | Direction | Value | Kind | Why | Quote |
-|---|---|---|---|---|---|
-| vicat\_softening | — | 58 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Vicat Softening Temperature: 58 °C |
-| heat\_deflection\_045 | — | 54 °C | `excluded_by_rule` | it depends on its test piece, and neither the sheet nor its row says the piece was printed | Heat Deflection Temperature (0.45 MPa): 54 °C |
-
-#### TPU 95A
-
-From <https://eu.elegoo.com/products/tpu-filament-1-75mm-colored-1kg> (`maker`).
-
-| Property | Direction | Value | Kind | Why | Quote |
-|---|---|---|---|---|---|
-| elongation\_at\_break | X-Y | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at Break (X-Y): \> 500% |
-| elongation\_at\_break | Z | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Elongation at Break (Z): \> 160% |
-| impact\_strength | X-Y | — | `excluded_by_rule` | not one exact result: a bound, a range, a value without its unit, or cells the sheet runs together | Impact Strength (X-Y): \> 124.8 kJ/m² |
 
 ### Eryone
 
@@ -4337,6 +4305,21 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | PETG Economy | <https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/production/TDS_PETGv0_oY3Rem.pdf> | the sheet is for "PETG Flame retadant V0"; held back |
 | PLA Matte Textura | <https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/production/Textura_TDS_aqYE3N.pdf> | the sheet is for "TEXTURA"; held back |
 
+### Amolen
+
+| Filament | Sheet | Why |
+|---|---|---|
+| 90A Flexible PEBA | <https://amolen.com/products/peba-basic> | the page lists no specifications; held back |
+| Basic Silk PLA | <https://amolen.com/products/pla-silk-basic> | the page lists no specifications; held back |
+| Conductive PLA | <https://amolen.com/products/amolen-3d-printer-filament-conductive-black-pla-filament-500g1-1lb> | the page lists no specifications; held back |
+| Crystal Transparent PLA | <https://amolen.com/products/pla-transparent> | the page lists no specifications; held back |
+| Dual Color Silk PLA | <https://amolen.com/products/pla-silk-dual> | the page lists no specifications; held back |
+| Glow PLA | <https://amolen.com/products/pla-glow> | the page lists no specifications; held back |
+| PETG | <https://amolen.com/products/petg-basic> | the page lists no specifications; held back |
+| Shiny Gradient Silk PLA | <https://amolen.com/products/pla-silk-shiny> | the page lists no specifications; held back |
+| TPU | <https://amolen.com/products/tpu-basic> | the page lists no specifications; held back |
+| Triple Color Silk PLA | <https://amolen.com/products/pla-silk-triple> | the page lists no specifications; held back |
+
 ### Anycubic
 
 | Filament | Sheet | Why |
@@ -4539,34 +4522,6 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | PLA+ High Speed (Pro) | <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_Data_Sheet.pdf?v=1661454587> | the sheet is for "VOXELPLA+ (PRO)"; held back |
 
 ## Sheets not fetched or read
-
-### Amolen
-
-| Filament | Sheet | Kind | Why |
-|---|---|---|---|
-| 90A Flexible PEBA | <https://amolen.com/products/peba-basic> | `not_fetched` | not fetched: amolen.com was busy earlier in this run; not asked again |
-| Basic Silk PLA | <https://amolen.com/products/pla-silk-basic> | `not_fetched` | not fetched: amolen.com was busy earlier in this run; not asked again |
-| Conductive PLA | <https://amolen.com/products/amolen-3d-printer-filament-conductive-black-pla-filament-500g1-1lb> | `not_fetched` | not fetched: amolen.com was busy earlier in this run; not asked again |
-| Crystal Transparent PLA | <https://amolen.com/products/pla-transparent> | `not_fetched` | not fetched: amolen.com was busy earlier in this run; not asked again |
-| Dual Color Silk PLA | <https://amolen.com/products/pla-silk-dual> | `not_fetched` | not fetched: HTTP 429 after 3 tries (retry-after 60, cf-ray a6cc1b8ebecf2592-ORD, x-request-id a7c7eec2-71a0-4da6-978a-40d12c983f66-1797743080); its site is not asked again this run |
-| Glow PLA | <https://amolen.com/products/pla-glow> | `not_fetched` | not fetched: amolen.com was busy earlier in this run; not asked again |
-| PETG | <https://amolen.com/products/petg-basic> | `not_fetched` | not fetched: amolen.com was busy earlier in this run; not asked again |
-| Shiny Gradient Silk PLA | <https://amolen.com/products/pla-silk-shiny> | `not_fetched` | not fetched: amolen.com was busy earlier in this run; not asked again |
-| TPU | <https://amolen.com/products/tpu-basic> | `not_fetched` | not fetched: HTTP 429 after 3 tries (retry-after 60, cf-ray a6c975ed1aa6f608-ORD, x-request-id f666cf46-7679-46f0-b1c1-d13a45504df8-1797715324); its site is not asked again this run |
-| Triple Color Silk PLA | <https://amolen.com/products/pla-silk-triple> | `not_fetched` | not fetched: amolen.com was busy earlier in this run; not asked again |
-
-### ELEGOO
-
-| Filament | Sheet | Kind | Why |
-|---|---|---|---|
-| Galaxy PLA | <https://eu.elegoo.com/products/galaxy-pla-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/galaxy-pla-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
-| PAHT-CF | <https://eu.elegoo.com/products/paht-cf-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/paht-cf-filament-1-75mm-colored-1kg on 2026-12-14 are kept |
-| PETG | <https://eu.elegoo.com/products/orangestorm-giga-large-3kg-filament> | `not_fetched` | not fetched: HTTP 429 after 3 tries (retry-after 60, cf-ray a6d7e892d9acca19-ORD, x-request-id eadc0a52-ae6f-4157-8179-32ed8c302750-1797866821); its site is not asked again this run |
-| PLA Plus | <https://eu.elegoo.com/products/elegoo-pla-plus-3d-printer-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/elegoo-pla-plus-3d-printer-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
-| RAPID PETG | <https://eu.elegoo.com/products/rapid-petg-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/rapid-petg-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
-| Rapid TPU 95A | <https://eu.elegoo.com/products/rapid-tpu-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/rapid-tpu-filament-1-75mm-colored-1kg on 2026-12-13 are kept |
-| Silk PLA | <https://eu.elegoo.com/products/elegoo-silk-pla-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/elegoo-silk-pla-filament-1-75mm-colored-1kg on 2026-12-15 are kept |
-| TPU 95A | <https://eu.elegoo.com/products/tpu-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/tpu-filament-1-75mm-colored-1kg on 2026-12-14 are kept |
 
 ### FiberThree
 
