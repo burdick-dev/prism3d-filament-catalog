@@ -7,7 +7,7 @@ import pytest
 
 from catalog import triage
 from catalog.datasheets import refresh, rows
-from catalog.datasheets.readers import READERS
+from catalog.datasheets.readers import READERS, novtau
 from catalog.datasheets.record import HeldBack
 from catalog.storage.dolt import commit, open_catalog, read_committed
 from tests.test_sheets import PLA_BASIC, pla_basic, with_record
@@ -28,8 +28,14 @@ OLD = "not one result: a value without its unit, or cells the sheet runs togethe
         ("failed_check", "elongation_at_break should be in %, not MPa", "value/suspect"),
         # The sheet's own unit, of another measure than the catalog's.
         ("failed_check", "izod_impact_strength_notched should be in kJ/m2, not J/m", None),
+        (
+            "failed_check",
+            "the quote does not say X-Y; izod_impact_strength_notched should be in kJ/m2, not J/m",
+            "value/suspect",
+        ),
         ("doubted", "its reader doubts the sheet's word that they were printed", "value/suspect"),
         ("excluded_by_rule", rows.SEVERAL_NUMBERS, "reader/several-numbers"),
+        ("excluded_by_rule", novtau.NOT_READ, "reader/both-directions"),
         ("excluded_by_rule", rows.NO_LOAD, None),
         ("excluded_by_rule", "repeated: the sheet's first result for it is kept", None),
     ],
@@ -49,7 +55,7 @@ def test_a_reason_from_before_causes_were_kept_is_found_from_its_quote() -> None
         return triage.reason_of({"kind": "excluded_by_rule", "reason": OLD, "quote": quote})
 
     assert reason("Melt Flow Index | GB/T 3682 | 16 (220°C/10KG)") == rows.NO_UNIT
-    assert reason("Tensile strength | ISO 527 | 34 MPa") == triage.READ_TODAY
+    assert reason("Tensile strength | ISO 527 | 34 MPa") == triage.NOT_KNOWN
 
 
 def test_a_kept_records_day_is_no_part_of_the_reason() -> None:
@@ -84,6 +90,7 @@ def path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
         held("Tensile strength 3 4 MPa", rows.SPLIT_NUMBER),
         held("Tensile strength 9000 MPa", "9000 MPa is outside 1 to 400", "failed_check"),
         held("Tensile strength 34 MPa", "repeated: the sheet's first result for it is kept"),
+        held("Tensile strength 35 MPa", OLD),
     ]
     with_record(path, record)
     return path
@@ -104,6 +111,8 @@ def test_the_report_lists_what_to_act_on_and_counts_the_rest(
     assert f"- [ ] PLA Basic: Tensile strength 9000 MPa <{PLA_BASIC[1]}>" in text
     assert "- Bambu Lab: numbers have a gap in them (1)" in text
     assert "## Held back on purpose (1)" in text
+    assert "## Cause not known yet (1)" in text
+    assert f"| {triage.NOT_KNOWN} |" not in text
 
     monkeypatch.setattr(sys, "argv", ["catalog-triage", "--catalog", path, "--out", "report.md"])
     triage.main()

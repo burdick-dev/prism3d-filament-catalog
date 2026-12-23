@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from catalog.datasheets import rows as row_reader
+from catalog.datasheets.readers import novtau
 from catalog.datasheets.results import NOT_EXACT
 from catalog.export.errata import _escape, _link, _reason_pattern
 
@@ -73,6 +74,7 @@ _ROWS = {
     "its ± is drawn as two marks apart from its numbers, so they cannot be told apart": Cause(
         "reader", "drawn-plus-minus", "± drawn apart from its numbers"
     ),
+    novtau.NOT_READ: Cause("reader", "both-directions", "rows that give both directions, each a range"),
     NOT_EXACT: Cause("reader", "not-one-result", "rows that are not one result"),
 }
 
@@ -83,9 +85,10 @@ _psi = re.compile(r"\bk?psi\b", re.IGNORECASE)
 
 #: What a value held back before its cause was kept starts with; its cause is found from its quote.
 _BEFORE_CAUSES = "not one result: "
-READ_TODAY = "held back by an earlier reader, and read or passed over by today's"
+#: The shared row reader takes such a value's quote, which does not say its maker's reader would.
+NOT_KNOWN = "held back before its cause was kept, and not known until its sheet is read again"
 #: A sheet's own unit for a property the catalog keeps in another: right, and nothing to act on.
-_other_unit = re.compile(r"izod_\w+ should be in kJ/m2, not J/m$")
+_other_unit = re.compile(r"izod_\w+ should be in kJ/m2, not J/m")
 #: What a whole sheet's reason ends with when its filament keeps a record (catalog.storage.sheet_errata).
 _kept = re.compile(r"; the values read from \S+ on \S+ are kept$")
 
@@ -129,7 +132,7 @@ def reason_of(erratum: dict[str, Any]) -> str:
     """Why an erratum's value or sheet is held back, in today's words and without what is kept."""
     reason = _kept.sub("", str(erratum["reason"]))
     if erratum["kind"] == "excluded_by_rule" and reason.startswith(_BEFORE_CAUSES):
-        return row_reader.why_unread(str(erratum["quote"] or "").replace(" | ", " ")) or READ_TODAY
+        return row_reader.why_unread(str(erratum["quote"] or "").replace(" | ", " ")) or NOT_KNOWN
     return reason
 
 
@@ -142,7 +145,7 @@ def cause_of(kind: str, reason: str, quote: str | None = None) -> Cause | None:
     if kind == "sheet_held_back":
         return next((cause for start, cause in _SHEETS.items() if reason.startswith(start)), None)
     if kind in ("failed_check", "doubted"):
-        return None if _other_unit.search(reason) else SUSPECT
+        return None if _other_unit.fullmatch(reason) else SUSPECT
     if reason == row_reader.UNREAD_UNIT:
         return CONVERTIBLE if _psi.search(quote or "") else None
     return _ROWS.get(reason)
@@ -204,10 +207,19 @@ def report(findings: list[Finding], nothing: Counter[tuple[str, str]]) -> str:
             lines += [f"`{finding.key}`", "", *body(finding), "", "</details>"]
     lines += ["", f"## Fewer than {FEWEST_ROWS} rows, so not yet worth a reader's change ({len(few)})", ""]
     lines += [f"- {_escape(finding.title)} ({len(finding.items)})" for finding in few]
-    lines += ["", f"## Held back on purpose ({nothing.total()})", "", "| Why | Kind | Errata |", "|---|---|---:|"]
+    unknown = sum(count for (reason, _), count in nothing.items() if reason == NOT_KNOWN)
+    lines += ["", f"## Cause not known yet ({unknown})", "", f"Each was {NOT_KNOWN}."]
+    lines += [
+        "",
+        f"## Held back on purpose ({nothing.total() - unknown})",
+        "",
+        "| Why | Kind | Errata |",
+        "|---|---|---:|",
+    ]
     lines += [
         f"| {_escape(reason)} | `{kind}` | {count} |"
         for (reason, kind), count in sorted(nothing.items(), key=lambda each: (-each[1], each[0]))
+        if reason != NOT_KNOWN
     ]
     return "\n".join(lines) + "\n"
 
