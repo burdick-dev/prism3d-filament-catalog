@@ -151,6 +151,23 @@ def test_what_the_local_model_makes_of_the_page_and_the_sheet_is_said_as_a_guess
     ]
 
 
+def test_a_page_for_another_product_is_said_and_the_model_is_not_asked_about_it(db: Connection) -> None:
+    asked: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        asked.append(request)
+        return httpx.Response(503)
+
+    page = shop("<title>Maker PLA Carbon Fiber Filament</title>", a(CDN + "Maker_PLA-CF.pdf"))
+    ask = LocalModel("https://router.test/v1", "key", httpx.MockTransport(handle))
+    said, _ = looked(db, {SHOP: page, SHEET: sheet("PLA technical data")}, ask=ask)
+    assert said == [
+        f"[the maker's page](<{SHOP}>) the catalog links looks to be another product's: "
+        "`Maker PLA Carbon Fiber Filament`"
+    ]
+    assert not asked
+
+
 def test_a_model_that_is_down_leaves_what_the_pages_say(db: Connection) -> None:
     down = LocalModel("https://router.test/v1", "key", httpx.MockTransport(lambda _: httpx.Response(503)))
     there = {SHOP: shop(a(SHEET)), SHEET: sheet("PLA technical data")}

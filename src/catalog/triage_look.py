@@ -19,12 +19,12 @@ from pathlib import PurePosixPath
 from urllib.parse import unquote, urljoin, urlsplit
 
 from catalog.datasheets.layout import items_of
-from catalog.datasheets.page import is_page
+from catalog.datasheets.page import is_page, page_title
 from catalog.datasheets.pdf import fetch_sheet, site_of, text_of
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.record import Columns
 from catalog.datasheets.sheet import column_for
-from catalog.datasheets.targets import Target, for_filament
+from catalog.datasheets.targets import Target, for_filament, other_product
 from catalog.export.errata import _link
 from catalog.triage import WRONG_SHEET, Context, Finding, Item, code, plain
 from catalog.triage_model import LocalModel, Question
@@ -60,6 +60,8 @@ class Page:
     indexes: list[str]
     #: Its words, without its scripts.
     text: str = ""
+    #: The name it gives its product.
+    title: str = ""
 
 
 class _Links(HTMLParser):
@@ -105,7 +107,7 @@ def page_of(url: str, data: bytes) -> Page:
     # A store's page may keep a file's address in its data alone, behind a button.
     for found in _pdf.findall(html.unescape(text).replace("\\/", "/")):
         sheets.setdefault(urljoin(url, found), "")
-    return Page(url, sheets, [each for each in dict.fromkeys(indexes) if each != url], _shown(text))
+    return Page(url, sheets, [each for each in dict.fromkeys(indexes) if each != url], _shown(text), page_title(text))
 
 
 def _shown(page: str) -> str:
@@ -168,8 +170,15 @@ class Look:
         if urls and not pages:
             return None
         of = f"{code(target.name)}: " if len(item.filament_ids) > 1 else ""
-        said = self._says(target, pages, of)
-        return said + self._reads(target, pages, of) if finding.cause is WRONG_SHEET else said
+        # A page for another product says nothing of this one, and the model is not asked about it.
+        others = [page for page in pages if other_product(target.name, page.title, target.brand, target.material)]
+        own = [page for page in pages if page not in others]
+        said = [
+            f"{of}[the maker's page]({_link(page.url)}) the catalog links looks to be another product's: "
+            f"{code(page.title)}"
+            for page in others
+        ] + self._says(target, own, of)
+        return said + self._reads(target, own, of) if finding.cause is WRONG_SHEET else said
 
     def _reads(self, target: Target, pages: list[Page], of: str) -> list[str]:
         """What the local model makes of the filament's page and its sheet, with its quotes."""

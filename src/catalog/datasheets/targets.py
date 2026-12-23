@@ -400,6 +400,20 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     return not missing or (missing <= _unsaid(named, own) and _adds_nothing(titled, named, own))
 
 
+def other_product(name: str, title: str, brand: str, material: str | None = None) -> bool:
+    """Whether a store page titled ``title`` is clearly for another product than the filament ``name``:
+    the title is not the filament's, and names a material or a filler the filament does not have.
+
+    A page's title is often worded another way than its filament's name, as Anycubic's "PLA 3D Printer
+    Filament" is for "PLA Basic", so one that only fails to match says nothing.
+    """
+    own, named = None if material is None else _squash(material), _words(name, brand)
+    others = {word for word in _words(title, brand) if word not in named}
+    return not same_product(name, title, brand, material) and any(
+        word in _fillers.values() or _another_material(word.rstrip("+"), own) for word in others
+    )
+
+
 def _in_title(word: str, titled: list[str], own: str | None, other_material: bool) -> bool:
     """Whether one word of a name is in the title: each way a title may say it is a line here.
     ``own`` is the filament's material, and ``other_material`` whether the title names another."""
