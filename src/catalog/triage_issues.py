@@ -172,10 +172,7 @@ def _for_finding(finding: Finding, issues: list[Issue], contexts: Mapping[str, C
     if current is not None:
         return _update(finding, items, current, contexts) if items else _close(current)
     done = next((issue for issue in issues if not issue.settles), None)
-    if done is None:
-        return _open(finding, items, contexts)
-    left = _left(finding, items, settled, done)
-    return _reopen(finding, left, done, contexts) if finding.enough(len(left)) else None
+    return _open(finding, items, contexts) if done is None else _reopen(finding, items, settled, done, contexts)
 
 
 def _open(finding: Finding, items: list[Item], contexts: Mapping[str, Context]) -> Change | None:
@@ -192,8 +189,13 @@ def _left(finding: Finding, items: list[Item], settled: frozenset[str], done: Is
     return [item for item in items if finding.ids(item) - settled - done.ids or item.checked > done.closed_on]
 
 
-def _reopen(finding: Finding, left: list[Item], done: Issue, contexts: Mapping[str, Context]) -> Change:
-    """Reopens an issue closed as completed for the items ``left``."""
+def _reopen(
+    finding: Finding, items: list[Item], settled: frozenset[str], done: Issue, contexts: Mapping[str, Context]
+) -> Change | None:
+    """Reopens an issue closed as completed for the items it is to have again, when they are enough."""
+    left = _left(finding, items, settled, done)
+    if not finding.enough(len(left)):
+        return None
     return Change(
         f"reopened #{done.number}, {done.title}",
         done.number,

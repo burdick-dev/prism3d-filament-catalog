@@ -137,20 +137,26 @@ class Look:
     def __call__(self, finding: Finding, item: Item) -> list[str] | None:
         """What to say under an item, in Markdown; nothing when nothing was found, and ``None`` when it
         could not be looked up now."""
-        if finding.cause.action != "link":
-            return None
-        self._started = self.clock() if self._started is None else self._started
-        if self.clock() - self._started > MOST_SECONDS:
+        if finding.cause.action != "link" or self._out_of_time():
             return None
         said: list[str] = []
         opened = False
         for filament in item.filament_ids[:MOST_FILAMENTS]:
             target = self._target(finding.brand, filament, item.url)
             urls = self._pages(finding.brand, filament)
-            pages = [page_of(url, data) for url in urls if (data := self._get(url)) is not None and is_page(data)]
+            pages = self._open(urls)
             opened = opened or bool(pages) or not urls
             said += self._says(target, pages, several=len(item.filament_ids) > 1)
         return list(dict.fromkeys(said)) if opened else None
+
+    def _out_of_time(self) -> bool:
+        """Whether the run has looked things up for long enough; the first look starts its time."""
+        self._started = self.clock() if self._started is None else self._started
+        return self.clock() - self._started > MOST_SECONDS
+
+    def _open(self, urls: list[str]) -> list[Page]:
+        """The pages of ``urls`` that can be had."""
+        return [page_of(url, data) for url in urls if (data := self._get(url)) is not None and is_page(data)]
 
     def _says(self, target: Target, pages: list[Page], several: bool) -> list[str]:
         of = f"{code(target.name)}: " if several else ""
@@ -174,8 +180,7 @@ class Look:
         usually has when they lead to none."""
         usual = (urljoin(page.url, USUAL_INDEX) for page in pages)
         to = next((url for page in pages for url in page.indexes), next(usual, None))
-        data = None if to is None else self._get(to)
-        return [] if to is None or data is None or not is_page(data) else [page_of(to, data)]
+        return [] if to is None else self._open([to])
 
     def _sheet_on(self, page: Page, target: Target) -> tuple[str, str] | None:
         """The first sheet ``page`` links that is ``target``'s, and its title, the likeliest by name first."""
@@ -192,21 +197,26 @@ class Look:
 
     def _title_for(self, url: str, target: Target) -> str | None:
         """The title of the sheet at ``url`` when it is ``target``'s, matched as a collect does; else ``None``."""
+        there = Target(target.filament, target.brand, target.name, target.material, url)
+        read = self._read(url, target.brand)
+        if isinstance(read, Columns):
+            return None if (column := column_for(there, read)) is None else column["title"]
+        return read if read and for_filament(there, read) else None
+
+    def _read(self, url: str, brand: str) -> Columns | str | None:
+        """The title of the sheet at ``url``, or its columns when it is a product line's."""
         data = self._get(url)
         if data is None or is_page(data):
             return None
-        there = Target(target.filament, target.brand, target.name, target.material, url)
         try:
             text = text_of(data)
-            read = READERS[target.brand](text, items_of(data)) if target.brand in READERS else None
+            read = READERS[brand](text, items_of(data)) if brand in READERS else None
         except Exception:  # any reader may trip on a sheet that is not its own
             return None
-        if isinstance(read, Columns):
-            return None if (column := column_for(there, read)) is None else column["title"]
-        # In a layout its reader does not know, a sheet's first line is most likely its title.
-        first = next((line.strip() for line in text.splitlines() if line.strip()), "")
-        title = first if read is None else read["title"]
-        return title if title and for_filament(there, title) else None
+        if read is None:
+            # In a layout its reader does not know, a sheet's first line is most likely its title.
+            return next((line.strip() for line in text.splitlines() if line.strip()), None)
+        return read if isinstance(read, Columns) else read["title"]
 
     def _get(self, url: str) -> bytes | None:
         if url not in self._had:
