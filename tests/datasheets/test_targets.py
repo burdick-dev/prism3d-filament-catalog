@@ -17,6 +17,7 @@ from catalog.datasheets.targets import (
     file_title,
     for_filament,
     on_own_site,
+    other_product,
     same_product,
     settled,
     store_pages,
@@ -517,3 +518,27 @@ def test_a_brands_scope_is_its_sites_its_own_stores_and_its_filaments() -> None:
 )
 def test_a_brands_page_is_on_its_own_website_only_under_its_domain(brand: str, url: str, own: bool) -> None:
     assert on_own_site(brand, url) is own
+
+
+@pytest.mark.parametrize(
+    ("name", "brand", "material", "title", "other"),
+    [
+        ("PLA Burnt Titanium Triple Color", "Eryone", "PLA", "Eryone PLA Carbon Fiber 3D Printer Filament", True),
+        ("Matte PETG", "Eryone", "PETG", "Matte PLA Filament", True),
+        ("PETG CF", "MatterHackers", "PETG", "NylonX", True),
+        ("PA12 CF", "MatterHackers", "PA12", "NylonX", False),
+        # Its own material, written apart.
+        ("PETG Premium", "Spectrum", "PETG", "Spectrum PET-G Filament", False),
+        ("PETG Premium", "Spectrum", "PETG", "Spectrum PET-G Carbon Fiber Filament", True),
+        # One page for both.
+        ("ABS", "Eryone", "ABS", "ABS & ABS-CF 3D Printer Filament", False),
+        # Titles worded another way than the filament's name, which name nothing it is not.
+        ("PLA Basic", "Anycubic", "PLA", "Anycubic 1.75mm PLA 3D Printer Filamen: Reliable and Versatile", False),
+        ("PETG Premium", "Spectrum", "PETG", "Filament Spectrum PET-G Premium 1.75mm GLASSY 1kg", False),
+        ("PLA Basic", "Maker", "PLA", "", False),
+    ],
+)
+def test_a_page_is_another_products_only_when_its_title_names_another_material_or_filler(
+    name: str, brand: str, material: str, title: str, other: bool
+) -> None:
+    assert other_product(name, title, brand, material) is other
