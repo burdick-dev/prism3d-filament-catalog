@@ -228,8 +228,43 @@ class TestASheetsProduct:
         assert not same_product("Silk PLA", "Filament PLA+", "Arianeplast", "PLA")
 
     def test_does_not_match_a_siblings_sheet(self) -> None:
-        assert not same_product("PLA Basic Gradient", "PLA Basic", "Bambu Lab")
-        assert not same_product("PLA Silk Multi-Color", "PLA Silk", "Bambu Lab")
+        assert not same_product("PLA Matte", "PLA Basic", "Bambu Lab")
+        assert not same_product("PETG HF V2", "PETG+", "Siddament", "PETG")
+        assert not same_product("Glow PLA", "PLA", "Devil Design", "PLA")
+        assert not same_product("Galaxy PETG", "PET-G", "Devil Design", "PETG")
+
+    @pytest.mark.parametrize(
+        ("name", "title", "brand"),
+        [
+            ("PLA Basic Gradient", "PLA Basic", "Bambu Lab"),
+            ("PLA Silk Multi-Color", "PLA Silk", "Bambu Lab"),
+            ("PLA Silk Dual-Tricolor", "Anycubic PLA Silk", "Anycubic"),
+            ("PLA Matte High Speed Triple-Color", "Hyper Speed Matte PLA", "Eryone"),
+            ("PLA Silk High-Speed Quadruple", "Hyper Speed Silk PLA", "Eryone"),
+            ("PLA Burnt Titanium Rainbow", "Burnt Titanium PLA", "Eryone"),
+            ("PLA Rainbow", "PLA 3D Printing Filament Technical Data Sheet", "SUNLU"),
+        ],
+    )
+    def test_a_filament_that_differs_only_in_its_colors_is_its_lines(self, name: str, title: str, brand: str) -> None:
+        assert same_product(name, title, brand, "PLA")
+
+    @pytest.mark.parametrize("title", ["PLA Matte", "PLA+", "PLA CF", "Silk PLA", "PLA High Speed", "PETG"])
+    def test_a_colored_filament_is_not_of_a_line_made_otherwise(self, title: str) -> None:
+        assert not same_product("PLA Rainbow", title, "SUNLU", "PLA")
+
+    def test_a_count_is_of_colors_only_beside_a_color(self) -> None:
+        assert not same_product("PLA Dual", "PLA", "SUNLU", "PLA")
+
+    def test_flexible_says_nothing_of_a_flexible_material(self) -> None:
+        assert same_product("Mh Build Series Flexible TPU", "Build Series TPU", "MatterHackers", "TPU")
+        assert not same_product("TPU Flexible", "TPU 90A", "NOVTAU", "TPU")
+        assert not same_product("Flexible PLA", "PLA", "SUNLU", "PLA")
+
+    def test_reads_a_trade_name_as_what_its_maker_says_it_is(self) -> None:
+        assert same_product("PA12 CF", "NylonX", "MatterHackers", "PA12")
+        assert same_product("PA12 GF", "NylonG", "MatterHackers", "PA12")
+        assert not same_product("PA12 CF", "NylonG", "MatterHackers", "PA12")
+        assert not same_product("PETG CF", "NylonX", "MatterHackers", "PETG")
 
     def test_allows_a_title_without_the_filaments_own_material_unless_it_names_another(self) -> None:
         assert same_product("PLA FiberSilk", "Fiberlogy FiberSilk", "Fiberlogy", "PLA")
@@ -290,8 +325,9 @@ class TestASheetsProduct:
         assert same_product("PLA Matte High Speed", "Hyper Speed Matte PLA", "Eryone", "PLA")
         assert same_product("ABS High-Speed", "Hyper -Speed ABS", "Eryone", "ABS")
         assert not same_product("ABS High-Speed", "ABS+", "Eryone", "ABS")
+        assert same_product("HS Clear High Speed PLA", "Fiberlogy HS PLA CLEAR", "Fiberlogy", "PLA")
         # A sibling's sheet is still not its own.
-        assert not same_product("PLA Matte High Speed Triple-Color", "Hyper Speed Matte PLA", "Eryone", "PLA")
+        assert not same_product("PLA Matte Rainbow", "Hyper Speed Matte PLA", "Eryone", "PLA")
 
     def test_reads_pa_and_nylon_as_the_polyamide_the_filament_is(self) -> None:
         assert same_product("PA6 Easy PA", "Easy PA", "SUNLU", "PA6")
@@ -341,7 +377,7 @@ class TestASheetForAFilament:
         assert not for_filament(Target("f", "Alzament", "ABS", "ABS", "https://dwn.alza.cz/manual/161246"), "ASA")
 
     def test_is_held_back_when_neither_its_title_nor_its_file_names_the_filament(self) -> None:
-        assert not for_filament(self.target("PLA Silk Multi-Color", self.DUAL), "PLA Silk")
+        assert not for_filament(self.target("PLA Matte", self.DUAL), "PLA Silk")
 
     def test_is_the_makers_when_the_page_we_found_it_on_names_it_for_the_filament(self) -> None:
         url = "https://cdn.shopify.com/s/files/PolySupport_TDS_EN_V5.4.pdf?v=1"
