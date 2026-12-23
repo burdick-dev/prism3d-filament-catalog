@@ -350,6 +350,11 @@ the next tag is the last one's number plus one. The catalogs before 1 were named
 such as `2026.12.12.4`; Prism3D's Dependabot ignores those, because they compare as newer than any
 number.
 
+The daily [release workflow](.github/workflows/release.yml) pushes that tag for `main` when `catalog.db`
+has changed since the last release, and does nothing when it has not. Run it by hand to release sooner.
+When the published format has changed (the schema below or the artifact type), it fails instead of
+tagging: prepare Prism3D for the new format first, then push the tag yourself.
+
 - `catalog.sqlite.gz`: a plain SQLite file with exactly the schema in [src/catalog/export/catalog.sqlite.sql](src/catalog/export/catalog.sqlite.sql), holding the rows of those tables from `catalog.db`, without Dolt history. The repository's own bookkeeping, such as `sheet_checks`, is not published. `catalog-publish` refuses to publish when a published table's columns in `catalog.db` differ from that file. Prism3D reads that schema exactly, so a change to it goes with the matching change to Prism3D's `crates/filament/src/catalog/schema.sql`.
   Prism3D reads this.
 - `index.jsonl.gz`: one JSON-LD line per color, enough to match a spool: its brand, filament, hexes,
