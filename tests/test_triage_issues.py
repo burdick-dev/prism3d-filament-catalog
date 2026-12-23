@@ -9,7 +9,7 @@ import pytest
 
 from catalog import triage_issues
 from catalog.triage import CONVERTIBLE, SUSPECT, WRONG_SHEET, Cause, Context, Finding, Item
-from catalog.triage_issues import AUTHOR, MOST_OPENED, gh, issue_of, keep, text_of
+from catalog.triage_issues import AUTHOR, MOST_OPEN, gh, issue_of, keep, text_of
 
 
 class GitHub:
@@ -151,12 +151,41 @@ def test_a_reader_cause_needs_enough_rows_to_open_an_issue_and_not_to_keep_one(g
     assert github.states() == ["open"]
 
 
-def test_a_run_opens_only_so_many_and_the_next_opens_the_rest(github: GitHub) -> None:
-    findings = [finding(item("a"), brand=f"b{n}") for n in range(MOST_OPENED + 2)]
+def test_only_so_many_are_open_and_the_rest_wait_until_one_is_closed(github: GitHub) -> None:
+    findings = [finding(item("a"), brand=f"b{n}") for n in range(MOST_OPEN + 3)]
+    for _ in range(2):
+        keep(findings, "o/r", api=github)
+        assert github.states() == ["open"] * MOST_OPEN
+    github.close(1, "not_planned")
     keep(findings, "o/r", api=github)
-    assert len(github.issues) == MOST_OPENED
-    keep(findings, "o/r", api=github)
-    assert len(github.issues) == MOST_OPENED + 2
+    assert github.states() == ["closed"] + ["open"] * MOST_OPEN
+    # One the run itself closes makes room in the same run.
+    keep([findings[0], *findings[2:]], "o/r", api=github)
+    assert github.states() == ["closed"] * 2 + ["open"] * MOST_OPEN
+
+
+def test_a_completed_issue_is_reopened_only_where_there_is_room(github: GitHub) -> None:
+    findings = [finding(item("a"), brand=f"b{n}") for n in range(MOST_OPEN + 1)]
+    keep(findings[:1], "o/r", api=github)
+    github.close(1, "completed")
+    keep(findings[1:], "o/r", api=github)
+    again = finding(item("a", checked="2027-02-01"), brand="b0")
+    keep([again, *findings[1:]], "o/r", api=github)
+    assert github.states() == ["closed"] + ["open"] * MOST_OPEN
+    github.close(2, "not_planned")
+    keep([again, *findings[1:]], "o/r", api=github)
+    assert github.states() == ["open", "closed"] + ["open"] * (MOST_OPEN - 1)
+
+
+def test_more_open_than_there_is_room_for_are_all_kept_up_to_date(github: GitHub) -> None:
+    findings = [finding(item("a"), brand=f"b{n}") for n in range(MOST_OPEN + 2)]
+    keep(findings[:MOST_OPEN], "o/r", api=github)
+    github.close(1, "completed")
+    keep(findings[1:], "o/r", api=github)
+    github.issues[0]["state"] = "open"
+    keep([finding(item("a"), item("new"), brand="b0"), *findings[1:]], "o/r", api=github)
+    assert github.states() == ["open"] * (MOST_OPEN + 1)
+    assert "new" in github.issues[0]["body"]
 
 
 def test_an_issue_of_anyone_elses_is_left_alone(github: GitHub) -> None:
@@ -262,9 +291,9 @@ class TestWhatIsLookedUp:
 
     def test_is_only_what_the_issues_kept_this_run_list(self, github: GitHub) -> None:
         look = Looker({})
-        findings = [finding(item(f"q{n}"), brand=f"b{n}") for n in range(MOST_OPENED + 2)]
+        findings = [finding(item(f"q{n}"), brand=f"b{n}") for n in range(MOST_OPEN + 2)]
         keep(findings, "o/r", api=github, look=look)
-        assert look.asked == [f"q{n}" for n in range(MOST_OPENED)]
+        assert look.asked == [f"q{n}" for n in range(MOST_OPEN)]
 
 
 def test_an_issue_with_its_causes_earlier_title_is_renamed_and_one_named_by_hand_is_not(github: GitHub) -> None:

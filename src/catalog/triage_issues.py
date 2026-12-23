@@ -9,7 +9,7 @@ title may be changed. Only the workflow's own issues count. For each finding:
   item gets an issue of its own.
 - One closed as completed is reopened when one of its items is still there after its sheet was read
   again, or a new one comes.
-- Otherwise an issue is opened, ``MOST_OPENED`` a run at most, reopened ones among them.
+- Otherwise an issue is opened. No issue is opened or reopened while ``MOST_OPEN`` are open.
 
 What was looked up of an item is kept in the issue too, under the item, with the day, so it is looked up
 again only after ``LOOK_AGAIN_DAYS``.
@@ -25,8 +25,9 @@ from typing import Any, Protocol
 
 from catalog.triage import ACTIONS, MOST_ITEMS, NO_CONTEXTS, Context, Finding, Item, body, line
 
-#: The most issues a run opens or reopens; the rest wait for the next.
-MOST_OPENED = 5
+#: The most of its issues a run leaves open by opening or reopening them; other findings wait until one
+#: is closed. More, as when some are reopened by hand, are all kept up to date.
+MOST_OPEN = 5
 LABEL = "errata"
 #: Who opens the workflow's issues. An issue of anyone else's is never read or changed.
 AUTHOR = "github-actions[bot]"
@@ -158,7 +159,8 @@ def text_of(
 
 def plan(findings: list[Finding], issues: list[Issue], contexts: Mapping[str, Context] = NO_CONTEXTS) -> list[Change]:
     """What to do to the issues, in the findings' order, and then the ones to close. An open issue that
-    is as it should be has a change of nothing (``Change.fields``)."""
+    is as it should be has a change of nothing (``Change.fields``). The ones this run closes make room for
+    others."""
     by_key: dict[str, list[Issue]] = {}
     for issue in sorted(issues, key=lambda each: -each.number):
         by_key.setdefault(issue.key, []).append(issue)
@@ -167,12 +169,15 @@ def plan(findings: list[Finding], issues: list[Issue], contexts: Mapping[str, Co
     ]
     found = {finding.key for finding in findings}
     changes += [_close(issue) for issue in issues if issue.open and issue.key not in found]
-    opened = 0
+    closed = sum(change.fields.get("state") == "closed" for change in changes)
+    room = MOST_OPEN - sum(issue.open for issue in issues) + closed
     kept = []
     for change in changes:
-        opened += change.opens
-        if not change.opens or opened <= MOST_OPENED:
-            kept.append(change)
+        if change.opens:
+            room -= 1
+            if room < 0:
+                continue
+        kept.append(change)
     return kept
 
 
