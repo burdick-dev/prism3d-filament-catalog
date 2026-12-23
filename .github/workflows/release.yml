@@ -1,0 +1,52 @@
+name: release
+# Tags main with the next catalog-<number> each day its catalog.db has changed since the last
+# release; publish.yml then publishes the tag. It stops, and fails, when the published format
+# changed: Prism3D reads exactly one, so that release goes with a change to Prism3D, by hand.
+on:
+  # Daily, off the hour, when GitHub's scheduler is busiest.
+  schedule:
+    - cron: "47 9 * * *"
+  # Run by hand to release sooner, by the same rules.
+  workflow_dispatch:
+concurrency: release
+permissions:
+  contents: read
+jobs:
+  tag:
+    # Only main is released, also when the run is started by hand on another branch.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The tag is pushed as the collect App: a tag pushed with the workflow's own token starts no
+      # workflow, so publish would never run.
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.COLLECT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.COLLECT_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app.outputs.token }}
+          # Every tag, without downloading each release's catalog.db.
+          fetch-depth: 0
+          sparse-checkout: /scripts/next_release.py
+          sparse-checkout-cone-mode: false
+      - id: next
+        run: python3 scripts/next_release.py >> "$GITHUB_OUTPUT"
+      - if: steps.next.outputs.tag == ''
+        run: echo "catalog.db has not changed since the last release" >> "$GITHUB_STEP_SUMMARY"
+      - name: Push the tag
+        if: steps.next.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP: ${{ steps.app.outputs.app-slug }}
+          TAG: ${{ steps.next.outputs.tag }}
+        run: |
+          id=$(gh api "/users/${APP}%5Bbot%5D" -q .id)
+          git config user.name "${APP}[bot]"
+          git config user.email "$id+${APP}[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Catalog ${TAG#catalog-}"
+          git push -q origin "refs/tags/$TAG"
+          echo "tagged $TAG at $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
