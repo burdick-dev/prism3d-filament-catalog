@@ -1,17 +1,19 @@
 """Sorts the errata into the few things a person could act on, and reports them.
 
-    catalog-triage [--catalog catalog.db] [--out report.md]
+    catalog-triage [--catalog catalog.db] [--out report.md] [--issues OWNER/REPO [--dry-run]]
 
 Fixed rules, over catalog.db's HEAD commit: an erratum asks for a link to be checked, a reader to be
 improved or a suspect value to be reviewed, or is held back on purpose and asks for nothing. What is
 left is one finding for each maker and cause, under a key that stays the same from run to run
 whatever is in it. The report lists each finding, and counts what asks for nothing by reason, so a
-reason sorted wrongly shows. It opens no issue and changes nothing.
+reason sorted wrongly shows. With ``--issues`` each finding also keeps one issue of that repository
+(catalog.triage_issues); without it, nothing is changed.
 """
 
 from catalog.storage.dolt import PATH, Connection, read_committed, rows  # isort: skip  (loads DoltLite first)
 
 import argparse
+import hashlib
 import re
 import sys
 from collections import Counter
@@ -30,6 +32,8 @@ ACTIONS = {"link": "Check a link", "value": "Review a suspect value", "reader": 
 MOST_ITEMS = 25
 #: The fewest rows of one maker and cause that are worth a change to a reader.
 FEWEST_ROWS = 5
+#: The longest a sheet's words are quoted.
+MOST_QUOTED = 300
 
 
 @dataclass(frozen=True)
@@ -93,6 +97,9 @@ _other_unit = re.compile(r"izod_\w+ should be in kJ/m2, not J/m")
 _kept = re.compile(r"; the values read from \S+ on \S+ are kept$")
 
 
+_upload = re.compile(r"(?<=[?&])v=\d+&?")
+
+
 @dataclass
 class Item:
     """One thing a finding lists: a sheet, or a value of one, however many filaments link it."""
@@ -101,6 +108,18 @@ class Item:
     reason: str
     quote: str | None
     filaments: list[str] = field(default_factory=list)
+    filament_ids: list[str] = field(default_factory=list)
+    #: The day its sheet was last checked.
+    checked: str = ""
+
+    @property
+    def id(self) -> str:
+        """What the item is known by from run to run: a sheet's upload, Shopify's ``?v=``, is no part of it."""
+        return _digest(_upload.sub("", self.url), self.reason, self.quote or "")
+
+
+def _digest(*parts: str) -> str:
+    return hashlib.sha256("\0".join(parts).encode()).hexdigest()[:10]
 
 
 @dataclass
@@ -119,9 +138,21 @@ class Finding:
 
     @property
     def due(self) -> bool:
-        """Whether it is worth acting on: a few rows of one cause are not, and anything else is."""
+        """Whether it is worth acting on (:meth:`enough`)."""
+        return self.enough(len(self.items))
+
+    def enough(self, items: int) -> bool:
+        """Whether ``items`` of its items are worth acting on: a few rows of one cause are not, and
+        any number of anything else is."""
         of_rows = self.cause == CONVERTIBLE or self.cause in _ROWS.values()
-        return not of_rows or len(self.items) >= FEWEST_ROWS
+        return items >= FEWEST_ROWS if of_rows else items > 0
+
+    def ids(self, item: Item) -> set[str]:
+        """What ``item`` is settled by: a link, for each filament that has it, as another filament's
+        may be wrong where one's is right; a value or a row, however many filaments share its sheet."""
+        if self.cause.action != "link":
+            return {item.id}
+        return {_digest(item.id, filament) for filament in item.filament_ids}
 
     @property
     def title(self) -> str:
@@ -158,8 +189,10 @@ def triage(db: Connection) -> tuple[list[Finding], Counter[tuple[str, str]]]:
     nothing: Counter[tuple[str, str]] = Counter()
     for row in rows(
         db,
-        """select b.id brand_id, b.name brand, f.name filament, e.url, e.quote, e.reason, e.kind
+        """select b.id brand_id, b.name brand, f.id filament_id, f.name filament, e.url, e.quote, e.reason, e.kind,
+                  s.checked_at checked
            from errata e join filaments f on f.id = e.filament_id join brands b on b.id = f.brand_id
+           left join sheet_checks s on s.filament_id = e.filament_id and s.url = e.url
            order by b.id, f.name, f.id, e.position""",
     ):
         reason = reason_of(row)
@@ -171,6 +204,9 @@ def triage(db: Connection) -> tuple[list[Finding], Counter[tuple[str, str]]]:
         item = finding.items.setdefault((row["url"], reason, row["quote"]), Item(row["url"], reason, row["quote"]))
         if row["filament"] not in item.filaments:
             item.filaments.append(row["filament"])
+        if row["filament_id"] not in item.filament_ids:
+            item.filament_ids.append(row["filament_id"])
+        item.checked = max(item.checked, row["checked"] or "")
     order = list(ACTIONS)
     return (
         sorted(findings.values(), key=lambda each: (order.index(each.cause.action), -len(each.items), each.key)),
@@ -178,50 +214,70 @@ def triage(db: Connection) -> tuple[list[Finding], Counter[tuple[str, str]]]:
     )
 
 
-def _item(item: Item, reason: bool) -> str:
-    quote = f": {_escape(item.quote)}" if item.quote else ""
-    why = f" ({_escape(item.reason)})" if reason else ""
-    return f"- [ ] {_escape(', '.join(item.filaments))}{quote}{why} {_link(item.url)}"
+def _plain(text: str) -> str:
+    """Text as Markdown that shows it as it is, and that GitHub takes for no mention of a person or an
+    issue: a sheet may well say "HDT @0.45 MPa"."""
+    return re.sub(r"[@#]", r"\g<0><!-- -->", _escape(text))
 
 
-def body(finding: Finding) -> list[str]:
-    """What the finding lists, one line for each item, and why: once when it is the same for all."""
-    items = list(finding.items.values())
+def _code(text: str) -> str:
+    """A sheet's own words, as code, where GitHub looks for no mention either."""
+    text = re.sub(r"\s+", " ", text).strip()
+    text = text if len(text) <= MOST_QUOTED else text[: MOST_QUOTED - 1] + "…"
+    fence = "`" * (max((len(run) for run in re.findall("`+", text)), default=0) + 1)
+    return f"{fence}{text}{fence}" if fence == "`" else f"{fence} {text} {fence}"
+
+
+def line(item: Item, reason: bool = True) -> str:
+    """One item, and why it is held back when ``reason`` is set."""
+    quote = f": {_code(item.quote)}" if item.quote else ""
+    why = f" ({_plain(item.reason)})" if reason else ""
+    return f"{_plain(', '.join(item.filaments))}{quote}{why} {_link(item.url)}"
+
+
+def body(items: list[Item], ticked: frozenset[str] = frozenset(), marked: bool = False) -> list[str]:
+    """What a finding lists, one line for each item, and why: once when it is the same for all. An item
+    whose id is ``ticked`` is; each line carries its item's id, unseen, when ``marked`` is set."""
     shared = len({item.reason for item in items}) == 1
-    lines = [f"Why: {_escape(items[0].reason)}", ""] if shared else []
-    lines += [_item(item, reason=not shared) for item in items[:MOST_ITEMS]]
+    lines = [f"Why: {_plain(items[0].reason)}", ""] if shared else []
+    for item in items[:MOST_ITEMS]:
+        mark = f" <!-- item {item.id} -->" if marked else ""
+        lines.append(f"- [{'x' if item.id in ticked else ' '}] {line(item, reason=not shared)}{mark}")
     more = len(items) - MOST_ITEMS
     return lines + ([f"- and {more} more"] if more > 0 else [])
 
 
-def report(findings: list[Finding], nothing: Counter[tuple[str, str]]) -> str:
-    """The report, in Markdown."""
+def report(findings: list[Finding], nothing: Counter[tuple[str, str]], issues: list[str] | None = None) -> str:
+    """The report, in Markdown, with what was done to ``issues``, if any were kept."""
     due = [finding for finding in findings if finding.due]
     few = [finding for finding in findings if not finding.due]
-    lines = ["# Errata to act on", "", f"{len(due)} findings. No issue was opened."]
-    for action, name in ACTIONS.items():
-        of_action = [finding for finding in due if finding.cause.action == action]
-        lines += ["", f"## {name} ({len(of_action)})"]
-        for finding in of_action:
-            lines += ["", f"<details><summary>{_html(finding.title)} ({len(finding.items)})</summary>", ""]
-            lines += [f"`{finding.key}`", "", *body(finding), "", "</details>"]
+    lines = ["# Errata to act on", "", f"{len(due)} findings."]
+    if issues is not None:
+        lines += ["", f"## Issues ({len(issues)} changed)", "", *(f"- {_plain(each)}" for each in issues)]
+    for action in ACTIONS:
+        lines += _to_act_on(action, [finding for finding in due if finding.cause.action == action])
     lines += ["", f"## Fewer than {FEWEST_ROWS} rows, so not yet worth a reader's change ({len(few)})", ""]
     lines += [f"- {_escape(finding.title)} ({len(finding.items)})" for finding in few]
-    unknown = sum(count for (reason, _), count in nothing.items() if reason == NOT_KNOWN)
-    lines += ["", f"## Cause not known yet ({unknown})", "", f"Each was {NOT_KNOWN}."]
-    lines += [
-        "",
-        f"## Held back on purpose ({nothing.total() - unknown})",
-        "",
-        "| Why | Kind | Errata |",
-        "|---|---|---:|",
-    ]
-    lines += [
-        f"| {_escape(reason)} | `{kind}` | {count} |"
-        for (reason, kind), count in sorted(nothing.items(), key=lambda each: (-each[1], each[0]))
-        if reason != NOT_KNOWN
-    ]
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines + _held_back(nothing)) + "\n"
+
+
+def _to_act_on(action: str, findings: list[Finding]) -> list[str]:
+    """The report's section of the findings that ask for one action."""
+    lines = ["", f"## {ACTIONS[action]} ({len(findings)})"]
+    for finding in findings:
+        lines += ["", f"<details><summary>{_html(finding.title)} ({len(finding.items)})</summary>", ""]
+        lines += [f"`{finding.key}`", "", *body(list(finding.items.values())), "", "</details>"]
+    return lines
+
+
+def _held_back(nothing: Counter[tuple[str, str]]) -> list[str]:
+    """The report's sections of what asks for nothing: what is not known yet, and each reason's count."""
+    known = Counter({key: count for key, count in nothing.items() if key[0] != NOT_KNOWN})
+    unknown = nothing.total() - known.total()
+    lines = ["", f"## Cause not known yet ({unknown})", "", f"Each was {NOT_KNOWN}."]
+    lines += ["", f"## Held back on purpose ({known.total()})", "", "| Why | Kind | Errata |", "|---|---|---:|"]
+    by_count = sorted(known.items(), key=lambda each: (-each[1], each[0]))
+    return lines + [f"| {_escape(reason)} | `{kind}` | {count} |" for (reason, kind), count in by_count]
 
 
 def _html(text: str) -> str:
@@ -232,9 +288,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="catalog-triage", description=__doc__.split("\n\n")[0])
     parser.add_argument("--catalog", default=PATH, help="the catalog to read (default catalog.db)")
     parser.add_argument("--out", type=Path, help="the file to write the report to (default: print it)")
+    parser.add_argument("--issues", metavar="OWNER/REPO", help="keep an issue of this repository for each finding")
+    parser.add_argument("--dry-run", action="store_true", help="say what --issues would do, and do none of it")
     args = parser.parse_args()
     with read_committed(args.catalog) as committed:
-        made = report(*triage(committed.db))
+        findings, nothing = triage(committed.db)
+    # Imported here, as it takes the findings from this module.
+    from catalog import triage_issues  # noqa: PLC0415
+
+    changed = triage_issues.keep(findings, args.issues, args.dry_run) if args.issues else None
+    made = report(findings, nothing, changed)
     if args.out is None:
         sys.stdout.write(made)
     else:
