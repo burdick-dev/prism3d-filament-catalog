@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from catalog import triage_issues
 from catalog.triage import CONVERTIBLE, SUSPECT, WRONG_SHEET, Cause, Finding, Item
 from catalog.triage_issues import AUTHOR, MOST_OPENED, gh, keep
 
@@ -65,13 +66,13 @@ def finding(*items: Item, cause: Cause = SUSPECT, brand: str = "b") -> Finding:
 
 
 def test_an_issue_is_opened_once_and_left_alone_while_nothing_changes(github: GitHub) -> None:
-    assert keep([finding(item("a"))], "o/r", api=github) == [
+    assert keep([finding(item("a"))], "o/r", api=github)[0] == [
         "opened Review a suspect value: B: values fail a check or are doubted"
     ]
     assert github.issues[0]["labels"] == ["errata"]
     # Renamed by hand, stored with GitHub's line ends, and its sheet checked again: still its issue.
     github.issues[0].update(title="Mine", body=github.issues[0]["body"].replace("\n", "\r\n"))
-    assert keep([finding(item("a", "2027-02-01"))], "o/r", api=github) == []
+    assert keep([finding(item("a", "2027-02-01"))], "o/r", api=github)[0] == []
     assert len(github.issues) == 1
     assert not github.comments
 
@@ -94,16 +95,18 @@ def test_an_open_issue_is_updated_in_place_and_keeps_its_ticks(github: GitHub) -
 
 def test_an_issue_with_nothing_left_is_closed(github: GitHub) -> None:
     keep([finding(item("a"))], "o/r", api=github)
-    assert keep([], "o/r", api=github) == ["closed #1, Review a suspect value: B: values fail a check or are doubted"]
+    assert keep([], "o/r", api=github)[0] == [
+        "closed #1, Review a suspect value: B: values fail a check or are doubted"
+    ]
     assert github.issues[0]["state_reason"] == "completed"
-    assert keep([], "o/r", api=github) == []
+    assert keep([], "o/r", api=github)[0] == []
 
 
 @pytest.mark.parametrize("reason", ["not_planned", "duplicate"])
 def test_what_is_closed_as_not_planned_never_comes_back(github: GitHub, reason: str) -> None:
     keep([finding(item("a"))], "o/r", api=github)
     github.close(1, reason)
-    assert keep([finding(item("a", "2027-06-01"))], "o/r", api=github) == []
+    assert keep([finding(item("a", "2027-06-01"))], "o/r", api=github)[0] == []
     # A new item gets an issue of its own, which lists only it.
     keep([finding(item("a", "2027-06-01"), item("b"))], "o/r", api=github)
     assert github.states() == ["closed", "open"]
@@ -118,7 +121,7 @@ def test_a_completed_issue_reopens_only_when_its_sheet_was_read_again_and_the_it
 ) -> None:
     keep([finding(item("a"), item("b"))], "o/r", api=github)
     github.close(1, "completed", "2027-01-10")
-    assert keep([finding(item("a", "2027-01-10"), item("b", "2027-01-02"))], "o/r", api=github) == []
+    assert keep([finding(item("a", "2027-01-10"), item("b", "2027-01-02"))], "o/r", api=github)[0] == []
     keep([finding(item("a", "2027-01-11"), item("b", "2027-01-02"))], "o/r", api=github)
     assert github.states() == ["open"]
     assert "`a`" in github.comments[0][1]
@@ -141,7 +144,7 @@ def test_a_link_settled_for_one_filament_is_not_settled_for_another(github: GitH
 
 def test_a_reader_cause_needs_enough_rows_to_open_an_issue_and_not_to_keep_one(github: GitHub) -> None:
     few = [item(str(n)) for n in range(4)]
-    assert keep([finding(*few, cause=CONVERTIBLE)], "o/r", api=github) == []
+    assert keep([finding(*few, cause=CONVERTIBLE)], "o/r", api=github)[0] == []
     keep([finding(*few, item("4"), cause=CONVERTIBLE)], "o/r", api=github)
     keep([finding(*few, cause=CONVERTIBLE)], "o/r", api=github)
     assert github.states() == ["open"]
@@ -165,7 +168,7 @@ def test_an_issue_of_anyone_elses_is_left_alone(github: GitHub) -> None:
 
 
 def test_a_dry_run_changes_nothing(github: GitHub) -> None:
-    assert len(keep([finding(item("a"))], "o/r", dry_run=True, api=github)) == 1
+    assert len(keep([finding(item("a"))], "o/r", dry_run=True, api=github)[0]) == 1
     assert [method for method, _ in github.sent] == ["GET"]
 
 
@@ -173,7 +176,7 @@ def test_a_long_list_keeps_every_items_id(github: GitHub) -> None:
     many = [item(str(n)) for n in range(40)]
     keep([finding(*many, cause=CONVERTIBLE)], "o/r", api=github)
     assert "- and 15 more" in github.issues[0]["body"]
-    assert keep([finding(*many, cause=CONVERTIBLE)], "o/r", api=github) == []
+    assert keep([finding(*many, cause=CONVERTIBLE)], "o/r", api=github)[0] == []
     keep([finding(*many, *(item(f"new {n}") for n in range(30)), cause=CONVERTIBLE)], "o/r", api=github)
     assert "- and 5 more" in github.comments[0][1]
 
@@ -190,3 +193,67 @@ def test_github_is_asked_for_every_page_and_sent_json(monkeypatch: pytest.Monkey
     assert gh("POST", "repos/o/r/issues", {"title": "t"}) == {}
     assert "--paginate" in ran[0][0]
     assert json.loads(ran[1][1] or "") == {"title": "t"}
+
+
+class TestWhatIsLookedUp:
+    LINK = finding(item("a"), item("b"), cause=WRONG_SHEET)
+
+    @staticmethod
+    def at(monkeypatch: pytest.MonkeyPatch, day: str) -> None:
+        monkeypatch.setattr(triage_issues, "_today", lambda: day)
+
+    def test_is_put_under_its_item_and_kept_until_it_is_looked_up_again(
+        self, github: GitHub, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        asked: list[str] = []
+
+        def look(_: Finding, each: Item) -> list[str] | None:
+            asked.append(str(each.quote))
+            return [f"found {each.quote} {len(asked)}", "and more"] if each.quote == "a" else []
+
+        self.at(monkeypatch, "2027-01-01")
+        keep([self.LINK], "o/r", api=github, look=look)
+        body = github.issues[0]["body"]
+        assert "looked 2027-01-01 -->\n  - found a 1\n  - and more\n- [ ] one: `b`" in body
+        # Kept with its tick by a run that looks nothing up, and by one that would too soon.
+        github.issues[0]["body"] = body.replace("- [ ] one: `a`", "- [x] one: `a`").replace("\n", "\r\n")
+        assert keep([self.LINK], "o/r", api=github)[0] == []
+        self.at(monkeypatch, "2027-01-30")
+        assert keep([self.LINK], "o/r", api=github, look=look)[0] == []
+        assert asked == ["a", "b"]
+        self.at(monkeypatch, "2027-01-31")
+        keep([self.LINK], "o/r", api=github, look=look)
+        assert "- [x] one: `a`" in github.issues[0]["body"]
+        assert "  - found a 3" in github.issues[0]["body"]
+        assert not github.comments
+
+    def test_keeps_what_was_found_when_it_cannot_be_looked_up_again(
+        self, github: GitHub, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self.at(monkeypatch, "2027-01-01")
+        keep([self.LINK], "o/r", api=github, look=lambda *_: ["found"])
+        self.at(monkeypatch, "2027-03-01")
+        assert keep([self.LINK], "o/r", api=github, look=lambda *_: None)[0] == []
+        assert "  - found" in github.issues[0]["body"]
+
+    def test_is_only_what_the_issues_kept_this_run_list(self, github: GitHub) -> None:
+        asked: list[str] = []
+
+        def look(which: Finding, _: Item) -> list[str]:
+            asked.append(which.brand_id)
+            return []
+
+        keep([finding(item("a"), brand=f"b{n}") for n in range(MOST_OPENED + 2)], "o/r", api=github, look=look)
+        assert asked == [f"b{n}" for n in range(MOST_OPENED)]
+
+
+def test_an_issue_with_its_causes_earlier_title_is_renamed_and_one_named_by_hand_is_not(github: GitHub) -> None:
+    keep([finding(item("a"), cause=WRONG_SHEET)], "o/r", api=github)
+    assert github.issues[0]["title"] == "Check a link: B: sheet titles do not match"
+    for title, after in (
+        ("Check a link: B: linked sheets are for another product", "Check a link: B: sheet titles do not match"),
+        ("Mine", "Mine"),
+    ):
+        github.issues[0]["title"] = title
+        keep([finding(item("a"), cause=WRONG_SHEET)], "o/r", api=github)
+        assert github.issues[0]["title"] == after

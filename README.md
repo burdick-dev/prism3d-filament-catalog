@@ -152,6 +152,16 @@ Dependabot keeps one pull request for each update:
   was read again, or if a new one comes.
 - A run opens or reopens five at most: links first, then values, then readers.
 
+With `--look` too, as the workflow runs it, a link to check comes with what the maker's own pages say,
+under it. The filament's pages in the maker's store are read, and the page of data sheets they lead to:
+
+- whether they link the same sheet, or which other one they link;
+- **suggested**, a sheet there whose title or file name is the filament's, matched as a collect does.
+
+These are hints: open the page before using one. A maker linking a sheet does not make it the
+filament's (see [Decided by hand](#reading-sheets)). What was found is kept in the issue,
+and looked up again after 30 days. Pages are asked for at collect's pace, for 20 minutes a run at most.
+
 `--dry-run` says what it would do to the issues, and does none of it.
 
 ### Filament types

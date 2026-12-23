@@ -1,6 +1,7 @@
 name: triage
-# Sorts the errata into the links, values and readers a person could act on (catalog-triage), keeps
-# one issue for each finding, and puts the report in the run's summary. It changes nothing else.
+# Sorts the errata into the links, values and readers a person could act on (catalog-triage), looks on
+# the makers' own pages for what the links ask, keeps one issue for each finding, and puts the report
+# in the run's summary. It changes nothing else.
 on:
   # Weekly, Monday, at an hour that isn't on the hour, when GitHub's scheduler is busiest.
   schedule:
@@ -15,7 +16,8 @@ jobs:
     permissions:
       contents: read
       issues: write
-    timeout-minutes: 10
+    # Looking on the makers' pages takes at most 20 (catalog.triage_look.MOST_SECONDS), and a page more.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,4 +38,4 @@ jobs:
           if [ -z "$DRY_RUN" ]; then
             gh label create errata --force --description "Kept by the weekly triage of the errata" --color fbca04
           fi
-          uv run catalog-triage --out "$GITHUB_STEP_SUMMARY" --issues "$GITHUB_REPOSITORY" $DRY_RUN
+          uv run catalog-triage --out "$GITHUB_STEP_SUMMARY" --issues "$GITHUB_REPOSITORY" --look $DRY_RUN

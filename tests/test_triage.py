@@ -170,7 +170,7 @@ def test_issues_are_kept_only_when_asked_and_the_report_says_what_was_done(
         asked.append((method, path))
         return []
 
-    monkeypatch.setattr(triage_issues.keep, "__defaults__", (False, gh))
+    monkeypatch.setattr(triage_issues.keep, "__defaults__", (False, gh, None))
     monkeypatch.setattr(sys, "argv", ["catalog-triage", "--catalog", path])
     triage.main()
     assert not asked
