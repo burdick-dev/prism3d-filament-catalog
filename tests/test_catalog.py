@@ -414,7 +414,7 @@ def test_a_brand_scrape_saves_and_commits_the_sheets_it_reads(
     target = Target("1", "Bambu Lab", "PLA", "PLA", "https://example.com/a.pdf")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(refresh, "PAUSE_SECONDS", 0)
-    monkeypatch.setattr(scraper, "targets", lambda *_: [target])
+    monkeypatch.setattr(scraper, "brand_targets", lambda *_: [target])
     monkeypatch.setattr(refresh, "fetch_sheet", lambda *_, **__: b"sheet")
     monkeypatch.setattr(refresh, "read_fetched", lambda *_: record("1", "PLA", 1.24))
     assert scraper.scrape_brand({"filaments": []}, "Bambu Lab", path) is not None  # type: ignore[typeddict-item]

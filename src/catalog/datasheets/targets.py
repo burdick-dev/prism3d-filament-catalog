@@ -3,13 +3,14 @@
 import itertools
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import NotRequired, TypedDict
 from urllib.parse import unquote, urlparse, urlsplit, urlunsplit
 
 from catalog.collation import collation_key
 from catalog.datasheets.checks import OfdbResult
+from catalog.datasheets.decisions import DECISIONS, Decision, decisions_in
 
 
 class SnapshotBrand(TypedDict):
@@ -75,6 +76,8 @@ class Target:
     #: For a sheet we found, the name the maker's page gives it, when the sheet's own title and file
     #: name do not name the filament (``Found``).
     named: str | None = None
+    #: What was decided of the filament's sheets, each by its fingerprint (catalog.datasheets.decisions).
+    decisions: tuple[Decision, ...] = ()
 
 
 class Found(TypedDict):
@@ -127,13 +130,21 @@ def found_for(brand: str) -> list[Found]:
     return found
 
 
-def targets(snapshot: Snapshot, brand: str, found: list[Found] | None = None) -> list[Target]:
+def decisions_for(brand: str) -> list[Decision]:
+    """What was decided of ``brand``'s sheets, from decisions/<brand>.json; none when it has no file."""
+    return decisions_in(DECISIONS / f"{slug(brand)}.json")
+
+
+def targets(
+    snapshot: Snapshot, brand: str, found: list[Found] | None = None, decisions: list[Decision] | None = None
+) -> list[Target]:
     """Every filament of ``brand`` with a sheet, by name.
 
     The sheet is the one in ``found``, which wins, or else the one the Open Filament Database
     links (``settled`` names ours the database has since caught up with). A filament with neither,
     of a brand in ``STORE_PAGES``, is read from its page in the brand's own store, which ranks below
-    a sheet; its other pages of its own are its fallbacks.
+    a sheet; its other pages of its own are its fallbacks. Each target carries the ``decisions``
+    on its filament's sheets.
     """
     brand_ids = {known["id"] for known in snapshot.get("brands") or [] if known.get("name") == brand}
     ours = {entry["filament"]: entry for entry in found or []}
@@ -143,7 +154,16 @@ def targets(snapshot: Snapshot, brand: str, found: list[Found] | None = None) ->
         for filament in snapshot.get("filaments") or []
         if filament.get("brand_id") in brand_ids
     )
-    return sorted((target for target in chosen if target), key=lambda target: collation_key(target.name))
+    ruled: dict[str, tuple[Decision, ...]] = {}
+    for decision in decisions or []:
+        ruled[decision["filament"]] = (*ruled.get(decision["filament"], ()), decision)
+    each = (replace(target, decisions=ruled.get(target.filament, ())) for target in chosen if target)
+    return sorted(each, key=lambda target: collation_key(target.name))
+
+
+def brand_targets(snapshot: Snapshot, brand: str) -> list[Target]:
+    """``brand``'s targets, with the sheets we found and what was decided of them."""
+    return targets(snapshot, brand, found_for(brand), decisions_for(brand))
 
 
 def _target(

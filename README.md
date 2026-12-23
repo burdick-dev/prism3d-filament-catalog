@@ -467,7 +467,27 @@ links the same sheet, collect warns that our entry can go, unless the entry give
 which only our list can give. A sheet we found passes the same checks,
 and is held back the same way when it is not the filament's: when its title and file name do not
 name the filament, the entry's `named`, the name the page it was found on gives it, may (the
-PolySupport sheet is titled just "PolySupport™", and the wiki names it "PolySupport™ for PLA"). Each site's are fetched one at a time with a
+PolySupport sheet is titled just "PolySupport™", and the wiki names it "PolySupport™ for PLA").
+
+**Decided by hand.** Some sheets only a person can place: a "Translucent PETG" that links the maker's
+"PETG" sheet may be the same material or another. Such a decision is an entry in
+`decisions/<brand>.json`: the filament, the sheet and its sha256, whether it `covers` the filament,
+`why`, and the `evidence`, each quote word for word with the page or sheet it is on. For a sheet with
+a column per product, `column` says which is the filament's. A maker's page linking the sheet is not
+enough by itself: Siddament's Matte PLA pages link its plain PLA sheet, though it has a matte one.
+
+- A sheet that covers the filament is read whatever its title says, and every value still passes the
+  checks.
+- One that does not is held back as reviewed, and `catalog-triage` no longer asks about it. A record
+  already published from it is kept: a decision stops a sheet from being read, and removes nothing.
+- A decision is for the sheet with that sha256. When the maker changes the sheet, it is matched by its
+  title again, and the question comes back.
+- Leave out what the evidence does not settle. The sheet stays held back, and stays on the list.
+
+The next collect follows a new decision from the sheet's cached copy, without waiting for the sheet to
+be due.
+
+Each site's sheets are fetched one at a time with a
 pause between them. A run replaces a filament's record when its sheet is read, and keeps the old
 record when it is not, so a site being down loses nothing. A run is one Dolt commit.
 

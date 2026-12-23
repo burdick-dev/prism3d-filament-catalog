@@ -24,6 +24,7 @@ OLD = "not one result: a value without its unit, or cells the sheet runs togethe
         ("sheet_held_back", "the page lists no specifications; held back", "link/not-a-sheet"),
         ("sheet_held_back", "not a template this reader knows; held back", "reader/template"),
         ("sheet_held_back", "no text, in its text layer or as OCR reads it; held back", None),
+        ("sheet_held_back", 'reviewed: not a sheet for "Translucent PETG"; held back', None),
         ("failed_check", "0 is outside 1 to 1000", "value/suspect"),
         ("failed_check", "elongation_at_break should be in %, not MPa", "value/suspect"),
         # The sheet's own unit, of another measure than the catalog's.
