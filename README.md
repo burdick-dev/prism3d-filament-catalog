@@ -165,7 +165,8 @@ and looked up again after 30 days. Pages are asked for at collect's pace, for 30
 Where the runner has our own language model (`LLM_ROUTER_URL`, `LLM_ROUTER_API_KEY` and
 `LLM_ROUTER_CA_FILE`, on the aurora runners), it is given the filament's page and its sheet, and asked
 whether they are the same material (`src/catalog/triage_model.py`). Its guess is shown as one, and only
-with quotes that are in the page or the sheet word for word; without any it is dropped. It decides
+with quotes that are in the page or the sheet word for word, whichever hyphens and quotation marks it
+writes; without any it is dropped, and the run's log says so. It decides
 nothing: an entry in `decisions/` does. No paid model is asked in its place: when ours does not answer,
 the issue comes without a guess, and the next run asks again.
 
