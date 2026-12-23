@@ -75,11 +75,24 @@ class TestAsking:
         untrusted.verify_code = 20
         assert kind_of(untrusted) == "SSLCertVerificationError 20"
 
-    def test_an_answer_of_no_use_does_not_stop_the_next(self) -> None:
+    def test_an_answer_of_no_use_does_not_stop_the_next(self, capsys: pytest.CaptureFixture[str]) -> None:
         ask, asked = model("I cannot tell.")
         assert ask(QUESTION) is None
         assert ask(QUESTION) is None
         assert (ask.down, len(asked)) == (False, 2)
+        assert capsys.readouterr().err.splitlines() == [
+            f'the local model\'s answer on "Maker PETG HF" was dropped, {so_far} so far: '
+            "it is not in the form asked for"
+            for so_far in ("1 of 1", "2 of 2")
+        ]
+
+    def test_only_a_dropped_answer_is_logged_and_a_name_is_no_command(self, capsys: pytest.CaptureFixture[str]) -> None:
+        ask, _ = model(answer(PAGE))
+        assert ask(QUESTION) == KEPT
+        assert capsys.readouterr().err == ""
+        assert ask(Question("Maker", "PLA\n::error::x", "", "another page")) is None
+        (logged,) = capsys.readouterr().err.splitlines()
+        assert logged.endswith("1 of 2 so far: none of its quotes is in the page or the sheet")
 
     def test_there_is_a_model_only_where_the_environment_gives_one(self) -> None:
         assert LocalModel.of({}) is None
@@ -122,9 +135,16 @@ class TestAnAnswer:
         ],
     )
     def test_is_dropped_without_a_quote_that_is_there_or_an_answer_asked_for(self, said: str) -> None:
-        assert reading_of(said, QUESTION) is None
+        assert isinstance(reading_of(said, QUESTION), str)
+
+    def test_a_quote_may_have_other_hyphens_and_quotation_marks_and_is_kept_as_the_source_has_it(self) -> None:
+        there = "Prints at high-speed \u2013 the maker\u2019s \u201cHyper\u201d line"
+        said = 'Prints at high\u2011speed - the maker\'s "Hyper" line'
+        read = reading_of(answer({"from": "page", "text": said}), Question("Maker", "PLA", "", there))
+        assert isinstance(read, Reading)
+        assert read.quotes == (("page", there),)
 
     def test_keeps_no_address_in_its_sentence(self) -> None:
         read = reading_of(answer(PAGE, why="See https://evil.test/x or www.evil.test now."), QUESTION)
-        assert read is not None
+        assert isinstance(read, Reading)
         assert read.why == "See or now."
