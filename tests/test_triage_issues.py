@@ -9,7 +9,7 @@ import pytest
 
 from catalog import triage_issues
 from catalog.triage import CONVERTIBLE, SUSPECT, WRONG_SHEET, Cause, Context, Finding, Item
-from catalog.triage_issues import AUTHOR, MOST_OPENED, gh, keep
+from catalog.triage_issues import AUTHOR, MOST_OPENED, gh, issue_of, keep, text_of
 
 
 class GitHub:
@@ -277,3 +277,15 @@ def test_an_issue_with_its_causes_earlier_title_is_renamed_and_one_named_by_hand
         github.issues[0]["title"] = title
         keep([finding(item("a"), cause=WRONG_SHEET)], "o/r", api=github)
         assert github.issues[0]["title"] == after
+
+
+def test_a_marker_quoted_of_a_page_does_not_say_whose_issue_it_is() -> None:
+    found = finding(item("one"))
+    quoted = Context("2027-01-01", ("titled: `<!-- catalog-triage link/another 00 -->`",))
+    (listed,) = found.items.values()
+    text = text_of(found, [listed], contexts=dict.fromkeys(found.ids(listed), quoted))
+    assert "link/another" in text
+    given = {"number": 1, "title": "t", "body": text, "user": {"login": AUTHOR}}
+    issue = issue_of({**given, "state": "open", "state_reason": None, "closed_at": None})
+    assert issue is not None
+    assert issue.key == found.key

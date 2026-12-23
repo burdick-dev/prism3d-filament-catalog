@@ -525,6 +525,11 @@ def test_a_brands_page_is_on_its_own_website_only_under_its_domain(brand: str, u
     [
         ("PLA Burnt Titanium Triple Color", "Eryone", "PLA", "Eryone PLA Carbon Fiber 3D Printer Filament", True),
         ("Matte PETG", "Eryone", "PETG", "Matte PLA Filament", True),
+        ("PETG CF", "MatterHackers", "PETG", "NylonX", True),
+        ("PA12 CF", "MatterHackers", "PA12", "NylonX", False),
+        # Its own material, written apart.
+        ("PETG Premium", "Spectrum", "PETG", "Spectrum PET-G Filament", False),
+        ("PETG Premium", "Spectrum", "PETG", "Spectrum PET-G Carbon Fiber Filament", True),
         # One page for both.
         ("ABS", "Eryone", "ABS", "ABS & ABS-CF 3D Printer Filament", False),
         # Titles worded another way than the filament's name, which name nothing it is not.

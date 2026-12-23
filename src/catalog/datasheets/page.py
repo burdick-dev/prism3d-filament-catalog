@@ -77,12 +77,6 @@ def _plain(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def page_title(page: str) -> str:
-    """The name a store page gives its product, or "" when it gives none."""
-    named = _og_title.search(page) or _title.search(page)
-    return "" if named is None else _plain(html.unescape(named[1]))
-
-
 def page_text(data: bytes) -> str | None:
     """A store page's specifications as text, or a data sheet page's, or ``None`` when it is neither."""
     page = data.decode("utf-8", errors="replace")
@@ -110,7 +104,9 @@ def _store_text(page: str) -> str | None:
             lines.extend(f"{_plain(title)}: {_plain(value)}" for title, value in given)
     if not lines:
         return None
-    return "\n".join([page_title(page), *lines])
+    named = _og_title.search(page) or _title.search(page)
+    title = "" if named is None else _plain(html.unescape(named[1]))
+    return "\n".join([title, *lines])
 
 
 #: A tab that holds specifications: a page whose tabs hold none of these is no store page's.

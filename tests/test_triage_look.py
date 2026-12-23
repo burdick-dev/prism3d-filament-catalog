@@ -168,6 +168,20 @@ def test_a_page_for_another_product_is_said_and_the_model_is_not_asked_about_it(
     assert not asked
 
 
+@pytest.mark.parametrize(
+    ("head", "title"),
+    [
+        ('<meta content="PLA &amp; PETG" property="og:title"><title>Shop</title>', "PLA & PETG"),
+        ("<title>\n Matte PLA </title><svg><title>Cart</title></svg>", "Matte PLA"),
+        ("<p>no name", ""),
+        # A page that would take a search for its title hours is only read through.
+        ("<meta " * 50_000, ""),
+    ],
+)
+def test_a_page_gives_the_name_of_its_product(head: str, title: str) -> None:
+    assert page_of(SHOP, shop(head)).title == title
+
+
 def test_a_model_that_is_down_leaves_what_the_pages_say(db: Connection) -> None:
     down = LocalModel("https://router.test/v1", "key", httpx.MockTransport(lambda _: httpx.Response(503)))
     there = {SHOP: shop(a(SHEET)), SHEET: sheet("PLA technical data")}

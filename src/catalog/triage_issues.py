@@ -31,7 +31,8 @@ LABEL = "errata"
 #: Who opens the workflow's issues. An issue of anyone else's is never read or changed.
 AUTHOR = "github-actions[bot]"
 
-_marker = re.compile(r"<!-- catalog-triage (\S+) ([0-9a-f,]*) -->")
+#: Alone on its line, which the words an issue quotes of a page or a sheet never are.
+_marker = re.compile(r"^<!-- catalog-triage (\S+) ([0-9a-f,]*) -->\s*$", re.MULTILINE)
 _item = re.compile(r"^- \[([ xX])\] .*<!-- item ([0-9a-f]+)(?: looked (\d{4}-\d\d-\d\d)( asked)?)? -->\s*$")
 #: How long what was found of an item is kept before it is looked up again, in days.
 LOOK_AGAIN_DAYS = 30

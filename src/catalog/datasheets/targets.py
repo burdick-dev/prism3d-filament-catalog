@@ -357,6 +357,12 @@ def _words(text: str, brand: str) -> list[str]:
     return list(seen)
 
 
+def _title_says(title: str, brand: str) -> list[str]:
+    """The words of a title, and what the trade names among them stand for."""
+    titled = _words(title, brand)
+    return titled + [each for word in titled for each in _trade_names.get(word, ())]
+
+
 def _unsaid(named: list[str], own: str | None) -> set[str]:
     """The words of a filament's name that say nothing of what it is made of, so its line's sheet may
     leave them out: how it is colored (``_colorings``), and "Flexible" of a flexible material."""
@@ -388,8 +394,7 @@ def same_product(name: str, title: str, brand: str, material: str | None = None)
     a word of its own (:func:`_unsaid`, :func:`_adds_nothing`). A filler
     the title spells out, "Carbon Fiber", is the name's "CF".
     """
-    titled = _words(title, brand)
-    titled += [each for word in titled for each in _trade_names.get(word, ())]
+    titled = _title_says(title, brand)
     own = None if material is None else _squash(material)
     named = _words(name, brand)
     # A material with a plus sign, as in "PETG+", is still that material.
@@ -407,11 +412,13 @@ def other_product(name: str, title: str, brand: str, material: str | None = None
     A page's title is often worded another way than its filament's name, as Anycubic's "PLA 3D Printer
     Filament" is for "PLA Basic", so one that only fails to match says nothing.
     """
-    own, named = None if material is None else _squash(material), _words(name, brand)
-    others = {word for word in _words(title, brand) if word not in named}
-    return not same_product(name, title, brand, material) and any(
-        word in _fillers.values() or _another_material(word.rstrip("+"), own) for word in others
-    )
+    if same_product(name, title, brand, material):
+        return False
+    own, named, titled = None if material is None else _squash(material), _words(name, brand), _title_says(title, brand)
+    # A title that writes the filament's material apart, as "PET-G", names no other by its pieces.
+    pieces = own if own is not None and _joined(own, titled) else ""
+    others = [word for word in titled if word not in named and word not in pieces]
+    return any(word in _fillers.values() or _another_material(word.rstrip("+"), own) for word in others)
 
 
 def _in_title(word: str, titled: list[str], own: str | None, other_material: bool) -> bool:
