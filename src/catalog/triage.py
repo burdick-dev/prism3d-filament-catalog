@@ -1,13 +1,14 @@
 """Sorts the errata into the few things a person could act on, and reports them.
 
-    catalog-triage [--catalog catalog.db] [--out report.md] [--issues OWNER/REPO [--dry-run]]
+    catalog-triage [--catalog catalog.db] [--out report.md] [--issues OWNER/REPO [--look] [--dry-run]]
 
 Fixed rules, over catalog.db's HEAD commit: an erratum asks for a link to be checked, a reader to be
 improved or a suspect value to be reviewed, or is held back on purpose and asks for nothing. What is
 left is one finding for each maker and cause, under a key that stays the same from run to run
 whatever is in it. The report lists each finding, and counts what asks for nothing by reason, so a
 reason sorted wrongly shows. With ``--issues`` each finding also keeps one issue of that repository
-(catalog.triage_issues); without it, nothing is changed.
+(catalog.triage_issues); without it, nothing is changed. With ``--look``, what the makers' own pages
+say of each link to check is put under it (catalog.triage_look).
 """
 
 from catalog.storage.dolt import PATH, Connection, read_committed, rows  # isort: skip  (loads DoltLite first)
@@ -17,8 +18,10 @@ import hashlib
 import re
 import sys
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 from catalog.datasheets import rows as row_reader
@@ -43,9 +46,13 @@ class Cause:
     action: str
     slug: str
     title: str
+    #: What it was titled before, so an issue still titled so is renamed.
+    formerly: str | None = None
 
 
-WRONG_SHEET = Cause("link", "wrong-sheet", "linked sheets are for another product")
+WRONG_SHEET = Cause(
+    "link", "wrong-sheet", "sheet titles do not match", formerly="linked sheets are for another product"
+)
 NOT_FETCHED = Cause("link", "not-fetched", "linked sheets cannot be fetched")
 NOT_A_SHEET = Cause("link", "not-a-sheet", "links lead to no sheet")
 SUSPECT = Cause("value", "suspect", "values fail a check or are doubted")
@@ -220,7 +227,7 @@ def _plain(text: str) -> str:
     return re.sub(r"[@#]", r"\g<0><!-- -->", _escape(text))
 
 
-def _code(text: str) -> str:
+def code(text: str) -> str:
     """A sheet's own words, as code, where GitHub looks for no mention either."""
     text = re.sub(r"\s+", " ", text).strip()
     text = text if len(text) <= MOST_QUOTED else text[: MOST_QUOTED - 1] + "…"
@@ -230,43 +237,69 @@ def _code(text: str) -> str:
 
 def line(item: Item, reason: bool = True) -> str:
     """One item, and why it is held back when ``reason`` is set."""
-    quote = f": {_code(item.quote)}" if item.quote else ""
+    quote = f": {code(item.quote)}" if item.quote else ""
     why = f" ({_plain(item.reason)})" if reason else ""
     return f"{_plain(', '.join(item.filaments))}{quote}{why} {_link(item.url)}"
 
 
-def body(items: list[Item], ticked: frozenset[str] = frozenset(), marked: bool = False) -> list[str]:
+@dataclass(frozen=True)
+class Context:
+    """What was found out of an item (catalog.triage_look), a line of Markdown each, and on which day."""
+
+    looked: str
+    lines: tuple[str, ...] = ()
+
+
+#: When nothing was looked up.
+NO_CONTEXTS: Mapping[str, Context] = MappingProxyType({})
+
+
+def body(
+    items: list[Item],
+    ticked: frozenset[str] = frozenset(),
+    marked: bool = False,
+    contexts: Mapping[str, Context] = NO_CONTEXTS,
+) -> list[str]:
     """What a finding lists, one line for each item, and why: once when it is the same for all. An item
-    whose id is ``ticked`` is; each line carries its item's id, unseen, when ``marked`` is set."""
+    whose id is ``ticked`` is, and what ``contexts`` has of it, by its id, is under it; each line carries
+    its item's id and the day it was looked up, unseen, when ``marked`` is set."""
     shared = len({item.reason for item in items}) == 1
     lines = [f"Why: {_plain(items[0].reason)}", ""] if shared else []
     for item in items[:MOST_ITEMS]:
-        mark = f" <!-- item {item.id} -->" if marked else ""
+        context = contexts.get(item.id)
+        looked = "" if context is None else f" looked {context.looked}"
+        mark = f" <!-- item {item.id}{looked} -->" if marked else ""
         lines.append(f"- [{'x' if item.id in ticked else ' '}] {line(item, reason=not shared)}{mark}")
+        lines += [] if context is None else [f"  - {each}" for each in context.lines]
     more = len(items) - MOST_ITEMS
     return lines + ([f"- and {more} more"] if more > 0 else [])
 
 
-def report(findings: list[Finding], nothing: Counter[tuple[str, str]], issues: list[str] | None = None) -> str:
-    """The report, in Markdown, with what was done to ``issues``, if any were kept."""
+def report(
+    findings: list[Finding],
+    nothing: Counter[tuple[str, str]],
+    issues: list[str] | None = None,
+    contexts: Mapping[str, Context] = NO_CONTEXTS,
+) -> str:
+    """The report, in Markdown, with what was done to ``issues``, if any were kept, and ``contexts``."""
     due = [finding for finding in findings if finding.due]
     few = [finding for finding in findings if not finding.due]
     lines = ["# Errata to act on", "", f"{len(due)} findings."]
     if issues is not None:
         lines += ["", f"## Issues ({len(issues)} changed)", "", *(f"- {_plain(each)}" for each in issues)]
     for action in ACTIONS:
-        lines += _to_act_on(action, [finding for finding in due if finding.cause.action == action])
+        lines += _to_act_on(action, [finding for finding in due if finding.cause.action == action], contexts)
     lines += ["", f"## Fewer than {FEWEST_ROWS} rows, so not yet worth a reader's change ({len(few)})", ""]
     lines += [f"- {_escape(finding.title)} ({len(finding.items)})" for finding in few]
     return "\n".join(lines + _held_back(nothing)) + "\n"
 
 
-def _to_act_on(action: str, findings: list[Finding]) -> list[str]:
+def _to_act_on(action: str, findings: list[Finding], contexts: Mapping[str, Context]) -> list[str]:
     """The report's section of the findings that ask for one action."""
     lines = ["", f"## {ACTIONS[action]} ({len(findings)})"]
     for finding in findings:
         lines += ["", f"<details><summary>{_html(finding.title)} ({len(finding.items)})</summary>", ""]
-        lines += [f"`{finding.key}`", "", *body(list(finding.items.values())), "", "</details>"]
+        lines += [f"`{finding.key}`", "", *body(list(finding.items.values()), contexts=contexts), "", "</details>"]
     return lines
 
 
@@ -289,15 +322,19 @@ def main() -> None:
     parser.add_argument("--catalog", default=PATH, help="the catalog to read (default catalog.db)")
     parser.add_argument("--out", type=Path, help="the file to write the report to (default: print it)")
     parser.add_argument("--issues", metavar="OWNER/REPO", help="keep an issue of this repository for each finding")
+    parser.add_argument("--look", action="store_true", help="look on the makers' pages for what the issues ask")
     parser.add_argument("--dry-run", action="store_true", help="say what --issues would do, and do none of it")
     args = parser.parse_args()
+    # Imported here, as they take the findings from this module.
+    from catalog import triage_issues, triage_look  # noqa: PLC0415
+
+    changed, contexts = None, NO_CONTEXTS
     with read_committed(args.catalog) as committed:
         findings, nothing = triage(committed.db)
-    # Imported here, as it takes the findings from this module.
-    from catalog import triage_issues  # noqa: PLC0415
-
-    changed = triage_issues.keep(findings, args.issues, args.dry_run) if args.issues else None
-    made = report(findings, nothing, changed)
+        if args.issues:
+            look = triage_look.Look(committed.db) if args.look else None
+            changed, contexts = triage_issues.keep(findings, args.issues, args.dry_run, look=look)
+    made = report(findings, nothing, changed, contexts)
     if args.out is None:
         sys.stdout.write(made)
     else:
