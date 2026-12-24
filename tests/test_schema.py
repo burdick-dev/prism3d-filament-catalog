@@ -5,7 +5,16 @@ from collections.abc import Iterator
 
 import pytest
 
-from catalog.storage.schema import BY_NAME, DROPPED_COLUMNS, OTHER_COLUMNS, _migrate_table, _other_columns, migrate
+from catalog.storage.schema import (
+    BY_NAME,
+    DROPPED_COLUMNS,
+    OTHER_COLUMNS,
+    Table,
+    _migrate_table,
+    _other_columns,
+    migrate,
+)
+from catalog.storage.sql import select_columns
 
 
 @pytest.fixture
@@ -63,3 +72,22 @@ def test_a_column_that_may_now_be_null_is_loosened_and_its_rows_kept(db: sqlite3
         " ('pla', 1, 'melting_temperature', '°C', 'maker', null, 150)"
     )
     assert "measurements_before" not in {str(row[0]) for row in db.execute("select name from sqlite_master")}
+
+
+def test_generated_names_are_identifiers_and_missing_columns_fail(db: sqlite3.Connection) -> None:
+    table = Table("order", [("select", "text not null")], ["select"], kept=False)
+    db.execute(table.create())
+    db.execute('insert into "order" values (?)', ("fixture",))
+    assert tuple(db.execute(select_columns("order", ["select"])).fetchone()) == ("fixture",)
+    with pytest.raises(sqlite3.OperationalError, match="unknown_column"):
+        db.execute(select_columns("order", ["unknown_column"]))
+    with pytest.raises(ValueError, match="invalid catalog SQL identifier"):
+        select_columns("order", ["display name"])
+
+
+def test_migration_refuses_a_column_declaration_outside_the_catalog_schema(db: sqlite3.Connection) -> None:
+    db.execute("create table brands (id text primary key)")
+    unsupported = Table("brands", [("id", "text"), ("label", "varchar")], ["id"], kept=False)
+    with pytest.raises(ValueError, match="invalid catalog SQL column declaration"):
+        _migrate_table(db, unsupported)
+    assert columns(db, "brands") == ["id"]

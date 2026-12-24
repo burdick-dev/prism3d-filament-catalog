@@ -32,6 +32,7 @@ from catalog.storage.dolt import Connection, rows
 from catalog.storage.schema import BY_NAME
 from catalog.storage.sheet_errata import KINDS as SHEET_KINDS
 from catalog.storage.sheet_errata import SheetErratum, by_filament, sheet_errata
+from catalog.storage.sql import identifier, select_columns
 
 Row = tuple[Any, ...]
 
@@ -166,6 +167,28 @@ def _drop_stale_sheet_errata(db: Connection, merged: set[str], found: list[Sheet
     db.executemany("delete from errata where filament_id = ? and position = ?", stale)
 
 
+_RETIRED_SOURCES = "(select value from json_each(:retired))"
+_RETIRED_COLORS = f"(select id from colors where origin in {_RETIRED_SOURCES})"
+_RETIRED_FILAMENTS = f"(select id from filaments where origin in {_RETIRED_SOURCES})"
+_REMEMBER_RETIRED_IDS = (
+    f"insert into retired_ids select id, origin from colors where origin in {_RETIRED_SOURCES}"
+    " on conflict (id) do nothing",
+    "insert into retired_ids select alias, source from color_aliases"
+    f" where source in {_RETIRED_SOURCES} or color_id in {_RETIRED_COLORS} on conflict (id) do nothing",
+)
+# Remove dependent rows before removing the colors and filaments they name.
+_RETIRED_DELETES = {
+    "color_aliases": f"delete from color_aliases where source in {_RETIRED_SOURCES} or color_id in {_RETIRED_COLORS}",
+    "sizes": f"delete from sizes where color_id in {_RETIRED_COLORS}",
+    "store_links": f"delete from store_links where color_id in {_RETIRED_COLORS}",
+    "colors": f"delete from colors where origin in {_RETIRED_SOURCES}",
+    "measurements": f"delete from measurements where filament_id in {_RETIRED_FILAMENTS}",
+    "errata": f"delete from errata where filament_id in {_RETIRED_FILAMENTS}",
+    "filaments": f"delete from filaments where origin in {_RETIRED_SOURCES}",
+    "sources": f"delete from sources where id in {_RETIRED_SOURCES}",
+}
+
+
 def drop_retired(db: Connection) -> dict[str, int]:
     """Removes every row a retired source made: its filaments, its colors with their sizes, store links
     and aliases, and every alias it gave, so no id it gave resolves; and its brands, but for one a
@@ -174,41 +197,16 @@ def drop_retired(db: Connection) -> dict[str, int]:
     reads the catalog's history. Answers how many rows of each table went, and how many rows kept lost
     its values (``values``)."""
     retired = dumps(sorted(RETIRED))
-    gone = "(select value from json_each(:retired))"
-    made = f"(select id from colors where origin in {gone})"
-    owned = f"(select id from filaments where origin in {gone})"
+    values = {"retired": retired}
     # Its ids are kept before their rows go, so no color takes one again (History.other).
-    db.execute(
-        f"insert into retired_ids select id, origin from colors where origin in {gone} on conflict (id) do nothing",
-        {"retired": retired},
-    )
-    db.execute(
-        "insert into retired_ids select alias, source from color_aliases"
-        f" where source in {gone} or color_id in {made} on conflict (id) do nothing",
-        {"retired": retired},
-    )
-    counts = {
-        "color_aliases": _delete(db, "color_aliases", f"source in {gone} or color_id in {made}", retired),
-        "sizes": _delete(db, "sizes", f"color_id in {made}", retired),
-        "store_links": _delete(db, "store_links", f"color_id in {made}", retired),
-        "colors": _delete(db, "colors", f"origin in {gone}", retired),
-        "measurements": _delete(db, "measurements", f"filament_id in {owned}", retired),
-        "errata": _delete(db, "errata", f"filament_id in {owned}", retired),
-        "filaments": _delete(db, "filaments", f"origin in {gone}", retired),
-        "sources": _delete(db, "sources", f"id in {gone}", retired),
-        "brands": _drop_retired_brands(db, retired),
-    }
-    counts["values"] = (
-        _clear_retired_values(db, "filaments", retired)
-        + _clear_retired_values(db, "colors", retired)
-        + _clear_retired_values(db, "sizes", retired)
+    for statement in _REMEMBER_RETIRED_IDS:
+        db.execute(statement, values)
+    counts = {table: db.execute(statement, values).rowcount for table, statement in _RETIRED_DELETES.items()}
+    counts["brands"] = _drop_retired_brands(db, retired)
+    counts["values"] = sum(
+        db.execute(_retired_value_update(table), values).rowcount for table in ("filaments", "colors", "sizes")
     )
     return counts
-
-
-def _delete(db: Connection, table: str, where: str, retired: str) -> int:
-    """Deletes the rows of ``table`` that ``where`` names, given the retired sources as ``:retired``."""
-    return db.execute(f"delete from {table} where {where}", {"retired": retired}).rowcount
 
 
 def _drop_retired_brands(db: Connection, retired: str) -> int:
@@ -222,28 +220,27 @@ def _drop_retired_brands(db: Connection, retired: str) -> int:
     return db.execute("delete from brands where origin in (select value from json_each(?))", (retired,)).rowcount
 
 
-def _clear_retired_values(db: Connection, table: str, retired: str) -> int:
-    """Clears every value a retired source gave a row of ``table`` that another source made: the
-    columns its ``sources`` key names (``lab`` for ``lab_l``, ``lab_a`` and ``lab_b``), and the key,
-    in one statement. Answers how many rows lost values."""
+def _retired_value_update(table: str) -> str:
+    """Clear each column named by a retired source and remove that provenance key."""
     key = BY_NAME[table].key
     columns = [name for name, _ in BY_NAME[table].columns if name not in {*key, "origin", "sources", "missing_since"}]
-    gone = "(select value from json_each(:retired))"
-    sets = [f"{name} = case when {_given_by(name, gone)} then null else {name} end" for name in columns]
-    kept = f"(select json_group_object(key, value) from json_each(sources) where value not in {gone})"
-    return db.execute(
-        f"update {table} set {', '.join([*sets, f'sources = {kept}'])}"
-        f" where exists (select 1 from json_each(sources) where value in {gone})",
-        {"retired": retired},
-    ).rowcount
+    sets = [
+        f"{identifier(name)} = case when {_given_by(name)} then null else {identifier(name)} end" for name in columns
+    ]
+    kept = f"(select json_group_object(key, value) from json_each(sources) where value not in {_RETIRED_SOURCES})"
+    return (
+        f"update {identifier(table)} set {', '.join([*sets, f'sources = {kept}'])}"
+        f" where exists (select 1 from json_each(sources) where value in {_RETIRED_SOURCES})"
+    )
 
 
-def _given_by(column: str, gone: str) -> str:
+def _given_by(column: str) -> str:
     """Whether a ``sources`` key that names ``column``, the column itself or a prefix of it ending at an
     underscore (``lab`` for ``lab_l``), names a retired source."""
     parts = column.split("_")
+    # The parts come from a catalog column validated by identifier(), not its sources data.
     keys = ", ".join(f"'{'_'.join(parts[:end])}'" for end in range(1, len(parts) + 1))
-    return f"exists (select 1 from json_each(sources) where key in ({keys}) and value in {gone})"
+    return f"exists (select 1 from json_each(sources) where key in ({keys}) and value in {_RETIRED_SOURCES})"
 
 
 def _credit(db: Connection, named: set[str]) -> None:
@@ -531,6 +528,8 @@ def _put(
     does not; with ``within``, only rows whose column is one of the values given are removed.
     """
     table = BY_NAME[name]
+    if not set(columns) <= {column for column, _ in table.columns}:
+        raise ValueError(f"unknown catalog column for {name}")
     key_at = [columns.index(column) for column in table.key]
     have = _held(db, name, columns, key_at, table.kept)
     added, changed, seen = _sort_out(name, columns, key_at, table.kept, have, wanted)
@@ -591,9 +590,9 @@ def _put_plain(db: Connection, plan: _Plan, removed: list[Row]) -> tuple[int, in
 def _held(db: Connection, name: str, columns: Sequence[str], key_at: list[int], kept: bool) -> dict[Row, Row]:
     """The rows ``name`` holds, by key, each as its ``columns`` and, in a table that keeps its rows, its
     ``missing_since``."""
-    select = ", ".join([*columns, "missing_since"] if kept else columns)
+    select = select_columns(name, [*columns, "missing_since"] if kept else columns)
     have: dict[Row, Row] = {}
-    for row in db.execute(f"select {select} from {name}").fetchall():
+    for row in db.execute(select).fetchall():
         values = tuple(row[column] for column in columns)
         have[tuple(values[at] for at in key_at)] = (*values, row["missing_since"]) if kept else values
     return have

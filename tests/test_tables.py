@@ -69,6 +69,12 @@ def test_a_row_given_twice_is_refused(db: Connection) -> None:
         _put(db, "brands", ["id", "name", "origin"], [("a", "A", "ofdb"), ("a", "A", "ofdb")], "2026-12-14")
 
 
+def test_a_table_write_refuses_columns_not_in_that_tables_schema(db: Connection) -> None:
+    with pytest.raises(ValueError, match="unknown catalog column for brands"):
+        _put(db, "brands", ["id", "name", "weight"], [("a", "Acme", 1)], "2026-12-14")
+    assert rows(db, "select id from brands") == []
+
+
 def test_a_kept_filament_whose_colors_all_went_elsewhere_is_removed_with_its_sheets_rows(db: Connection) -> None:
     db.executemany(
         "insert into filaments (id, brand_id, name, material, missing_since) values (?, 'b', ?, 'PLA', ?)",
