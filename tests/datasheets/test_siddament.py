@@ -27,7 +27,7 @@ def directed(reading: Reading) -> dict[str, float | None]:
     }
 
 
-@pytest.mark.parametrize("name", ["petg", "v2-petg", "v2-pctg-rev2", "v2-tpu-85a-rev2", "asa-cf-n3d"])
+@pytest.mark.parametrize("name", ["petg", "v2-petg", "v2-pctg-rev2", "v2-tpu-85a-rev2", "asa-cf-n3d", "matte-pla-2025"])
 def test_every_value_a_sheet_gives_passes_the_checks(name: str) -> None:
     assert check(record_of(read(name), "Siddament"), fixture(f"siddament-{name}.txt")) == []
 
@@ -124,6 +124,42 @@ class TestAV2SheetsSecondRevision:
         text = fixture("siddament-v2-tpu-85a-rev2.txt")
         assert read_siddament(text.replace("SD-V2-", "SD-")) is None
         assert read_siddament(text.replace("PROPERTY VALUE", "PROPERTY")) is None
+
+
+class TestThePlainSheetOf2025:
+    def test_keeps_its_results_as_from_pieces_it_does_not_say_were_printed(self) -> None:
+        reading = read("matte-pla-2025")
+        assert (reading["title"], reading["version"], reading["density"]) == ("PLA Matte", None, 1.24)
+        assert unprinted(reading) == {
+            "tensile_strength": (50.5, None),
+            "elongation_at_break": (9.6, None),
+            "flexural_modulus": (2234, None),
+            "flexural_strength": (61, None),
+            "impact_strength_notched": (4.9, None),
+        }
+
+    def test_joins_a_row_whose_label_is_wrapped(self) -> None:
+        reading = read("matte-pla-2025")
+        assert reading["measurements"][0]["source_quote"] == "Water Absorption (23°C/24h) ISO 62 % <0.3"
+        # Its heat deflection gives no load.
+        assert reading["unparsed"] == ["Heat Deflection Temperature ISO 75 °C 53"]
+
+    def test_lists_a_row_without_its_result(self) -> None:
+        reading = read("matte-pla-2025", ("ISO 75 °C 53", "ISO 75 °C"))
+        assert reading["unparsed"] == ["Heat Deflection Temperature ISO 75 °C"]
+
+    def test_gives_its_settings(self) -> None:
+        reading = read("matte-pla-2025")
+        assert reading["nozzle"] == {"min": 200, "max": 230}
+        assert reading["bed"] == {"min": 60, "max": 60}
+        assert reading["fan"] == {"min": 50, "max": 100}
+        assert reading["print_speed"] == {"min": 50, "max": 200}
+        assert reading["min_nozzle"] == 0.2
+        assert reading["drying"] == {"temperature": 50, "hours": None}
+
+    def test_without_its_table_is_not_read(self) -> None:
+        text = fixture("siddament-matte-pla-2025.txt")
+        assert read_siddament(text.replace("Property Test Method", "Property")) is None
 
 
 class TestTheNature3dSheet:
