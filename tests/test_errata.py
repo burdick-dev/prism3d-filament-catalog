@@ -54,6 +54,8 @@ BOUND: HeldBack = {
 
 #: ERRATA.md's end when no sheet was held back whole or failed.
 NO_SHEETS = "## Sheets held back whole\n\nNone.\n\n## Sheets not fetched or read\n\nNone.\n"
+#: ERRATA.md's end when every filament has a color.
+NO_COLORLESS = "\n## Filaments with no colors\n\nNone.\n"
 #: What a held-back or failed sheet of PLA Basic says of the record it keeps.
 KEPT = f"; the values read from {PLA_BASIC[1]} on 2026-11-01 are kept"
 
@@ -107,7 +109,7 @@ def test_each_held_back_value_is_an_errata_row_and_erratamd_lists_it(path: str) 
         "| elongation\\_at\\_break | — | — | `excluded_by_rule` | not one exact result"
         " | Elongation at break \\> 650 % |" in text
     )
-    assert text.endswith(NO_SHEETS)
+    assert text.endswith(NO_SHEETS + NO_COLORLESS)
 
 
 def test_a_record_read_again_replaces_its_errata_and_one_from_before_they_were_kept_has_none(path: str) -> None:
@@ -196,7 +198,7 @@ def test_a_catalog_from_before_errata_gets_the_table_and_the_column(tmp_path: Pa
         # Read as it is, ERRATA.md has nothing to list.
         text = render(committed.db)
     assert "0 values held back" in text
-    assert text.endswith(NO_SHEETS)
+    assert text.endswith(NO_SHEETS + NO_COLORLESS)
     migrate(db)
     assert "held_back" in {row["name"] for row in rows(db, "select name from pragma_table_info('sheet_checks')")}
     assert rows(db, "select count(*) n from errata") == [{"n": 0}]
@@ -267,8 +269,8 @@ def test_the_summary_counts_values_by_reason_and_maker_and_links_each_maker(path
     # Alike reasons count together, most first.
     assert "| N is outside N to N | `failed_check` | 2 | 1 |\n" in summary
     assert summary.index("N is outside N to N") < summary.index("its reader doubts")
-    assert "| [Bambu Lab](#bambu-lab) | 4 | 2 | 1 | 1 | 0 | 0 |" in summary
-    assert "| [Filaments the catalog lacks](#filaments-the-catalog-lacks) | 0 | 0 | 0 | 0 | 1 | 0 |" in summary
+    assert "| [Bambu Lab](#bambu-lab) | 4 | 2 | 1 | 1 | 0 | 0 | 0 |" in summary
+    assert "| [Filaments the catalog lacks](#filaments-the-catalog-lacks) | 0 | 0 | 0 | 0 | 1 | 0 | 0 |" in summary
 
 
 def test_a_reason_pattern_stands_in_for_numbers_and_properties_but_not_units() -> None:

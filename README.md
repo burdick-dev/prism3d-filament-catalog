@@ -129,6 +129,13 @@ are what a workflow reads to open an issue for a broken link or a sheet no reade
 refuses an `errata.kind` it does not know, so the Prism3D that first pins a catalog with these kinds
 must know them.
 
+ERRATA.md ends with the filaments no source lists a color of, by brand, which are held back from what is
+published (below, *Publishing*). They are not in the `errata` table: that holds what a maker's sheet
+states, and it ships to Prism3D, which these do not reach. Each says what to look at first, by a fixed
+rule: colors its source is missing, an entry that may repeat another of its brand's filaments of the same
+material, or one named for a color. They are what to send to the source that lists them (#164), and
+`catalog-triage` opens no issue for them.
+
 ERRATA.md is generated, never edited by hand: `catalog-collect` and `catalog-scrape` write it from
 the catalog they leave, so each collect pull request carries it with `catalog.db`, and CI's `guard`
 job runs `uv run catalog-errata --check`, which fails a change whose ERRATA.md is not the one its
@@ -422,6 +429,10 @@ tagging: prepare Prism3D for the new format first, then push the tag yourself.
   jsDelivr as `application/ld+json`, so a later change on `main` never changes how a release reads.
 - `manifest.json`: the version, the license, the credit line, each source's credit, and each file's
   sha256.
+
+**A filament with no color is not published,** nor are its results and errata, nor a brand left with
+no filament (`src/catalog/export/colorless.py`). A spool names a color, so nothing could be matched to it.
+`catalog.db` keeps it, and the first release after a source lists a color of it publishes it.
 
 Every file is written from one Dolt commit, `catalog.db`'s HEAD when the run starts, read in one
 read-only transaction: a commit made during the run reaches none of them. `catalog-publish`,
@@ -779,7 +790,7 @@ The package is `src/catalog`, in areas that depend on each other one way only
 | `feeds/` | downloading the open sources (`download`), and each one's typed records, checked at the edge (`ofdb`, `openprinttag`, `shape`) | `sources` |
 | `merge/` | the in-memory catalog (`model`), matching (`matching`, `combine`), precedence (`precedence`, `maker`), stable ids and aliases (`ids`), filament types and their values (`filament_types`), the base from the Open Filament Database (`ofdb`), the other sources' offers (`offers`), and putting them together (`build`) | the feeds' typed records and the data sheet record; never an HTTP client or SQLite |
 | `storage/` | catalog.db: DoltLite, transactions and committed snapshots (`dolt`), tables and migrations (`schema`), writing a merged catalog (`tables`), the guard's comparison and the digest of each table's rows (`compare`), and the plain SQLite copy, written in a process of its own (`plain`) | `merge` |
-| `export/` | the published files (`artifact`), the rows as JSON-LD (`jsonld`), and ERRATA.md (`errata`) | `storage` |
+| `export/` | the published files (`artifact`), the rows as JSON-LD (`jsonld`), ERRATA.md (`errata`), and the filaments held back for want of a color (`colorless`) | `storage` |
 
 `sources` (the sources, the order they win in, and the retired ones, whose rows are removed), `web` (the HTTP client),
 `collation` and `jsontext` are shared by every area. `context.jsonld` stays at the package's root:

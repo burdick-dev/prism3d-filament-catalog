@@ -1,8 +1,9 @@
-"""ERRATA.md: every value the catalog held back, and every sheet it held back whole, from one committed
-snapshot of the reference dataset.
+"""ERRATA.md: every value the catalog held back, every sheet it held back whole, and every filament it
+holds back for want of a color, from one committed snapshot of the reference dataset.
 
 The values are the ``errata`` table's, grouped by brand, then filament; the sheets are those
-``sheet_checks`` says were held back whole when last checked, which give the table no rows. The file
+``sheet_checks`` says were held back whole when last checked, which give the table no rows; the
+filaments are those with no color (catalog.export.colorless), which are not published. The file
 is generated, never edited: catalog-collect and catalog-scrape write it with each commit, and CI fails
 a change whose ERRATA.md is not the one its catalog.db makes.
 """
@@ -12,6 +13,7 @@ import re
 from collections import Counter
 from typing import Any
 
+from catalog.export.colorless import colorless, hint
 from catalog.storage.dolt import Connection, rows
 from catalog.storage.sheet_errata import sheet_errata
 
@@ -117,6 +119,20 @@ def _sheet_section(title: str, sheets: list[dict[str, Any]], kind: bool) -> list
     return lines + (["", "None."] if not sheets else [])
 
 
+def _colorless_section(filaments: list[dict[str, Any]]) -> list[str]:
+    """The filaments with no color, by brand."""
+    lines = ["", "## Filaments with no colors"]
+    brand = None
+    for row in filaments:
+        if row["brand"] != brand:
+            brand = row["brand"]
+            lines += ["", f"### {_escape(str(brand))}", "", "| Filament | Material | Listed by | Look at |"]
+            lines.append("|---|---|---|---|")
+        cells = [_escape(str(row["filament"])), _escape(row["material"] or "—"), f"`{row['origin']}`"]
+        lines.append(f"| {' | '.join([*cells, _escape(hint(row))])} |")
+    return lines + (["", "None."] if not filaments else [])
+
+
 def _slug(heading: str) -> str:
     """The anchor GitHub gives a heading, before telling apart two of the same name."""
     return re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
@@ -171,12 +187,16 @@ def _by_reason(errata: list[dict[str, Any]]) -> list[str]:
 
 
 def _by_maker(
-    errata: list[dict[str, Any]], held: list[dict[str, Any]], failed: list[dict[str, Any]], anchors: dict[str, str]
+    errata: list[dict[str, Any]],
+    held: list[dict[str, Any]],
+    failed: list[dict[str, Any]],
+    bare: list[dict[str, Any]],
+    anchors: dict[str, str],
 ) -> list[str]:
-    """A table of each maker's held-back values by kind and its sheets held back or not read, linked
-    to the maker's first section."""
+    """A table of each maker's held-back values by kind, its sheets held back or not read, and its
+    filaments with no colors, linked to the maker's first section."""
     counts: dict[str, Counter[str]] = {}
-    for kind, rows_ in [("values", errata), ("held", held), ("failed", failed)]:
+    for kind, rows_ in [("values", errata), ("held", held), ("failed", failed), ("bare", bare)]:
         for row in rows_:
             tally = counts.setdefault(str(row["brand"]), Counter())
             tally[row["kind"] if kind == "values" else kind] += 1
@@ -186,15 +206,15 @@ def _by_maker(
         "",
         "| Maker | Values held back | "
         + " | ".join(kind.capitalize().replace("_", " ") for kind in KINDS)
-        + " | Sheets held back whole | Sheets not fetched or read |",
-        "|---|" + "---:|" * (len(KINDS) + 3),
+        + " | Sheets held back whole | Sheets not fetched or read | Filaments with no colors |",
+        "|---|" + "---:|" * (len(KINDS) + 4),
     ]
     for brand in sorted(counts, key=lambda name: (name == "", name.lower(), name)):
         tally = counts[brand]
         name = _escape(brand) or "Filaments the catalog lacks"
         anchor = anchors.get(brand or "Filaments the catalog lacks")
         cells = [f"[{name}](#{anchor})" if anchor else name, str(sum(tally[kind] for kind in KINDS))]
-        cells += [str(tally[kind]) for kind in KINDS] + [str(tally["held"]), str(tally["failed"])]
+        cells += [str(tally[kind]) for kind in [*KINDS, "held", "failed", "bare"]]
         lines.append(f"| {' | '.join(cells)} |")
     return lines
 
@@ -205,6 +225,7 @@ def render(db: Connection) -> str:
     sheets = _sheets(db)
     held = [row for row in sheets if row["kind"] == "sheet_held_back"]
     failed = [row for row in sheets if row["kind"] != "sheet_held_back"]
+    bare = colorless(db) if _has(db, "filaments") else []
     counts = {kind: sum(row["kind"] == kind for row in errata) for kind in KINDS}
     filaments = len({row["filament_id"] for row in errata})
     lines = [
@@ -215,7 +236,7 @@ def render(db: Connection) -> str:
         "",
         "Every value a maker's sheet states that the catalog held back, and why, one per value, from the"
         " `errata` table that ships in `catalog.sqlite`; then every sheet held back whole, from which no"
-        " value was read. A value is held back when it:",
+        " value was read; then every filament no source lists a color of. A value is held back when it:",
         "",
         "- **failed a check** (`failed_check`): its quote is not in the sheet, the quote does not hold it,"
         " it is outside what the property can be, its ± is larger than it, or it disagrees with the Open"
@@ -226,16 +247,22 @@ def render(db: Connection) -> str:
         " or a row that is not one result: a range, a bound or an approximate value is one, kept with its"
         " ends.",
         "",
+        "A filament with no color is not published, as a spool is matched to a color. It is published once a"
+        " source lists one, so what is listed here is for that source: colors to add, or an entry to rename"
+        " or merge.",
+        "",
         f"{len(errata)} values held back from {filaments} filaments' sheets: "
         + ", ".join(f"{counts[kind]} {KINDS[kind]}" for kind in KINDS)
-        + f". {len(held)} sheets held back whole, and {len(failed)} not fetched or read.",
+        + f". {len(held)} sheets held back whole, and {len(failed)} not fetched or read."
+        f" {len(bare)} filaments with no colors.",
     ]
     body = _values_section(errata)
     body += _sheet_section("Sheets held back whole", held, kind=False)
     body += _sheet_section("Sheets not fetched or read", failed, kind=True)
+    body += _colorless_section(bare)
     summary = ["", "## Summary", *_by_reason(errata)]
     anchors = _brand_anchors(lines + summary + ["### By maker"] + body)
-    summary += _by_maker(errata, held, failed, anchors)
+    summary += _by_maker(errata, held, failed, bare, anchors)
     return "\n".join(lines + summary + body) + "\n"
 
 
