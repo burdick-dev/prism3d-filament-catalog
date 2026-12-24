@@ -30,8 +30,10 @@ vocabulary: list[Term] = [
     # An elastomer's stress at a set elongation, as in "Stress at 100% elongation" or Mitsubishi's
     # "Tensile Strength at 100%": neither result.
     _term(r"(stress|strength)\s*at\s*\d+\s*%", None),
-    # Where the force peaks, before the piece breaks: neither yield nor break.
-    _term(r"elongation\s*at\s*max", None),
+    # Where the force peaks, before the piece breaks: neither yield nor break. FormFutura writes
+    # "Elongation @Fmax."; extrudr "Elongation at strength", also "strenght", and "Tensile Elongation
+    # (Indentation Depth)", beside its "Nominal elongation at break".
+    _term(r"elongation\s*((@|at)\s*(f?max|stre(ngth|nght))|\(indentation)", None),
     # Nebula's sheets are in Polish, Filamentworld's in German and Arianeplast's in French.
     _term(r"melt\s*(mass[- ]?flow|flow|volume)?\s*(rate|index)|\bMF[RI]\b|indice\s*de\s*fluidit", "melt_flow_rate"),
     _term(r"glass\s*transition|\bTg\b|temperatura\s*zeszklenia|transition\s*vitreuse", "glass_transition", "thermal"),

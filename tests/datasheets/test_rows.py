@@ -398,6 +398,12 @@ def test_an_approximate_value_is_read_and_marked_so() -> None:
             "Deflection at Flexural Strength [mm] 9.0 ± 0.1 9.0 ± 1.0 ISO 178", id="a result the catalog does not keep"
         ),
         pytest.param("Elongation at max. force 14,50% D638", id="elongation where the force peaks"),
+        pytest.param("Elongation @Fmax. dry, @50 mm/min ISO 527 ISO 3167 A % 1", id="elongation at Fmax"),
+        pytest.param("Elongation at strength ISO 527 % 4", id="elongation at strength"),
+        pytest.param("Elongation at strenght ISO 527 % 2.8", id="elongation at strength, misspelt"),
+        pytest.param(
+            "Tensile Elongation (Indentation Depth) ISO 527-2 % 5.0", id="elongation at strength, as an indentation"
+        ),
         pytest.param("Hardness Rockwell ASTM D785 R-Skala 105", id="hardness"),
         pytest.param("Odor Odorless", id="not a result"),
     ],
