@@ -1,7 +1,7 @@
 """What the catalog holds about an errata issue, and what a sheet or a maker's page says, to investigate it.
 
-    uv run python .claude/skills/investigate-issue/scripts/facts.py issue <number> [--repo OWNER/REPO]
-    uv run python .claude/skills/investigate-issue/scripts/facts.py page <url> [--for FILAMENT_ID]
+    uv run python .agents/skills/investigate-issue/scripts/facts.py issue <number> [--repo OWNER/REPO]
+    uv run python .agents/skills/investigate-issue/scripts/facts.py page <url> [--for FILAMENT_ID]
 
 ``issue`` lists, for each item of an issue catalog-triage opened, the filaments it names: what is
 published for each and from which source, how its sheet stood when last checked, what was decided of

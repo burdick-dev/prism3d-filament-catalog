@@ -8,3 +8,4 @@ dist/
 .cache/
 .catalog.db-lock
 catalog.db.run
+.claude/

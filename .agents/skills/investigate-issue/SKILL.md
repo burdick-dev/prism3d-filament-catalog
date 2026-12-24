@@ -1,7 +1,6 @@
 ---
 name: investigate-issue
 description: Investigate one issue of this repository, usually one catalog-triage opened about a maker's data sheets, and report the evidence with one suggested resolution for each item, kept as a comment on the issue. Resolves nothing itself. Use when asked to look into, investigate or explain an issue, or what to do about it, and to record what was then decided.
-argument-hint: <issue number>
 ---
 
 # Investigate an issue
@@ -36,7 +35,7 @@ One thing: its own comment on the issue it investigates, which holds the finding
 3. **Get the catalog's side** of an issue catalog-triage opened:
 
    ```sh
-   uv run python .claude/skills/investigate-issue/scripts/facts.py issue <number>
+   uv run python .agents/skills/investigate-issue/scripts/facts.py issue <number>
    ```
 
    It gives, for each item's filaments, what is published and from which source, how the sheet stood when last
@@ -48,7 +47,7 @@ One thing: its own comment on the issue it investigates, which holds the finding
 4. **Read the sheet yourself**, and what the maker says of the filament now:
 
    ```sh
-   uv run python .claude/skills/investigate-issue/scripts/facts.py page <url> [--for <filament id>]
+   uv run python .agents/skills/investigate-issue/scripts/facts.py page <url> [--for <filament id>]
    ```
 
    With `--for` it also shows what our reader would take from the sheet for that filament. Then look on the

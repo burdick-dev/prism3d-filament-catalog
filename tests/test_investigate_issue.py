@@ -14,7 +14,7 @@ from catalog.triage_issues import AUTHOR, Issue, issue_of, text_of
 from tests.test_sheets import PLA_BASIC, pla_basic, with_record
 from tests.test_triage import held
 
-SKILL = Path(__file__).parents[1] / ".claude/skills/investigate-issue"
+SKILL = Path(__file__).parents[1] / ".agents/skills/investigate-issue"
 
 
 @pytest.fixture(scope="module")
