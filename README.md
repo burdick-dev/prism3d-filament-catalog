@@ -175,6 +175,11 @@ again.
 
 `--dry-run` says what it would do to the issues, and does none of it.
 
+To look into one of these issues with a coding agent, use the
+[investigate-issue](.claude/skills/investigate-issue/SKILL.md) skill (`/investigate-issue 208` in Claude
+Code). It posts the evidence and a suggested resolution for each item as a comment on the issue, for a person
+to decide on, and keeps their decision there. It changes nothing else.
+
 ### Filament types
 
 Each filament is placed in a type, so a gap in its settings can be filled with its type's default and
