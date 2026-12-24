@@ -8,7 +8,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 - is **doubted by its reader** (`doubted`): the sheet's statement it depends on, such as how its test pieces were printed, is one its reader does not trust;
 - is **excluded by a rule** (`excluded_by_rule`): such as a repeated row, another product's table, or a row that is not one result: a range, a bound or an approximate value is one, kept with its ends.
 
-1411 values held back from 397 filaments' sheets: 50 failed a check, 14 doubted by its reader, 1347 excluded by a rule. 69 sheets held back whole, and 2 not fetched or read.
+1434 values held back from 399 filaments' sheets: 50 failed a check, 14 doubted by its reader, 1370 excluded by a rule. 62 sheets held back whole, and 2 not fetched or read.
 
 ## Summary
 
@@ -22,8 +22,9 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | Vertical xz: Prusa's vertical pieces stand on their edge, still loaded along their layers, so not Z | `excluded_by_rule` | 98 | 1 |
 | its ± is drawn as two marks apart from its numbers, so they cannot be told apart | `excluded_by_rule` | 43 | 2 |
 | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | `excluded_by_rule` | 38 | 1 |
-| the row states two test conditions and one result, and not which of them it was measured at | `excluded_by_rule` | 37 | 1 |
+| the row states two test conditions and one result, and not which of them it was measured at | `excluded_by_rule` | 38 | 1 |
 | a density given as a range, a bound or an approximate value, where the records keep one | `excluded_by_rule` | 22 | 14 |
+| the sheet gives it for one printer's profile, not as the maker's setting for the filament | `excluded_by_rule` | 20 | 1 |
 | a heat deflection whose load only a footnote gives, which its quote cannot be checked with | `excluded_by_rule` | 18 | 3 |
 | it depends on its test piece, and the sheet's results come from moulded and printed pieces without saying which | `excluded_by_rule` | 16 | 1 |
 | the row does not say whether its pieces were notched | `excluded_by_rule` | 15 | 1 |
@@ -31,8 +32,8 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | the sheet gives it as approximate | `excluded_by_rule` | 14 | 1 |
 | one of two results, of pieces printed at different temperatures | `excluded_by_rule` | 13 | 1 |
 | N MPa is below any rigid plastic's modulus, and PLA is not an elastomer | `failed_check` | 12 | 3 |
+| a heat deflection whose row gives more than one load | `excluded_by_rule` | 12 | 1 |
 | the sheet says a value is the base material's unless it says otherwise, and its row does not | `excluded_by_rule` | 12 | 1 |
-| a heat deflection whose row gives more than one load | `excluded_by_rule` | 11 | 1 |
 | a second flat orientation: the catalog keeps XY's | `excluded_by_rule` | 11 | 2 |
 | from the sheet's (Carbon Fiber) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
 | from the sheet's (Other filament) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
@@ -53,6 +54,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | a property should be in g/10 min, not g/cm³ | `failed_check` | 3 | 2 |
 | a tensile modulus at yield, whose value is a stress | `excluded_by_rule` | 3 | 1 |
 | N MPa is above any unfilled TPU's modulus, and nothing says it is filled | `failed_check` | 2 | 2 |
+| a heat deflection whose row does not give a load the catalog keeps, N or N MPa | `excluded_by_rule` | 2 | 1 |
 | ± N is larger than the value | `failed_check` | 2 | 2 |
 | N % is outside N to N | `failed_check` | 1 | 1 |
 | N MPa is above any unfilled ABS's modulus, and nothing says it is filled | `failed_check` | 1 | 1 |
@@ -63,7 +65,6 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | N g/10 min is outside N to N | `failed_check` | 1 | 1 |
 | N is outside N to N | `failed_check` | 1 | 1 |
 | N kJ/m2 is outside N to N | `failed_check` | 1 | 1 |
-| a heat deflection whose row does not give a load the catalog keeps, N or N MPa | `excluded_by_rule` | 1 | 1 |
 | a property should be in kJ/m2, not MPa | `failed_check` | 1 | 1 |
 | dropped with the rest of its print speed setting: N is outside N to N | `failed_check` | 1 | 1 |
 | from annealed pieces, in columns whose numbers its reader cannot tell apart | `excluded_by_rule` | 1 | 1 |
@@ -86,7 +87,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [Bambu Lab](#bambu-lab) | 5 | 1 | 0 | 4 | 1 | 0 |
 | [Devil Design](#devil-design) | 1 | 0 | 0 | 1 | 2 | 0 |
 | [ELEGOO](#elegoo) | 0 | 0 | 0 | 0 | 1 | 0 |
-| [Eryone](#eryone) | 84 | 6 | 0 | 78 | 2 | 0 |
+| [Eryone](#eryone) | 86 | 6 | 0 | 80 | 1 | 0 |
 | [eSUN](#esun) | 42 | 2 | 0 | 40 | 0 | 0 |
 | [extrudr](#extrudr) | 36 | 3 | 0 | 33 | 0 | 0 |
 | [Fiberlogy](#fiberlogy) | 26 | 3 | 0 | 23 | 0 | 0 |
@@ -102,7 +103,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [MatterHackers](#matterhackers) | 13 | 0 | 0 | 13 | 0 | 0 |
 | [Nebula](#nebula) | 100 | 0 | 0 | 100 | 0 | 0 |
 | [NinjaTek](#ninjatek) | 2 | 0 | 0 | 2 | 1 | 0 |
-| [Nobufil](#nobufil) | 1 | 0 | 0 | 1 | 7 | 0 |
+| [Nobufil](#nobufil) | 1 | 0 | 0 | 1 | 2 | 0 |
 | [NOVTAU](#novtau) | 5 | 0 | 0 | 5 | 0 | 0 |
 | [Overture](#overture) | 72 | 0 | 14 | 58 | 1 | 0 |
 | [Panchroma](#panchroma) | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -115,10 +116,10 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 | [PrimaSelect](#primaselect) | 14 | 0 | 0 | 14 | 1 | 0 |
 | [PrimaValue](#primavalue) | 4 | 0 | 0 | 4 | 0 | 0 |
 | [Proteor Print](#proteor-print) | 7 | 0 | 0 | 7 | 2 | 0 |
-| [Protopasta](#protopasta) | 14 | 0 | 0 | 14 | 16 | 0 |
+| [Protopasta](#protopasta) | 34 | 0 | 0 | 34 | 16 | 0 |
 | [Prusament](#prusament) | 135 | 1 | 0 | 134 | 0 | 0 |
 | [ROSA3D Filaments](#rosa3d-filaments) | 56 | 3 | 0 | 53 | 0 | 0 |
-| [Siddament](#siddament) | 15 | 0 | 0 | 15 | 7 | 0 |
+| [Siddament](#siddament) | 16 | 0 | 0 | 16 | 6 | 0 |
 | [Siraya Tech](#siraya-tech) | 56 | 1 | 0 | 55 | 0 | 0 |
 | [Snapmaker](#snapmaker) | 27 | 0 | 0 | 27 | 1 | 0 |
 | [Spectrum](#spectrum) | 114 | 8 | 0 | 106 | 0 | 0 |
@@ -600,6 +601,15 @@ From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Matte_PLA
 | melt\_flow\_rate | — | 6.3 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 6.3 |
 
 #### PLA Matte High Speed Gradient Multi-Color
+
+From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Matte_PLA-TDS.pdf?v=1747276290> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row gives more than one load | Heat distortion temperature(° C) ASTM D648 1.8MPa 0.45MPa °C 55 |
+| melt\_flow\_rate | — | 6.3 g/10 min | `excluded_by_rule` | the row states two test conditions and one result, and not which of them it was measured at | Melt Index(g/10 min) 220 ° C, 10kg 240 ° C, 2.16 kg g/10min 6.3 |
+
+#### PLA Matte High Speed Rock Rainbow
 
 From <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Matte_PLA-TDS.pdf?v=1747276290> (`maker`).
 
@@ -3030,6 +3040,10 @@ From <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__Matte_Fiber_HTPLA_1
 | density | — | — | `excluded_by_rule` | the sheet gives it as approximate | Density approx. 1.14 g/cc |
 | glass\_transition | — | — | `excluded_by_rule` | the sheet gives it as approximate | Glass transition (Tg) onset approx. 60 deg C (140 deg F) |
 | melting\_temperature | — | — | `excluded_by_rule` | the sheet gives it as approximate | Melt point (Tm) onset approx. 155 deg C (310 deg F) |
+| nozzle | — | 195 °C | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
+| bed | — | 60 °C | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
+| print\_speed | — | 25 mm/s | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
+| print\_speed | — | 45 mm/s | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
 
 #### Iron Metal Composite PLA
 
@@ -3039,6 +3053,10 @@ From <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__Iron_PLA_1.0.1.pdf>
 |---|---|---|---|---|---|
 | density | — | — | `excluded_by_rule` | the sheet gives it as approximate | Density approx. 1.85 g/cc |
 | melting\_temperature | — | — | `excluded_by_rule` | the sheet gives it as approximate | Melt point (Tm) onset approx. 155 deg C (310 deg F) |
+| nozzle | — | 192 °C | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
+| bed | — | 60 °C | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
+| print\_speed | — | 20 mm/s | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
+| print\_speed | — | 30 mm/s | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
 
 #### PLA
 
@@ -3049,6 +3067,10 @@ From <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__Translucent_Sparkly
 | density | — | — | `excluded_by_rule` | the sheet gives it as approximate | Density approx. 1.24 g/cc |
 | glass\_transition | — | — | `excluded_by_rule` | the sheet gives it as approximate | Glass transition (Tg) onset approx. 60 deg C (140 deg F) |
 | melting\_temperature | — | — | `excluded_by_rule` | the sheet gives it as approximate | Melt point (Tm) onset approx. 155 deg C (310 deg F) |
+| nozzle | — | 206 °C | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
+| bed | — | 60 °C | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
+| print\_speed | — | 25 mm/s | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
+| print\_speed | — | 45 mm/s | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
 
 #### PLA CF
 
@@ -3059,6 +3081,10 @@ From <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__CarbonFiber_HTPLA_1
 | density | — | — | `excluded_by_rule` | the sheet gives it as approximate | Density approx. 1.3 g/cc |
 | glass\_transition | — | — | `excluded_by_rule` | the sheet gives it as approximate | Glass transition (Tg) onset approx. 60 deg C (140 deg F) |
 | melting\_temperature | — | — | `excluded_by_rule` | the sheet gives it as approximate | Melt point (Tm) onset approx. 155 deg C (310 deg F) |
+| nozzle | — | 205 °C | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
+| bed | — | 60 °C | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
+| print\_speed | — | 20 mm/s | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
+| print\_speed | — | 40 mm/s | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
 
 #### Translucent PLA
 
@@ -3069,6 +3095,10 @@ From <https://cdn.shopify.com/s/files/1/0717/9095/files/TDS__Translucent_Sparkly
 | density | — | — | `excluded_by_rule` | the sheet gives it as approximate | Density approx. 1.24 g/cc |
 | glass\_transition | — | — | `excluded_by_rule` | the sheet gives it as approximate | Glass transition (Tg) onset approx. 60 deg C (140 deg F) |
 | melting\_temperature | — | — | `excluded_by_rule` | the sheet gives it as approximate | Melt point (Tm) onset approx. 155 deg C (310 deg F) |
+| nozzle | — | 206 °C | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
+| bed | — | 60 °C | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
+| print\_speed | — | 25 mm/s | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
+| print\_speed | — | 45 mm/s | `excluded_by_rule` | the sheet gives it for one printer's profile, not as the maker's setting for the filament | — |
 
 ### Prusament
 
@@ -3553,6 +3583,14 @@ From <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_P
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row does not give a load the catalog keeps, 0.45 or 1.8 MPa | Heat deflection temperature 60-80 °C |
+
+#### Matte PLA
+
+From <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/PLA_Matte_TDS_Siddament.pdf?v=1745839600> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row does not give a load the catalog keeps, 0.45 or 1.8 MPa | Heat Deflection Temperature ISO 75 °C 53 |
 
 #### PCTG V2
 
@@ -4477,7 +4515,6 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 
 | Filament | Sheet | Why |
 |---|---|---|
-| PLA Matte High Speed Rock Rainbow | <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-HP_Matte_PLA-TDS.pdf?v=1747276290> | the sheet is for "Hyper Speed Matte PLA"; held back |
 | PLA Ultra Silk | <https://cdn.shopify.com/s/files/1/0252/0412/9841/files/ERYONE-Silk_PLA_Dual-Color-TDS.pdf?v=1747277692> | the sheet is for "Silk PLA Dual-Color"; held back |
 
 ### Filamentive
@@ -4510,11 +4547,6 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 |---|---|---|
 | Glow ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | the sheet is for "ABSx"; held back |
 | Glow PETG | <https://www.nobufil.com/_files/ugd/c9047f_bfc04fd990cb4d21a3805af1e1a2dd78.pdf> | the sheet is for "PETG"; held back |
-| X Astro ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | the sheet is for "ABSx"; held back |
-| X Candy ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | the sheet is for "ABSx"; held back |
-| X Industrial ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | the sheet is for "ABSx"; held back |
-| X Matt Matte ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | the sheet is for "ABSx"; held back |
-| X Neon ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | the sheet is for "ABSx"; held back |
 
 ### Overture
 
@@ -4581,7 +4613,6 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 
 | Filament | Sheet | Why |
 |---|---|---|
-| Matte PLA | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/PLA_Matte_TDS_Siddament.pdf?v=1745839600> | not a template this reader knows; held back |
 | Matte PLA V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_PLA_Matte_Compliance_Summary.pdf?v=1777566345> | not a template this reader knows; held back |
 | PETG HF V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PETG_PLUS__TDS.pdf?v=1779204062> | reviewed: not a sheet for "PETG HF V2"; held back |
 | PLA+ V2 | <https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_V2_PLA_PLUS__MSDS.pdf?v=1779204018> | not a template this reader knows; held back |
