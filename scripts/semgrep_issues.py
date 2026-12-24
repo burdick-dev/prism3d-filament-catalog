@@ -267,6 +267,15 @@ def source_excerpt(sha: str, finding: Finding) -> str:
     return "\n".join(clipped)
 
 
+def create_issue(endpoint: str, finding: Finding, repo: str, sha: str, run_id: str) -> None:
+    excerpt = "" if finding.dependency else source_excerpt(sha, finding)
+    issue = finding.issue(repo, sha, run_id, excerpt)
+    created = object_fields(gh_json([endpoint], issue))
+    returned_type = created.get("type")
+    if not isinstance(returned_type, dict) or returned_type.get("name") != BUG:
+        raise ValueError(f"GitHub created issue #{created.get('number')} without type {BUG}")
+
+
 def publish(report: Path, env: Mapping[str, str]) -> None:
     if not env.get("GH_TOKEN"):
         raise ValueError("missing GitHub issue token")
@@ -283,12 +292,7 @@ def publish(report: Path, env: Mapping[str, str]) -> None:
         return
     ensure_labels(f"repos/{repo}/labels", {label for finding in pending.values() for label in finding.labels})
     for finding in pending.values():
-        excerpt = "" if finding.dependency else source_excerpt(sha, finding)
-        issue = finding.issue(repo, sha, run_id, excerpt)
-        created = object_fields(gh_json([endpoint], issue))
-        returned_type = created.get("type")
-        if not isinstance(returned_type, dict) or returned_type.get("name") != BUG:
-            raise ValueError(f"GitHub created issue #{created.get('number')} without type {BUG}")
+        create_issue(endpoint, finding, repo, sha, run_id)
 
 
 def main(argv: list[str] | None = None, env: Mapping[str, str] | None = None) -> int:
