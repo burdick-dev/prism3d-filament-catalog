@@ -270,6 +270,8 @@ none, such as ABS's melting point: a row with no `low`, `high` or usual range.
 A filament no source lists any more keeps its type, placed from its material and colors as they
 were last listed; its values stay out of the types' defaults.
 
+For hardness and mechanical strength, see the [type-reference evidence and proposal](docs/mechanical-type-references.md).
+
 ### Tables
 
 | Table | One row per | Holds |
@@ -279,6 +281,8 @@ were last listed; its values stay out of the types' defaults.
 | `filaments` | filament | `brand_id`, `name`, `material`, `origin`, `diameters`, `diameter_tolerance`, `density`, `nozzle_min`/`max`, `bed_min`/`max`, `chamber_min`/`max`, `drying_temp`, `drying_hours`, `fan_min`/`max`, `max_flow`, `print_speed_min`/`max`, `enclosure`, `min_nozzle`, `shore_scale`, `shore_value`, `data_sheet_url`, `safety_sheet_url`, `discontinued`, `sources`, `missing_since`, `type_id` (its filament type, or none), `made_of` (what its data sheet says it is made of, or none) |
 | `colors` | color | `filament_id`, `name`, `hex`, `hexes`, `families`, `transmission_distance`, `lab_l`/`a`/`b`, `ral`, `pantone`, `traits`, `discontinued`, `origin`, `sources`, `missing_since` |
 | `color_aliases` | id another source gives a color | `alias`, `color_id`, `source`, `missing_since` |
+| `color_names` | reviewed display name for a color and locale | `color_id`, `locale`, `name`, `provenance` (`manufacturer` or `catalog_translation`), `url` |
+| `color_swatches` | reviewed display swatch for a named color with no sourced HEX | `color_id`, `hex` (approximate `#RRGGBB`, display only) |
 | `sizes` | way a color is sold | keyed by `color_id`, `diameter`, `refill`, `weight`; `empty_spool_weight`, `barcode`, `sku`, `spool_outer_diameter`, `spool_width`, `spool_hole_diameter`, `sources`, `missing_since` |
 | `store_links` | store selling a size | the size's key, `store`, `url`, `product_id` (the store's own id, when a source gives it), `source` |
 | `measurements` | test result of a filament | `filament_id`, `position`, `property`, `direction`, `value` (null for a range or a bound), `plus_minus`, `unit`, `standard`, `source`, `low` and `high` (a range's ends, or a bound's one), `approximate` (1 for "~160 °C"), `made` (`printed`, `moulded`, `annealed`, or null when the source does not say, or the result does not depend on its test piece) |
@@ -321,6 +325,25 @@ an id up in `color_aliases` first, then in `colors`:
 ```sql
 select * from colors where id = coalesce((select color_id from color_aliases where alias = :id), :id)
 ```
+
+**Localized display names.** Collect reads the reviewed [color-names.toml](color-names.toml) beside
+`catalog.db`. An entry names a canonical `colors.id`, never an alias or a color name, and a
+locale in BCP 47 `language[-Script][-REGION]` form with standard casing (such as `en`,
+`pt-BR` or `zh-Hant-TW`). For a color and locale, a `manufacturer` name with its source URL
+wins over a `catalog_translation` (whose optional URL points to evidence for the original
+name). Duplicate entries of either provenance or references to unknown IDs stop a collect.
+If an ID becomes an alias, review its entry against the new canonical color rather than
+copying the text automatically. The SQLite table gives only the winning names; colors without
+an entry remain valid. The original `colors.name`, matching, aliases and JSONL are unchanged.
+
+**Display-only swatches.** Collect also reads the reviewed [color-swatches.toml](color-swatches.toml)
+beside `catalog.db`: one entry per canonical named color ID, with an uppercase `#RRGGBB`, a reason
+(`why`) and optionally a supporting `url`. They are chosen for display, not measured, published by
+the manufacturer, or derived from translations. If a source gives either `colors.hex` or a nonempty
+`colors.hexes`, the review entry stays inactive and no `color_swatches` row is published. Render the
+sourced colors first, then a display swatch (“Approximate swatch · No published color code”), then a
+neutral placeholder. The approximation never changes the source color data, Lab, filters, matching,
+or JSONL, and never creates a color for a filament with no variants.
 
 **Nothing is removed because a source dropped it.** A brand, filament, color, size or alias that no
 source lists any more keeps its row and its last values, with `missing_since` set to the day it went
@@ -416,7 +439,7 @@ so its pages add about a minute and a quarter each, and at that pace a run may m
 ### Publishing
 
 A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog` as an OCI
-artifact of type `application/vnd.burdick-dev.filament-catalog.v9`. Versions are numbered 1, 2, 3…:
+artifact of type `application/vnd.burdick-dev.filament-catalog.v10`. Versions are numbered 1, 2, 3…:
 the next tag is the last one's number plus one. The catalogs before 1 were named for their date,
 such as `2026.12.12.4`; Prism3D's Dependabot ignores those, because they compare as newer than any
 number.
@@ -460,7 +483,8 @@ breakaway supports by the material they support (PLA-S), not as PVA. Version 8 a
 `type_values.level`, for each type's enclosure. Version 9 keeps results whatever their test pieces,
 labelled with how they were made (`measurements.made`), and results given as a range, a bound or an
 approximate value (`measurements.low`, `high`, `approximate`, with `value` null for a range or a
-bound).
+bound). Version 10 adds `color_names` and `color_swatches` for reviewed localized display names and
+display-only swatches.
 
 `uv run catalog-gather dist/datasheets.json` gathers every data sheet record into one file:
 `{version, license, records}`. [schema/record.schema.json](schema/record.schema.json) describes a

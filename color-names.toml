@@ -1,0 +1,63 @@
+# Reviewed English translations of the plain Portuguese color names in 3D Fila's PLA line.
+# These names are not published by the maker in English. The ids are the catalog's colors.id.
+
+[[names]] # Amarelo
+color_id = "5c73c7b4-bae8-53e3-9477-bae58cd8727c"
+locale = "en"
+name = "Yellow"
+provenance = "catalog_translation"
+url = "https://3dfila.com.br/produto/filamento-pla-amarelo"
+
+[[names]] # Azul
+color_id = "e50d57c1-00ec-500f-ae15-e9924416069c"
+locale = "en"
+name = "Blue"
+provenance = "catalog_translation"
+
+[[names]] # Branco
+color_id = "f7e38276-ef06-54b0-9655-e804dc2a4835"
+locale = "en"
+name = "White"
+provenance = "catalog_translation"
+
+[[names]] # Cinza
+color_id = "a68443f0-8342-51ea-978b-d723d3eb3789"
+locale = "en"
+name = "Gray"
+provenance = "catalog_translation"
+
+[[names]] # Laranja
+color_id = "71282018-6fab-5e3d-add1-4b69d71e4649"
+locale = "en"
+name = "Orange"
+provenance = "catalog_translation"
+
+[[names]] # Preto
+color_id = "95195d56-036c-5fda-bed4-a8730c698679"
+locale = "en"
+name = "Black"
+provenance = "catalog_translation"
+
+[[names]] # Rosa
+color_id = "b7774d5e-5fa1-516a-8264-0872c5d50c7e"
+locale = "en"
+name = "Pink"
+provenance = "catalog_translation"
+
+[[names]] # Roxo
+color_id = "253f439a-5c65-5e1a-9876-27aba1da64db"
+locale = "en"
+name = "Purple"
+provenance = "catalog_translation"
+
+[[names]] # Verde
+color_id = "8ccd09e8-d3bf-585e-a108-768d2bc68b17"
+locale = "en"
+name = "Green"
+provenance = "catalog_translation"
+
+[[names]] # Vermelho
+color_id = "f8c16742-df49-54ed-9f34-8a8ad80bf603"
+locale = "en"
+name = "Red"
+provenance = "catalog_translation"

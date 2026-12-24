@@ -210,7 +210,7 @@ class _Merge:
     retired: dict[str, int] = field(default_factory=dict)
 
 
-def _merge(db: Connection, snapshots: Snapshots, work: _SheetWork, today: str) -> _Merge:
+def _merge(db: Connection, snapshots: Snapshots, work: _SheetWork, today: str, folder: Path) -> _Merge:
     """Merges everything into the open transaction. A run that changed only when things were checked
     is rolled back: it is not committed, so a day on which nothing else changed opens no pull request.
     The next run that changes something records its own day; the sheets checked today are due again,
@@ -226,6 +226,7 @@ def _merge(db: Connection, snapshots: Snapshots, work: _SheetWork, today: str) -
     merged = build(snapshots.ofdb, snapshots.openprinttag, records(db), tables.history(db), discontinued_in())
     _refuse_losses(db, merged)
     written = tables.write(db, merged, today)
+    tables.write_color_display(db, folder, today, written)
     _record_checks(db, snapshots, today)
     dates_only = only_dates_changed(db) and not held
     if dates_only:
@@ -266,7 +267,7 @@ def _collect(snapshots: Snapshots, today: str, path: str, sheets: Sheets | None)
         work = _sheets_of(db, sheets, today)
         db.execute("begin")
         try:
-            done = _merge(db, snapshots, work, today)
+            done = _merge(db, snapshots, work, today, Path(path).parent)
         except BaseException:
             db.execute("rollback")
             raise

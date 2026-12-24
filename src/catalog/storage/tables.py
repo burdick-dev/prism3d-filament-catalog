@@ -14,6 +14,7 @@ Their columns are in catalog.storage.schema.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from catalog.datasheets.record import DatasheetRecord
@@ -26,6 +27,7 @@ from catalog.merge.ids import History, Kept
 from catalog.merge.maker import errata_of
 from catalog.merge.model import Color, Erratum, Filament, Size
 from catalog.sources import CREDITED, OFDB, RETIRED
+from catalog.storage import color_display
 from catalog.storage.dolt import Connection, rows
 from catalog.storage.schema import BY_NAME
 from catalog.storage.sheet_errata import KINDS as SHEET_KINDS
@@ -357,6 +359,15 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
         [(s.id, s.name, s.license, s.url, s.credit) for key, s in CREDITED.items() if key in used], today,
     )  # fmt: skip
     return Written(counts)
+
+
+def write_color_display(db: Connection, folder: Path, today: str, written: Written) -> None:
+    """Attach reviewed display data to the final color IDs, after aliases and kept colors are settled."""
+    for table, wanted in (
+        ("color_names", color_display.name_rows(db, folder / color_display.NAMES_FILE)),
+        ("color_swatches", color_display.swatch_rows(db, folder / color_display.SWATCHES_FILE)),
+    ):
+        written.counts[table] = _put(db, table, [name for name, _ in BY_NAME[table].columns], wanted, today)
 
 
 def _count_removed(counts: dict[str, tuple[int, int, int, int]], removed: dict[str, int]) -> None:

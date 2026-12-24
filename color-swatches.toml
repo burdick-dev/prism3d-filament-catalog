@@ -1,0 +1,7 @@
+# Catalog-chosen approximations for display only; not manufacturer codes or measured colors.
+
+[[swatches]] # Eryone PLA Silk, Orange
+color_id = "63ecdf0c-7809-5d6e-996c-71119096c5e6"
+hex = "#FF8C00"
+why = "Generic dark orange to represent the maker's named single-color PLA Silk-Orange; not sampled from a product photo."
+url = "https://eryone3d.com/collections/pla"
