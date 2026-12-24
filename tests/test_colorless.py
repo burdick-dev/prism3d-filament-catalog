@@ -11,7 +11,7 @@ from catalog import errata
 from catalog.export import artifact
 from catalog.export.colorless import hint
 from catalog.storage import plain
-from catalog.storage.dolt import commit, open_catalog, put_record, read_committed, rows
+from catalog.storage.dolt import commit, connect, open_catalog, put_record, read_committed, rows
 from tests.test_catalog import collect_ofdb, record
 
 SNAPSHOT: dict[str, Any] = {
@@ -125,6 +125,25 @@ def test_erratamd_lists_it_by_brand_with_what_to_look_at(path: str) -> None:
         "| PETG | PETG | `ofdb` | its colors are missing |\n"
     )
     assert "| [Bare](#bare) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |" in text
+
+
+def test_a_catalog_from_before_the_merge_lists_its_own_as_the_open_filament_databases(tmp_path: Path) -> None:
+    path = str(tmp_path / "old.db")
+    db = connect(path)
+    for statement in (
+        "create table brands (id text primary key, name text not null)",
+        "create table filaments (id text primary key, brand_id text not null, name text not null, material text)",
+        "create table colors (id text primary key, filament_id text not null, name text)",
+        "insert into brands values ('acme', 'Acme')",
+        "insert into filaments values ('acme-pla', 'acme', 'PLA', 'PLA'), ('acme-abs', 'acme', 'ABS', 'ABS')",
+        "insert into colors values ('c1', 'acme-pla', 'Red')",
+        "select dolt_commit('-Am', 'old')",
+    ):
+        db.execute(statement)
+    db.close()
+    text = errata.made(path)
+    assert " 1 filaments with no colors.\n" in text
+    assert text.endswith("| ABS | ABS | `ofdb` | its colors are missing |\n")
 
 
 @pytest.mark.parametrize(

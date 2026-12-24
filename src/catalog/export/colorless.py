@@ -31,16 +31,18 @@ _color_word = re.compile(
 
 def colorless(db: Connection) -> list[dict[str, Any]]:
     """Every filament with no color, by brand and name, and how many of its brand's filaments of its
-    material (``others``) have one."""
-    return rows(
+    material (``others``) have one. A catalog made before the merge does not say what listed a filament:
+    all of its are the Open Filament Database's (catalog.storage.schema.migrate)."""
+    found = rows(
         db,
-        f"""select b.name brand, f.name filament, f.id filament_id, f.material, f.origin,
+        f"""select f.*, b.name brand, f.name filament, f.id filament_id,
               (select count(*) from filaments o where o.brand_id = f.brand_id and o.material = f.material
                  and o.id in ({PUBLISHED_FILAMENTS})) others
             from filaments f join brands b on b.id = f.brand_id
             where f.id not in ({PUBLISHED_FILAMENTS})
             order by lower(b.name), b.name, lower(f.name), f.name, f.id""",
     )
+    return [{**row, "origin": row.get("origin", "ofdb")} for row in found]
 
 
 def hint(row: dict[str, Any]) -> str:
