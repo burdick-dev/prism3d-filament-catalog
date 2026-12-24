@@ -563,6 +563,14 @@ def _unsaid_problems(result: Measurement, made: str, text: str | None) -> list[P
     return [] if said else [Problem(result["property"], result["source_quote"], _UNSAID[made])]
 
 
+def _cold_problems(result: Measurement) -> list[Problem]:
+    """Check 8 for one result: its quote does not say it is an impact strength below freezing."""
+    property_, quote = result["property"], result["source_quote"]
+    if not is_below_freezing(property_, quote):
+        return []
+    return [Problem(property_, quote, BELOW_FREEZING, "excluded_by_rule")]
+
+
 def _specimen_state(record: DatasheetRecord, text: str | None, doubts: Doubts | None) -> tuple[bool, bool, bool]:
     """What check 5 needs of the sheet: whether the record's specimen says its pieces were printed,
     whether the sheet's word on that is doubted, and whether the sheet says they were moulded."""
@@ -609,8 +617,7 @@ def check(
         reasons.extend(each for each in (_disagreement(result, ofdb), *moduli) if each)
         found = [Problem(result["property"], result["source_quote"], reason) for reason in reasons]
         found.extend(_specimen_problems(result, specimen_printed, doubted, moulded, text))
-        if is_below_freezing(result["property"], result["source_quote"]):
-            found.append(Problem(result["property"], result["source_quote"], BELOW_FREEZING, "excluded_by_rule"))
+        found.extend(_cold_problems(result))
         problems.extend(found)
     if specimen is not None and not in_sheet(specimen["source_quote"]):
         problems.append(Problem("specimen", specimen["source_quote"], "the quote is not in the sheet"))
