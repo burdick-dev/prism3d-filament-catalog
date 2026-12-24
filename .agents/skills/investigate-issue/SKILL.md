@@ -91,11 +91,11 @@ Suggest exactly one for each item:
 
 | Resolution | When |
 |---|---|
-| Record a decision | The evidence settles whether a sheet covers a filament: an entry in `decisions/<brand>.json` |
-| Mark it discontinued | The maker no longer lists it: an entry in `discontinued.json` |
-| Use another sheet | The maker has the right sheet at another address: `targets/<brand>.json`, and upstream too when its link is wrong |
+| Record a decision | The evidence settles whether a sheet covers a filament: an entry in `decisions/<brand>.json` ([record-decision](../record-decision/SKILL.md)) |
+| Mark it discontinued | The maker no longer lists it: an entry in `discontinued.json` (record-decision) |
+| Use another sheet | The maker has the right sheet at another address: `targets/<brand>.json` (record-decision), and upstream too when its link is wrong |
 | Improve a reader or a check | The sheet is right and we read it wrongly, or not at all |
-| Contribute upstream | The Open Filament Database's own value or link is wrong; see #164 |
+| Contribute upstream | The Open Filament Database's own value or link is wrong, or it lacks one the sheet has ([contribute-upstream](../contribute-upstream/SKILL.md)) |
 | Close as not planned | What was held back is right, and nothing would change it. This settles it for good, so not for what is only unproven today |
 | Nothing to do | Already settled; the next collect or triage clears it |
 | Leave it open | The evidence does not settle it: say what would |

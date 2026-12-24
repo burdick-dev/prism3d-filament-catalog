@@ -187,6 +187,11 @@ To look into one of these issues with a coding agent, have it follow the
 evidence and a suggested resolution for each item as a comment on the issue, for a person to decide on, and
 keeps their decision there. It changes nothing else.
 
+Two more carry out what they decide, when asked: [record-decision](.agents/skills/record-decision/SKILL.md) puts
+it in `decisions/`, `targets/` or `discontinued.json`, and
+[contribute-upstream](.agents/skills/contribute-upstream/SKILL.md) sends values and corrections to the Open Filament
+Database (#164).
+
 ### Filament types
 
 Each filament is placed in a type, so a gap in its settings can be filled with its type's default and
