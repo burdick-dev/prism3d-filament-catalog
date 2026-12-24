@@ -1,6 +1,6 @@
 """Reads Siddament's technical data sheets, of its first range, its V2 range and Nature3D's filaments.
 
-Four contents, each a table of one row to a line:
+Five contents, each but the last a table of one row to a line:
 
 - The first range's: "Property Test Method Unit Typical Value" and a list of print parameters. Each
   says its pieces were injection-moulded, so only density is kept of its results.
@@ -12,6 +12,9 @@ Four contents, each a table of one row to a line:
   a mechanical table with a column for X-Y and one for Z, whose note says how each was printed. Its
   rows do not name their direction, so each result is quoted with the table's header, which does,
   as "<header> | <row>".
+- The plain "PLA Matte - Technical Datasheet" of 2025: the first range's table, a long label wrapped
+  over two or three lines, and its print parameters as "- Nozzle Temperature: 200-230°C". It does not
+  say how its pieces were made.
 
 A sheet that is a safety data sheet or a compliance summary instead, as two of V2's links are, is not read.
 """
@@ -46,6 +49,13 @@ _flat_and_upright = re.compile(r"XY: printed flat on the bed\. Z: tested across 
 #: What ends a Rev 2 table: the next page, a heading, spaced out, or the note under it.
 _rev2_end = re.compile(r".* TDS · Rev \d|(?:[A-Z] ){4}|XY: ")
 
+#: The one-line heading of the 2025 sheet: "PLA Matte - Technical Datasheet".
+_plain = re.compile(r"(?P<name>.+) - Technical Datasheet")
+_plain_end = re.compile(r"[A-Z][a-z]+ Properties$|Siddament$|Recommended Print Parameters$")
+#: A row's last line, which holds its standard, unit and value: "Density ISO 1183 g/cm3 1.24".
+_row_end = re.compile(r"\bISO \d+ \S+ \S+$")
+_parameter = re.compile(r"- (?P<label>[A-Z][A-Za-z ]+): (?P<value>.+)")
+
 _settings = {
     "nozzle": re.compile(r"(?:Nozzle|Print) temperature (\d.*)"),
     "bed": re.compile(r"(?:Print b|B)ed temperature (\d.*)"),
@@ -64,6 +74,8 @@ def read_siddament(text: str) -> Reading | None:
     lines = [line.strip() for line in normalize(text).split("\n")]
     if _rev2 in lines[:-1]:
         return _read_rev2(lines)
+    if (plain := _plain.fullmatch(lines[0])) is not None:
+        return _read_plain(plain["name"], lines)
     if len(lines) < 3 or not _maker.fullmatch(lines[0]) or not _kind.fullmatch(lines[1]):
         return None
     rows = _rows_of(lines, _headers, _table_end)
@@ -79,6 +91,35 @@ def read_siddament(text: str) -> Reading | None:
     _take_settings(read, _parameters(lines))
     read["drying"] = _drying(" ".join(lines))
     return read
+
+
+def _read_plain(name: str, lines: list[str]) -> Reading | None:
+    """The 2025 sheet, whose heading is one line."""
+    rows = _joined(_rows_of(lines, _headers, _plain_end))
+    if not rows:
+        return None
+    read = reading(name, None)
+    seen: set[str] = set()
+    for row in rows:
+        take_row(read, row, seen)
+    keep_printed(read, says_moulded("\n".join(lines)))
+    parameters = [found for line in lines if (found := _parameter.fullmatch(line))]
+    # As the other sheets write them: "Nozzle temperature 200-230°C".
+    _take_settings(read, [f"{found['label'].capitalize()} {found['value']}" for found in parameters])
+    read["drying"] = _drying(" ".join(lines))
+    return read
+
+
+def _joined(lines: list[str]) -> list[str]:
+    """Each row on one line: a label too long for its column is wrapped above the rest of its row."""
+    rows: list[str] = []
+    parts: list[str] = []
+    for line in lines:
+        parts.append(line)
+        if _row_end.search(line):
+            rows.append(" ".join(parts))
+            parts = []
+    return [*rows, " ".join(parts)] if parts else rows
 
 
 def _read_rev2(lines: list[str]) -> Reading | None:

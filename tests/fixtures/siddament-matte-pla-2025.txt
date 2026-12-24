@@ -1,0 +1,37 @@
+PLA Matte - Technical Datasheet
+Precautions
+- Storage: Store in a sealed, moisture-proof container. Damp environments may cause moisture
+absorption, leading to printing bubbles or reduced strength. If damp, dry at 50°C for 2-4 hours. Seal
+unused filament properly after use.
+- Safety Notes: While odorless, ensure proper ventilation during printing to avoid inhaling ultrafine
+particles.
+Material Parameters
+Property Test Method Unit Typical Value
+Density ISO 1183 g/cm3 1.24
+Water Absorption
+(23°C/24h)
+ISO 62 % <0.3
+Mechanical Properties
+Property Test Method Unit Typical Value
+Tensile Strength ISO 527 MPa 50.5
+Elongation at Break ISO 527 % 9.6
+Flexural Modulus ISO 178 MPa 2234
+Bending Strength ISO 178 MPa 61
+Notched Impact Strength ISO 180 kJ/m2 4.9
+Heat Deflection
+Temperature
+ISO 75 °C 53
+Siddament
+Recommended Print Parameters
+- Nozzle Temperature: 200-230°C
+- Print Bed Temperature: 60°C
+- Printing Platform: Tempered Glass, PEI Board, Carbon Fiber Board
+- Nozzle Diameter: 0.2-0.6mm
+- Model Cooling Fan: 50-100%
+- Layer Height: 0.12-0.3mm
+- Printing Speed: 50-200mm/s
+- Retraction Length: 0.8-1.2mm
+- Retraction Speed: 30-40mm/s
+- Supporting Material: Self-supporting, PVA
+- Seal the Box: No
+Siddament
