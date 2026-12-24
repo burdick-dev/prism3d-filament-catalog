@@ -31,6 +31,7 @@ from catalog.sources import RETIRED, attribution
 from catalog.storage import color_display, plain
 from catalog.storage.compare import resolving as _resolving
 from catalog.storage.dolt import Connection, rows
+from catalog.storage.sql import select_columns
 from catalog.storage.tables import credits, retired_ids
 
 #: The published schema, ``sqlite3 catalog.sqlite .schema``: every statement in it.
@@ -118,6 +119,11 @@ def check_retired(db: Connection) -> None:
         raise RetiredHeld(f"the catalog still holds what a retired source made or gave: {held}")
 
 
+def _published_select(name: str, columns: list[str]) -> str:
+    # Only the predicates defined in colorless.py select which rows are published.
+    return f"{select_columns(name, columns)} where {PUBLISHED_ROWS.get(name, 'true')}"
+
+
 def plain_copy(db: Connection, path: str) -> None:
     """Writes a plain SQLite file at ``path`` with exactly the published schema (``SCHEMA``), holding
     the rows of catalog.db's published tables, but those of filaments with no color
@@ -138,8 +144,7 @@ def plain_copy(db: Connection, path: str) -> None:
                 " src/catalog/export/catalog.sqlite.sql with Prism3D's schema.sql to publish them"
             )
         columns = [column for column, _ in published]
-        quoted = ", ".join(f'"{column}"' for column in columns)
-        cursor = db.execute(f'select {quoted} from "{name}" where {PUBLISHED_ROWS.get(name, "true")}')
+        cursor = db.execute(_published_select(name, columns))
         # The SELECT already puts values in published order; the writer only needs positional rows.
         cursor.row_factory = None
         tables.append(

@@ -18,6 +18,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from catalog.storage.sql import identifier, identifiers
+
 #: What makes a process load DoltLite in place of SQLite.
 _LOADERS = ("DYLD_INSERT_LIBRARIES", "LD_PRELOAD", "_DOLTLITE_BOOTSTRAPPED")
 
@@ -37,9 +39,9 @@ def _write(path: str, data: dict[str, Any]) -> None:
         db.execute(statement)
     for table in data["tables"]:
         if table["rows"]:
-            columns = ", ".join(f'"{column}"' for column in table["columns"])
+            columns = identifiers(table["columns"])
             marks = ", ".join("?" for _ in table["columns"])
-            db.executemany(f'insert into "{table["name"]}" ({columns}) values ({marks})', table["rows"])
+            db.executemany(f"insert into {identifier(table['name'])} ({columns}) values ({marks})", table["rows"])
     db.execute("commit")
     db.execute("vacuum")
     db.close()

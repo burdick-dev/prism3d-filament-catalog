@@ -7,13 +7,25 @@ Each row of ``filaments``, ``colors`` and ``sizes`` names the source of each of 
 ``hexes`` and ``traits``, are JSON arrays.
 """
 
+from collections.abc import Iterator, Set
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+
+from catalog.storage.sql import identifier, identifiers
 
 if TYPE_CHECKING:
     from sqlite3 import Connection
 
 Column = tuple[str, str]
+_COLUMN_TYPES = frozenset(
+    {"text", "text not null", "real", "real not null", "integer", "integer not null", "integer not null default 0"}
+)
+
+
+def _column_sql(name: str, kind: str, *, nullable: bool = False) -> str:
+    if kind not in _COLUMN_TYPES:
+        raise ValueError("invalid catalog SQL column declaration")
+    return f"{identifier(name)} {kind.replace(' not null', '') if nullable else kind}"
 
 
 @dataclass(frozen=True)
@@ -25,8 +37,9 @@ class Table:
     kept: bool
 
     def create(self) -> str:
-        columns = ",\n  ".join(f"{name} {kind}" for name, kind in self.columns)
-        return f"create table if not exists {self.name} (\n  {columns},\n  primary key ({', '.join(self.key)}))"
+        columns = ",\n  ".join(_column_sql(name, kind) for name, kind in self.columns)
+        key = identifiers(self.key)
+        return f"create table if not exists {identifier(self.name)} (\n  {columns},\n  primary key ({key}))"
 
 
 #: Every table, in the order rows are written. The first columns of brands, filaments and colors are
@@ -326,16 +339,22 @@ def _migrate_table(db: Connection, table: Table) -> None:
     have = _columns(db, table.name)
     if not have:
         return
+    for statement in _column_migrations(table, have):
+        db.execute(statement)
+    _loosen(db, table)
+
+
+def _column_migrations(table: Table, have: Set[str]) -> Iterator[str]:
+    name_sql = identifier(table.name)
     if "missing_from_ofdb_since" in have:
-        db.execute(f"alter table {table.name} rename column missing_from_ofdb_since to missing_since")
+        yield f"alter table {name_sql} rename column missing_from_ofdb_since to missing_since"
         have = (have - {"missing_from_ofdb_since"}) | {"missing_since"}
     for name, kind in table.columns:
         if name in have:
             continue
-        db.execute(f"alter table {table.name} add column {name} {kind.replace(' not null', '')}")
+        yield f"alter table {name_sql} add column {_column_sql(name, kind, nullable=True)}"
         if name == "origin":
-            db.execute(f"update {table.name} set origin = 'ofdb' where origin is null")
-    _loosen(db, table)
+            yield f"update {name_sql} set origin = 'ofdb' where origin is null"
 
 
 def _loosen(db: Connection, table: Table) -> None:
@@ -349,21 +368,30 @@ def _loosen(db: Connection, table: Table) -> None:
     if not strict & {name for name, kind in table.columns if "not null" not in kind}:
         return
     have = _columns(db, table.name)
-    columns = ", ".join(name for name, _ in table.columns if name in have)
-    db.execute(f"alter table {table.name} rename to {table.name}_before")
-    db.execute(table.create())
-    db.execute(f"insert into {table.name} ({columns}) select {columns} from {table.name}_before")
-    db.execute(f"drop table {table.name}_before")
+    name_sql, old_sql = identifier(table.name), identifier(f"{table.name}_before")
+    columns = identifiers(name for name, _ in table.columns if name in have)
+    for statement in (
+        f"alter table {name_sql} rename to {old_sql}",
+        table.create(),
+        f"insert into {name_sql} ({columns}) select {columns} from {old_sql}",
+        f"drop table {old_sql}",
+    ):
+        db.execute(statement)
 
 
 def _other_columns(db: Connection) -> None:
     """Adds ``OTHER_COLUMNS`` a catalog.db lacks, and drops the ``DROPPED_COLUMNS`` it still has."""
+    for statement in _other_column_migrations(db):
+        db.execute(statement)
+
+
+def _other_column_migrations(db: Connection) -> Iterator[str]:
     for name, column, kind in OTHER_COLUMNS:
         if column not in _columns(db, name):
-            db.execute(f"alter table {name} add column {column} {kind}")
+            yield f"alter table {identifier(name)} add column {_column_sql(column, kind)}"
     for name, column in DROPPED_COLUMNS:
         if column in _columns(db, name):
-            db.execute(f"alter table {name} drop column {column}")
+            yield f"alter table {identifier(name)} drop column {identifier(column)}"
 
 
 def _columns(db: Connection, table: str) -> set[str]:
