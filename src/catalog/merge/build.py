@@ -10,6 +10,7 @@ from catalog.feeds import ofdb as ofdb_feed
 from catalog.feeds import openprinttag
 from catalog.merge import maker, ofdb
 from catalog.merge.combine import merge
+from catalog.merge.discontinued import Discontinued, mark
 from catalog.merge.filament_types import Type, placement
 from catalog.merge.filament_types.values import TypeValue, table, type_values
 from catalog.merge.ids import History, aliases_of, claim_ids
@@ -42,6 +43,8 @@ class Merged:
     type_values: list[TypeValue] = field(default_factory=list)
     #: Materials named in no list of catalog.merge.filament_types, whose filaments get no type.
     unknown_materials: list[str] = field(default_factory=list)
+    #: What discontinued.json has that can go (catalog.merge.discontinued).
+    notes: list[str] = field(default_factory=list)
 
     def listed(self, source: str) -> set[str]:
         """Every color id ``source`` gave: its own colors' ids and its aliases."""
@@ -54,9 +57,11 @@ def build(
     tags: openprinttag.Snapshot | None,
     records: list[DatasheetRecord],
     history: History | None = None,
+    discontinued: list[Discontinued] | None = None,
 ) -> Merged:
     """The catalog merged from each source given. Only the Open Filament Database is required.
-    ``history`` is what catalog.db already has, whose ids keep naming the colors they named."""
+    ``history`` is what catalog.db already has, whose ids keep naming the colors they named, and
+    ``discontinued`` the filaments we found discontinued ourselves."""
     history = history or History()
     # A filament id listed twice is one filament before anything is merged into it, so offers and
     # data sheets land on the filament that is kept.
@@ -68,11 +73,12 @@ def build(
         used.add(MAKER)
     filaments.sort(key=_place)
     filaments = _one_per_id(filaments)
+    notes = mark(filaments, discontinued or [])
     moved: dict[str, str] = {}
     dropped = claim_ids(filaments, history, moved)
     brands = _with_their_brands(ofdb.brands(snapshot), filaments)
     aliases = aliases_of(filaments, history, moved)
-    merged = Merged(brands, filaments, aliases, used, strays, dropped, moved)
+    merged = Merged(brands, filaments, aliases, used, strays, dropped, moved, notes=notes)
     _type(merged)
     return merged
 

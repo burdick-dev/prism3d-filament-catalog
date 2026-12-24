@@ -52,6 +52,7 @@ from catalog.datasheets.record import DatasheetRecord
 from catalog.datasheets.targets import Snapshot as SheetSnapshot
 from catalog.feeds import download, ofdb, openprinttag
 from catalog.merge.build import Merged, build
+from catalog.merge.discontinued import discontinued_in
 from catalog.scrape import by_id, last_checks, summary, write_checked
 from catalog.sources import OFDB, OPENPRINTTAG, RETIRED, SOURCES
 from catalog.storage import tables
@@ -222,7 +223,7 @@ def _merge(db: Connection, snapshots: Snapshots, work: _SheetWork, today: str) -
     refused, held = write_checked(db, work.checked)
     refused += [f"{work.rechecked[at]['name']}: refused: {error}" for at, error in replace_records(db, work.rechecked)]
     held |= _forget(db, work.current, known, today)
-    merged = build(snapshots.ofdb, snapshots.openprinttag, records(db), tables.history(db))
+    merged = build(snapshots.ofdb, snapshots.openprinttag, records(db), tables.history(db), discontinued_in())
     _refuse_losses(db, merged)
     written = tables.write(db, merged, today)
     _record_checks(db, snapshots, today)
@@ -239,7 +240,13 @@ def _report(done: _Merge) -> None:
     gone = ", ".join(f"{count} {table}" for table, count in done.retired.items() if count)
     if gone:
         print(f"rows a retired source made, removed: {gone}")
-    merged = done.merged
+    _report_left_aside(done.merged)
+
+
+def _report_left_aside(merged: Merged) -> None:
+    """What the merge left aside, and the entries of discontinued.json that can go."""
+    for note in merged.notes:
+        print(f"::warning::{note}")
     if merged.strays:
         print(f"data sheet records for filaments the catalog lacks: {', '.join(merged.strays)}")
     if merged.moved:
