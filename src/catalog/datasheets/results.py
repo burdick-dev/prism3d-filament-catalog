@@ -45,22 +45,34 @@ def keep(read: Reading, result: Measurement, seen: set[str]) -> None:
     repeat is listed under ``unparsed``.
     """
     if result["property"] == "density":
-        if result["value"] is None or result.get("approximate"):
-            pass_over(read, result["source_quote"], DENSITY_NOT_EXACT)
-        elif read["density"] is None:
-            read["density"] = result["value"]
-        return
-    if "impact_strength" in result["property"] and _below_freezing.search(result["source_quote"]):
-        read["excluded"].append(result["source_quote"])
-        read["held_back"].append(held(result, BELOW_FREEZING, "excluded_by_rule"))
-        return
-    key = _key(result)
-    if key in seen and not _gives_way(read, key, result):
+        _keep_density(read, result)
+    elif _is_below_freezing(result):
+        _rule_out(read, result, BELOW_FREEZING)
+    elif (key := _key(result)) in seen and not _gives_way(read, key, result):
         read["unparsed"].append(f"(repeated) {result['source_quote']}")
         read["held_back"].append(held(result, "repeated: the sheet's first result for it is kept", "excluded_by_rule"))
-        return
-    seen.add(key)
-    read["measurements"].append(result)
+    else:
+        seen.add(key)
+        read["measurements"].append(result)
+
+
+def _keep_density(read: Reading, result: Measurement) -> None:
+    """The first exact density as the filament's; one that is not exact is passed over."""
+    if result["value"] is None or result.get("approximate"):
+        pass_over(read, result["source_quote"], DENSITY_NOT_EXACT)
+    elif read["density"] is None:
+        read["density"] = result["value"]
+
+
+def _is_below_freezing(result: Measurement) -> bool:
+    """Whether a result is an impact strength its row says was measured below freezing."""
+    return "impact_strength" in result["property"] and bool(_below_freezing.search(result["source_quote"]))
+
+
+def _rule_out(read: Reading, result: Measurement, reason: str) -> None:
+    """A result the row reader took, left out by a rule and held back for ``reason``."""
+    read["excluded"].append(result["source_quote"])
+    read["held_back"].append(held(result, reason, "excluded_by_rule"))
 
 
 def _gives_way(read: Reading, key: str, result: Measurement) -> bool:
@@ -70,8 +82,7 @@ def _gives_way(read: Reading, key: str, result: Measurement) -> bool:
     if kept is None or (kept["unit"], result["unit"]) != ("J/m", "kJ/m2"):
         return False
     read["measurements"].remove(kept)
-    read["excluded"].append(kept["source_quote"])
-    read["held_back"].append(held(kept, GIVEN_PER_AREA, "excluded_by_rule"))
+    _rule_out(read, kept, GIVEN_PER_AREA)
     return True
 
 
