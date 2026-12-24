@@ -83,6 +83,13 @@ class TestItsResults:
         assert PC_PBT["excluded"] == ["Charpy notched (-30°C) ISO 179-1eA kJ/m² 40"]
         assert PETG["specimen"] is None
 
+    def test_elongation_at_break_is_not_the_one_at_strength(self) -> None:
+        # The sheet's row above it is "Elongation at strength ISO 527 % 4".
+        breaks = [each for each in PETG["measurements"] if each["property"] == "elongation_at_break"]
+        assert [(each["value"], each["source_quote"]) for each in breaks] == [
+            (28, "Nominal elongation at break ISO 527-2 % 28")
+        ]
+
     def test_reads_a_degree_sign_typed_as_a_letter(self) -> None:
         assert values(FLEX)["glass_transition"] == -30
 
