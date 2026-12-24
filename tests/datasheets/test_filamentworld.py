@@ -15,6 +15,8 @@ def test_labels_abs_results_moulded_and_reads_rows_up_to_their_standard() -> Non
         "flexural_strength": (73, "moulded"),
         "flexural_modulus": (2450, "moulded"),
         "vicat_softening": (93, "moulded"),
+        # Per metre of notch, at 23 °C: the one at −30 °C is held back.
+        "izod_impact_strength_notched": (324, "moulded"),
     }
     assert (reading["nozzle"], reading["bed"]) == ({"min": 220, "max": 240}, {"min": 100, "max": 100})
     assert (reading["fan"], reading["print_speed"]) == ({"min": 0, "max": 25}, {"min": 40, "max": 100})

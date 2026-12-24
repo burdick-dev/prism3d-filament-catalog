@@ -88,7 +88,7 @@ class _Bound:
     max: float
 
 
-#: What a property can be, in the unit the records use.
+#: What a property can be, in the unit the records use; an Izod result may also be in :data:`_per_metre`'s.
 _bounds: dict[str, _Bound] = {
     "tensile_strength": _Bound("MPa", 1, 250),
     "tensile_modulus": _Bound("MPa", 1, 25000),
@@ -110,6 +110,11 @@ _bounds: dict[str, _Bound] = {
     "crystallization_temperature": _Bound("°C", 20, 350),
     "water_absorption": _Bound("%", 0, 20),
 }
+
+#: What an Izod result can be per metre of notch, as ASTM D256 gives it: kJ/m2 cannot be told from it
+#: without the width of the piece, so it is kept as it is. PLA's is about 16 and a tough PC's 900; the 6
+#: and 8 J/m a few sheets give are below any plastic's, and more likely kJ/m2 with the wrong unit.
+_per_metre = _Bound("J/m", 10, 1500)
 
 #: The lowest modulus, in MPa, a rigid plastic's can be: PP's, the floppiest, is about 1 GPa, and
 #: an elastomer's is below it, as TPU 85A's 5 MPa or PEBA 85A's 90.
@@ -349,6 +354,8 @@ def _bound_problems(property_: str, value: float, unit: str) -> list[str]:
     bound = _bounds.get(property_)
     if bound is None:
         return [f"{property_} is not a property these checks know"]
+    if unit == _per_metre.unit and property_.startswith("izod_"):
+        bound = _per_metre
     if bound.unit != unit:
         return [f"{property_} should be in {bound.unit}, not {unit}"]
     if _outside(value, bound.min, bound.max, unit):

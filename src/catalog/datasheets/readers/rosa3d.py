@@ -8,15 +8,13 @@ D882": a label, often Polish and English apart by "/", a value with a decimal co
 and a standard. Most sheets are their resin's, and do not say how the pieces were made; one gives
 pieces printed along each axis, "Tensile strength XY axis".
 
-Rows that would be misread are passed over: an impact strength at a low temperature; a result of
-pieces printed at one of two temperatures, "(220 deg C)"; a row whose label names one test and its
-standard another, Izod's and Charpy's, or a tensile test's and a flexural one's; a tensile strain
-that says neither at yield nor at break; a "Tensile modulus at Yield", whose value is a stress; one
-of pieces printed along YX, on their edge, which the catalog has no place for; an impact strength
-per metre of notch, "J/m", where the catalog keeps kJ/m²; a row out of step,
-whose unit or standard cell names a property, "… notched | 6 | kJ/m2 | HDT B"; and a row its
-standard lends a second number, "PN-EN ISO 179-1:2023-11, 1eA". A sheet's date before 1900,
-"28.12.1800", is no version.
+Rows that would be misread are passed over: an impact strength at a low temperature; a result of pieces
+printed at one of two temperatures, "(220 deg C)"; a row whose label names one test and its standard another,
+Izod's and Charpy's, or a tensile test's and a flexural one's; a tensile strain that says neither at yield nor
+at break; a "Tensile modulus at Yield", whose value is a stress; one of pieces printed along YX, on their
+edge, which the catalog has no place for; a row out of step, whose unit or standard cell names a property, "…
+notched | 6 | kJ/m2 | HDT B"; and a row its standard lends a second number, "PN-EN ISO 179-1:2023-11, 1eA". A
+sheet's date before 1900, "28.12.1800", is no version.
 """
 
 import re
@@ -62,7 +60,6 @@ BARE_STRAIN = "a tensile strain that says neither at yield nor at break"
 AT_YIELD = "a tensile modulus at yield, whose value is a stress"
 ON_EDGE = "pieces printed along YX, on their edge, a direction the catalog has no place for"
 OUT_OF_STEP = "its unit or standard cell names a property: the sheet's cells are out of step"
-PER_METRE = "an impact strength in J/m, per metre of notch, where the catalog keeps kJ/m2"
 SECOND_NUMBER = "its standard lends it a second number, which would be read as a result"
 #: Reasons a row's value would be misread, as another property or with another's number: such a row
 #: is held back under the property its label names, without a value.
@@ -127,7 +124,6 @@ def _passed_over(row: str) -> str | None:
         (bool(_bare_strain.search(label)), BARE_STRAIN),
         (bool(re.search(r"\bmodulus at yield\b", label, re.IGNORECASE)), AT_YIELD),
         (axis is not None and "YX" in axis.groups(), ON_EDGE),
-        (unit == "J/m", PER_METRE),
         (any(label_of(cell)[0] for cell in (unit, standard)), OUT_OF_STEP),
         (_results_of(row) > 1, SECOND_NUMBER),
     )

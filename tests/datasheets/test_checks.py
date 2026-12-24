@@ -646,3 +646,10 @@ class TestWhatItIsMadeOf:
 
 def reasons_with(record: DatasheetRecord, text: str, items: list[Item] | None) -> list[str]:
     return [problem.reason for problem in check(record, text, items=items)]
+
+
+def test_an_izod_result_may_be_per_metre_of_notch_and_no_other_may() -> None:
+    assert _bound_problems("izod_impact_strength_notched", 16, "J/m") == []
+    assert _bound_problems("izod_impact_strength", 5, "kJ/m2") == []
+    assert _bound_problems("izod_impact_strength_notched", 6, "J/m") == ["6 J/m is outside 10 to 1500"]
+    assert _bound_problems("impact_strength", 16, "J/m") == ["impact_strength should be in kJ/m2, not J/m"]

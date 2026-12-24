@@ -20,9 +20,9 @@ def test_reads_tough_pro_plas_orientation_columns_from_annealed_pieces() -> None
     assert (deflection.get("low"), deflection.get("high"), deflection.get("made")) == (75, 85, "annealed")
     assert {each["reason"] for each in reading.get("held_back", [])} == {SECOND_FLAT}
     assert (reading["nozzle"], reading["bed"]) == ({"min": 205, "max": 220}, {"min": 45, "max": 60})
-    # Its melt flow rate is garbled in the text, and its notched Izod in J/m, which the records do not keep.
+    # Its melt flow rate is garbled in the text.
     problems = check(record_of(reading, "American Filament", name="Tough Pro PLA+"), text)
-    assert {problem.field for problem in problems} == {"melt_flow_rate", "izod_impact_strength_notched"}
+    assert {problem.field for problem in problems} == {"melt_flow_rate"}
 
 
 def test_reads_pctgs_typical_properties_under_their_headings() -> None:

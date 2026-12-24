@@ -29,9 +29,17 @@ NOT_EXACT = "not one result, as its reader takes the table"
 DENSITY_NOT_EXACT = "a density given as a range, a bound or an approximate value, where the records keep one"
 
 
+#: Why an impact strength below freezing is held back: its property does not say so, and it would be
+#: read as the one at room temperature.
+BELOW_FREEZING = "an impact strength below freezing, where the catalog keeps the one at room temperature"
+_below_freezing = re.compile(r"(?<![\w.,])[-−]\s?\d+\s*(?:°|º|℃)")
+#: Why an Izod result per metre of notch gives way to one per area.
+GIVEN_PER_AREA = "the sheet gives it in kJ/m2 too, which is kept"
+
+
 def keep(read: Reading, result: Measurement, seen: set[str]) -> None:
     """A result into ``read``: density as the filament's, and the first of a property and direction
-    from pieces made one way.
+    from pieces made one way, or its Izod result in kJ/m2 when it gives one in J/m before.
 
     ``seen`` holds the property, direction and making of every result kept so far from this sheet; a
     repeat is listed under ``unparsed``.
@@ -42,13 +50,29 @@ def keep(read: Reading, result: Measurement, seen: set[str]) -> None:
         elif read["density"] is None:
             read["density"] = result["value"]
         return
+    if "impact_strength" in result["property"] and _below_freezing.search(result["source_quote"]):
+        read["excluded"].append(result["source_quote"])
+        read["held_back"].append(held(result, BELOW_FREEZING, "excluded_by_rule"))
+        return
     key = _key(result)
-    if key in seen:
+    if key in seen and not _gives_way(read, key, result):
         read["unparsed"].append(f"(repeated) {result['source_quote']}")
         read["held_back"].append(held(result, "repeated: the sheet's first result for it is kept", "excluded_by_rule"))
         return
     seen.add(key)
     read["measurements"].append(result)
+
+
+def _gives_way(read: Reading, key: str, result: Measurement) -> bool:
+    """Whether the result kept for ``key`` is in J/m and ``result`` in kJ/m2, the unit of most sheets:
+    the kept one is then held back."""
+    kept = next((each for each in read["measurements"] if _key(each) == key), None)
+    if kept is None or (kept["unit"], result["unit"]) != ("J/m", "kJ/m2"):
+        return False
+    read["measurements"].remove(kept)
+    read["excluded"].append(kept["source_quote"])
+    read["held_back"].append(held(kept, GIVEN_PER_AREA, "excluded_by_rule"))
+    return True
 
 
 def _key(result: Measurement) -> str:

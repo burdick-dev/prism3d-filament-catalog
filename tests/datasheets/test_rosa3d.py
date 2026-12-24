@@ -11,7 +11,6 @@ from catalog.datasheets.readers.rosa3d import (
     ON_EDGE,
     OTHER_TEST,
     OUT_OF_STEP,
-    PER_METRE,
     SECOND_NUMBER,
     TWO_TEMPERATURES,
     read_rosa3d,
@@ -122,12 +121,12 @@ class TestARosa3dSheet:
             "tensile_modulus:Z": 2475,
             "tensile_strength:XY": 39,
             "tensile_strength:Z": 24,
+            # Per metre of notch, as the sheet gives it.
+            "izod_impact_strength_notched:XY": 160,
+            "izod_impact_strength_notched:Z": 109,
         }
         assert made(PROSPEED) == {}
         assert why_held(PROSPEED)["Tensile modulus YX axis | 2444 | MPa | ASTM D638"] == ON_EDGE
-        assert why_held(PROSPEED)["Izod impact strength (notched) XY axis | 160 | J/m | ASTM D256 (amorphous)"] == (
-            PER_METRE
-        )
 
     def test_passes_over_a_modulus_at_yield_and_a_row_whose_standard_is_another_tests(self) -> None:
         assert results(PCTG) == {"tensile_strength:None": 25, "elongation_at_break:None": 8}
@@ -182,7 +181,7 @@ class TestARosa3dPageReadAsASheet:
         record = read_fetched(TARGET, READERS[BRAND], None, "2026-12-19", data)
         assert isinstance(record, dict)
         assert record["sheet"]["sha256"] == fingerprint(data)
-        assert len(record["measurements"]) == 4
+        assert len(record["measurements"]) == 6
 
     def test_a_pdf_on_rosa3ds_own_website_is_held_back(self) -> None:
         assert read_fetched(TARGET, READERS[BRAND], None, "2026-12-19", b"%PDF-1.7") == (

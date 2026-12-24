@@ -649,6 +649,11 @@ with no `value` but its `low` and `high`; a bound, such as "< 0.3 %" or "> 124.8
 `approximate`. A row is left out, under `unparsed`, when it is not one of these: a value without a
 unit, two values the row does not tell apart, or a repeated row. Nothing is guessed.
 
+**Impact strength.** A result is in kJ/m². An Izod result a sheet gives per metre of notch, as ASTM D256
+does, is kept in J/m, since kJ/m² cannot be told from it without the width of the piece; when a sheet gives
+both, the one in kJ/m² is kept. A result below freezing is held back: its property does not say how cold it
+was, so it would be read as the one at room temperature.
+
 **Every value is checked, not by a person.** `src/catalog/datasheets/checks.py` runs on every value as it is read,
 and again in CI on every pull request (`uv run catalog-verify path/to/ofdb/all.json`), against the
 sheet as it was read: the copy CI keeps under the record's `sha256`, a PDF's or a store page's, or
@@ -741,7 +746,7 @@ are kept too, labelled `moulded`, `annealed` or not said, rather than left out.
 | 3DJAKE | `src/catalog/datasheets/readers/threedjake.py` | "Technical Data Sheet" 1.0 to 2.0; results from pieces only on the three sheets that say "Printed, non-injection molded"; decimals written "39,928 MPa" |
 | Devil Design | `src/catalog/datasheets/readers/devil_design.py` | its "Product card"; no card says how its pieces were made, so only density and glass transition are kept, with the nozzle and bed temperatures |
 | Protopasta | `src/catalog/datasheets/readers/protopasta.py` | "Technical Data Sheet Rev. 1", whose density, glass transition and melting point are each "approx." and so not kept, nor its print settings, which are one printer's profile's; and its conductive and static dissipative filaments' sheets, only print settings |
-| Fillamentum | `src/catalog/datasheets/readers/fillamentum.py` | "Technical Data Sheet" of 03012019; no sheet says how its pieces were made, so only density, melt flow and glass transition are kept, with the nozzle, bed and drying temperatures |
+| Fillamentum | `src/catalog/datasheets/readers/fillamentum.py` | "Technical Data Sheet" of 03012019; no sheet says how its pieces were made; tensile strength told apart at yield and at break; the nozzle, bed and drying temperatures |
 | Francofil | `src/catalog/datasheets/readers/francofil.py` | "Données techniques - Technical Data Sheet", in French and English, rows in either order; results from pieces on the sheets that list "specimen printing settings"; "tensile strenght" as tensile strength |
 | 3D Fuel | `src/catalog/datasheets/readers/threedfuel.py` | Tough Pro PLA+'s columns per orientation, "XY Axis" as X-Y and "ZX Axis" as Z (ISO/ASTM 52921), not "YX" nor annealed pieces; Standard PLA's table, whose pieces were printed; Pro PCTG's and Pro PETG's, from moulded and printed pieces without saying which, so only their density and glass transition |
 | NinjaTek | `src/catalog/datasheets/readers/ninjatek.py` | "Technical Specifications"; each row's metric result, not its imperial one; results from pieces on the sheets that say "All printed specimens" |
@@ -759,7 +764,7 @@ are kept too, labelled `moulded`, `annealed` or not said, rather than left out.
 | ELEGOO | `src/catalog/datasheets/readers/elegoo.py` | its store pages' "Specifications" (no data sheets); results that name their direction, X-Y or Z, as printed, so no Vicat or heat deflection; drying "50 ± 5 °C for 8h" as 50 °C for 8 hours; the smallest nozzle from "≥ 0.2 mm" |
 | Amolen | `src/catalog/datasheets/readers/amolen.py` | its store pages' "Specifications" tabs (no data sheets): print settings, physical properties and "Mechanical Properties (XY Axis Values)", from pieces its "Testing Conditions Note" says were printed, each mechanical result quoting its tab for the direction; drying "65 ± 5 °C for 6–8 hours" as 65 °C for 6 hours; an "about" value, "~ 1.01 g/cm³", is listed, not kept |
 | NOVTAU | `src/catalog/datasheets/readers/novtau.py` | "TECHNICAL DATA SHEET" Rev. 1.0, one page a filament, found on its own website (`targets/novtau.json`): nozzle and bed temperatures, print speed and drying, its lowest temperature and fewest hours; most publish no results ("test data on request"), and PETG Basic's rows, both directions each a range and its average, are listed, not read |
-| ROSA3D | `src/catalog/datasheets/readers/rosa3d.py` | its sheets' pages, as their Astro properties (`targets/rosa3d-filaments.json`): nozzle, bed and fan settings, drying "50/4" as 50 °C for 4 hours, and rows in Polish and English with decimal commas, which mostly do not say how their pieces were made; "XY axis" and "ZX axis" rows as printed X-Y and Z. Passed over: YX rows, impact strengths below 23 °C or in J/m, results at one of two print temperatures, a label and standard of different tests, "Tensile modulus at Yield", a bare "Tensile Strain", and rows out of step |
+| ROSA3D | `src/catalog/datasheets/readers/rosa3d.py` | its sheets' pages, as their Astro properties (`targets/rosa3d-filaments.json`): nozzle, bed and fan settings, drying "50/4" as 50 °C for 4 hours, and rows in Polish and English with decimal commas, which mostly do not say how their pieces were made; "XY axis" and "ZX axis" rows as printed X-Y and Z. Passed over: YX rows, impact strengths below 23 °C, results at one of two print temperatures, a label and standard of different tests, "Tensile modulus at Yield", a bare "Tensile Strain", and rows out of step |
 | AURAPOL | `src/catalog/datasheets/readers/aurapol.py` | "DATA SHEET", shared on Google Drive (fetched from Drive's download address): its rows, with heat deflection loads in kilograms-force, "(4.6 kg)" and "(18.6 kg)", and its printing properties; ASA's sheet, untitled, takes the material its description names; ABS's, titled "ASA", is held back |
 
 Some makers publish sheets that are pictures of text, with no text layer: 19 of Fiberlogy's 31,

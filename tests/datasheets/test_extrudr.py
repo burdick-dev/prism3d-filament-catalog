@@ -78,7 +78,9 @@ class TestItsResults:
         assert made(PETG)["Flexural strength ISO 178 MPa 68"] is None
         assert set(made(PC_PBT).values()) == {"moulded"}
         assert unprinted(PC_PBT)["heat_deflection_18"] == (85, "moulded")
-        assert PETG["excluded"] == PC_PBT["excluded"] == []
+        assert PETG["excluded"] == []
+        # An impact strength below freezing is not the one at room temperature.
+        assert PC_PBT["excluded"] == ["Charpy notched (-30°C) ISO 179-1eA kJ/m² 40"]
         assert PETG["specimen"] is None
 
     def test_reads_a_degree_sign_typed_as_a_letter(self) -> None:

@@ -90,7 +90,7 @@ _ROWS = {
     NOT_EXACT: Cause("reader", "not-one-result", "rows that are not one result"),
 }
 
-#: A unit the row reader does not take is reader work only when it converts to the catalog's: J/m,
+#: A unit the row reader does not take is reader work only when it converts to the catalog's:
 #: kg·cm/cm and cm³/10 min measure something else.
 CONVERTIBLE = Cause("reader", "psi", "results in psi")
 _psi = re.compile(r"\bk?psi\b", re.IGNORECASE)
@@ -99,7 +99,9 @@ _psi = re.compile(r"\bk?psi\b", re.IGNORECASE)
 _BEFORE_CAUSES = "not one result: "
 #: The shared row reader takes such a value's quote, which does not say its maker's reader would.
 NOT_KNOWN = "held back before its cause was kept, and not known until its sheet is read again"
-#: A sheet's own unit for a property the catalog keeps in another: right, and nothing to act on.
+#: How :data:`catalog.datasheets.rows.UNREAD_UNIT` starts, whatever units it goes on to name.
+_UNREAD_UNIT = "its unit is one the row reader does not take"
+#: A result held back before the catalog kept J/m too: nothing to act on, as its sheet's next check reads it.
 _other_unit = re.compile(r"izod_\w+ should be in kJ/m2, not J/m")
 #: What a whole sheet's reason ends with when its filament keeps a record (catalog.storage.sheet_errata).
 _kept = re.compile(r"; the values read from \S+ on \S+ are kept$")
@@ -185,7 +187,7 @@ def cause_of(kind: str, reason: str, quote: str | None = None) -> Cause | None:
         return next((cause for start, cause in _SHEETS.items() if reason.startswith(start)), None)
     if kind in ("failed_check", "doubted"):
         return None if _other_unit.fullmatch(reason) else SUSPECT
-    if reason == row_reader.UNREAD_UNIT:
+    if reason.startswith(_UNREAD_UNIT):
         return CONVERTIBLE if _psi.search(quote or "") else None
     return _ROWS.get(reason)
 
