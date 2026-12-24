@@ -10,7 +10,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 A filament with no color is not published, as a spool is matched to a color. It is published once a source lists one, so what is listed here is for that source: colors to add, or an entry to rename or merge.
 
-1434 values held back from 399 filaments' sheets: 50 failed a check, 14 doubted by its reader, 1370 excluded by a rule. 62 sheets held back whole, and 2 not fetched or read. 133 filaments with no colors.
+1437 values held back from 399 filaments' sheets: 50 failed a check, 14 doubted by its reader, 1373 excluded by a rule. 62 sheets held back whole, and 2 not fetched or read. 133 filaments with no colors.
 
 ## Summary
 
@@ -55,6 +55,7 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | N MPa is outside N to N | `failed_check` | 3 | 3 |
 | a property should be in g/10 min, not g/cm³ | `failed_check` | 3 | 2 |
 | a tensile modulus at yield, whose value is a stress | `excluded_by_rule` | 3 | 1 |
+| an impact strength below freezing, where the catalog keeps the one at room temperature | `excluded_by_rule` | 3 | 2 |
 | N MPa is above any unfilled TPU's modulus, and nothing says it is filled | `failed_check` | 2 | 2 |
 | a heat deflection whose row does not give a load the catalog keeps, N or N MPa | `excluded_by_rule` | 2 | 1 |
 | ± N is larger than the value | `failed_check` | 2 | 2 |
@@ -99,13 +100,13 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | [ELEGOO](#elegoo) | 0 | 0 | 0 | 0 | 1 | 0 | 4 |
 | [Eryone](#eryone) | 86 | 6 | 0 | 80 | 1 | 0 | 0 |
 | [eSUN](#esun) | 42 | 2 | 0 | 40 | 0 | 0 | 1 |
-| [extrudr](#extrudr) | 36 | 3 | 0 | 33 | 0 | 0 | 0 |
+| [extrudr](#extrudr) | 38 | 3 | 0 | 35 | 0 | 0 | 0 |
 | [Fiberlogy](#fiberlogy) | 26 | 3 | 0 | 23 | 0 | 0 | 0 |
 | [Fiberon](#fiberon) | 68 | 0 | 0 | 68 | 0 | 0 | 1 |
 | [FiberThree](#fiberthree) | 33 | 0 | 0 | 33 | 0 | 2 | 9 |
 | [Filamentive](#filamentive) | 5 | 1 | 0 | 4 | 1 | 0 | 0 |
 | [Filamentworld](#filamentworld) | 5 | 1 | 0 | 4 | 1 | 0 | 0 |
-| [Fillamentum](#fillamentum) | 28 | 0 | 0 | 28 | 0 | 0 | 0 |
+| [Fillamentum](#fillamentum) | 29 | 0 | 0 | 29 | 0 | 0 | 0 |
 | [FLASHFORGE](#flashforge) | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | [FormFutura](#formfutura) | 203 | 6 | 0 | 197 | 0 | 0 | 3 |
 | [Francofil](#francofil) | 0 | 0 | 0 | 0 | 1 | 0 | 1 |
@@ -1016,6 +1017,7 @@ From <https://s3.extrudr.com/extrudr-media/datasheets/tds/tds-en/durapro-abs-TDS
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | melt\_flow\_rate | — | 21 g/cm³ | `failed_check` | melt\_flow\_rate should be in g/10 min, not g/cm³ | MFR ASTM D1238 g/cm³ 21 |
+| impact\_strength | — | 90 kJ/m2 | `excluded_by_rule` | an impact strength below freezing, where the catalog keeps the one at room temperature | Unnotched impact strength ASTM D256 kj/m² 90 / -30°C |
 
 #### DuraPro ASA
 
@@ -1024,6 +1026,7 @@ From <https://s3.extrudr.com/extrudr-media/datasheets/tds/tds-en/durapro-asa-TDS
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | melt\_flow\_rate | — | 20 g/cm³ | `failed_check` | melt\_flow\_rate should be in g/10 min, not g/cm³ | MFR ASTM D1238 g/cm³ 20 |
+| impact\_strength | — | 29 kJ/m2 | `excluded_by_rule` | an impact strength below freezing, where the catalog keeps the one at room temperature | Unnotched impact strength ASTM D256 kj/m² 29 @ -30°C |
 
 #### DuraPro ASA GF
 
@@ -1566,6 +1569,7 @@ From <https://fillamentum.com/wp-content/uploads/2020/10/Technical-Data-Sheet_HI
 | izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Izod impact strength 180 J/m ASTM D256-A 23 °C, notched |
 | impact\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Charpy impact strength \| no break ISO 179-1eU 23 °C, unnotched |
 | vicat\_softening | — | 98 °C | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Vicat softening temperature \| 98 °C ISO 306 120 °C/h, 10 N |
+| impact\_strength | — | 130 kJ/m2 | `excluded_by_rule` | an impact strength below freezing, where the catalog keeps the one at room temperature | Charpy impact strength \| 130 kJ/m2 ISO 179-1eU -30 °C, unnotched |
 
 #### PLA Crystal Clear
 
