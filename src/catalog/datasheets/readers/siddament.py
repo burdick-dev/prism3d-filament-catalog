@@ -76,6 +76,12 @@ def read_siddament(text: str) -> Reading | None:
         return _read_rev2(lines)
     if (plain := _plain.fullmatch(lines[0])) is not None:
         return _read_plain(plain["name"], lines)
+    return _read_titled(lines, text)
+
+
+def _read_titled(lines: list[str], text: str) -> Reading | None:
+    """A sheet of the first range, V2's V1.0 or the Nature3D ASA-CF's: the maker, the kind of sheet and
+    the product on its first three lines."""
     if len(lines) < 3 or not _maker.fullmatch(lines[0]) or not _kind.fullmatch(lines[1]):
         return None
     rows = _rows_of(lines, _headers, _table_end)
