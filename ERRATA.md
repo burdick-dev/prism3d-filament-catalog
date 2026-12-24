@@ -10,7 +10,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 A filament with no color is not published, as a spool is matched to a color. It is published once a source lists one, so what is listed here is for that source: colors to add, or an entry to rename or merge.
 
-1437 values held back from 399 filaments' sheets: 50 failed a check, 14 doubted by its reader, 1373 excluded by a rule. 62 sheets held back whole, and 2 not fetched or read. 133 filaments with no colors.
+1454 values held back from 403 filaments' sheets: 67 failed a check, 14 doubted by its reader, 1373 excluded by a rule. 62 sheets held back whole, and 2 not fetched or read. 134 filaments with no colors.
 
 ## Summary
 
@@ -41,10 +41,12 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | from the sheet's (Other filament) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
 | from the sheet's (Transparent) table, which may be another product's | `excluded_by_rule` | 11 | 1 |
 | a property should be in kJ/m2, not J/m | `failed_check` | 10 | 5 |
+| the Open Filament Database gives N MPa | `failed_check` | 9 | 1 |
 | printed on edge (X,Z-axis): the flat pieces' result is kept as X-Y | `excluded_by_rule` | 8 | 1 |
 | a property should be in %, not MPa | `failed_check` | 7 | 3 |
 | an impact strength at a low temperature, which the catalog has no place for | `excluded_by_rule` | 7 | 2 |
 | from the sheet's (Wet Status) table: the dry results are read | `excluded_by_rule` | 7 | 1 |
+| the quote cannot be taken apart into one result, its unit and its test conditions | `failed_check` | 7 | 2 |
 | "Maximum force", the flexural strength only by the table it is in | `excluded_by_rule` | 6 | 1 |
 | its label names one test and its standard another | `excluded_by_rule` | 6 | 1 |
 | both directions, each a range and its average, in one row: not read | `excluded_by_rule` | 5 | 1 |
@@ -72,6 +74,7 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | dropped with the rest of its print speed setting: N is outside N to N | `failed_check` | 1 | 1 |
 | from annealed pieces, in columns whose numbers its reader cannot tell apart | `excluded_by_rule` | 1 | 1 |
 | its unit or standard cell names a property: the sheet's cells are out of step | `excluded_by_rule` | 1 | 1 |
+| the Open Filament Database gives N % | `failed_check` | 1 | 1 |
 | the unnotched result beside the notched one: only the notched result is read | `excluded_by_rule` | 1 | 1 |
 
 ### By maker
@@ -100,15 +103,15 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | [ELEGOO](#elegoo) | 0 | 0 | 0 | 0 | 1 | 0 | 4 |
 | [Eryone](#eryone) | 86 | 6 | 0 | 80 | 1 | 0 | 0 |
 | [eSUN](#esun) | 42 | 2 | 0 | 40 | 0 | 0 | 1 |
-| [extrudr](#extrudr) | 38 | 3 | 0 | 35 | 0 | 0 | 0 |
-| [Fiberlogy](#fiberlogy) | 26 | 3 | 0 | 23 | 0 | 0 | 0 |
+| [extrudr](#extrudr) | 44 | 9 | 0 | 35 | 0 | 0 | 0 |
+| [Fiberlogy](#fiberlogy) | 36 | 13 | 0 | 23 | 0 | 0 | 0 |
 | [Fiberon](#fiberon) | 68 | 0 | 0 | 68 | 0 | 0 | 1 |
 | [FiberThree](#fiberthree) | 33 | 0 | 0 | 33 | 0 | 2 | 9 |
 | [Filamentive](#filamentive) | 5 | 1 | 0 | 4 | 1 | 0 | 0 |
 | [Filamentworld](#filamentworld) | 5 | 1 | 0 | 4 | 1 | 0 | 0 |
 | [Fillamentum](#fillamentum) | 29 | 0 | 0 | 29 | 0 | 0 | 0 |
 | [FLASHFORGE](#flashforge) | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
-| [FormFutura](#formfutura) | 203 | 6 | 0 | 197 | 0 | 0 | 3 |
+| [FormFutura](#formfutura) | 204 | 7 | 0 | 197 | 0 | 0 | 3 |
 | [Francofil](#francofil) | 0 | 0 | 0 | 0 | 1 | 0 | 1 |
 | [Hobby Lobby](#hobby-lobby) | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | [iBOSS 3D](#iboss-3d) | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
@@ -142,6 +145,7 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | [Prusament](#prusament) | 135 | 1 | 0 | 134 | 0 | 0 | 1 |
 | [Push Plastic](#push-plastic) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | [Recreus](#recreus) | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
+| [REDLINE Filament](#redline-filament) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | [ROSA3D Filaments](#rosa3d-filaments) | 56 | 3 | 0 | 53 | 0 | 0 | 3 |
 | [SainSmart](#sainsmart) | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 | [Sakata 3D](#sakata-3d) | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
@@ -1048,6 +1052,7 @@ From <https://s3.extrudr.com/extrudr-media/datasheets/tds/tds-en/durapro-pa12-cf
 | impact\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Charpy Unnotched Impact Strength (+23°C) ISO 179/1eU No Break (NB) |
 | impact\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Charpy Unnotched Impact Strength (-30°C) ISO 179/1eU No Break (NB) |
 | vicat\_softening | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Vicat Softening Temperature ISO 306/B50 °C 145 |
+| elongation\_at\_break | — | 4 % | `failed_check` | the quote cannot be taken apart into one result, its unit and its test conditions | Tensile Elongation (Indentation Depth) ISO 527-2 % 4 |
 
 #### DuraPro PA12
 
@@ -1061,6 +1066,7 @@ From <https://s3.extrudr.com/extrudr-media/datasheets/tds/tds-en/durapro-pa12-TD
 | impact\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Charpy Unnotched Impact Strength (+23°C) ISO 179/1eU No Break (NB) |
 | impact\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Charpy Unnotched Impact Strength (-30°C) ISO 179/1eU No Break (NB) |
 | vicat\_softening | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Vicat Softening Temperature ISO 306/B50 °C 142 |
+| elongation\_at\_break | — | 5 % | `failed_check` | the quote cannot be taken apart into one result, its unit and its test conditions | Tensile Elongation (Indentation Depth) ISO 527-2 % 5.0 |
 
 #### DuraPro PBT PC
 
@@ -1116,6 +1122,15 @@ From <https://s3.extrudr.com/extrudr-media/datasheets/tds/tds-en/greentec-TDS-en
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | elongation\_at\_break | — | 14 % | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Nominal elongation at break ISO 527-2 % 14 |
+| elongation\_at\_break | — | 3 % | `failed_check` | the quote cannot be taken apart into one result, its unit and its test conditions | Elongation at strenght ISO 527 % 3 |
+
+#### GreenTEC Pro
+
+From <https://s3.extrudr.com/extrudr-media/datasheets/tds/tds-en/greentec-pro-TDS-en.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| elongation\_at\_break | — | 2.8 % | `failed_check` | the quote cannot be taken apart into one result, its unit and its test conditions | Elongation at strenght ISO 527 % 2.8 |
 
 #### PETG
 
@@ -1125,6 +1140,7 @@ From <https://s3.extrudr.com/extrudr-media/datasheets/tds/tds-en/petg-TDS-en.pdf
 |---|---|---|---|---|---|
 | elongation\_at\_break | — | 28 % | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Nominal elongation at break ISO 527-2 % 28 |
 | impact\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Unnotched impact strength ISO 180 kj/m² no break |
+| elongation\_at\_break | — | 4 % | `failed_check` | the quote cannot be taken apart into one result, its unit and its test conditions | Elongation at strength ISO 527 % 4 |
 
 #### PLA NX2 Matt
 
@@ -1134,6 +1150,7 @@ From <https://s3.extrudr.com/extrudr-media/datasheets/tds/tds-en/pla-nx2-matt-TD
 |---|---|---|---|---|---|
 | elongation\_at\_break | — | 19 % | `excluded_by_rule` | repeated: the sheet's first result for it is kept | Nominal elongation at break ISO 527-2 % 19 |
 | impact\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Unnotched impact strength ISO 179/1eU kj/m² no break |
+| elongation\_at\_break | — | 4 % | `failed_check` | the quote cannot be taken apart into one result, its unit and its test conditions | Elongation at strength ISO 527 % 4 |
 
 ### Fiberlogy
 
@@ -1144,6 +1161,16 @@ From <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_PEI9085_TDS.pdf> (`mak
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | vicat\_softening | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Vicat Softening Temperature ISO 306 °C 173 FAA Flammability FAR 25.853 - \<5 |
+
+#### ABS
+
+From <https://fiberlogy.com/app/uploads/2026/07/FIBERLOGY_ABS_TDS.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | — | 2305 MPa | `failed_check` | the Open Filament Database gives 2300 MPa | Tensile Modulus ISO 527 MPa 2305 |
+| flexural\_strength | — | 52.6 MPa | `failed_check` | the Open Filament Database gives 68 MPa | Flexular Strength ISO 178 MPa 52,6 |
+| flexural\_modulus | — | 1914 MPa | `failed_check` | the Open Filament Database gives 2300 MPa | Flexular Modulus ISO 178 MPa 1914 |
 
 #### Impact PLA
 
@@ -1161,6 +1188,7 @@ From <https://fiberlogy.com/app/uploads/2026/08/FIBERLOGY_MATTE-PETG_TDS.pdf> (`
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | tensile\_strength\_yield | — | 519 MPa | `failed_check` | 519 MPa is outside 1 to 250 | Tensile Strength @ Yield ISO 527 MPa 519 |
+| flexural\_strength | — | 80.5 MPa | `failed_check` | the Open Filament Database gives 45 MPa | Flexular Strength ISO 178 MPa 80,5 |
 
 #### Nylon PA12+GF15
 
@@ -1170,6 +1198,16 @@ From <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_NYLONPA12GF15_TDS.pdf>
 |---|---|---|---|---|---|
 | — | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Specific Volume Resistivity � Ohm:-cm 1015 |
 | — | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Specific Surface Resistivity � Ohm � |
+
+#### PETG CF
+
+From <https://fiberlogy.com/app/uploads/2026/08/FIBERLOGY_PETGCF_TDS.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_strength | — | 54.4 MPa | `failed_check` | the Open Filament Database gives 105 MPa | Tensile Strength @ Break ISO 527 MPa 54,4 |
+| tensile\_modulus | — | 5316 MPa | `failed_check` | the Open Filament Database gives 9000 MPa | Tensile Modulus ISO 527 MPa 5316 |
+| elongation\_at\_break | — | 3.1 % | `failed_check` | the Open Filament Database gives 4 % | Elongation @ Break ISO 527 % 3,1 |
 
 #### PLA FiberWood
 
@@ -1210,6 +1248,16 @@ From <https://fiberlogy.com/app/uploads/2026/05/FIBERLOGY_RPLA_TDS.pdf> (`maker`
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | izod\_impact\_strength\_notched | — | 16 J/m | `failed_check` | izod\_impact\_strength\_notched should be in kJ/m2, not J/m | Izod Impact Strength (Notched) @ 23°C ASTM D256 J/m 16 |
+
+#### Refill ABS
+
+From <https://fiberlogy.com/app/uploads/2026/07/FIBERLOGY_ABS_TDS.pdf> (`maker`).
+
+| Property | Direction | Value | Kind | Why | Quote |
+|---|---|---|---|---|---|
+| tensile\_modulus | — | 2305 MPa | `failed_check` | the Open Filament Database gives 2300 MPa | Tensile Modulus ISO 527 MPa 2305 |
+| flexural\_strength | — | 52.6 MPa | `failed_check` | the Open Filament Database gives 68 MPa | Flexular Strength ISO 178 MPa 52,6 |
+| flexural\_modulus | — | 1914 MPa | `failed_check` | the Open Filament Database gives 2300 MPa | Flexular Modulus ISO 178 MPa 1914 |
 
 #### Refill R ABS
 
@@ -1909,6 +1957,7 @@ From <https://www.formfutura.com/web/content/256553?download=true> (`maker`).
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | impact\_strength | — | — | `excluded_by_rule` | not one result: a value without its unit, or cells the sheet runs together | Impact strength dry ISO 179 1eU 80x10x4mm kJ/m² 47 |
+| elongation\_at\_break | — | 1 % | `failed_check` | the quote cannot be taken apart into one result, its unit and its test conditions | Elongation @Fmax. dry, @50 mm/min ISO 527 ISO 3167 A % 1 |
 
 #### LUVOCOM 3F PAHT CF 9891
 
@@ -4969,6 +5018,12 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 |---|---|---|---|
 | PP | PP | `ofdb` | its brand has 2 other PP filaments with colors: it may repeat one |
 | TPE | TPE | `ofdb` | its brand has 1 other TPE filament with colors: it may repeat one |
+
+### REDLINE Filament
+
+| Filament | Material | Listed by | Look at |
+|---|---|---|---|
+| PET-G Filament ROT | PETG | `ofdb` | its colors are missing |
 
 ### ROSA3D Filaments
 
