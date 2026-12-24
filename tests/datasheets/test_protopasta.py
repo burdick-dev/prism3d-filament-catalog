@@ -1,6 +1,6 @@
 import pytest
 
-from catalog.datasheets.checks import check
+from catalog.datasheets.checks import ONE_PROFILE, check, hold_back
 from catalog.datasheets.readers.protopasta import APPROXIMATE, read_protopasta
 from catalog.datasheets.record import Reading
 from tests.helpers import fixture, record_of
@@ -27,7 +27,30 @@ class TestAProtopastaSheetWithAProfile:
         assert reading["nozzle"] == {"min": nozzle, "max": nozzle}
         assert reading["bed"] == {"min": 60, "max": 60}
         assert reading["print_speed"] == {"min": speed[0], "max": speed[1]}
-        assert check(record_of(reading, "Protopasta"), fixture(f"protopasta-{name}.txt")) == []
+
+    def test_has_its_settings_held_back_as_one_printers_profile(self) -> None:
+        text = fixture("protopasta-iron.txt")
+        record = record_of(read("iron"), "Protopasta")
+        problems = check(record, text)
+        assert [(each.field, each.value) for each in problems] == [
+            ("nozzle", 192),
+            ("bed", 60),
+            ("print_speed", 20),
+            ("print_speed", 30),
+        ]
+        held = hold_back(record, problems)
+        assert (held["nozzle"], held["bed"], held["print_speed"]) == (None, None, None)
+        kept = [each for each in held["held_back"] if each["reason"] == ONE_PROFILE]
+        assert [(each["property"], each["value"], each["unit"], each["kind"]) for each in kept] == [
+            ("nozzle", 192, "°C", "excluded_by_rule"),
+            ("bed", 60, "°C", "excluded_by_rule"),
+            ("print_speed", 20, "mm/s", "excluded_by_rule"),
+            ("print_speed", 30, "mm/s", "excluded_by_rule"),
+        ]
+        # Held back once, it passes, and a sheet that does not say so keeps its settings.
+        assert check(held, text) == []
+        assert check(record, text.replace("(Based on Ultimaker s5 .15mm Profile)", "")) == []
+        assert check(record, None) == []
 
     def test_leaves_out_what_it_gives_as_approximate(self) -> None:
         reading = read("iron")

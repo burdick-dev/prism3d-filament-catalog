@@ -27,6 +27,9 @@ up, fails them.
 6. What the filament is made of is in a Composition row of the sheet that names that material
    (catalog.datasheets.composition): on one line of its text, or in a row its layout rebuilds.
    Prusament's "Chemical Name" row is its Composition row.
+7. A print setting is the maker's for the filament, not one printer's: a sheet that says its settings
+   are "(Based on Ultimaker s5 .15mm Profile)" gives one slow profile's, as Protopasta's Rev. 1 sheets
+   do, such as 206 °C where its table of today's settings says 220 to 240 °C.
 
 A value that fails is held back, never published. Without the sheet's text, check 1 cannot run: the
 quotes are then unchecked, which :func:`verdict` reports apart from a pass.
@@ -169,6 +172,12 @@ TEMPERATURE_SLACK = 2.0
 
 #: Why check 5 holds back a result whose sheet's statement of how its pieces were printed its reader doubts.
 DOUBTED = "it depends on its test piece, and its reader doubts how the sheet says they were printed"
+
+#: A sheet's word that its print settings are one printer's profile, as Protopasta's "(Based on
+#: Ultimaker s5 .15mm Profile)".
+_one_profile = re.compile(r"\(Based on [^()\n]{1,60} Profile\)")
+#: Why check 7 holds back a setting.
+ONE_PROFILE = "the sheet gives it for one printer's profile, not as the maker's setting for the filament"
 
 #: The sha256 of no bytes at all.
 _empty_file = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -415,6 +424,20 @@ def _setting_problems(record: DatasheetRecord) -> list[Problem]:
     return problems
 
 
+def _profile_problems(record: DatasheetRecord, text: str | None) -> list[Problem]:
+    """Check 7: each setting of a sheet that gives them for one printer's profile. Without the text, unchecked."""
+    if text is None or not _one_profile.search(text):
+        return []
+    ranges = (("nozzle", record["nozzle"]), ("bed", record["bed"]), ("print_speed", record["print_speed"]))
+    return [
+        Problem(field, None, ONE_PROFILE, "excluded_by_rule", value)
+        for field, given in ranges
+        if given is not None
+        for value in dict.fromkeys((given["min"], given["max"]))
+        if value is not None
+    ]
+
+
 def _disagreement(result: Measurement, ofdb: OfdbFilament | None) -> str | None:
     """Check 4: the database's result for the same property and direction, when it differs."""
     value = result["value"]
@@ -562,7 +585,7 @@ def check(
     def in_sheet(quote: str) -> bool:
         return sheet is None or all(_squeeze(part) in sheet for part in re.split(r"; | \| ", quote))
 
-    problems = _setting_problems(record)
+    problems = _setting_problems(record) + _profile_problems(record, text)
     specimen = record["specimen"]
     specimen_printed, doubted, moulded = _specimen_state(record, text, doubts)
     filled = _filled(record, text, ofdb)
