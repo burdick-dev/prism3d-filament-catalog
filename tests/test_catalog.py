@@ -198,6 +198,7 @@ def test_the_published_sqlite_copy_has_exactly_the_published_schema(path: str) -
 
 def test_the_sqlite_copy_exports_columns_in_published_order_not_storage_order(path: str, tmp_path: Path) -> None:
     copy = str(tmp_path / "copy.sqlite")
+    collect_ofdb(ofdb(VARIANTS[:1]), "2026-12-11", path)
     with closing(open_catalog(path)) as db:
         db.execute("drop table brands")
         db.execute("create table brands(name text not null, origin text, missing_since text, id text primary key)")

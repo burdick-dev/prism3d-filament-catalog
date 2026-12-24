@@ -9,6 +9,9 @@
 - ``context.jsonld``: the ``@context`` every line names (catalog.export.jsonld)
 - ``manifest.json``: the version, the license, each source's credit, and each file's sha256
 
+A filament with no color is in none of them, nor is a brand left with no filament
+(catalog.export.colorless).
+
 Every gzip is written the same way each time, so the same commit and version give the same bytes.
 """
 
@@ -22,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from catalog.export import jsonld
+from catalog.export.colorless import PUBLISHED_FILAMENTS, PUBLISHED_ROWS
 from catalog.jsontext import dumps, loads
 from catalog.sources import RETIRED, attribution
 from catalog.storage import plain
@@ -116,7 +120,8 @@ def check_retired(db: Connection) -> None:
 
 def plain_copy(db: Connection, path: str) -> None:
     """Writes a plain SQLite file at ``path`` with exactly the published schema (``SCHEMA``), holding
-    the rows of catalog.db's published tables. catalog.db's own definitions are not copied: how a
+    the rows of catalog.db's published tables, but those of filaments with no color
+    (catalog.export.colorless). catalog.db's own definitions are not copied: how a
     table was created or migrated there does not change what Prism3D reads. A published table whose
     columns in catalog.db differ from the published ones, by name or declared type, is refused, so a
     schema change is made here on purpose, with Prism3D's, rather than reaching it by accident."""
@@ -134,7 +139,7 @@ def plain_copy(db: Connection, path: str) -> None:
             )
         columns = [column for column, _ in published]
         quoted = ", ".join(f'"{column}"' for column in columns)
-        cursor = db.execute(f'select {quoted} from "{name}"')
+        cursor = db.execute(f'select {quoted} from "{name}" where {PUBLISHED_ROWS.get(name, "true")}')
         # The SELECT already puts values in published order; the writer only needs positional rows.
         cursor.row_factory = None
         tables.append(
@@ -211,14 +216,15 @@ def _results_by_filament(db: Connection) -> dict[str, list[dict[str, Any]]]:
 
 
 def _filaments_by_brand(db: Connection, aliases: dict[str, list[str]]) -> dict[str, list[dict[str, Any]]]:
-    """Each brand's filaments as JSON-LD, each with its colors, results and data sheets."""
+    """Each brand's published filaments as JSON-LD, each with its colors, results and data sheets."""
     sheets = _sheets_by_filament(db)
     colors = _colors_by_filament(db, aliases)
     results = _results_by_filament(db)
     filaments: dict[str, list[dict[str, Any]]] = {}
     for row in rows(
         db,
-        """select f.*, b.name brand_name from filaments f join brands b on b.id = f.brand_id order by f.id""",
+        f"""select f.*, b.name brand_name from filaments f join brands b on b.id = f.brand_id
+            where f.id in ({PUBLISHED_FILAMENTS}) order by f.id""",
     ):
         key = str(row["id"])
         filaments.setdefault(str(row["brand_id"]), []).append(
@@ -242,7 +248,8 @@ def _manifest(db: Connection, version: str, files: dict[str, str]) -> dict[str, 
 
 
 def write(db: Connection, out: str, version: str) -> dict[str, str]:
-    """Writes every file from ``db``, which reads one commit throughout."""
+    """Writes every file from ``db``, which reads one commit throughout. In a folder written before, a
+    brand's file goes when the brand is no longer published."""
     root = Path(out)
     root.mkdir(parents=True, exist_ok=True)
     files: dict[str, str] = {}
@@ -269,8 +276,11 @@ def write(db: Connection, out: str, version: str) -> dict[str, str]:
     aliases = _aliases_by_color(db)
     lines("index.jsonl", _index_lines(db, aliases))
     filaments = _filaments_by_brand(db, aliases)
-    for brand in rows(db, "select id from brands order by id"):
+    for brand in rows(db, f"select id from brands where {PUBLISHED_ROWS['brands']} order by id"):
         lines(f"brands/{brand['id']}.jsonl", filaments.get(str(brand["id"]), []))
+    for old in root.glob("brands/*.jsonl.gz"):
+        if f"brands/{old.name}" not in files:
+            old.unlink()
     manifest = _manifest(db, version, files)
     (root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return files
