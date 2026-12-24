@@ -248,7 +248,8 @@ def _manifest(db: Connection, version: str, files: dict[str, str]) -> dict[str, 
 
 
 def write(db: Connection, out: str, version: str) -> dict[str, str]:
-    """Writes every file from ``db``, which reads one commit throughout."""
+    """Writes every file from ``db``, which reads one commit throughout. In a folder written before, a
+    brand's file goes when the brand is no longer published."""
     root = Path(out)
     root.mkdir(parents=True, exist_ok=True)
     files: dict[str, str] = {}
@@ -277,6 +278,9 @@ def write(db: Connection, out: str, version: str) -> dict[str, str]:
     filaments = _filaments_by_brand(db, aliases)
     for brand in rows(db, f"select id from brands where {PUBLISHED_ROWS['brands']} order by id"):
         lines(f"brands/{brand['id']}.jsonl", filaments.get(str(brand["id"]), []))
+    for old in root.glob("brands/*.jsonl.gz"):
+        if f"brands/{old.name}" not in files:
+            old.unlink()
     manifest = _manifest(db, version, files)
     (root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return files

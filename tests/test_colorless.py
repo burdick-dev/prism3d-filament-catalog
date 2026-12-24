@@ -101,6 +101,15 @@ def test_a_filament_with_no_color_is_in_no_published_file_and_stays_in_the_catal
         assert rows(committed.db, "select count(*) n from measurements") == [{"n": 1}]
 
 
+def test_a_brand_no_longer_published_leaves_no_file_in_a_folder_written_before(path: str, tmp_path: Path) -> None:
+    brands = tmp_path / "out" / "brands"
+    brands.mkdir(parents=True)
+    (brands / "bare.jsonl.gz").write_bytes(b"an earlier release's")
+    (brands / "notes.txt").write_text("a person's own", encoding="utf-8")
+    published(path, tmp_path / "out")
+    assert sorted(file.name for file in brands.iterdir()) == ["acme.jsonl.gz", "notes.txt"]
+
+
 def test_it_is_published_whole_once_a_source_lists_a_color(path: str, tmp_path: Path) -> None:
     collect_ofdb({**SNAPSHOT, "variants": [*SNAPSHOT["variants"], SILK_COLOR]}, "2026-12-25", path)
     assert published(path, tmp_path / "out") == {
