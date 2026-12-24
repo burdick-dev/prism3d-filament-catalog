@@ -1,4 +1,4 @@
-"""Prepare an issue report from Semgrep Code and publish new findings from main."""
+"""Prepare an issue report from Semgrep and publish new findings from main."""
 
 import argparse
 import json
@@ -14,11 +14,15 @@ from tempfile import TemporaryDirectory
 from textwrap import indent
 from typing import Self
 
+from scripts.semgrep_supply_chain import SEVERITY_LABELS, Blocking, Dependency, blocking_advisories, dependency_match
+
 SEVERITY = {"ERROR": "high", "HIGH": "high", "CRITICAL": "critical"}
+ISSUE_SEVERITY = r"high|critical|medium|low|unknown"
 LABELS = {
     "semgrep": ("5319e7", "Security finding filed by Semgrep"),
     "high": ("d73a4a", "High-severity issue"),
     "critical": ("b60205", "Critical-severity issue"),
+    **SEVERITY_LABELS,
 }
 BUG = "Bug"
 FINGERPRINT = r"(?:[a-f0-9]{64}|[a-f0-9]{128})_[0-9]+"
@@ -84,6 +88,7 @@ class Finding:
     classes: tuple[str, ...]
     cwe: tuple[str, ...]
     owasp: tuple[str, ...]
+    dependency: Dependency | None = None
 
     @classmethod
     def read(cls, value: object) -> Self:
@@ -91,7 +96,7 @@ class Finding:
         first, last = line_range(fields.get("first"), fields.get("last"))
         return cls(
             checked_text(fields.get("fingerprint"), FINGERPRINT, "Semgrep fingerprint"),
-            checked_text(fields.get("severity"), r"high|critical", "severity"),
+            checked_text(fields.get("severity"), ISSUE_SEVERITY, "severity"),
             checked_text(fields.get("rule"), r"[\w.-]+", "Semgrep rule ID"),
             relative_path(fields.get("path")),
             first,
@@ -101,6 +106,7 @@ class Finding:
             metadata_values(fields.get("classes")),
             metadata_values(fields.get("cwe")),
             metadata_values(fields.get("owasp")),
+            Dependency.parse(fields["dependency"]) if fields.get("dependency") is not None else None,
         )
 
     @property
@@ -109,26 +115,35 @@ class Finding:
 
     def issue(self, repo: str, sha: str, run_id: str, excerpt: str) -> dict[str, object]:
         location = f"line {self.first}" if self.first == self.last else f"lines {self.first}-{self.last}"
+        if self.dependency:
+            subject = f"{self.dependency.package}: {self.dependency.advisory}"
+            location_label = "Lockfile"
+            reference = f"[Semgrep advisory](https://semgrep.dev/orgs/-/supply-chain/advisories?q={self.rule})"
+        else:
+            subject = f"{self.rule} in {self.path}:{self.first}"
+            location_label = "Location"
+            reference = f"[Semgrep rule](https://semgrep.dev/r/{self.rule})"
         details = {
             "Severity": self.severity.title(),
-            "Location": f"{self.path}, {location}",
+            location_label: f"{self.path}, {location}",
             "Scanned commit": sha,
             "Confidence": self.confidence.title(),
             "Vulnerability class": ", ".join(self.classes),
             "CWE": ", ".join(self.cwe),
             "OWASP": ", ".join(self.owasp),
         }
+        if self.dependency:
+            details.update(self.dependency.details())
         sections = ["\n".join(f"- **{key}:** {value.translate(ESCAPE)}" for key, value in details.items() if value)]
         if self.message:
             sections.append(f"### Why Semgrep flagged it\n\n{self.message.translate(ESCAPE)}")
-        if excerpt:
+        if excerpt and not self.dependency:
             sections.append(f"### Matched code\n\n{indent(excerpt, '    ')}")
         sections += [
-            f"[Semgrep rule](https://semgrep.dev/r/{self.rule}) · "
-            f"[Workflow run](https://github.com/{repo}/actions/runs/{run_id})",
+            f"{reference} · [Workflow run](https://github.com/{repo}/actions/runs/{run_id})",
             f"<!-- semgrep-finding: {self.fingerprint} -->",
         ]
-        title = f"[Semgrep {self.severity.title()}] {self.rule} in {self.path}:{self.first}"
+        title = f"[Semgrep {self.severity.title()}] {subject}"
         return {"title": title[:256], "body": "\n\n".join(sections), "type": BUG, "labels": self.labels}
 
 
@@ -142,42 +157,64 @@ def code_finding(extra: dict[str, object], metadata: dict[str, object]) -> bool:
     )
 
 
-def select_findings(report: object) -> list[Finding]:
+def _issue_finding(match: dict[str, object], blocked: Blocking) -> Finding | None:
+    extra = object_fields(match.get("extra"))
+    metadata = object_fields(extra.get("metadata", {}))
+    severity = SEVERITY.get(str(extra.get("severity")))
+    dependency = dependency_match(match, extra, blocked)
+    location: dict[str, object]
+    if dependency:
+        location = {
+            "fingerprint": dependency.details.fingerprint,
+            "severity": dependency.severity,
+            "path": dependency.lockfile,
+            "first": dependency.line,
+            "dependency": asdict(dependency.details),
+        }
+    elif severity and code_finding(extra, metadata):
+        location = {
+            "fingerprint": extra.get("fingerprint"),
+            "severity": severity,
+            "path": match.get("path"),
+            "first": object_fields(match.get("start")).get("line"),
+            "last": object_fields(match.get("end", {})).get("line"),
+        }
+    else:
+        return None
+    return Finding.read(
+        {
+            **location,
+            "rule": match.get("check_id"),
+            "message": extra.get("message"),
+            "confidence": metadata.get("confidence"),
+            "classes": metadata.get("vulnerability_class"),
+            "cwe": metadata.get("cwe"),
+            "owasp": metadata.get("owasp"),
+        }
+    )
+
+
+def select_findings(report: object, rendered: str = "") -> list[Finding]:
+    blocked = blocking_advisories(rendered)
     findings: dict[str, Finding] = {}
     for result in entries(object_fields(report).get("results")):
-        match = object_fields(result)
-        extra = object_fields(match.get("extra"))
-        metadata = object_fields(extra.get("metadata", {}))
-        severity = SEVERITY.get(str(extra.get("severity")))
-        if severity is None or not code_finding(extra, metadata):
-            continue
-        finding = Finding.read(
-            {
-                "fingerprint": extra.get("fingerprint"),
-                "severity": severity,
-                "rule": match.get("check_id"),
-                "path": match.get("path"),
-                "first": object_fields(match.get("start")).get("line"),
-                "last": object_fields(match.get("end", {})).get("line"),
-                "message": extra.get("message"),
-                "confidence": metadata.get("confidence"),
-                "classes": metadata.get("vulnerability_class"),
-                "cwe": metadata.get("cwe"),
-                "owasp": metadata.get("owasp"),
-            }
-        )
-        findings.setdefault(finding.fingerprint, finding)
+        if finding := _issue_finding(object_fields(result), blocked):
+            findings.setdefault(finding.fingerprint, finding)
     return list(findings.values())
 
 
 def scan(report: Path, env: Mapping[str, str]) -> int:
     with TemporaryDirectory() as work:
         raw = Path(work) / "semgrep.json"
-        result = subprocess.run(["semgrep", "ci", "--no-suppress-errors", "--json-output", raw], check=False)
+        rendered = Path(work) / "semgrep.txt"
+        result = subprocess.run(
+            ["semgrep", "ci", "--no-suppress-errors", "--json-output", raw, "--text-output", rendered],
+            check=False,
+        )
         # Preserve Semgrep's exit 1 for blocking findings, but still file those findings.
         if result.returncode not in (0, 1):
             return result.returncode
-        findings = select_findings(json.loads(raw.read_text(encoding="utf-8")))
+        findings = select_findings(json.loads(raw.read_text(encoding="utf-8")), rendered.read_text(encoding="utf-8"))
     if findings:
         report.write_text(json.dumps([asdict(finding) for finding in findings]), encoding="utf-8")
         with Path(env["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as outputs:
@@ -230,6 +267,15 @@ def source_excerpt(sha: str, finding: Finding) -> str:
     return "\n".join(clipped)
 
 
+def create_issue(endpoint: str, finding: Finding, repo: str, sha: str, run_id: str) -> None:
+    excerpt = "" if finding.dependency else source_excerpt(sha, finding)
+    issue = finding.issue(repo, sha, run_id, excerpt)
+    created = object_fields(gh_json([endpoint], issue))
+    returned_type = created.get("type")
+    if not isinstance(returned_type, dict) or returned_type.get("name") != BUG:
+        raise ValueError(f"GitHub created issue #{created.get('number')} without type {BUG}")
+
+
 def publish(report: Path, env: Mapping[str, str]) -> None:
     if not env.get("GH_TOKEN"):
         raise ValueError("missing GitHub issue token")
@@ -246,11 +292,7 @@ def publish(report: Path, env: Mapping[str, str]) -> None:
         return
     ensure_labels(f"repos/{repo}/labels", {label for finding in pending.values() for label in finding.labels})
     for finding in pending.values():
-        issue = finding.issue(repo, sha, run_id, source_excerpt(sha, finding))
-        created = object_fields(gh_json([endpoint], issue))
-        returned_type = created.get("type")
-        if not isinstance(returned_type, dict) or returned_type.get("name") != BUG:
-            raise ValueError(f"GitHub created issue #{created.get('number')} without type {BUG}")
+        create_issue(endpoint, finding, repo, sha, run_id)
 
 
 def main(argv: list[str] | None = None, env: Mapping[str, str] | None = None) -> int:

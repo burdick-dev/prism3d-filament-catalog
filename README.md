@@ -529,11 +529,12 @@ without that secret, including fork pull requests, use the Python and GitHub Act
 rules and fail on findings.
 
 Only authenticated scans of `main` file GitHub issues. High and critical Code security findings
-become **Bug** issues with `semgrep` and `high` or `critical` labels. Each includes the matching
-source excerpt from the scanned commit, the scanner's explanation, and the confidence,
-vulnerability class, CWE and OWASP classifications when available. The report does not publish
-secrets, dependency findings, or raw dataflow traces. The publisher leaves an existing issue
-alone, even if it is closed or the finding has moved to a different line.
+and dependency vulnerabilities Semgrep marks blocking become **Bug** issues with `semgrep` and a
+severity label. Code issues show an excerpt from the scanned commit; dependency issues show the
+lockfile, package, installed version, advisory and any reported fixed versions. The report does
+not publish secrets or raw dataflow traces. Code issues are deduplicated by Semgrep fingerprint
+and dependency issues by ecosystem, package and advisory, even if the issue was closed or the
+finding moved to a different line.
 
 Sheets are read with [pdfplumber](https://github.com/jsvine/pdfplumber): its text in the order the
 page draws it, and each piece of text with where it sits. A sheet whose text layer has no word, its

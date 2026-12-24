@@ -21,6 +21,8 @@ MAIN = {
     "GITHUB_RUN_ID": "12",
 }
 SOURCE = "first = 'outside the match'\nsecond = '<script>'\nthird = '```'\nfourth = 'outside the match'\n"
+ADVISORY = "GHSA-abcd-1234-efgh"
+BLOCKING_SCA = f"    uv.lock\n   \u276f\u276f❱ widget - {ADVISORY}\n           ❰❰ Blocking ❱❱\n"
 
 
 def match(severity: str, **extra: object) -> dict[str, object]:
@@ -52,6 +54,30 @@ def finding() -> reporter.Finding:
     return result
 
 
+def supply_chain_match(
+    lockfile: str = "uv.lock", version: str = "1.2.0", *, ignored: bool = False
+) -> dict[str, object]:
+    return match(
+        "ERROR",
+        fingerprint="c" * 128 + "_0",
+        is_ignored=ignored,
+        metadata={
+            "category": "security",
+            "dev.semgrep.actions": [],
+            "sca-vuln-database-identifier": ADVISORY,
+            "sca-severity": "HIGH",
+            "sca-fix-versions": [{"widget": "1.4.0"}, {"other": "2.0.0"}],
+        },
+        sca_info={
+            "reachable": False,
+            "dependency_match": {
+                "lockfile": lockfile,
+                "found_dependency": {"package": "widget", "ecosystem": "pypi", "version": version, "line_number": 42},
+            },
+        },
+    ) | {"check_id": "ssc-fixture", "path": lockfile}
+
+
 def test_filter_only_keeps_reportable_code_findings() -> None:
     results = [
         match("INFO"),
@@ -70,6 +96,16 @@ def test_filter_only_keeps_reportable_code_findings() -> None:
         ("high", FINGERPRINT),
         ("critical", "c" * 128 + "_0"),
     ]
+
+
+def test_dependency_needs_the_final_blocking_marker_for_its_location() -> None:
+    report = {"results": [supply_chain_match(), supply_chain_match("examples/uv.lock"), match("ERROR")]}
+    nonblocking = BLOCKING_SCA.replace("           ❰❰ Blocking ❱❱\n", "")
+    assert reporter.select_findings(report, nonblocking) == [finding()]
+    dependency, code = reporter.select_findings(report, BLOCKING_SCA)
+    assert code == finding()
+    assert (dependency.path, dependency.first) == ("uv.lock", 42)
+    assert reporter.select_findings({"results": [supply_chain_match(ignored=True)]}, BLOCKING_SCA) == []
 
 
 @pytest.mark.parametrize("invalid", [{"path": "../outside"}, {"path": "/outside"}, {"start": {"line": True}}])
@@ -147,9 +183,11 @@ def test_scan_preserves_the_policy_exit_status(
     status: int, severity: str, artifact: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def semgrep(argv: list[str | Path], *, check: bool) -> subprocess.CompletedProcess[str]:
-        assert argv[:-1] == ["semgrep", "ci", "--no-suppress-errors", "--json-output"]
+        assert argv[:4] == ["semgrep", "ci", "--no-suppress-errors", "--json-output"]
+        assert argv[5] == "--text-output"
         assert not check
-        Path(argv[-1]).write_text(json.dumps({"results": [match(severity)]}), encoding="utf-8")
+        Path(argv[4]).write_text(json.dumps({"results": [match(severity)]}), encoding="utf-8")
+        Path(argv[6]).write_text("", encoding="utf-8")
         return subprocess.CompletedProcess(argv, status)
 
     report = tmp_path / "report"
@@ -163,6 +201,50 @@ def test_scan_preserves_the_policy_exit_status(
         (item,) = json.loads(report.read_text(encoding="utf-8"))
         assert reporter.Finding.read(item) == finding()
         assert set(item) == set(asdict(finding()))
+
+
+def test_blocking_dependency_is_filed_and_later_scans_do_not_duplicate_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def semgrep(argv: list[str | Path], *, check: bool) -> subprocess.CompletedProcess[str]:
+        assert not check
+        Path(argv[4]).write_text(json.dumps({"results": [supply_chain_match()]}), encoding="utf-8")
+        Path(argv[6]).write_text(BLOCKING_SCA, encoding="utf-8")
+        return subprocess.CompletedProcess(argv, 1)
+
+    report = tmp_path / "report"
+    outputs = tmp_path / "outputs"
+    with monkeypatch.context() as mocked:
+        mocked.setattr(subprocess, "run", semgrep)
+        assert reporter.main(["scan", str(report)], MAIN | {"GITHUB_OUTPUT": str(outputs)}) == 1
+    assert outputs.read_text(encoding="utf-8") == "report=true\n"
+    github = Mock(side_effect=[[], [[{"name": "semgrep"}, {"name": "high"}]], {"type": {"name": "Bug"}}])
+    source = Mock()
+    monkeypatch.setattr(reporter, "gh_json", github)
+    monkeypatch.setattr(reporter, "source_excerpt", source)
+    assert reporter.main(["publish", str(report)], MAIN) == 0
+    source.assert_not_called()
+    issue = github.call_args.args[1]
+    assert (issue["type"], issue["labels"]) == ("Bug", ("semgrep", "high"))
+    assert dict(unescape(line).split(":** ", 1) for line in issue["body"].split("\n\n")[0].splitlines()) == {
+        "- **Severity": "High",
+        "- **Lockfile": "uv.lock, line 42",
+        "- **Scanned commit": SHA,
+        "- **Package": "widget (pypi)",
+        "- **Advisory": ADVISORY,
+        "- **Installed version": "1.2.0",
+        "- **Fixed versions": "1.4.0",
+        "- **Policy": "Blocking",
+    }
+    updated = reporter.select_findings(
+        {"results": [supply_chain_match("tools/uv.lock", "1.2.1")]},
+        BLOCKING_SCA.replace("uv.lock", "tools/uv.lock"),
+    )
+    report.write_text(json.dumps([asdict(item) for item in updated]), encoding="utf-8")
+    github.reset_mock(side_effect=True)
+    github.return_value = [[{"state": "closed", "body": issue["body"]}]]
+    assert reporter.main(["publish", str(report)], MAIN) == 0
+    github.assert_called_once()
 
 
 def test_publish_deduplicates_closed_issues_and_creates_labels_for_new_ones(
@@ -213,7 +295,7 @@ def test_github_omitting_the_issue_type_is_not_reported_as_success(
 @pytest.mark.parametrize(
     ("token", "main", "expected"),
     [
-        ("secret", "true", "python3 scripts/semgrep_issues.py scan /scratch/semgrep-issues.json"),
+        ("secret", "true", "python3 -m scripts.semgrep_issues scan /scratch/semgrep-issues.json"),
         ("secret", "false", "semgrep ci --no-suppress-errors"),
         ("", "true", "semgrep scan --config p/python --config p/github-actions --metrics=off --error src .github"),
     ],
