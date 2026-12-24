@@ -1,7 +1,8 @@
 """Reads Protopasta's two templates of "Technical Data Sheet".
 
 - Its first, "Technical Data Sheet Rev. 1": the product's name, its material properties, and print
-  settings for one profile. Its density, glass transition and melting point are each "approx.", so
+  settings for one printer's profile, which the checks hold back (catalog.datasheets.checks, check 7):
+  its site's table gives other ones today. Its density, glass transition and melting point are each "approx.", so
   none is one exact result.
 - Its conductive and static dissipative filaments': no heading, only a first sentence naming the
   product; electrical measurements, which the catalog does not keep; and "Recommended Printing

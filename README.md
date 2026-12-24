@@ -645,6 +645,9 @@ check failing a published value, which only the next collect can hold back, so i
    a sheet that sets the value in a column of its own is read by its row, never by the next line.
    Prusament's Chemical Name row is one, read from the next line when its list wraps a long value.
    Else it is held back, and without the sheet it is unchecked.
+7. A print setting is the maker's for the filament, not one printer's. A sheet that says its settings
+   are "(Based on Ultimaker s5 .15mm Profile)", as Protopasta's Rev. 1 sheets do, has its nozzle, bed
+   and speed held back by this rule, and the Open Filament Database's are published instead.
 
 A sheet that cannot be fetched again, or has changed since it was read, leaves its quotes
 **unchecked**, and a record with no quotes, only settings, unchecked as a whole. That is not a pass: `catalog-verify` lists them apart from failures and exits 2 when
@@ -709,7 +712,7 @@ are kept too, labelled `moulded`, `annealed` or not said, rather than left out.
 | Nobufil | `src/catalog/datasheets/readers/nobufil.py` | "Technical Datasheet" 23.12 to 25.02; only the results in its column for printed pieces, "FDM H", and not those under "Injection", each value's column found from where it sits; no direction, for the sheet does not say what its "H" stands for; "260°C ± 10" as 250 to 270 °C |
 | 3DJAKE | `src/catalog/datasheets/readers/threedjake.py` | "Technical Data Sheet" 1.0 to 2.0; results from pieces only on the three sheets that say "Printed, non-injection molded"; decimals written "39,928 MPa" |
 | Devil Design | `src/catalog/datasheets/readers/devil_design.py` | its "Product card"; no card says how its pieces were made, so only density and glass transition are kept, with the nozzle and bed temperatures |
-| Protopasta | `src/catalog/datasheets/readers/protopasta.py` | "Technical Data Sheet Rev. 1", whose density, glass transition and melting point are each "approx." and so not kept, and its conductive and static dissipative filaments' sheets; only print settings |
+| Protopasta | `src/catalog/datasheets/readers/protopasta.py` | "Technical Data Sheet Rev. 1", whose density, glass transition and melting point are each "approx." and so not kept, nor its print settings, which are one printer's profile's; and its conductive and static dissipative filaments' sheets, only print settings |
 | Fillamentum | `src/catalog/datasheets/readers/fillamentum.py` | "Technical Data Sheet" of 03012019; no sheet says how its pieces were made, so only density, melt flow and glass transition are kept, with the nozzle, bed and drying temperatures |
 | Francofil | `src/catalog/datasheets/readers/francofil.py` | "Données techniques - Technical Data Sheet", in French and English, rows in either order; results from pieces on the sheets that list "specimen printing settings"; "tensile strenght" as tensile strength |
 | 3D Fuel | `src/catalog/datasheets/readers/threedfuel.py` | Tough Pro PLA+'s columns per orientation, "XY Axis" as X-Y and "ZX Axis" as Z (ISO/ASTM 52921), not "YX" nor annealed pieces; Standard PLA's table, whose pieces were printed; Pro PCTG's and Pro PETG's, from moulded and printed pieces without saying which, so only their density and glass transition |
