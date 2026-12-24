@@ -313,6 +313,13 @@ when a source moves its colors to filaments of their own: a spool names a color,
 no id that resolved stops resolving, and kept, it would be a filament of no colors. Store links and measurements are a listed
 filament's current ones, replaced when its sources change them.
 
+**Discontinued filaments.** `discontinued` is the Open Filament Database's, or ours for a filament it
+does not mark: a maker seldom says it has stopped one, but drops it from its site. Ours are in
+[discontinued.json](discontinued.json), each with `why`, the maker's page as `evidence`, word for word,
+and the day it was `seen`, reviewed as a pull request (`src/catalog/merge/discontinued.py`). The next
+collect marks the filament and leaves its values and colors as they are. It warns when an entry can go:
+when the database marks the filament too, or no source lists it any more.
+
 ### Collecting
 
 ```sh
