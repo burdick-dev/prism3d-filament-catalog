@@ -162,6 +162,9 @@ class TestNumbersThatAreNotTheResult:
         [
             ("Notched Izod Impact 16 J/m D 256", "izod_impact_strength_notched", 16),
             ("Résilience Izod entaillé ASTM D256 J/m 16", "izod_impact_strength_notched", 16),
+            # A value after its unit is no power of it.
+            ("Résilience Izod entaillé ASTM D256 J/m 26", "izod_impact_strength_notched", 26),
+            ("Izod notched ASTM D256 J/m 240", "izod_impact_strength_notched", 240),
             ("Kerbschlagzähigkeit (Izod) 324 J/m ASTM D256 23 °C, 3,2 mm", "izod_impact_strength_notched", 324),
             ("Notched Izod impact strength (3.2mm, 23°C) 435 J/m ASTM D256", "izod_impact_strength_notched", 435),
             ("Izod Impact Strength, Notched, 3.2mm, 450 J/m D 256", "izod_impact_strength_notched", 450),
@@ -173,6 +176,11 @@ class TestNumbersThatAreNotTheResult:
     ) -> None:
         taken = one(row)
         assert [taken["property"], taken["value"], taken["unit"]] == [property, value, "J/m"]
+
+    @pytest.mark.parametrize("unit", ["J/m2", "J/m²", "J/m^2", "J/m 2", "J / m ²"])
+    def test_joules_per_area_are_not_per_metre(self, unit: str) -> None:
+        assert read_row(f"Notched Izod Impact 16 {unit} ASTM D256") is None
+        assert read_row(f"Notched Izod Impact ASTM D256 {unit} 16") is None
 
     def test_a_load_or_a_pieces_thickness_is_no_unit_to_convert(self) -> None:
         # A Vicat load in kilograms per centimetre, with no power, is no kilograms-force per area.

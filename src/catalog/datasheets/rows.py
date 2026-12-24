@@ -92,9 +92,10 @@ _units: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"g\s*/\s*(?:cm\s*\^?\s*[3³]?|cc)(?![a-z])", re.IGNORECASE), "g/cm³"),
     (re.compile(r"[kK][jJ]\s*/\s*(?:[mM]\s*\^?\s*[2²]|㎡)"), "kJ/m2"),
     # An Izod result per metre of notch (ASTM D256), which only the width of its piece would turn into
-    # kJ/m2, so it is kept as it is. Not the "J/m" of a "kJ/m" whose power is set apart. MatterHackers
+    # kJ/m2, so it is kept as it is. Not the "J/m" of a "kJ/m" whose power is set apart, though a
+    # value may follow its unit, as in "J/m 26". MatterHackers
     # writes "142 Jm-1".
-    (re.compile(r"(?<![kK])J\s*/\s*m\b(?!\s*\^?\s*[2²])|(?<![kK])Jm-1(?!\d)"), "J/m"),
+    (re.compile(r"(?<![kK])J\s*/\s*m\b(?!\s*\^?\s*(?:²|2(?![.,]?\d)))|(?<![kK])Jm-1(?!\d)"), "J/m"),
     # eSUN writes "Mpa" as often as "MPa", and Spectrum "Gpa".
     (re.compile(r"G[Pp]a"), "GPa"),
     (re.compile(r"M[Pp]a"), "MPa"),

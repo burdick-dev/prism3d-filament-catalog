@@ -19,6 +19,7 @@ from catalog.datasheets.record import (
     reading,
 )
 from catalog.datasheets.rows import label_of, read_row, why_unread
+from catalog.datasheets.vocabulary import BELOW_FREEZING, is_below_freezing
 
 #: Why a row is held back that a reader cannot take, though the row reader names no cause
 #: (catalog.datasheets.rows.why_unread): the reader could not fit it to its table.
@@ -28,11 +29,6 @@ NOT_EXACT = "not one result, as its reader takes the table"
 #: one exact density.
 DENSITY_NOT_EXACT = "a density given as a range, a bound or an approximate value, where the records keep one"
 
-
-#: Why an impact strength below freezing is held back: its property does not say so, and it would be
-#: read as the one at room temperature.
-BELOW_FREEZING = "an impact strength below freezing, where the catalog keeps the one at room temperature"
-_below_freezing = re.compile(r"(?<![\w.,])[-−]\s?\d+\s*(?:°|º|℃)")
 #: Why an Izod result per metre of notch gives way to one per area.
 GIVEN_PER_AREA = "the sheet gives it in kJ/m2 too, which is kept"
 
@@ -46,7 +42,7 @@ def keep(read: Reading, result: Measurement, seen: set[str]) -> None:
     """
     if result["property"] == "density":
         _keep_density(read, result)
-    elif _is_below_freezing(result):
+    elif is_below_freezing(result["property"], result["source_quote"]):
         _rule_out(read, result, BELOW_FREEZING)
     elif (key := _key(result)) in seen and not _gives_way(read, key, result):
         read["unparsed"].append(f"(repeated) {result['source_quote']}")
@@ -62,11 +58,6 @@ def _keep_density(read: Reading, result: Measurement) -> None:
         pass_over(read, result["source_quote"], DENSITY_NOT_EXACT)
     elif read["density"] is None:
         read["density"] = result["value"]
-
-
-def _is_below_freezing(result: Measurement) -> bool:
-    """Whether a result is an impact strength its row says was measured below freezing."""
-    return "impact_strength" in result["property"] and bool(_below_freezing.search(result["source_quote"]))
 
 
 def _rule_out(read: Reading, result: Measurement, reason: str) -> None:

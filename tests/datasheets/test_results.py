@@ -1,8 +1,9 @@
 import re
 
+import pytest
+
 from catalog.datasheets.record import reading
 from catalog.datasheets.results import (
-    BELOW_FREEZING,
     GIVEN_PER_AREA,
     NOT_EXACT,
     not_read,
@@ -12,6 +13,7 @@ from catalog.datasheets.results import (
     take_rows,
 )
 from catalog.datasheets.rows import NO_UNIT, SEVERAL_UNITS
+from catalog.datasheets.vocabulary import BELOW_FREEZING, is_below_freezing
 
 
 def test_a_row_is_kept_passed_over_or_listed_as_not_exact() -> None:
@@ -62,6 +64,31 @@ def test_an_impact_strength_below_freezing_is_held_back_even_alone() -> None:
     take_rows(read, [*cold, "Charpy impact strength notched 17 kJ/m2 ISO 179-1eA 23 °C"])
     assert [each["value"] for each in read["measurements"]] == [17]
     assert {each["source_quote"]: each["reason"] for each in read["held_back"]} == dict.fromkeys(cold, BELOW_FREEZING)
+
+
+@pytest.mark.parametrize(
+    ("test", "cold"),
+    [
+        ("@ -40°C", True),
+        ("−30 °C", True),
+        ("-0.5 °C", True),
+        ("−0,5 °C", True),
+        ("-30℃", True),
+        ("ISO 179-1/1eA:2010, - 30°C", True),
+        ("23 °C", False),
+        ("20-30 °C", False),
+        ("20 - 30 °C", False),
+        ("23 +/-2 °C", False),
+        ("Izod - 23 °C", False),
+        # The angle its lines were printed at.
+        ("(+ 45°/-45°)", False),
+        ("-45° 23 °C", False),
+    ],
+)
+def test_only_a_temperature_below_zero_is_below_freezing(test: str, cold: bool) -> None:
+    quote = f"Impact strength 9.2 kJ/m2 {test}"
+    assert is_below_freezing("impact_strength", quote) is cold
+    assert not is_below_freezing("glass_transition", quote)
 
 
 def test_a_direction_given_for_a_row_is_its_results() -> None:

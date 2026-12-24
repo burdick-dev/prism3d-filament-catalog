@@ -1,5 +1,6 @@
 from catalog.datasheets.checks import check
 from catalog.datasheets.readers.filamentworld import read_filamentworld
+from catalog.datasheets.vocabulary import BELOW_FREEZING
 from tests.helpers import fixture, record_of, unprinted
 
 
@@ -21,6 +22,18 @@ def test_labels_abs_results_moulded_and_reads_rows_up_to_their_standard() -> Non
     assert (reading["nozzle"], reading["bed"]) == ({"min": 220, "max": 240}, {"min": 100, "max": 100})
     assert (reading["fan"], reading["print_speed"]) == ({"min": 0, "max": 25}, {"min": 40, "max": 100})
     assert check(record_of(reading, "Filamentworld"), text) == []
+
+
+def test_an_impact_strength_below_freezing_is_not_the_ordinary_one() -> None:
+    text = fixture("filamentworld-abs.txt")
+    warm = "Kerbschlagzähigkeit (Izod) 324 J/m ASTM D256 23 °C, 3,2 mm\n"
+    cold = "Kerbschlagzähigkeit (Izod) 157 J/m ASTM D256 −30 °C, 3,2 mm\n"
+    assert warm + cold in text
+    for rows, kept in ((warm + cold, 324), (cold + warm, 324), (cold, None)):
+        reading = read_filamentworld(text.replace(warm + cold, rows))
+        assert reading is not None
+        assert unprinted(reading).get("izod_impact_strength_notched", (None,))[0] == kept
+        assert [each["value"] for each in reading["held_back"] if each["reason"] == BELOW_FREEZING] == [157]
 
 
 def test_reads_a_table_written_a_column_at_a_time() -> None:

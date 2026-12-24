@@ -109,3 +109,16 @@ def needs_printed_specimen(property: str) -> bool:
     """Whether a result depends on how its test pieces were made, and so is labelled printed,
     moulded, annealed or not said; a property of the plastic itself does not."""
     return property not in MATERIAL_PROPERTIES
+
+
+#: Why an impact strength below freezing is held back: its property does not say so, and it would be
+#: read as the one at room temperature.
+BELOW_FREEZING = "an impact strength below freezing, where the catalog keeps the one at room temperature"
+#: A temperature below zero, as "-40°C", "−30 °C" or ", - 30°C". Not a range's end, "20 - 30 °C", a
+#: tolerance, "23 +/-2 °C", or the angle a piece was printed at, "-45°".
+_below_zero = re.compile(r"(?:(?<![\w.,+])(?<!\+/)[-−]|(?<=[,(@])\s*[-−]\s*)\d+(?:[.,]\d+)?\s*(?:[°º]\s*C\b|℃)")
+
+
+def is_below_freezing(property: str, quote: str) -> bool:
+    """Whether a result is an impact strength its ``quote`` says was measured below freezing."""
+    return "impact_strength" in property and _below_zero.search(quote) is not None

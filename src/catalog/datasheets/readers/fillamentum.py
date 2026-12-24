@@ -18,8 +18,10 @@ _title = re.compile(r"\A(.+)\nPhysical properties Typical Value Test Method")
 _tables = re.compile(r"^Physical properties Typical Value.+?\n(.+?)^Printing properties", re.MULTILINE | re.DOTALL)
 #: A line of results under a label of its own: a value, "no break", or a bound.
 _result_line = re.compile(r"^(?:\d|[<>≤≥] ?\d|no break)")
-#: A tensile strength the line says is at yield, after its value: "Tensile strength | 39 MPa ISO 527 at yield".
-_at_yield = re.compile(r"(?P<label>Tensile strength) \| (?P<result>.+?) at yield\b")
+#: A result the line says is at yield after its value: "Tensile strength | 39 MPa ISO 527 at yield, 50 mm/min".
+_at_yield = re.compile(
+    r"(?P<label>Tensile strength|Elongation)(?: \|)? (?P<result>.*?\d.*?) at yield\b(?P<conditions>.*)"
+)
 _nozzle = re.compile(r"^Print temperature (\d+-\d+ °C)", re.MULTILINE)
 _bed = re.compile(r"Hot pad (\d+-\d+ °C)")
 #: "Conditions to re-dry 60 °C, 3-4 hours": its hours are a range, which is none.
@@ -61,7 +63,7 @@ def _take_settings(read: Reading, text: str) -> None:
 
 def _take(read: Reading, row: str, seen: set[str]) -> None:
     found = _at_yield.match(row)
-    taken = read_row(f"{found['label']} at yield {found['result']}") if found else None
+    taken = read_row(f"{found['label']} at yield {found['result']}{found['conditions']}") if found else None
     if not isinstance(taken, list):
         take_row(read, row, seen)
         return

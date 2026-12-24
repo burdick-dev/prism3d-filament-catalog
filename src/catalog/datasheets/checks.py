@@ -30,6 +30,9 @@ up, fails them.
 7. A print setting is the maker's for the filament, not one printer's: a sheet that says its settings
    are "(Based on Ultimaker s5 .15mm Profile)" gives one slow profile's, as Protopasta's Rev. 1 sheets
    do, such as 206 °C where its table of today's settings says 220 to 240 °C.
+8. An impact strength is not one its quote says was measured below freezing
+   (catalog.datasheets.vocabulary.is_below_freezing), which would be read as the one at room
+   temperature.
 
 A value that fails is held back, never published. Without the sheet's text, check 1 cannot run: the
 quotes are then unchecked, which :func:`verdict` reports apart from a pass.
@@ -49,7 +52,7 @@ from catalog.datasheets.record import DatasheetRecord, HeldBack, Kind, Measureme
 from catalog.datasheets.rows import Result, results_in
 from catalog.datasheets.specimens import keep_printed, printed, says_injected, says_moulded
 from catalog.datasheets.text import normalize
-from catalog.datasheets.vocabulary import needs_printed_specimen
+from catalog.datasheets.vocabulary import BELOW_FREEZING, is_below_freezing, needs_printed_specimen
 
 
 @dataclass(frozen=True)
@@ -606,6 +609,8 @@ def check(
         reasons.extend(each for each in (_disagreement(result, ofdb), *moduli) if each)
         found = [Problem(result["property"], result["source_quote"], reason) for reason in reasons]
         found.extend(_specimen_problems(result, specimen_printed, doubted, moulded, text))
+        if is_below_freezing(result["property"], result["source_quote"]):
+            found.append(Problem(result["property"], result["source_quote"], BELOW_FREEZING, "excluded_by_rule"))
         problems.extend(found)
     if specimen is not None and not in_sheet(specimen["source_quote"]):
         problems.append(Problem("specimen", specimen["source_quote"], "the quote is not in the sheet"))

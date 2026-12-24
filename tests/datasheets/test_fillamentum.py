@@ -49,6 +49,19 @@ class TestAFillamentumSheet:
         breaking = by_quote["Tensile strength | 32 MPa ISO 527 at break, 50 mm/min"]
         assert (yielding["property"], yielding["value"]) == ("tensile_strength_yield", 39)
         assert (breaking["property"], breaking["value"]) == ("tensile_strength", 32)
+        assert (yielding["standard"], breaking["standard"]) == ("ISO 527, 50 mm/min", "ISO 527, 50 mm/min")
+
+    @pytest.mark.parametrize("apart", ["\n", " "])
+    def test_a_result_at_yield_is_so_called_on_its_labels_line_or_the_next(self, apart: str) -> None:
+        text = fixture("fillamentum-abs-extrafill.txt")
+        text = text.replace("Tensile strength\n39 MPa", f"Tensile strength{apart}39 MPa")
+        text = text.replace("Elongation at break 20 % ISO 527", f"Elongation{apart}8 % ISO 527 at yield,")
+        reading = read_fillamentum(text)
+        assert reading is not None
+        kept = {each["property"]: each["value"] for each in reading["measurements"]}
+        assert (kept["tensile_strength_yield"], kept["elongation_at_yield"]) == (39, 8)
+        assert "elongation_at_break" not in kept
+        assert check(record_of(reading, "Fillamentum"), text) == []
 
     def test_is_not_another_template(self) -> None:
         assert read_fillamentum(fixture("fillamentum-abs-extrafill.txt").replace("fillamentum.com", "")) is None
