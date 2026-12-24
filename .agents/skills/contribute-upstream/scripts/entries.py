@@ -18,8 +18,13 @@ RANGES = {
     "fan": "fan_speed",
     "print_speed": "print_speed",
 }
-#: The database has one property for an impact strength, Izod or Charpy: the standard says which.
-SAME_AS = {"izod_impact_strength": "impact_strength", "izod_impact_strength_notched": "impact_strength_notched"}
+#: What the database calls our properties, where its name is another. It has one property for an impact
+#: strength, Izod or Charpy: the standard says which.
+SAME_AS = {
+    "tensile_strength_yield": "yield_strength",
+    "izod_impact_strength": "impact_strength",
+    "izod_impact_strength_notched": "impact_strength_notched",
+}
 STRESS = frozenset({"MPa", "GPa", "psi", "ksi"})
 IMPACT = frozenset({"kJ/m2", "J/m", "ft-lb/in"})
 HEAT = frozenset({"°C", "°F"})

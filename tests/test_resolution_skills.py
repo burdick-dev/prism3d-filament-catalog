@@ -17,6 +17,7 @@ PROPERTY XY Z UNIT
 Density 1.24 g/cm³ ISO 1183
 Tensile strength 33 ± 3 22 ± 2 MPa ISO 527
 Tensile modulus 2.1 GPa ISO 527
+Strength at yield 41 MPa ISO 527
 Izod impact, notched 4 3,5 kJ/m² ISO180
 Vicat softening
 ISO 306 57 °C
@@ -83,6 +84,11 @@ def test_izod_is_an_impact_strength_and_each_column_says_how_its_pieces_were_mad
     # As the sheet writes it, and no direction for a moulded piece.
     assert {each["standard"] for each in found} == {"ISO180"}
     assert found[1]["direction"] == "unknown"
+
+
+def test_strength_at_yield_has_the_databases_own_name() -> None:
+    (entry,), _ = sent(result("tensile_strength_yield", 41, "MPa", "Strength at yield 41 MPa ISO 527"))
+    assert (entry["property"], entry["value"]) == ("yield_strength", 41)
 
 
 def test_a_row_over_two_lines_is_quoted_whole_and_no_further() -> None:
