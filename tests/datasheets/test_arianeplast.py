@@ -14,9 +14,10 @@ def test_reads_the_plastics_own_values_in_french() -> None:
     assert kept["heat_deflection_045"]["value"] == 55
     assert set(unprinted(reading, by="source_quote").values()) >= {(53, None)}
     assert (reading["nozzle"], reading["bed"]) == ({"min": 190, "max": 230}, {"min": 50, "max": 70})
-    # Its notched Izod is in J/m, which the records do not keep.
-    problems = check(record_of(reading, "Arianeplast", name="PLA"), text)
-    assert [problem.field for problem in problems] == ["izod_impact_strength_notched"]
+    # As the sheet gives it, per metre of notch.
+    izod = kept["izod_impact_strength_notched"]
+    assert (izod["value"], izod["unit"]) == (16, "J/m")
+    assert check(record_of(reading, "Arianeplast", name="PLA"), text) == []
 
 
 def test_labels_injection_moulded_results_and_quotes_a_row_with_its_property() -> None:

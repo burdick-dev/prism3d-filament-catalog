@@ -19,6 +19,7 @@ from catalog.datasheets.record import (
     reading,
 )
 from catalog.datasheets.rows import label_of, read_row, why_unread
+from catalog.datasheets.vocabulary import BELOW_FREEZING, is_below_freezing
 
 #: Why a row is held back that a reader cannot take, though the row reader names no cause
 #: (catalog.datasheets.rows.why_unread): the reader could not fit it to its table.
@@ -28,27 +29,52 @@ NOT_EXACT = "not one result, as its reader takes the table"
 #: one exact density.
 DENSITY_NOT_EXACT = "a density given as a range, a bound or an approximate value, where the records keep one"
 
+#: Why an Izod result per metre of notch gives way to one per area.
+GIVEN_PER_AREA = "the sheet gives it in kJ/m2 too, which is kept"
+
 
 def keep(read: Reading, result: Measurement, seen: set[str]) -> None:
     """A result into ``read``: density as the filament's, and the first of a property and direction
-    from pieces made one way.
+    from pieces made one way, or its Izod result in kJ/m2 when it gives one in J/m before.
 
     ``seen`` holds the property, direction and making of every result kept so far from this sheet; a
     repeat is listed under ``unparsed``.
     """
     if result["property"] == "density":
-        if result["value"] is None or result.get("approximate"):
-            pass_over(read, result["source_quote"], DENSITY_NOT_EXACT)
-        elif read["density"] is None:
-            read["density"] = result["value"]
-        return
-    key = _key(result)
-    if key in seen:
+        _keep_density(read, result)
+    elif is_below_freezing(result["property"], result["source_quote"]):
+        _rule_out(read, result, BELOW_FREEZING)
+    elif (key := _key(result)) in seen and not _gives_way(read, key, result):
         read["unparsed"].append(f"(repeated) {result['source_quote']}")
         read["held_back"].append(held(result, "repeated: the sheet's first result for it is kept", "excluded_by_rule"))
-        return
-    seen.add(key)
-    read["measurements"].append(result)
+    else:
+        seen.add(key)
+        read["measurements"].append(result)
+
+
+def _keep_density(read: Reading, result: Measurement) -> None:
+    """The first exact density as the filament's; one that is not exact is passed over."""
+    if result["value"] is None or result.get("approximate"):
+        pass_over(read, result["source_quote"], DENSITY_NOT_EXACT)
+    elif read["density"] is None:
+        read["density"] = result["value"]
+
+
+def _rule_out(read: Reading, result: Measurement, reason: str) -> None:
+    """A result the row reader took, left out by a rule and held back for ``reason``."""
+    read["excluded"].append(result["source_quote"])
+    read["held_back"].append(held(result, reason, "excluded_by_rule"))
+
+
+def _gives_way(read: Reading, key: str, result: Measurement) -> bool:
+    """Whether the result kept for ``key`` is in J/m and ``result`` in kJ/m2, the unit of most sheets:
+    the kept one is then held back."""
+    kept = next((each for each in read["measurements"] if _key(each) == key), None)
+    if kept is None or (kept["unit"], result["unit"]) != ("J/m", "kJ/m2"):
+        return False
+    read["measurements"].remove(kept)
+    _rule_out(read, kept, GIVEN_PER_AREA)
+    return True
 
 
 def _key(result: Measurement) -> str:

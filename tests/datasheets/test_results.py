@@ -1,8 +1,19 @@
 import re
 
+import pytest
+
 from catalog.datasheets.record import reading
-from catalog.datasheets.results import NOT_EXACT, not_read, table_of, take_as_made, take_row, take_rows
+from catalog.datasheets.results import (
+    GIVEN_PER_AREA,
+    NOT_EXACT,
+    not_read,
+    table_of,
+    take_as_made,
+    take_row,
+    take_rows,
+)
 from catalog.datasheets.rows import NO_UNIT, SEVERAL_UNITS
+from catalog.datasheets.vocabulary import BELOW_FREEZING, is_below_freezing
 
 
 def test_a_row_is_kept_passed_over_or_listed_as_not_exact() -> None:
@@ -29,6 +40,55 @@ def test_a_row_taken_as_made_is_labelled_skipped_or_listed() -> None:
         ("tensile_strength", 40, "moulded")
     ]
     assert read["unparsed"] == ["Tensile Strength ISO 527 33 MPa 4 %"]
+
+
+def test_an_izod_result_per_metre_gives_way_to_one_per_area_in_either_order() -> None:
+    per_metre = "Izod notched impact strength, 23°C 115 J/m ASTM D256"
+    per_area = "Izod notched impact strength, 23 °C 13 kJ/m2 ISO 180-1A"
+    for rows in ([per_metre, per_area], [per_area, per_metre]):
+        read = reading("PEI", None)
+        take_rows(read, rows)
+        assert [(each["value"], each["unit"]) for each in read["measurements"]] == [(13, "kJ/m2")]
+        assert [each["value"] for each in read["held_back"]] == [115]
+    read = reading("PEI", None)
+    take_rows(read, [per_metre, per_area])
+    assert read["held_back"][0]["reason"] == GIVEN_PER_AREA
+
+
+def test_an_impact_strength_below_freezing_is_held_back_even_alone() -> None:
+    read = reading("PETG", None)
+    cold = [
+        "Izod Impact Strength, Notched @ -40°C 40 J/m D 256",
+        "Charpy impact strength 130 kJ/m2 ISO 179-1eU −30 °C, unnotched",
+    ]
+    take_rows(read, [*cold, "Charpy impact strength notched 17 kJ/m2 ISO 179-1eA 23 °C"])
+    assert [each["value"] for each in read["measurements"]] == [17]
+    assert {each["source_quote"]: each["reason"] for each in read["held_back"]} == dict.fromkeys(cold, BELOW_FREEZING)
+
+
+@pytest.mark.parametrize(
+    ("test", "cold"),
+    [
+        ("@ -40°C", True),
+        ("−30 °C", True),
+        ("-0.5 °C", True),
+        ("−0,5 °C", True),
+        ("-30℃", True),
+        ("ISO 179-1/1eA:2010, - 30°C", True),
+        ("23 °C", False),
+        ("20-30 °C", False),
+        ("20 - 30 °C", False),
+        ("23 +/-2 °C", False),
+        ("Izod - 23 °C", False),
+        # The angle its lines were printed at.
+        ("(+ 45°/-45°)", False),
+        ("-45° 23 °C", False),
+    ],
+)
+def test_only_a_temperature_below_zero_is_below_freezing(test: str, cold: bool) -> None:
+    quote = f"Impact strength 9.2 kJ/m2 {test}"
+    assert is_below_freezing("impact_strength", quote) is cold
+    assert not is_below_freezing("glass_transition", quote)
 
 
 def test_a_direction_given_for_a_row_is_its_results() -> None:

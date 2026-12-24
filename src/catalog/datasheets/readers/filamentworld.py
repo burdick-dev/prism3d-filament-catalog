@@ -2,8 +2,9 @@
 
 - ABS's: "MATERIALEIGENSCHAFTEN", a table of rows, "Dichte 1,05 g/cm³ ASTM D792", some with the
   conditions of their test after the standard, "3,2 mm, 50 mm/min". Each row is read and quoted up to
-  its standard. The sheet says its values are "gemessen an spritzgegossenen Prüfkörpern", measured on
-  injection-moulded pieces, so its results are labelled moulded.
+  its standard, or to the temperature of its test when that comes next: its impact strength is given
+  at 23 °C and at −30 °C. The sheet says its values are "gemessen an spritzgegossenen Prüfkörpern",
+  measured on injection-moulded pieces, so its results are labelled moulded.
 - PETG's: the PDF wrote its table a column at a time: every label, then every value, then every
   standard. The first two labels are the print settings, whose values follow the standards.
 """
@@ -18,8 +19,9 @@ from catalog.datasheets.text import group_of, normalize, range_of
 _title = re.compile(r"^(\S+) DATENBLATT$", re.MULTILINE)
 _version = re.compile(r"· Stand (\S+)$", re.MULTILINE)
 _rows = re.compile(r"^Eigenschaft Wert Einheit Prüfnorm Bedingung\n(.+?)\nTypische Werte", re.MULTILINE | re.DOTALL)
-#: A row up to the end of its standard, without the conditions after it.
-_to_standard = re.compile(r"^.+? (?:ASTM D\d+|UL 94)")
+#: A row up to the end of its standard, with the temperature of its test when that is its first
+#: condition, "ASTM D256 −30 °C, 3,2 mm", and without the others.
+_to_standard = re.compile(r"^.+? (?:ASTM D\d+|UL 94)(?: [-−]?\d+ °C(?=,))?")
 _settings_labels = ["Empf. Drucktemperatur", "Temperatur Druckplatte"]
 
 

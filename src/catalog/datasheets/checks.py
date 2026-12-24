@@ -30,6 +30,9 @@ up, fails them.
 7. A print setting is the maker's for the filament, not one printer's: a sheet that says its settings
    are "(Based on Ultimaker s5 .15mm Profile)" gives one slow profile's, as Protopasta's Rev. 1 sheets
    do, such as 206 °C where its table of today's settings says 220 to 240 °C.
+8. An impact strength is not one its quote says was measured below freezing
+   (catalog.datasheets.vocabulary.is_below_freezing), which would be read as the one at room
+   temperature.
 
 A value that fails is held back, never published. Without the sheet's text, check 1 cannot run: the
 quotes are then unchecked, which :func:`verdict` reports apart from a pass.
@@ -49,7 +52,7 @@ from catalog.datasheets.record import DatasheetRecord, HeldBack, Kind, Measureme
 from catalog.datasheets.rows import Result, results_in
 from catalog.datasheets.specimens import keep_printed, printed, says_injected, says_moulded
 from catalog.datasheets.text import normalize
-from catalog.datasheets.vocabulary import needs_printed_specimen
+from catalog.datasheets.vocabulary import BELOW_FREEZING, is_below_freezing, needs_printed_specimen
 
 
 @dataclass(frozen=True)
@@ -88,7 +91,7 @@ class _Bound:
     max: float
 
 
-#: What a property can be, in the unit the records use.
+#: What a property can be, in the unit the records use; an Izod result may also be in :data:`_per_metre`'s.
 _bounds: dict[str, _Bound] = {
     "tensile_strength": _Bound("MPa", 1, 250),
     "tensile_modulus": _Bound("MPa", 1, 25000),
@@ -110,6 +113,11 @@ _bounds: dict[str, _Bound] = {
     "crystallization_temperature": _Bound("°C", 20, 350),
     "water_absorption": _Bound("%", 0, 20),
 }
+
+#: What an Izod result can be per metre of notch, as ASTM D256 gives it: kJ/m2 cannot be told from it
+#: without the width of the piece, so it is kept as it is. PLA's is about 16 and a tough PC's 900; the 6
+#: and 8 J/m a few sheets give are below any plastic's, and more likely kJ/m2 with the wrong unit.
+_per_metre = _Bound("J/m", 10, 1500)
 
 #: The lowest modulus, in MPa, a rigid plastic's can be: PP's, the floppiest, is about 1 GPa, and
 #: an elastomer's is below it, as TPU 85A's 5 MPa or PEBA 85A's 90.
@@ -349,6 +357,8 @@ def _bound_problems(property_: str, value: float, unit: str) -> list[str]:
     bound = _bounds.get(property_)
     if bound is None:
         return [f"{property_} is not a property these checks know"]
+    if unit == _per_metre.unit and property_.startswith("izod_"):
+        bound = _per_metre
     if bound.unit != unit:
         return [f"{property_} should be in {bound.unit}, not {unit}"]
     if _outside(value, bound.min, bound.max, unit):
@@ -553,6 +563,14 @@ def _unsaid_problems(result: Measurement, made: str, text: str | None) -> list[P
     return [] if said else [Problem(result["property"], result["source_quote"], _UNSAID[made])]
 
 
+def _cold_problems(result: Measurement) -> list[Problem]:
+    """Check 8 for one result: its quote does not say it is an impact strength below freezing."""
+    property_, quote = result["property"], result["source_quote"]
+    if not is_below_freezing(property_, quote):
+        return []
+    return [Problem(property_, quote, BELOW_FREEZING, "excluded_by_rule")]
+
+
 def _specimen_state(record: DatasheetRecord, text: str | None, doubts: Doubts | None) -> tuple[bool, bool, bool]:
     """What check 5 needs of the sheet: whether the record's specimen says its pieces were printed,
     whether the sheet's word on that is doubted, and whether the sheet says they were moulded."""
@@ -599,6 +617,7 @@ def check(
         reasons.extend(each for each in (_disagreement(result, ofdb), *moduli) if each)
         found = [Problem(result["property"], result["source_quote"], reason) for reason in reasons]
         found.extend(_specimen_problems(result, specimen_printed, doubted, moulded, text))
+        found.extend(_cold_problems(result))
         problems.extend(found)
     if specimen is not None and not in_sheet(specimen["source_quote"]):
         problems.append(Problem("specimen", specimen["source_quote"], "the quote is not in the sheet"))

@@ -46,13 +46,15 @@ _conditions = [
     re.compile(rf"{_number}\s*Heures\b"),
     # How long and how warm a piece was soaked, as Spectrum's "Water absorption, 23°C/24h".
     re.compile(rf"{_number}\s*°C\s*/\s*{_number}\s*h\b"),
-    # A load, as "2.16 kg"; not a unit per area, as "630 kg/cm2" or "2,09 J/cm2".
-    re.compile(rf"{_number}\s*(?:kg|J|N)\b(?!\s*f?\s*/\s*[cm]m)"),
+    # A load, as "2.16 kg"; not a unit per area, as "630 kg/cm2" or "2,09 J/cm2", or per metre, as "16 J/m".
+    re.compile(rf"{_number}\s*(?:kg|J|N)\b(?!\s*f?\s*/\s*[cm]?m)"),
     # Not across the gap a piece already taken out leaves, as in "at 0.45 MPa ISO75 55.8 °C".
     re.compile(rf"(?:@|\bat)\s{{0,2}}{_number}\s*°C"),
     # A test piece's size, as in "sample 80x10x4 mm", or its thickness, as Spectrum's "Flexural
     # Modulus, 3.2mm (15mm/min)".
     re.compile(rf"(?<=,)\s*{_number}\s*mm\b(?!\s*/)"),
+    # The same first in its bracket, as FormFutura's "Notched Izod impact strength (3.2mm, 23°C)".
+    re.compile(rf"(?<=\(){_number}\s*mm(?=\s*,)"),
     re.compile(rf"{_number}\s*x\s*{_number}\s*x\s*{_number}\s*mm\b"),
     # A load restated in imperial units, as in "0.45 MPa (66psi)" or NinjaTek's "@ 66psi/ 0.45 MPa".
     re.compile(rf"\(\s*{_number}\s*psi\s*\)|{_number}\s*psi\b"),
@@ -82,15 +84,18 @@ _units: list[tuple[re.Pattern[str], str]] = [
     # FiberThree's "MPa (N/mm²)": the same unit twice.
     (re.compile(r"(?<![kK])N\s*/\s*mm\s*\^?\s*[2²]"), "MPa"),
     # An impact strength in foot-pounds per square inch, as FormFutura's "2.57 ft.lb/in2". Not 3D
-    # Fuel's "ft-lb/in", per inch of a notch, which converts to J/m only.
+    # Fuel's "ft-lb/in", per inch of a notch, beside which it gives J/m.
     (re.compile(r"ft\s*[.\-·]?\s*lbf?\s*/\s*in\s*\^?\s*[2²]", re.IGNORECASE), "ft·lbf/in2"),
     (re.compile(r"(?<![kK])J\s*/\s*cm\s*\^?\s*[2²]"), "J/cm2"),
     # Nebula writes its units in capitals, as in "G / CM3", and Filamentive "gr/10 min".
     (re.compile(r"gr?\s*/\s*10\s*min", re.IGNORECASE), "g/10 min"),
     (re.compile(r"g\s*/\s*(?:cm\s*\^?\s*[3³]?|cc)(?![a-z])", re.IGNORECASE), "g/cm³"),
     (re.compile(r"[kK][jJ]\s*/\s*(?:[mM]\s*\^?\s*[2²]|㎡)"), "kJ/m2"),
-    # Not the "J/m" of a "kJ/m" whose power is set apart.
-    (re.compile(r"(?<![kK])J\s*/\s*m\b"), "J/m"),
+    # An Izod result per metre of notch (ASTM D256), which only the width of its piece would turn into
+    # kJ/m2, so it is kept as it is. Not the "J/m" of a "kJ/m" whose power is set apart, though a
+    # value may follow its unit, as in "J/m 26". MatterHackers
+    # writes "142 Jm-1".
+    (re.compile(r"(?<![kK])J\s*/\s*m\b(?!\s*\^?\s*(?:²|2(?![.,]?\d)))|(?<![kK])Jm-1(?!\d)"), "J/m"),
     # eSUN writes "Mpa" as often as "MPa", and Spectrum "Gpa".
     (re.compile(r"G[Pp]a"), "GPa"),
     (re.compile(r"M[Pp]a"), "MPa"),
@@ -348,7 +353,7 @@ def read_row(
 OCR_UNSURE = "text recognition was unsure of a digit in its row"
 NO_BREAK = "the test piece did not break, so the sheet gives no number"
 SPLIT_NUMBER = "its number has a gap in it, as the sheet's text gives it"
-UNREAD_UNIT = "its unit is one the row reader does not take, such as J/m, kg·cm/cm, psi or cm³/10 min"
+UNREAD_UNIT = "its unit is one the row reader does not take, such as kg·cm/cm, psi or cm³/10 min"
 NO_NUMBER = "its row has no number besides its test conditions"
 NO_LOAD = "a heat deflection whose row does not give a load the catalog keeps, 0.45 or 1.8 MPa"
 SEVERAL_LOADS = "a heat deflection whose row gives more than one load"
@@ -360,10 +365,9 @@ SEVERAL_NUMBERS = "its row has more than one number, and does not say which is t
 _no_break = re.compile(r"\b(?:no|not|non)\s+break|\bNB\b", re.IGNORECASE)
 #: "0. 3 5", "3 .9", "± 5 2.4", and "2 800 MPa", its thousands apart.
 _split_number = re.compile(r"\d\s+\.\s*\d|\d\.\s+\d|±\s*\d+\s+\d|(?<![\d.])\d{1,3}\s\d{3}(?=\s*MPa)")
-#: Units :data:`_units` lacks, and J/m, whose number :data:`_conditions` takes for a load's. Not a
-#: "kJ/m 2" whose power is set apart.
+#: Units :data:`_units` lacks. Not a "kJ/m 2" whose power is set apart.
 _unread_units = re.compile(
-    r"kgf?\s*[·∙*.]?\s*cm\s*/\s*cm|cm\s*[3³]\s*/\s*10|\bk?psi\b|\bppm\b|\bg\s*/\s*min\b|\bk?J\s*/\s*m\b(?!\s*\^?\s*[2²])|\bJm-1",
+    r"kgf?\s*[·∙*.]?\s*cm\s*/\s*cm|cm\s*[3³]\s*/\s*10|\bk?psi\b|\bppm\b|\bg\s*/\s*min\b|\bkJ\s*/\s*m\b(?!\s*\^?\s*[2²])",
     re.IGNORECASE,
 )
 

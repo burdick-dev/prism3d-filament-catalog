@@ -3,20 +3,25 @@
 Each table has a heading row, "Physical properties Typical Value Test Method Test Condition", and a
 row is a label with its value, or a label on a line of its own followed by one line per result, as
 "Tensile strength" over "39 MPa ISO 527 at yield" and "32 MPa ISO 527 at break". No sheet says how
-its test pieces were made, so only the plastic's own properties are kept.
+its test pieces were made.
 """
 
 import re
 
 from catalog.datasheets.record import Reading, reading
-from catalog.datasheets.results import leave_out, take_row
-from catalog.datasheets.specimens import NOT_SAID, keep_printed
+from catalog.datasheets.results import keep, take_row
+from catalog.datasheets.rows import read_row
+from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize, range_of
 
 _title = re.compile(r"\A(.+)\nPhysical properties Typical Value Test Method")
 _tables = re.compile(r"^Physical properties Typical Value.+?\n(.+?)^Printing properties", re.MULTILINE | re.DOTALL)
 #: A line of results under a label of its own: a value, "no break", or a bound.
 _result_line = re.compile(r"^(?:\d|[<>≤≥] ?\d|no break)")
+#: A result the line says is at yield after its value: "Tensile strength | 39 MPa ISO 527 at yield, 50 mm/min".
+_at_yield = re.compile(
+    r"(?P<label>Tensile strength|Elongation)(?: \|)? (?P<result>.*?\d.*?) at yield\b(?P<conditions>.*)"
+)
 _nozzle = re.compile(r"^Print temperature (\d+-\d+ °C)", re.MULTILINE)
 _bed = re.compile(r"Hot pad (\d+-\d+ °C)")
 #: "Conditions to re-dry 60 °C, 3-4 hours": its hours are a range, which is none.
@@ -57,9 +62,10 @@ def _take_settings(read: Reading, text: str) -> None:
 
 
 def _take(read: Reading, row: str, seen: set[str]) -> None:
-    if re.search(r"\bat (?:yield|break)\b", row):
-        # A strength at yield beside one at break, with the label of neither: never kept, as no
-        # sheet says its pieces were printed.
-        leave_out(read, row, NOT_SAID, values=False)
-    else:
+    found = _at_yield.match(row)
+    taken = read_row(f"{found['label']} at yield {found['result']}{found['conditions']}") if found else None
+    if not isinstance(taken, list):
         take_row(read, row, seen)
+        return
+    for result in taken:
+        keep(read, {**result, "source_quote": row}, seen)

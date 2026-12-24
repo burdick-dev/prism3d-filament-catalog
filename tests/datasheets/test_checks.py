@@ -33,6 +33,7 @@ from catalog.datasheets.pdf import sha256, text_of
 from catalog.datasheets.readers.bambu import read_bambu
 from catalog.datasheets.record import DatasheetRecord, Made, Measurement
 from catalog.datasheets.rows import Result
+from catalog.datasheets.vocabulary import BELOW_FREEZING
 from tests.helpers import FIXTURES, fixture, pdf, record_of
 
 SHEET = fixture("bambu-v3.txt")
@@ -646,3 +647,30 @@ class TestWhatItIsMadeOf:
 
 def reasons_with(record: DatasheetRecord, text: str, items: list[Item] | None) -> list[str]:
     return [problem.reason for problem in check(record, text, items=items)]
+
+
+def test_an_impact_strength_below_freezing_is_held_back_whatever_read_it() -> None:
+    record = abs_()
+    quote = "Impact strength 9.2 kJ/m2 ISO 179 -30 °C"
+    cold: Measurement = {
+        **first(record, "impact_strength"),
+        "direction": None,
+        "value": 9.2,
+        "plus_minus": None,
+        "source_quote": quote,
+    }
+    record["measurements"] = [cold]
+    problems = [each for each in check(record, None) if each.reason == BELOW_FREEZING]
+    assert [(each.field, each.quote, each.kind) for each in problems] == [
+        ("impact_strength", quote, "excluded_by_rule")
+    ]
+    out = hold_back(record, problems)
+    assert out["measurements"] == []
+    assert out["held_back"][-1]["reason"] == BELOW_FREEZING
+
+
+def test_an_izod_result_may_be_per_metre_of_notch_and_no_other_may() -> None:
+    assert _bound_problems("izod_impact_strength_notched", 16, "J/m") == []
+    assert _bound_problems("izod_impact_strength", 5, "kJ/m2") == []
+    assert _bound_problems("izod_impact_strength_notched", 6, "J/m") == ["6 J/m is outside 10 to 1500"]
+    assert _bound_problems("impact_strength", 16, "J/m") == ["impact_strength should be in kJ/m2, not J/m"]

@@ -31,10 +31,7 @@ class TestATough3DFuelSheet:
             ("izod_impact_strength_notched", "XY"): 160,
             ("izod_impact_strength_notched", "Z"): 109,
         }
-        # Its impact strength is in J/m, which the checks hold back.
-        problems = check(record_of(reading, "3D Fuel"), fixture("3d-fuel-tough-pro-pla.txt"))
-        assert len(problems) == 2
-        assert all("kJ/m2" in str(problem) for problem in problems)
+        assert check(record_of(reading, "3D Fuel"), fixture("3d-fuel-tough-pro-pla.txt")) == []
 
     def test_passes_over_the_second_flat_orientation_and_annealed_pieces(self) -> None:
         held = {each["source_quote"]: each["reason"] for each in read("tough-pro-pla")["held_back"]}
