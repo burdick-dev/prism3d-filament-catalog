@@ -127,6 +127,24 @@ TABLES = [
         kept=True,
     ),
     Table(
+        "color_names",
+        [
+            ("color_id", "text not null"),
+            ("locale", "text not null"),
+            ("name", "text not null"),
+            ("provenance", "text not null"),
+            ("url", "text"),
+        ],
+        ["color_id", "locale"],
+        kept=False,
+    ),
+    Table(
+        "color_swatches",
+        [("color_id", "text not null"), ("hex", "text not null")],
+        ["color_id"],
+        kept=False,
+    ),
+    Table(
         "sizes",
         [
             ("color_id", "text not null"),

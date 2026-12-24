@@ -28,12 +28,12 @@ from catalog.export import jsonld
 from catalog.export.colorless import PUBLISHED_FILAMENTS, PUBLISHED_ROWS
 from catalog.jsontext import dumps, loads
 from catalog.sources import RETIRED, attribution
-from catalog.storage import plain
+from catalog.storage import color_display, plain
 from catalog.storage.compare import resolving as _resolving
 from catalog.storage.dolt import Connection, rows
 from catalog.storage.tables import credits, retired_ids
 
-#: The published schema, ``sqlite3 catalog.sqlite .schema`` of artifact v9: every statement in it.
+#: The published schema, ``sqlite3 catalog.sqlite .schema``: every statement in it.
 SCHEMA: list[str] = [
     statement.strip().rstrip(";") + ";"
     for statement in "\n".join(
@@ -149,6 +149,8 @@ def plain_copy(db: Connection, path: str) -> None:
                 "rows": cursor.fetchall(),
             }
         )
+    color_display.check_names(db)
+    color_display.check_swatches(db)
     plain.write(path, tables, SCHEMA)
 
 
