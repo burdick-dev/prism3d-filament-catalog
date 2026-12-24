@@ -19,6 +19,8 @@ jobs:
   semgrep:
     name: semgrep/ci
     runs-on: ubuntu-latest
+    outputs:
+      report: ${{ steps.report.outputs.artifact-id }}
     container:
       image: semgrep/semgrep@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8 # 1.188.0
     steps:
@@ -26,11 +28,49 @@ jobs:
         with:
           persist-credentials: false
       - name: Scan with Semgrep
+        id: scan
         env:
           SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+          REPORT_ISSUES: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
         run: |
-          if [ -n "$SEMGREP_APP_TOKEN" ]; then
-            semgrep ci --no-suppress-errors
-          else
+          if [ -z "$SEMGREP_APP_TOKEN" ]; then
             semgrep scan --config p/python --config p/github-actions --metrics=off --error src .github
+          elif [ "$REPORT_ISSUES" = true ]; then
+            python3 scripts/semgrep_issues.py scan "$RUNNER_TEMP/semgrep-issues.json"
+          else
+            semgrep ci --no-suppress-errors
           fi
+      - name: Keep issue report even when findings block the scan
+        id: report
+        if: ${{ !cancelled() && steps.scan.outputs.report == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: semgrep-issues
+          path: ${{ runner.temp }}/semgrep-issues.json
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  publish-issues:
+    name: Publish main Semgrep issues
+    needs: semgrep
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.semgrep.outputs.report != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: semgrep-main-issues
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: semgrep-issues
+          path: ${{ runner.temp }}
+      - name: File new findings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/semgrep_issues.py publish "$RUNNER_TEMP/semgrep-issues.json"
