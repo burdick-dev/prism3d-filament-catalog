@@ -240,7 +240,11 @@ def _report(done: _Merge) -> None:
     gone = ", ".join(f"{count} {table}" for table, count in done.retired.items() if count)
     if gone:
         print(f"rows a retired source made, removed: {gone}")
-    merged = done.merged
+    _report_left_aside(done.merged)
+
+
+def _report_left_aside(merged: Merged) -> None:
+    """What the merge left aside, and the entries of discontinued.json that can go."""
     for note in merged.notes:
         print(f"::warning::{note}")
     if merged.strays:
