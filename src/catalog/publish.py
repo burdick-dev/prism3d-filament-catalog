@@ -23,7 +23,7 @@ def publish(out: str, version: str, path: str | None = None) -> dict[str, str]:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="catalog-publish", description=__doc__.split("\n\n")[0])
     parser.add_argument("out", help="the folder to write the files to")
-    parser.add_argument("version", help="the release's version: the last release's number plus one, such as 2")
+    parser.add_argument("version", help="the release's version, such as 2027.1.0")
     args = parser.parse_args()
     print(f"{len(publish(args.out, args.version))} files")
 
