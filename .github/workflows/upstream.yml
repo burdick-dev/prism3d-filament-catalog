@@ -1,0 +1,157 @@
+name: upstream
+# Sends makers' data sheet values to the Open Filament Database each week, one pull request a maker, from the
+# operator's account and fork, and opens an issue here for the values a person should look at first
+# (.agents/skills/contribute-upstream/scripts/propose.py). It fills empty fields only: a correction to a value
+# the database has is never sent from here.
+on:
+  # Weekly, Tuesday, at an hour that isn't on the hour, when GitHub's scheduler is busiest.
+  schedule:
+    - cron: "29 8 * * 2"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Prepare the pull requests and show them in the summary, but open nothing
+        type: boolean
+        default: true
+      most:
+        description: The most pull requests to send, within the week's limit
+        type: number
+        default: 1
+concurrency: upstream
+permissions:
+  contents: read
+env:
+  UPSTREAM: SimplyPrint/open-filament-database
+  # Whose account and fork the pull requests are from: the owner of the UPSTREAM_TOKEN secret.
+  OPERATOR: coffeehorn
+  # The most pull requests sent in a week, runs started by hand included. Those still open count too, so that
+  # they do not pile up when nobody looks at them.
+  WEEKLY: 10
+  # The most this run sends. A scheduled one sends nothing until the repository's variable says how many.
+  MOST: ${{ github.event_name == 'schedule' && (vars.UPSTREAM_SCHEDULED || '0') || inputs.most }}
+jobs:
+  # Runs the database's own code, so it is given no secret: what it made is handed on as a patch.
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      ready: ${{ steps.pack.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Look at the operator's pull requests
+        id: ours
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr list --repo "$UPSTREAM" --author "$OPERATOR" --state all --limit 1000 \
+            --json number,title,state,headRefName,createdAt,files > "$RUNNER_TEMP/pulls.json"
+          jq '[.[] | select(.headRefName | startswith("sheet-values/"))]' "$RUNNER_TEMP/pulls.json" > "$RUNNER_TEMP/sent.json"
+          # Six days, as a scheduled run can start later one week than the next.
+          count=$(jq '[.[] | select(.state == "OPEN" or (.createdAt | fromdate) > now - 6 * 86400)] | length' "$RUNNER_TEMP/sent.json")
+          left=$((WEEKLY > count ? WEEKLY - count : 0))
+          left=$((left > MOST ? MOST : left))
+          echo "left=$left" >> "$GITHUB_OUTPUT"
+          echo "$count sent in the last week or still open, of $WEEKLY at most. This run sends up to $left." >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.ours.outputs.left != '0'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - if: steps.ours.outputs.left != '0'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - if: steps.ours.outputs.left != '0'
+        run: |
+          uv sync --locked
+          uv run catalog-gather "$RUNNER_TEMP/records.json"
+          git clone --quiet --depth 1 "https://github.com/$UPSTREAM.git" "$RUNNER_TEMP/database"
+      - if: steps.ours.outputs.left != '0'
+        name: Prepare the next makers
+        env:
+          LEFT: ${{ steps.ours.outputs.left }}
+        run: |
+          cd "$RUNNER_TEMP/database"
+          uv run --locked python "$GITHUB_WORKSPACE/.agents/skills/contribute-upstream/scripts/propose.py" \
+            "$RUNNER_TEMP/records.json" "$RUNNER_TEMP/pulls.json" "$RUNNER_TEMP/proposals" "$LEFT"
+          if [ -d "$RUNNER_TEMP/proposals" ]; then uv run --locked -m ofd validate; fi
+      - if: steps.ours.outputs.left != '0'
+        name: Pack it
+        id: pack
+        run: |
+          if [ ! -d "$RUNNER_TEMP/proposals" ]; then
+            echo "no maker has anything clear to send" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          cd "$RUNNER_TEMP/database"
+          for proposal in "$RUNNER_TEMP"/proposals/*; do
+            xargs -d '\n' git diff --binary -- < "$proposal/files" > "$proposal/changes.patch"
+            { echo "## $(cat "$proposal/title")"; echo; cat "$proposal/body.md"; echo; } >> "$GITHUB_STEP_SUMMARY"
+            if [ -f "$proposal/held.md" ]; then
+              { echo "### Held"; echo; cat "$proposal/held.md"; echo; } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          git rev-parse HEAD > "$RUNNER_TEMP/proposals/base"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - if: steps.pack.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: proposals
+          path: ${{ runner.temp }}/proposals/
+  open:
+    needs: prepare
+    if: needs.prepare.outputs.ready == 'true' && !inputs.dry-run
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds UPSTREAM_TOKEN, for main only: a classic token of the operator's with the public_repo scope, as
+    # GitHub's narrower ones cannot open a pull request on a repository their owner is no member of.
+    environment: upstream
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: proposals
+          path: ${{ runner.temp }}/proposals
+      - name: Open the pull requests
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
+        run: |
+          [ "$(gh api user -q .login)" = "$OPERATOR" ] || { echo "UPSTREAM_TOKEN is not $OPERATOR's"; exit 1; }
+          git clone --quiet --filter=blob:none "https://github.com/$UPSTREAM.git" "$RUNNER_TEMP/database"
+          cd "$RUNNER_TEMP/database"
+          git config user.name "$OPERATOR"
+          git config user.email "$(gh api user -q .id)+$OPERATOR@users.noreply.github.com"
+          gh auth setup-git
+          for proposal in "$RUNNER_TEMP"/proposals/*/; do
+            maker=$(tr '[:upper:]' '[:lower:]' < "$proposal/maker" | tr -cs 'a-z0-9' '-' | sed 's/^-*//; s/-*$//')
+            branch="sheet-values/$maker-$(date -u +%Y-%m-%d)"
+            git switch --quiet -c "$branch" "$(cat "$RUNNER_TEMP/proposals/base")"
+            git apply --index "$proposal/changes.patch"
+            # The patch was made where the database's code ran: it changes filaments' files, or it is not sent.
+            if git diff --cached --name-status | grep -vE '^M	data/[^/]+/[^/]+/[^/]+/filament\.json$'; then
+              echo "the patch changes something else"
+              exit 1
+            fi
+            git commit --quiet --file "$proposal/title"
+            git push --quiet "https://github.com/$OPERATOR/${UPSTREAM#*/}.git" "$branch"
+            url=$(gh pr create --repo "$UPSTREAM" --head "$OPERATOR:$branch" --base main \
+              --title "$(cat "$proposal/title")" --body-file "$proposal/body.md")
+            echo "$url" > "$proposal/url"
+            echo "- opened $url" >> "$GITHUB_STEP_SUMMARY"
+            sleep 2 # as GitHub asks of a client that opens several
+          done
+      # Of each pull request that was opened, also when a later one failed.
+      - name: Open an issue for what was held
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for proposal in "$RUNNER_TEMP"/proposals/*/; do
+            if [ ! -f "$proposal/url" ] || [ ! -f "$proposal/held.md" ]; then continue; fi
+            printf '\n\nThe clear values are in %s.\n' "$(cat "$proposal/url")" >> "$proposal/held.md"
+            gh issue create --repo "$GITHUB_REPOSITORY" --body-file "$proposal/held.md" \
+              --title "Check values for the Open Filament Database: $(cat "$proposal/maker")"
+            sleep 2
+          done

@@ -8,6 +8,12 @@ description: Send a maker's data sheet values, or a correction, to the Open Fila
 One maker, one pull request, every value copied from the maker's own sheet. The operator sends it: you
 prepare it, show it, and open it once they say so.
 
+The weekly [upstream workflow](../../../.github/workflows/upstream.yml) sends what is clear without anyone
+reading the sheets, from the operator's account and at the operator's request, with the terms accepted for it. It
+opens one pull request a maker, ten a week at most, and fills empty fields only. What it was unsure of is in an issue, "Check values for the
+Open Filament Database: <maker>": those values, and every correction, are sent by the steps below. Its rules are in
+`scripts/clear.py`: when a value it sent turns out wrong, add what gave it away there, with a test.
+
 ## Before anything leaves this machine
 
 - Only what the operator asked for: a maker they named, or a resolution they chose. An issue's suggestion, the

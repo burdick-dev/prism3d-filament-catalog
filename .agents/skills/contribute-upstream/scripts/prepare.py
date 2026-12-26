@@ -19,6 +19,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import urlsplit
 
+from clear import laid, settings_words, unclear_entry  # type: ignore[import-not-found]
 from entries import Sheet, entries_of, settings_of  # type: ignore[import-not-found]
 from ofd.enrich.verify import Fetcher, normalize, pdf_text  # type: ignore[import-not-found]
 from ofd.review.sustainability import verify_sourced  # type: ignore[import-not-found]
@@ -26,6 +27,10 @@ from ofd.review.sustainability import verify_sourced  # type: ignore[import-not-
 SNAPSHOT = "https://api.openfilamentdatabase.org/json/all.json.gz"
 #: How the catalog's own collect names itself (catalog.web).
 AGENT = {"User-Agent": "prism3d-filament-catalog (+https://github.com/burdick-dev/prism3d-filament-catalog)"}
+
+
+class Unread(Exception):
+    """A sheet that could not be had, or not be read, now."""
 
 
 class Database:
@@ -53,8 +58,11 @@ class Database:
         url = record["sheet"]["url"]
         if linked and _file(linked) == _file(url):
             url = linked
-        got = self.fetcher.download(url)
-        text = pdf_text(got.data) if got.data[:4] == b"%PDF" else self.fetcher.get(url).text
+        page = self.fetcher.get(url)  # says what went wrong, and raises nothing
+        if not page.ok:
+            raise Unread(f"{url}: {page.error}")
+        data = self.fetcher.download(url).data
+        text = pdf_text(data) if data[:4] == b"%PDF" else page.text
         return Sheet(url, record["sheet"]["retrieved"], text, normalize)
 
     def wrong(self, entry: dict[str, Any]) -> list[str]:
@@ -67,8 +75,35 @@ def _file(url: str) -> str:
     return PurePosixPath(urlsplit(url).path).name
 
 
-def fill(database: Database, record: dict[str, Any]) -> dict[str, Any]:
-    """Fills one filament's file from its record, and says what was filled, left out and differs."""
+def _hold(done: dict[str, Any], sheet: Sheet) -> None:
+    """Moves what is not clear enough to send unread (``clear``) from what is filled to ``held``."""
+    if not done["linked"] or _file(done["linked"]) != _file(done["sheet"]):
+        why = "read from another sheet than the database links"
+        done["held"] += [(name, value, why, "") for name, value in done["added"].items()]
+        done["held"] += [(each["property"], each["value"], why, each["source_quote"]) for each in done["entries"]]
+        done["added"], done["entries"] = {}, []
+        return
+    clear, unclear = settings_words(done["added"], sheet.text)
+    # One end of a range is not sent beside another's end.
+    for name in list(clear):
+        other = name.replace("min_", "max_") if name.startswith("min_") else name.replace("max_", "min_")
+        if other in done["differs"]:
+            unclear[name] = f"the database has another `{other}` than the sheet"
+            del clear[name]
+    done["held"] += [(name, done["added"][name], why, "") for name, why in unclear.items()]
+    done["added"], done["words"] = {name: done["added"][name] for name in clear}, clear
+    entries = []
+    for each in (laid(entry, sheet.text) for entry in done["entries"]):
+        if (why := unclear_entry(each, sheet.text)) is None:
+            entries.append(each)
+        else:
+            done["held"].append((each["property"], each["value"], why, each["source_quote"]))
+    done["entries"] = entries
+
+
+def fill(database: Database, record: dict[str, Any], clear_only: bool = False) -> dict[str, Any]:
+    """Fills one filament's file from its record, and says what was filled, left out and differs. With
+    ``clear_only``, what a person should look at first is not filled but listed as ``held``."""
     path = database.root / database.paths[record["filament"]]
     raw = path.read_text(encoding="utf-8")
     has = json.loads(raw)
@@ -82,6 +117,7 @@ def fill(database: Database, record: dict[str, Any]) -> dict[str, Any]:
         "differs": {},
         "left": [],
         "entries": [],
+        "held": [],
     }
     for name, value in settings_of(record).items():
         whole = database.fields[name].get("type") == "integer"
@@ -99,6 +135,8 @@ def fill(database: Database, record: dict[str, Any]) -> dict[str, Any]:
         done["left"] += left
         if any(result.get("made") == "annealed" for result in record["measurements"]):
             done["left"].append(("conditioning", "the pieces were annealed: add how, as the sheet writes it", ""))
+    if clear_only:
+        _hold(done, sheet)
     filled = {**has, **done["added"]}
     if done["entries"]:
         filled["mechanical"] = [{key: each[key] for key in database.entry if key in each} for each in done["entries"]]
@@ -154,7 +192,11 @@ def main() -> None:
         if record["filament"] not in database.paths:
             print(f"not in the database: {record['name']}")
             continue
-        done.append(fill(database, record))
+        try:
+            done.append(fill(database, record))
+        except Unread as error:
+            print(f"{record['name']}: passed over: {error}")
+            continue
         print(f"{record['name']}: {len(done[-1]['added'])} settings, {len(done[-1]['entries'])} entries")
     given.report.with_suffix(".json").write_text(json.dumps(done, indent=1, ensure_ascii=False), encoding="utf-8")
     given.report.with_suffix(".md").write_text(written(done), encoding="utf-8")

@@ -194,6 +194,16 @@ it in `decisions/`, `targets/` or `discontinued.json`, and
 [contribute-upstream](.agents/skills/contribute-upstream/SKILL.md) sends values and corrections to the Open Filament
 Database (#164).
 
+The weekly [upstream workflow](.github/workflows/upstream.yml) sends the clear values by itself: empty
+fields only, one pull request a maker, from the operator's account. A value counts as clear by the rules of
+[clear.py](.agents/skills/contribute-upstream/scripts/clear.py), which were tried on the results a person had checked
+before. The others are listed in an issue here. It needs an environment named `upstream`, limited to `main`, with the
+secret `UPSTREAM_TOKEN`: a classic token of the operator's with only the `public_repo` scope, since GitHub's narrower
+tokens cannot open a pull request on a repository their owner is no member of. Started by hand, it opens nothing
+unless `dry-run` is turned off, and then one pull request unless `most` says more. The scheduled run sends as many as
+the repository variable `UPSTREAM_SCHEDULED` says, and none without it. A week has at most ten (`WEEKLY` in the workflow), runs started by
+hand and pull requests still open included.
+
 ### Filament types
 
 Each filament is placed in a type, so a gap in its settings can be filled with its type's default and
