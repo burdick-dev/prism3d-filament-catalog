@@ -106,6 +106,45 @@ def test_a_setting_whose_words_could_be_anothers_is_held(text: str) -> None:
     assert set(unclear) == {"min_print_temperature", "max_print_temperature"}
 
 
+def test_a_setting_above_the_databases_most_for_it_is_held() -> None:
+    has = {"max_dry_temperature": 45, "max_dry_time": 8}
+    assert list(clear.above_most({"dry_temperature": 50, "dry_time": 8, "density": 1.24}, has)) == ["dry_temperature"]
+
+
+HOW = "*All the specimens were annealed and\ndried at 55 ° C for 8 {} before testing. Prints may be annealed."
+
+
+@pytest.mark.parametrize(
+    ("text", "how"),
+    [
+        (HOW.format("h"), "annealed and dried at 55 °C for 8 h"),
+        (HOW.format("h") + HOW.format("hours"), "annealed and dried at 55 °C for 8 h"),
+        (HOW.format("h") + HOW.format("h").replace("55", "65"), None),
+        ("All the specimens were not annealed before testing.", None),
+        ("It is recommended to anneal the printed part right after printing. Annealing settings: 90˚C for 2h", None),
+    ],
+    ids=["said", "said twice", "said two ways", "not annealed", "advice"],
+)
+def test_a_result_says_how_its_sheet_annealed_all_its_pieces(text: str, how: str | None) -> None:
+    sent = entry("Tensile strength 40 MPa", 40, specimen={"process": "printed"})
+    result = clear.conditioned(sent, text)
+    assert result["specimen"].get("conditioning") == how
+    assert (clear.unclear_entry(result, text) is None) == (how is not None)
+    # A moulded piece is none of those the sheet printed and annealed.
+    moulded = {**sent, "specimen": {"process": "moulded"}}
+    assert clear.conditioned(moulded, text) == moulded
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Build platform Tempered glass; PEI board", "Drying setting 55˚C for 6h\nAnnealing setting -\nTENSILE TESTING"],
+)
+def test_a_glass_bed_and_an_empty_annealing_setting_hold_nothing(text: str) -> None:
+    sent = entry("Tensile strength 40 MPa", 40)
+    assert clear.unclear_entry(sent, text) is None
+    assert clear.unclear_entry(sent, f"{text} Notched (annealed)") is not None
+
+
 @pytest.fixture
 def propose(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     """The script, with stand-ins for what needs the database's own code."""

@@ -19,7 +19,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import urlsplit
 
-from clear import laid, settings_words, unclear_entry  # type: ignore[import-not-found]
+from clear import above_most, annealed_as, conditioned, laid, settings_words, unclear_entry  # type: ignore[import-not-found]
 from entries import Sheet, entries_of, settings_of  # type: ignore[import-not-found]
 from ofd.enrich.verify import Fetcher, normalize, pdf_text  # type: ignore[import-not-found]
 from ofd.review.sustainability import verify_sourced  # type: ignore[import-not-found]
@@ -75,7 +75,7 @@ def _file(url: str) -> str:
     return PurePosixPath(urlsplit(url).path).name
 
 
-def _hold(done: dict[str, Any], sheet: Sheet) -> None:
+def _hold(done: dict[str, Any], sheet: Sheet, has: dict[str, Any]) -> None:
     """Moves what is not clear enough to send unread (``clear``) from what is filled to ``held``."""
     if not done["linked"] or _file(done["linked"]) != _file(done["sheet"]):
         why = "read from another sheet than the database links"
@@ -90,6 +90,9 @@ def _hold(done: dict[str, Any], sheet: Sheet) -> None:
         if other in done["differs"]:
             unclear[name] = f"the database has another `{other}` than the sheet"
             del clear[name]
+    for name, why in above_most(done["added"], has).items():
+        unclear[name] = why
+        clear.pop(name, None)
     done["held"] += [(name, done["added"][name], why, "") for name, why in unclear.items()]
     done["added"], done["words"] = {name: done["added"][name] for name in clear}, clear
     entries = []
@@ -131,12 +134,13 @@ def fill(database: Database, record: dict[str, Any], clear_only: bool = False) -
     if has.get("mechanical"):
         done["left"].append(("results", "the database has some of this filament: compare them by hand", ""))
     else:
-        done["entries"], left = entries_of(record, sheet, database.wrong)
+        entries, left = entries_of(record, sheet, database.wrong)
+        done["entries"] = [conditioned(entry, sheet.text) for entry in entries]
         done["left"] += left
-        if any(result.get("made") == "annealed" for result in record["measurements"]):
+        if not annealed_as(sheet.text) and any(each.get("made") == "annealed" for each in record["measurements"]):
             done["left"].append(("conditioning", "the pieces were annealed: add how, as the sheet writes it", ""))
     if clear_only:
-        _hold(done, sheet)
+        _hold(done, sheet, has)
     filled = {**has, **done["added"]}
     if done["entries"]:
         filled["mechanical"] = [{key: each[key] for key in database.entry if key in each} for each in done["entries"]]

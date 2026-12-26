@@ -72,7 +72,8 @@ filament, is not sent either.
    - which column a value is in, where the sheet has several (printed and moulded, X-Y and Z, dry and wet, a
      column for each product), and that `specimen`, `direction` and `condition` say so. `XZ` in the database is a
      piece on its edge, and `Z` an upright one: see what the sheet's own "X-Z" means;
-   - footnotes: how the pieces were made and annealed goes in `specimen`, a condition in `notes`;
+   - footnotes: how the pieces were made and annealed goes in `specimen`, a condition in `notes`. The script adds
+     the annealing itself only where a sheet says it of all its specimens, as Bambu Lab's do;
    - Izod and Charpy, which share `impact_strength`: that the entry has its `standard`;
    - a value left out for want of a quote: add it by hand if the sheet's text has its label and value together.
 5. **Leave out** what is unsure, and say so in the pull request. Values that differ are listed there, not changed.

@@ -12,6 +12,12 @@ from typing import Any
 #: A mark that sends the reader to a footnote, which may say how the pieces were made or annealed.
 _footnote = re.compile(r"[*†‡¹²³]")
 _anneal = re.compile(r"anneal|temper(?:ed|n)|getempert|heat[- ]treat", re.IGNORECASE)
+#: What speaks of no annealed piece: a glass print bed, and Polymaker's "Annealing setting -", which is none.
+_no_anneal = re.compile(r"\btempered glass|\bannealing settings?\s*[:：]?\s*[-–](?!\s*\d)", re.IGNORECASE)
+#: A sheet saying how all its pieces were annealed, as Bambu Lab's do.
+_all_annealed = re.compile(
+    r"\bAll the specimens were (annealed(?: and dried)?) at (\d+)\s*[°˚]\s*C for (\d+)\s*h(?:ours?)? before testing\b"
+)
 _number = re.compile(r"\d+(?:[.,]\d+)*")
 #: The numbers of a row that are no result: a standard's, a load, a temperature, a rate, a thickness, a
 #: test's own direction, and the unit's.
@@ -52,12 +58,26 @@ def _values(text: str) -> list[float]:
     return [float(each.replace(",", ".")) for each in _number.findall(text) if len(re.findall(r"[.,]", each)) < 2]
 
 
+def annealed_as(text: str) -> str | None:
+    """How the sheet says all its pieces were annealed, as the database has it of such sheets
+    ("annealed and dried at 55 °C for 8 h"); ``None`` when it does not say, or says it two ways."""
+    said = {f"{how} at {heat} °C for {hours} h" for how, heat, hours in _all_annealed.findall(" ".join(text.split()))}
+    return said.pop() if len(said) == 1 else None
+
+
+def conditioned(entry: dict[str, Any], text: str) -> dict[str, Any]:
+    """An entry with how the sheet says all its pieces were annealed, when it says so and the piece was printed."""
+    specimen, how = entry.get("specimen") or {}, annealed_as(text)
+    printed = specimen.get("process") == "printed"
+    return {**entry, "specimen": {**specimen, "conditioning": how}} if printed and how else entry
+
+
 def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
     """Why a person should look at an entry before it is sent, or ``None``. ``text`` is the sheet's."""
     quote, standard = str(entry["source_quote"]), str(entry.get("standard") or "")
     if _footnote.search(re.sub(r"m\s?[²³]", "", quote)):
         return "its row has a footnote"
-    if _anneal.search(text):
+    if not (entry.get("specimen") or {}).get("conditioning") and _anneal.search(_no_anneal.sub(" ", text)):
         return "the sheet speaks of annealing: were these pieces annealed?"
     if entry["property"].startswith("impact_strength") and not standard:
         return "the sheet names no standard, so Izod or Charpy is not said"
@@ -136,3 +156,13 @@ def settings_words(settings: Mapping[str, float], text: str) -> tuple[dict[str, 
         else:
             clear[name] = words
     return clear, unclear
+
+
+def above_most(settings: Mapping[str, float], has: Mapping[str, Any]) -> dict[str, str]:
+    """Each setting above the most the database has for it, as a drying temperature above its
+    ``max_dry_temperature``, which its validation refuses: one of the two is wrong."""
+    return {
+        name: f"the database's `max_{name}` is {most}, which is less"
+        for name, value in settings.items()
+        if (most := has.get(f"max_{name}")) is not None and value > most
+    }
