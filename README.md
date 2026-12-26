@@ -438,6 +438,12 @@ after a reader or a matching rule changed (a stricter check needs no such run), 
 Without `store-budget`, the store limit of 8 still applies. ELEGOO's store is asked 75 seconds apart,
 so its pages add about a minute and a quarter each, and at that pace a run may meet its 429s again.
 
+[collect-watch](.github/workflows/collect-watch.yml) checks daily that collect still updates the catalog.
+It opens one issue when no run has succeeded for a day, or a collect pull request has been open that
+long, and closes it once collect works again. Closed as **not planned**, the issue stays closed until
+collect has run and stopped again. A sheet that cannot be fetched or read fails no run: the weekly triage
+lists it (above).
+
 ### Publishing
 
 A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog` as an OCI

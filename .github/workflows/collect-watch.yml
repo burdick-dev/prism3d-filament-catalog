@@ -1,0 +1,28 @@
+name: collect-watch
+# Keeps one issue while collect has stopped updating the catalog (scripts/collect_watch.py).
+on:
+  # Daily, at an hour that isn't on the hour, when GitHub's scheduler is busiest. On a GitHub runner, so it
+  # still says so when the aurora runners collect needs are down.
+  schedule:
+    - cron: "43 15 * * *"
+  workflow_dispatch:
+concurrency: collect-watch
+permissions:
+  contents: read
+jobs:
+  watch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m scripts.collect_watch "$GITHUB_REPOSITORY" "burdick-dev-catalog-collect[bot]" | tee -a "$GITHUB_STEP_SUMMARY"
