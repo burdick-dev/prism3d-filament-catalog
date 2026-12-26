@@ -1,15 +1,17 @@
-"""Prepares the next maker's pull request to the Open Filament Database, for the weekly upstream workflow.
+"""Prepares the next makers' pull requests to the Open Filament Database, for the weekly upstream workflow.
 
 Run it in a checkout of the database's own ``main``, in that checkout's environment:
 
-    uv run python <this file> <records.json> <pulls.json> <folder>
+    uv run python <this file> <records.json> <pulls.json> <folder> <most>
 
 ``records.json`` is what catalog-gather wrote, and ``pulls.json`` the operator's pull requests there, of
-any state (``gh pr list --json files,title``). The first maker with something clear to send is taken
-(``clear``), of the filaments no earlier pull request of ours sent values for: what a person left out of
-one stays out. Its files are changed in the checkout, and ``folder`` gets:
+any state (``gh pr list --json files,title``). The first makers with something clear to send are taken
+(``clear``), ``most`` at most, of the filaments no earlier pull request of ours sent values for: what a
+person left out of one stays out. Their files are changed in the checkout, and ``folder`` gets a folder for
+each, ``01`` onward, with:
 
 - ``title`` and ``body.md``, of the pull request, and ``maker``, for its branch;
+- ``files``, the changed files that are its own, one a line;
 - ``held.md``, what a person should look at before it is sent, when there is any.
 
 It writes nothing there when no maker has anything clear to send. It opens nothing itself.
@@ -117,16 +119,20 @@ def held(maker: str, done: list[dict[str, Any]]) -> str | None:
     return text if len(text) <= MOST else text[:MOST].rsplit("\n", 1)[0] + "\n\nAnd more."
 
 
-def propose(database: Database, records: list[dict[str, Any]], before: set[str]) -> tuple[str, list[dict[str, Any]]]:
-    """The next maker with something clear to send, and what was filled for each of its filaments."""
+def propose(
+    database: Database, records: list[dict[str, Any]], before: set[str], most: int
+) -> list[tuple[str, list[dict[str, Any]]]]:
+    """The next makers with something clear to send, and what was filled for each one's filaments."""
     signed = claimed(database.root)
     makers: dict[str, list[dict[str, Any]]] = {}
     for record in sorted(records, key=lambda each: (each["brand"].casefold(), each["name"].casefold())):
         path = database.paths.get(record["filament"])
         if path and path not in before and path.split("/")[1] not in signed and (database.root / path).is_file():
             makers.setdefault(record["brand"], []).append(record)
-    read = 0
+    read, found = 0, []
     for maker, theirs in makers.items():
+        if len(found) == most:
+            break
         done = []
         for record in theirs:
             try:
@@ -137,29 +143,35 @@ def propose(database: Database, records: list[dict[str, Any]], before: set[str])
         count = sum(len(each["added"]) + len(each["entries"]) for each in done)
         print(f"{maker}: {count} values clear, {sum(len(each['held']) for each in done)} held", flush=True)
         if count:
-            return maker, done
-    if makers and not read:
+            found.append((maker, done))
+    if makers and most and not read:
         raise SystemExit("no sheet could be read: this is no quiet week")
-    return "", []
+    return found
 
 
 def main() -> None:
     records, pulls, folder = (Path(each) for each in sys.argv[1:4])
+    most = int(sys.argv[4])
     before = sent_before(json.loads(pulls.read_text(encoding="utf-8")))
-    maker, done = propose(Database(Path.cwd()), json.loads(records.read_text(encoding="utf-8"))["records"], before)
-    if not maker:
+    given = json.loads(records.read_text(encoding="utf-8"))["records"]
+    found = propose(Database(Path.cwd()), given, before, most)
+    if not found:
         print("no maker has anything clear to send")
         return
-    folder.mkdir(parents=True, exist_ok=True)
-    out = {
-        "maker": maker,
-        "title": f"Add {maker} values from its data sheets",
-        "body.md": body(TEMPLATE.read_text(encoding="utf-8"), maker, done),
-        "held.md": held(maker, done),
-    }
-    for name, text in out.items():
-        if text is not None:
-            (folder / name).write_text(text, encoding="utf-8")
+    template = TEMPLATE.read_text(encoding="utf-8")
+    for number, (maker, done) in enumerate(found, start=1):
+        own = folder / f"{number:02}"
+        own.mkdir(parents=True)
+        out = {
+            "maker": maker,
+            "title": f"Add {maker} values from its data sheets",
+            "body.md": body(template, maker, done),
+            "files": "".join(f"{each['path']}\n" for each in done if each["added"] or each["entries"]),
+            "held.md": held(maker, done),
+        }
+        for name, text in out.items():
+            if text is not None:
+                (own / name).write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":

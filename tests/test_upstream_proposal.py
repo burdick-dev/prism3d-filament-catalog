@@ -153,8 +153,9 @@ def test_lists_what_a_person_should_look_at(propose: ModuleType) -> None:
     assert propose.held("Acme", [done()]) is None
 
 
-def test_takes_the_first_maker_with_something_clear(
-    propose: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("most", [1, 2, 9])
+def test_takes_the_first_makers_with_something_clear(
+    propose: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, most: int
 ) -> None:
     makers = {"a": "Broken", "b": "claimed", "c": "Dull", "d": "earlier", "e": "Fine", "f": "Later"}
     paths = {at: f"data/{maker.lower()}/PLA/pla/filament.json" for at, maker in makers.items()}
@@ -172,7 +173,7 @@ def test_takes_the_first_maker_with_something_clear(
         asked.append(record["brand"])
         if record["brand"] == "Broken":
             raise propose.Unread("HTTP 503")
-        return done(added={"density": 1.24} if record["brand"] == "Fine" else {})
+        return done(added={"density": 1.24} if record["brand"] in ("Fine", "Later") else {})
 
     monkeypatch.setattr(propose, "fill", fill)
     records = [{"filament": at, "brand": maker, "name": "PLA"} for at, maker in makers.items()]
@@ -180,9 +181,9 @@ def test_takes_the_first_maker_with_something_clear(
         {"title": "Add earlier values from its data sheets", "files": [{"path": paths["d"]}]},
         {"title": "Add Fine data sheet links", "files": [{"path": paths["e"]}]},
     ]
-    maker, filled = propose.propose(database, records, propose.sent_before(pulls))
-    assert (maker, len(filled)) == ("Fine", 1)
-    assert asked == ["Broken", "Dull", "Fine"]
+    found = propose.propose(database, records, propose.sent_before(pulls), most)
+    assert [(maker, len(filled)) for maker, filled in found] == [("Fine", 1), ("Later", 1)][:most]
+    assert asked == ["Broken", "Dull", "Fine", "Later"][: 2 + most]
 
 
 @pytest.mark.parametrize(
@@ -204,7 +205,7 @@ def test_a_run_that_failed_is_no_quiet_week(
 
     monkeypatch.setattr(propose, "fill", fill)
     with pytest.raises(raised):
-        propose.propose(database, [{"filament": "a", "brand": "Acme", "name": "PLA"}], set())
+        propose.propose(database, [{"filament": "a", "brand": "Acme", "name": "PLA"}], set(), 10)
 
 
 def test_a_step_that_can_fail_is_not_piped() -> None:
