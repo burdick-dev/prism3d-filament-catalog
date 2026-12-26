@@ -35,6 +35,9 @@ NAMES = {"esun": "eSUN"}
 _annealed = re.compile(r"anneal", re.IGNORECASE)
 _not_annealed = re.compile(r"\b(?:not|non|un|no|without)[\s-]*anneal", re.IGNORECASE)
 
+#: A row of a sheet that names its impact test Izod.
+_izod = re.compile(r"\bizod\b", re.IGNORECASE)
+
 
 def brands(snapshot: Snapshot) -> list[Brand]:
     """Every brand the snapshot lists, whether or not it has filaments."""
@@ -132,7 +135,7 @@ def _material(filament: Filament, source: feed.Filament) -> None:
     )
     datasheet = [
         Measurement(
-            result["property"],
+            property_of(result),
             None if result.get("direction") == "unknown" else result.get("direction"),
             result["value"],
             result.get("plus_minus"),
@@ -144,6 +147,20 @@ def _material(filament: Filament, source: feed.Filament) -> None:
         for result in source.get("mechanical") or []
     ]
     filament.datasheet = sources.fill_list("datasheet", filament.datasheet, datasheet, OFDB)
+
+
+def property_of(result: feed.Result) -> str:
+    """The catalog's name for a result's property, so that the maker's own result for it takes its place.
+
+    The database names a strength at yield otherwise, and has one property for an impact strength,
+    Izod or Charpy. The row's label tells them apart, as it does for our readers: some sheets give a
+    Charpy row an Izod standard, GB/T 1843."""
+    name = result["property"]
+    if name == "yield_strength":
+        return "tensile_strength_yield"
+    if name in ("impact_strength", "impact_strength_notched") and _izod.search(result.get("source_quote") or ""):
+        return f"izod_{name}"
+    return name
 
 
 def made(result: feed.Result) -> str | None:

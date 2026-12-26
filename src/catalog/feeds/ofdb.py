@@ -79,6 +79,8 @@ class Result(TypedDict):
     unit: str
     standard: NotRequired[str | None]
     specimen: NotRequired[Specimen | None]
+    #: The row of the sheet it was copied from.
+    source_quote: NotRequired[str | None]
 
 
 class Filament(TypedDict):

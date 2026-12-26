@@ -39,7 +39,9 @@ The Open Filament Database is the base. OpenPrintTag fills the values it lacks a
 lacks; a maker's sheet then replaces each value it states. A maker's store page is read as its sheet
 only for a filament that has no sheet, so a maker's PDF data sheet ranks first, then its store page,
 then the Open Filament Database, then OpenPrintTag. A sheet's results are taken one property
-and direction at a time.
+and direction at a time. The Open Filament Database's results are first given the names our readers
+use: its `yield_strength` is `tensile_strength_yield`, and its `impact_strength` is
+`izod_impact_strength` where the row it quotes says Izod.
 
 **Retired sources.** [FilamentColors.xyz](https://filamentcolors.xyz) (`filamentcolors`) was read
 until 2026-12-12. Its swatches name a brand, a material and a color, but no product, so the merge
