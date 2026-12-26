@@ -1,7 +1,7 @@
 name: tidy
 # Drops our own entries the Open Filament Database has caught up with (catalog-tidy): sheets in
-# targets/ it links too, and filaments in discontinued.json it marks too. Opens a pull request for a
-# person to merge, and nothing when there is nothing to drop.
+# targets/ it links too, and filaments in discontinued.json it marks too. Opens a pull request
+# that merges itself once ci passes, and nothing when there is nothing to drop.
 on:
   # Weekly, Monday, at an hour that isn't on the hour, when GitHub's scheduler is busiest.
   schedule:
@@ -29,17 +29,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app.outputs.token }}
-      # One at a time: a second would drop the same entries. Only the App's own pull requests count.
+      # One at a time: a second would drop the same entries. An open one gets its handoff finished: a run
+      # stopped after opening it may not have turned on auto-merge. Only the App's own pull requests count.
       - name: Skip while a tidy pull request is open
         id: open
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           APP: ${{ steps.app.outputs.app-slug }}
         run: |
-          count=$(gh pr list --state open --author "app/$APP" --json headRefName,isCrossRepository \
-            -q '[.[] | select(.isCrossRepository | not) | select(.headRefName | startswith("tidy/"))] | length')
+          branches=$(gh pr list --state open --author "app/$APP" --json headRefName,isCrossRepository \
+            -q '.[] | select(.isCrossRepository | not) | select(.headRefName | startswith("tidy/")) | .headRefName')
+          count=$(printf '%s' "$branches" | grep -c . || true)
           echo "count=$count" >> "$GITHUB_OUTPUT"
-          if [ "$count" != 0 ]; then echo "a tidy pull request is still open" >> "$GITHUB_STEP_SUMMARY"; fi
+          for branch in $branches; do
+            echo "tidy pull request $branch is still open" >> "$GITHUB_STEP_SUMMARY"
+            gh pr merge "$branch" --auto --merge
+          done
       - if: steps.open.outputs.count == '0'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -77,3 +82,4 @@ jobs:
           git push -q origin "$branch"
           gh pr create --head "$branch" --title "Drop our entries the Open Filament Database now has" \
             --body-file "$RUNNER_TEMP/body.md"
+          gh pr merge "$branch" --auto --merge
