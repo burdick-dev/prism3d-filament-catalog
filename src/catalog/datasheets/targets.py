@@ -103,7 +103,7 @@ STORE_PAGES = frozenset({"ELEGOO"})
 
 #: Brands that publish their data sheets themselves as web pages, which are read as a PDF would be
 #: (catalog.datasheets.page), Amolen, whose store pages, listed in targets/amolen.json, are its sheets,
-#: and ROSA3D, whose pages give each sheet as data, listed in targets/rosa3d-filaments.json.
+#: and ROSA3D, whose pages give each sheet as data.
 SHEET_PAGES = frozenset({"Siraya Tech", "Amolen", "ROSA3D Filaments"})
 
 #: The website a brand's sheets must be on, for a brand whose sheets are its store's pages: a sheet of
