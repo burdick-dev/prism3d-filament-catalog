@@ -62,11 +62,16 @@ def why_not(commits: list[dict[str, Any]]) -> str | None:
     return None
 
 
+def _all(path: str, run: Gh) -> list[dict[str, Any]]:
+    """A list of GitHub's, whole, from every page."""
+    pages = json.loads(run(["api", path, "--paginate", "--slurp"]))
+    return [each for page in pages for each in page]
+
+
 def merge(repo: str, run: Gh = gh) -> list[str]:
     """Turns on auto-merge for each open pull request that qualifies, and says what came of each."""
     said = []
-    pages = json.loads(run(["api", f"repos/{repo}/pulls?state=open&per_page=100", "--paginate", "--slurp"]))
-    for pull in (each for page in pages for each in page):
+    for pull in _all(f"repos/{repo}/pulls?state=open&per_page=100", run):
         head = pull["head"]
         if pull["user"]["login"] != DEPENDABOT or (head["repo"] or {}).get("full_name") != repo:
             continue
@@ -74,8 +79,7 @@ def merge(repo: str, run: Gh = gh) -> list[str]:
         if pull["auto_merge"] is not None:
             said.append(f"#{number}: already merges once its checks pass")
             continue
-        commits = json.loads(run(["api", f"repos/{repo}/pulls/{number}/commits?per_page=100"]))
-        why = why_not(commits)
+        why = why_not(_all(f"repos/{repo}/pulls/{number}/commits?per_page=100", run))
         if why is None:
             # Only the commits just looked at: a push since makes GitHub refuse.
             command = ["pr", "merge", str(number), "--repo", repo, "--auto", "--merge", "--match-head-commit"]

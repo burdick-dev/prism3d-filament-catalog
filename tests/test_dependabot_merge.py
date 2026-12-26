@@ -96,7 +96,8 @@ def test_turns_on_auto_merge_for_the_commits_it_looked_at() -> None:
         if arguments[1].startswith(f"repos/{REPO}/pulls?"):
             return json.dumps([pulls])
         number = int(arguments[1].split("/")[4])
-        return json.dumps([commit(message(ruff=kinds[number]))])
+        # Two pages of commits: one on a later page counts too.
+        return json.dumps([[commit(message(httpx="patch"))], [commit(message(ruff=kinds[number]))]])
 
     assert merge(REPO, run) == [
         "#1: merges once its checks pass",
