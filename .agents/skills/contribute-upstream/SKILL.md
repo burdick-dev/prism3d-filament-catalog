@@ -113,5 +113,5 @@ When the operator says a pull request was merged:
 
    Read the comment just before, and change only those lines.
 2. Delete the local branch once its commit is in the merged pull request. Leave branches you did not make.
-3. Once a collect has the change, drop our own entry that did the same: in `targets/` or `discontinued.json`. The
-   collect run warns of those.
+3. Our own entry that did the same, in `targets/` or `discontinued.json`, can go once the database's feed has the
+   change. The weekly tidy workflow opens a pull request for those: leave them to it.
