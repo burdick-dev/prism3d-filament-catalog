@@ -20,6 +20,8 @@ env:
   UPSTREAM: SimplyPrint/open-filament-database
   # Whose account and fork the pull requests are from: the owner of the UPSTREAM_TOKEN secret.
   OPERATOR: coffeehorn
+  # The most pull requests sent in a week, runs started by hand included. A run sends one at most.
+  WEEKLY: 1
 jobs:
   # Runs the database's own code, so it is given no secret: what it made is handed on as a patch.
   prepare:
@@ -39,29 +41,38 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh pr list --repo "$UPSTREAM" --author "$OPERATOR" --state all --limit 1000 \
-            --json number,title,state,headRefName,files > "$RUNNER_TEMP/pulls.json"
-          open=$(jq -r '[.[] | select(.state == "OPEN" and (.headRefName | startswith("sheet-values/"))) | .number] | join(", ")' "$RUNNER_TEMP/pulls.json")
-          echo "open=$open" >> "$GITHUB_OUTPUT"
-          if [ -n "$open" ]; then echo "$UPSTREAM#$open is still open, so nothing is sent" >> "$GITHUB_STEP_SUMMARY"; fi
-      - if: steps.ours.outputs.open == ''
+            --json number,title,state,headRefName,createdAt,files > "$RUNNER_TEMP/pulls.json"
+          jq '[.[] | select(.headRefName | startswith("sheet-values/"))]' "$RUNNER_TEMP/pulls.json" > "$RUNNER_TEMP/sent.json"
+          open=$(jq -r '[.[] | select(.state == "OPEN") | .number] | join(", ")' "$RUNNER_TEMP/sent.json")
+          # Six days, as a scheduled run can start later one week than the next.
+          week=$(jq '[.[] | select((.createdAt | fromdate) > now - 6 * 86400)] | length' "$RUNNER_TEMP/sent.json")
+          stop=""
+          if [ -n "$open" ]; then
+            stop="$UPSTREAM#$open is still open, so nothing is sent"
+          elif [ "$week" -ge "$WEEKLY" ]; then
+            stop="$week sent in the last week, and $WEEKLY is the most, so nothing is sent"
+          fi
+          echo "stop=$stop" >> "$GITHUB_OUTPUT"
+          if [ -n "$stop" ]; then echo "$stop" >> "$GITHUB_STEP_SUMMARY"; fi
+      - if: steps.ours.outputs.stop == ''
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
-      - if: steps.ours.outputs.open == ''
+      - if: steps.ours.outputs.stop == ''
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - if: steps.ours.outputs.open == ''
+      - if: steps.ours.outputs.stop == ''
         run: |
           uv sync --locked
           uv run catalog-gather "$RUNNER_TEMP/records.json"
           git clone --quiet --depth 1 "https://github.com/$UPSTREAM.git" "$RUNNER_TEMP/database"
-      - if: steps.ours.outputs.open == ''
+      - if: steps.ours.outputs.stop == ''
         name: Prepare the next maker
         run: |
           cd "$RUNNER_TEMP/database"
           uv run --locked python "$GITHUB_WORKSPACE/.agents/skills/contribute-upstream/scripts/propose.py" \
             "$RUNNER_TEMP/records.json" "$RUNNER_TEMP/pulls.json" "$RUNNER_TEMP/proposal"
           if [ -d "$RUNNER_TEMP/proposal" ]; then uv run --locked -m ofd validate; fi
-      - if: steps.ours.outputs.open == ''
+      - if: steps.ours.outputs.stop == ''
         name: Pack it
         id: pack
         run: |

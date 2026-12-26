@@ -200,7 +200,8 @@ empty fields only, as a pull request from the operator's account. A value counts
 before. The others are listed in an issue here. It needs an environment named `upstream`, limited to `main`, with the
 secret `UPSTREAM_TOKEN`: a classic token of the operator's with only the `public_repo` scope, since GitHub's narrower
 tokens cannot open a pull request on a repository their owner is no member of. Started by hand, it opens nothing
-unless `dry-run` is turned off.
+unless `dry-run` is turned off. It sends at most one pull request a week (`WEEKLY` in the workflow), runs started by
+hand included, and none while an earlier one is open.
 
 ### Filament types
 
