@@ -48,7 +48,7 @@ from typing import Any, NotRequired, ReadOnly, TypedDict
 
 from catalog.datasheets.composition import LABELS, composition
 from catalog.datasheets.layout import Item, table_rows
-from catalog.datasheets.record import DatasheetRecord, HeldBack, Kind, Measurement, Range, held
+from catalog.datasheets.record import DatasheetRecord, HeldBack, Kind, Measurement, Range, held, were_annealed
 from catalog.datasheets.rows import Result, results_in
 from catalog.datasheets.specimens import keep_printed, printed, says_injected, says_moulded
 from catalog.datasheets.text import normalize
@@ -68,11 +68,17 @@ class Problem:
     value: float | None = None
 
 
+class OfdbSpecimen(TypedDict):
+    #: Such as "annealed and dried at 80 °C for 12 h".
+    conditioning: NotRequired[ReadOnly[str | None]]
+
+
 class OfdbResult(TypedDict):
     property: str
     direction: str | None
     value: float
     unit: str
+    specimen: NotRequired[ReadOnly[OfdbSpecimen | None]]
 
 
 class OfdbFilament(TypedDict):
@@ -461,14 +467,17 @@ def _disagreement(result: Measurement, ofdb: OfdbFilament | None) -> str | None:
 
 def _comparable(result: Measurement) -> bool:
     """Whether a result is one the database's can be compared with: exact, not approximate, and,
-    for one that depends on its test piece, from printed pieces as the database's are."""
+    for one that depends on its test piece, from printed pieces, annealed or not, as the database's are."""
     if result.get("approximate"):
         return False
-    return not needs_printed_specimen(result["property"]) or result.get("made", "printed") == "printed"
+    return not needs_printed_specimen(result["property"]) or result.get("made", "printed") in ("printed", "annealed")
 
 
 def _same_result(theirs: OfdbResult, result: Measurement) -> bool:
-    """Whether the database's result is for the property, direction and unit of ``result``."""
+    """Whether the database's result is for the property, direction and unit of ``result``, and from
+    annealed pieces when it is."""
+    if result.get("made") == "annealed" and not were_annealed((theirs.get("specimen") or {}).get("conditioning")):
+        return False
     direction = None if theirs["direction"] == "unknown" else theirs["direction"]
     return (
         theirs["property"] == result["property"]

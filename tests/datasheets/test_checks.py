@@ -543,6 +543,11 @@ class TestTheStepsOfTheChecks:
         assert not _same_result(theirs(unit="kPa"), ours)
         # A direction the database does not know is no direction.
         assert _same_result(theirs(direction="unknown"), {**ours, "direction": None})
+        # A result from annealed pieces is compared with one the database says was annealed too.
+        baked: OfdbResult = {**theirs(), "specimen": {"conditioning": "annealed and dried at 80 °C for 12 h"}}
+        assert _same_result(baked, {**ours, "made": "annealed"})
+        assert not _same_result(theirs(), {**ours, "made": "annealed"})
+        assert not _same_result({**baked, "specimen": {"conditioning": "not annealed"}}, {**ours, "made": "annealed"})
 
     def test_a_specimen_is_printed_unless_its_reader_doubts_the_sheet_and_doubt_comes_with_moulding(self) -> None:
         record = abs_()

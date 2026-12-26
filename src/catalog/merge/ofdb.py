@@ -7,7 +7,7 @@ new field in the snapshot changes nothing.
 
 import re
 
-from catalog.datasheets.record import MATERIAL_PROPERTIES
+from catalog.datasheets.record import MATERIAL_PROPERTIES, were_annealed
 from catalog.feeds import ofdb as feed
 from catalog.feeds.ofdb import Snapshot
 from catalog.merge import matching, supports
@@ -29,11 +29,6 @@ from catalog.sources import OFDB
 #: The name a brand is shown by where the snapshot's differs from the maker's own, by its compared name.
 NAMES = {"esun": "eSUN"}
 
-
-#: A specimen's conditioning that says it was annealed, and one that says it was not: "not annealed",
-#: "non-annealed", "unannealed", "no annealing", "without annealing".
-_annealed = re.compile(r"anneal", re.IGNORECASE)
-_not_annealed = re.compile(r"\b(?:not|non|un|no|without)[\s-]*anneal", re.IGNORECASE)
 
 #: A row of a sheet that names its impact test Izod.
 _izod = re.compile(r"\bizod\b", re.IGNORECASE)
@@ -171,8 +166,7 @@ def made(result: feed.Result) -> str | None:
         return None
     specimen = result.get("specimen") or {}
     process = specimen.get("process")
-    conditioning = specimen.get("conditioning") or ""
-    if _annealed.search(conditioning) and not _not_annealed.search(conditioning):
+    if were_annealed(specimen.get("conditioning")):
         return "annealed"
     if process in ("injection_moulded", "injection_molded", "moulded", "molded"):
         return "moulded"
