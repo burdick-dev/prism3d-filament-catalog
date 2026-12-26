@@ -1,5 +1,5 @@
 name: release
-# Tags main with the next catalog-<number> each day its catalog.db has changed since the last
+# Tags main with the next catalog-<year>.<month>.<release> each day its catalog.db has changed since the last
 # release; publish.yml then publishes the tag. It stops, and fails, when the published format
 # changed: Prism3D reads exactly one, so that release goes with a change to Prism3D, by hand.
 on:

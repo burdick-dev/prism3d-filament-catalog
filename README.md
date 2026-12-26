@@ -441,10 +441,11 @@ so its pages add about a minute and a quarter each, and at that pace a run may m
 ### Publishing
 
 A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog` as an OCI
-artifact of type `application/vnd.burdick-dev.filament-catalog.v10`. Versions are numbered 1, 2, 3…:
-the next tag is the last one's number plus one. The catalogs before 1 were named for their date,
-such as `2026.12.12.4`; Prism3D's Dependabot ignores those, because they compare as newer than any
-number.
+artifact of type `application/vnd.burdick-dev.filament-catalog.v10`. A version is `YYYY.M.R`, as
+Prism3D's are: the year and month in UTC, and the release's number within the month, from 0, such as
+`2027.1.0`. Every release is a stable one; there are no alphas. Catalogs were numbered 1, 2, 3… before
+that, and the first four were named for their date, such as `2026.12.12.4`; Prism3D's Dependabot ignores
+those four.
 
 The daily [release workflow](.github/workflows/release.yml) pushes that tag for `main` when `catalog.db`
 has changed since the last release, and does nothing when it has not. Run it by hand to release sooner.
@@ -504,7 +505,7 @@ uv sync
 uv run catalog-scrape path/to/ofdb/all.json "Bambu Lab"  # read every one of a brand's sheets again, now
 git show main:catalog.db > ../base.db && uv run catalog-guard ../base.db
 uv run catalog-collect                               # fetch and merge every source into catalog.db
-uv run catalog-publish dist/catalog 2                # the files a catalog-* tag publishes
+uv run catalog-publish dist/catalog 2027.1.0         # the files a catalog-* tag publishes
 uv run catalog-errata                                # write ERRATA.md from catalog.db (--check: fail if it differs)
 uv run catalog-triage                                # sort the errata into what a person could act on
 uv run catalog-rebuild                               # squash catalog.db to one commit after committing to it by hand
