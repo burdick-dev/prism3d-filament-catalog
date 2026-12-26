@@ -509,6 +509,7 @@ uv run catalog-publish dist/catalog 2027.1.0         # the files a catalog-* tag
 uv run catalog-errata                                # write ERRATA.md from catalog.db (--check: fail if it differs)
 uv run catalog-triage                                # sort the errata into what a person could act on
 uv run catalog-rebuild                               # squash catalog.db to one commit after committing to it by hand
+uv run catalog-tidy                                  # drop our entries the Open Filament Database now has
 uv run catalog-quotes                                # check values.toml's quotes are still on their pages
 uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
 ```
@@ -548,7 +549,9 @@ site, listed in `targets/<brand>.json` with the page each was found on, so the l
 upstream. A sheet we found wins over the database's link, for a filament it links no sheet for or
 a page that is not one, as it links Polymaker's wiki page for PolySupport for PLA. Once the database
 links the same sheet, collect warns that our entry can go, unless the entry gives `named` (below),
-which only our list can give. A sheet we found passes the same checks,
+which only our list can give. The weekly [tidy workflow](.github/workflows/tidy.yml) opens a pull request
+that drops such entries, and those in `discontinued.json` whose filament the database marks too; it stops
+if a sheet the catalog reads would change. A sheet we found passes the same checks,
 and is held back the same way when it is not the filament's: when its title and file name do not
 name the filament, the entry's `named`, the name the page it was found on gives it, may (the
 PolySupport sheet is titled just "PolySupport™", and the wiki names it "PolySupport™ for PLA").

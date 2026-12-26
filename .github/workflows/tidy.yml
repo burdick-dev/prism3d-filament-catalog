@@ -1,0 +1,79 @@
+name: tidy
+# Drops our own entries the Open Filament Database has caught up with (catalog-tidy): sheets in
+# targets/ it links too, and filaments in discontinued.json it marks too. Opens a pull request for a
+# person to merge, and nothing when there is nothing to drop.
+on:
+  # Weekly, Monday, at an hour that isn't on the hour, when GitHub's scheduler is busiest.
+  schedule:
+    - cron: "11 6 * * 1"
+  workflow_dispatch:
+concurrency: tidy
+permissions:
+  contents: read
+jobs:
+  tidy:
+    # The pull request is for main's entries, also when the run is started by hand on another branch.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The pull request is the collect App's, as collect's are: one the workflow's own token opens
+      # starts no checks.
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.COLLECT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.COLLECT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app.outputs.token }}
+      # One at a time: a second would drop the same entries. Only the App's own pull requests count.
+      - name: Skip while a tidy pull request is open
+        id: open
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP: ${{ steps.app.outputs.app-slug }}
+        run: |
+          count=$(gh pr list --state open --author "app/$APP" --json headRefName,isCrossRepository \
+            -q '[.[] | select(.isCrossRepository | not) | select(.headRefName | startswith("tidy/"))] | length')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          if [ "$count" != 0 ]; then echo "a tidy pull request is still open" >> "$GITHUB_STEP_SUMMARY"; fi
+      - if: steps.open.outputs.count == '0'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - if: steps.open.outputs.count == '0'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - if: steps.open.outputs.count == '0'
+        run: uv sync --locked
+      - if: steps.open.outputs.count == '0'
+        name: Open a pull request
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP: ${{ steps.app.outputs.app-slug }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          uv run catalog-tidy > "$RUNNER_TEMP/dropped.md"
+          if [ ! -s "$RUNNER_TEMP/dropped.md" ]; then
+            echo "nothing to drop" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "The Open Filament Database now has these entries of ours too, so ours can go. The sheets the catalog reads stay the same, for the same filaments."
+            echo
+            cat "$RUNNER_TEMP/dropped.md"
+            echo
+            echo "Found by run $RUN."
+          } > "$RUNNER_TEMP/body.md"
+          branch="tidy/$(date -u +%Y-%m-%d)-${GITHUB_RUN_ID}"
+          id=$(gh api "/users/${APP}%5Bbot%5D" -q .id)
+          git config user.name "${APP}[bot]"
+          git config user.email "$id+${APP}[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add --all targets discontinued.json
+          git commit -qm "Drop our entries the Open Filament Database now has"
+          git push -q origin "$branch"
+          gh pr create --head "$branch" --title "Drop our entries the Open Filament Database now has" \
+            --body-file "$RUNNER_TEMP/body.md"
