@@ -1,9 +1,11 @@
 from typing import Any
 
+import pytest
+
 from catalog.datasheets.record import MATERIAL_PROPERTIES
 from catalog.feeds import ofdb as feed
 from catalog.merge.model import Spool, StoreLink
-from catalog.merge.ofdb import _links_by_size, _spool_of, brands, filaments, made
+from catalog.merge.ofdb import _links_by_size, _spool_of, brands, filaments, made, property_of
 from catalog.sources import OFDB
 
 
@@ -61,6 +63,23 @@ def test_a_result_is_labelled_with_how_its_pieces_were_made_unless_a_property_of
     for unannealed in ["non-annealed", "unannealed", "no annealing", "without annealing", "Un-annealed"]:
         assert made(result("tensile_strength", "printed", unannealed)) == "printed"
     assert all(made(result(name, "injection_moulded")) is None for name in MATERIAL_PROPERTIES)
+
+
+@pytest.mark.parametrize(
+    ("given", "quote", "name"),
+    [
+        ("yield_strength", "Tensile Strength @ Yield ISO 527 MPa 45", "tensile_strength_yield"),
+        ("impact_strength", "IZOD Impact Strength GB/T 1843 29 kJ/m2", "izod_impact_strength"),
+        ("impact_strength_notched", "Notched Izod Impact D256 16 J/m", "izod_impact_strength_notched"),
+        # A Charpy row with an Izod standard, as Eryone's sheets print it, is read as Charpy.
+        ("impact_strength", "CharpyImpactstrenght 2.75J GB/T1843 kJ/m2 14.3", "impact_strength"),
+        ("impact_strength_notched", None, "impact_strength_notched"),
+        ("tensile_strength", "Tensile Strength ISO 527 MPa 45", "tensile_strength"),
+    ],
+)
+def test_a_result_has_the_name_our_readers_give_its_property(given: str, quote: str | None, name: str) -> None:
+    result: Any = {"property": given, "value": 1.0, "unit": "x", "source_quote": quote}
+    assert property_of(result) == name
 
 
 def test_a_filament_whose_brand_the_snapshot_lacks_is_left_out_and_each_has_its_colors_and_sizes() -> None:
