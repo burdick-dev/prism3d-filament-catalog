@@ -13,6 +13,10 @@ on:
         description: Prepare the pull requests and show them in the summary, but open nothing
         type: boolean
         default: true
+      most:
+        description: The most pull requests to send, within the week's limit
+        type: number
+        default: 1
 concurrency: upstream
 permissions:
   contents: read
@@ -23,6 +27,8 @@ env:
   # The most pull requests sent in a week, runs started by hand included. Those still open count too, so that
   # they do not pile up when nobody looks at them.
   WEEKLY: 10
+  # The most this run sends. A scheduled one sends nothing until the repository's variable says how many.
+  MOST: ${{ github.event_name == 'schedule' && (vars.UPSTREAM_SCHEDULED || '0') || inputs.most }}
 jobs:
   # Runs the database's own code, so it is given no secret: what it made is handed on as a patch.
   prepare:
@@ -46,8 +52,9 @@ jobs:
           # Six days, as a scheduled run can start later one week than the next.
           count=$(jq '[.[] | select(.state == "OPEN" or (.createdAt | fromdate) > now - 6 * 86400)] | length' "$RUNNER_TEMP/sent.json")
           left=$((WEEKLY > count ? WEEKLY - count : 0))
+          left=$((left > MOST ? MOST : left))
           echo "left=$left" >> "$GITHUB_OUTPUT"
-          echo "$count sent in the last week or still open, so $left more can be sent" >> "$GITHUB_STEP_SUMMARY"
+          echo "$count sent in the last week or still open, of $WEEKLY at most. This run sends up to $left." >> "$GITHUB_STEP_SUMMARY"
       - if: steps.ours.outputs.left != '0'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:

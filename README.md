@@ -200,8 +200,9 @@ fields only, one pull request a maker, from the operator's account. A value coun
 before. The others are listed in an issue here. It needs an environment named `upstream`, limited to `main`, with the
 secret `UPSTREAM_TOKEN`: a classic token of the operator's with only the `public_repo` scope, since GitHub's narrower
 tokens cannot open a pull request on a repository their owner is no member of. Started by hand, it opens nothing
-unless `dry-run` is turned off. It sends at most ten pull requests a week (`WEEKLY` in the workflow), runs
-started by hand and pull requests still open included.
+unless `dry-run` is turned off, and then one pull request unless `most` says more. The scheduled run sends as many as
+the repository variable `UPSTREAM_SCHEDULED` says, and none without it. A week has at most ten (`WEEKLY` in the workflow), runs started by
+hand and pull requests still open included.
 
 ### Filament types
 
