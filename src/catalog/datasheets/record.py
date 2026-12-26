@@ -4,6 +4,7 @@ Prism3D reads these from the published ``datasheets.json``; schema/record.schema
 same shape. Records are plain dicts, so they go to JSON with their keys in this order.
 """
 
+import re
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Literal, NamedTuple, NotRequired, TypedDict
@@ -13,6 +14,18 @@ Direction = Literal["XY", "Z"]
 #: How a result's test pieces were made, as its sheet says: ``printed``, injection ``moulded``, or
 #: printed and then ``annealed``.
 Made = Literal["printed", "moulded", "annealed"]
+
+#: A conditioning that says a piece was annealed, and one that says it was not: "not annealed",
+#: "non-annealed", "unannealed", "no annealing", "without annealing".
+_annealed = re.compile(r"anneal", re.IGNORECASE)
+_not_annealed = re.compile(r"\b(?:not|non|un|no|without)[\s-]*anneal", re.IGNORECASE)
+
+
+def were_annealed(conditioning: str | None) -> bool:
+    """Whether what the Open Filament Database says was done to test pieces before the test is annealing."""
+    said = conditioning or ""
+    return bool(_annealed.search(said)) and not _not_annealed.search(said)
+
 
 #: Properties of the plastic itself, measured on pellets or a melt, not on a test piece. Every other
 #: result depends on how its test piece was made.

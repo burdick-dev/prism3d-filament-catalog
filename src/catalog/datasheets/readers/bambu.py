@@ -11,6 +11,7 @@ from catalog.datasheets.record import Range, Reading, Specimen, num, reading
 from catalog.datasheets.results import take_row
 from catalog.datasheets.specimens import keep_printed
 from catalog.datasheets.text import normalize, range_of, rows_of, sections
+from catalog.datasheets.vocabulary import needs_printed_specimen
 
 #: Rows that start a recommended setting. Others in that section continue the row above.
 setting_labels = [
@@ -63,6 +64,10 @@ _property_labels = [
     re.compile(r"^All the specimens"),
 ]
 
+#: "All the specimens were annealed and dried at 55 °C for 8 h before testing." A sheet that only says
+#: how a print may be annealed says nothing of its test pieces, and "not annealed" is no annealing.
+_annealed = re.compile(r"\bAll the specimens were annealed\b")
+
 
 def read_bambu(text: str) -> Reading | None:
     """The sheet's text as read from the PDF, or ``None`` when it is not this template."""
@@ -81,6 +86,10 @@ def read_bambu(text: str) -> Reading | None:
     _results(read, properties)
     # What the "Other Physical and Chemical Properties" table's Composition row says it is made of.
     read["made_of"] = row_of(properties, "Composition")
+    if _annealed.search(" ".join(" ".join(lines).split())):
+        for result in read["measurements"]:
+            if needs_printed_specimen(result["property"]):
+                result["made"] = "annealed"
     keep_printed(read)
     return read
 

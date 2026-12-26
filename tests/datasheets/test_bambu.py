@@ -1,7 +1,10 @@
 import re
 
+import pytest
+
 from catalog.datasheets.readers.bambu import read_bambu
 from catalog.datasheets.record import Measurement, Reading
+from catalog.datasheets.vocabulary import needs_printed_specimen
 from tests.helpers import fixture, made
 
 SHEET = fixture("bambu-v3.txt")
@@ -139,3 +142,21 @@ def test_gives_what_the_composition_row_says_it_is_made_of() -> None:
     found = read_bambu(sheet)
     assert found is not None
     assert found["made_of"] == "HIPS"
+
+
+@pytest.mark.parametrize(
+    ("note", "label"),
+    [
+        ("*All the specimens were annealed and dried at 80 °C for\n12 h before testing.", "annealed"),
+        ("All the specimens were dried at 70 °C for 12 h before testing.", "printed"),
+        ("All the specimens were not annealed before testing.", "printed"),
+        ("If you do want to anneal them, the suggested temperature is 60 to 70 °C.", "printed"),
+    ],
+    ids=["annealed", "dried", "not annealed", "advice"],
+)
+def test_labels_results_as_annealed_only_when_the_sheet_says_all_its_pieces_were(note: str, label: str) -> None:
+    read = read_bambu(SHEET.replace("• Disclaimer", f"{note}\n• Disclaimer", 1))
+    assert read is not None
+    assert {m["made"] for m in read["measurements"] if needs_printed_specimen(m["property"])} == {label}
+    # What the plastic itself is like depends on no test piece.
+    assert all("made" not in m for m in read["measurements"] if not needs_printed_specimen(m["property"]))

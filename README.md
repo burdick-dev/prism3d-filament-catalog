@@ -684,7 +684,7 @@ flexural, impact, elongation, heat deflection, Vicat) is kept labelled with how,
 `printed` when the sheet or its table says the pieces were printed, and `specimen` quotes where it
 says so, or when its row names the direction its piece was printed in, X-Y or Z, as only a printed
 piece has one; `moulded` when the sheet says they were injection moulded, as eSUN's older sheets do;
-`annealed` when it says they were annealed after printing, as most of Fiberon's tables do; and none
+`annealed` when it says they were annealed after printing, as most of Fiberon's tables and Bambu Lab's sheets do; and none
 (`null`) when the sheet does not say, as ELEGOO's Vicat and heat deflection do not. Results from
 moulded bars overstate what a printed part does, so a reader of the catalog can tell them apart. A direction proves nothing on a sheet that
 says its pieces were injection moulded, or whose statement of how they were printed its reader
