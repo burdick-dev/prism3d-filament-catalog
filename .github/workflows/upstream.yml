@@ -60,7 +60,7 @@ jobs:
           cd "$RUNNER_TEMP/database"
           uv run --locked python "$GITHUB_WORKSPACE/.agents/skills/contribute-upstream/scripts/propose.py" \
             "$RUNNER_TEMP/records.json" "$RUNNER_TEMP/pulls.json" "$RUNNER_TEMP/proposal"
-          if [ -d "$RUNNER_TEMP/proposal" ]; then uv run --locked -m ofd validate | tail -1; fi
+          if [ -d "$RUNNER_TEMP/proposal" ]; then uv run --locked -m ofd validate; fi
       - if: steps.ours.outputs.open == ''
         name: Pack it
         id: pack

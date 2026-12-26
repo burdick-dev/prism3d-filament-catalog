@@ -111,6 +111,7 @@ def propose(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     """The script, with stand-ins for what needs the database's own code."""
     prepare: Any = ModuleType("prepare")
     prepare.Database, prepare.fill, prepare.written = object, None, lambda done: f"{len(done)} files\n"
+    prepare.Unread = type("Unread", (Exception,), {})
     monkeypatch.setitem(sys.modules, "prepare", prepare)
     return script(f"{SCRIPTS}/propose.py")
 
@@ -170,7 +171,7 @@ def test_takes_the_first_maker_with_something_clear(
         assert clear_only
         asked.append(record["brand"])
         if record["brand"] == "Broken":
-            raise OSError("HTTP 503")
+            raise propose.Unread("HTTP 503")
         return done(added={"density": 1.24} if record["brand"] == "Fine" else {})
 
     monkeypatch.setattr(propose, "fill", fill)
@@ -182,3 +183,31 @@ def test_takes_the_first_maker_with_something_clear(
     maker, filled = propose.propose(database, records, propose.sent_before(pulls))
     assert (maker, len(filled)) == ("Fine", 1)
     assert asked == ["Broken", "Dull", "Fine"]
+
+
+@pytest.mark.parametrize(
+    ("error", "raised"), [("Unread", SystemExit), ("KeyError", KeyError)], ids=["no sheet can be read", "a bug"]
+)
+def test_a_run_that_failed_is_no_quiet_week(
+    propose: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: str, raised: type[BaseException]
+) -> None:
+    path = "data/acme/PLA/pla/filament.json"
+    (tmp_path / path).parent.mkdir(parents=True)
+    (tmp_path / path).write_text("{}")
+    (tmp_path / "ofd").mkdir()
+    (tmp_path / "ofd/brand_claims.json").write_text('{"claims": {}}')
+    database: Any = ModuleType("database")
+    database.root, database.paths = tmp_path, {"a": path}
+
+    def fill(*_: object, **__: object) -> None:
+        raise (propose.Unread if error == "Unread" else KeyError)("density")
+
+    monkeypatch.setattr(propose, "fill", fill)
+    with pytest.raises(raised):
+        propose.propose(database, [{"filament": "a", "brand": "Acme", "name": "PLA"}], set())
+
+
+def test_a_step_that_can_fail_is_not_piped() -> None:
+    """GitHub takes a pipe's last command for the step's outcome, so a failed validation would be sent."""
+    lines = Path(".github/workflows/upstream.yml").read_text(encoding="utf-8").splitlines()
+    assert [line for line in lines if "ofd validate" in line and "|" in line] == []

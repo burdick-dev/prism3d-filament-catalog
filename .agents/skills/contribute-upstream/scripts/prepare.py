@@ -29,6 +29,10 @@ SNAPSHOT = "https://api.openfilamentdatabase.org/json/all.json.gz"
 AGENT = {"User-Agent": "prism3d-filament-catalog (+https://github.com/burdick-dev/prism3d-filament-catalog)"}
 
 
+class Unread(Exception):
+    """A sheet that could not be had, or not be read, now."""
+
+
 class Database:
     """The checkout, and where each filament of the published snapshot is in it."""
 
@@ -54,8 +58,11 @@ class Database:
         url = record["sheet"]["url"]
         if linked and _file(linked) == _file(url):
             url = linked
-        got = self.fetcher.download(url)
-        text = pdf_text(got.data) if got.data[:4] == b"%PDF" else self.fetcher.get(url).text
+        page = self.fetcher.get(url)  # says what went wrong, and raises nothing
+        if not page.ok:
+            raise Unread(f"{url}: {page.error}")
+        data = self.fetcher.download(url).data
+        text = pdf_text(data) if data[:4] == b"%PDF" else page.text
         return Sheet(url, record["sheet"]["retrieved"], text, normalize)
 
     def wrong(self, entry: dict[str, Any]) -> list[str]:
@@ -185,7 +192,11 @@ def main() -> None:
         if record["filament"] not in database.paths:
             print(f"not in the database: {record['name']}")
             continue
-        done.append(fill(database, record))
+        try:
+            done.append(fill(database, record))
+        except Unread as error:
+            print(f"{record['name']}: passed over: {error}")
+            continue
         print(f"{record['name']}: {len(done[-1]['added'])} settings, {len(done[-1]['entries'])} entries")
     given.report.with_suffix(".json").write_text(json.dumps(done, indent=1, ensure_ascii=False), encoding="utf-8")
     given.report.with_suffix(".md").write_text(written(done), encoding="utf-8")

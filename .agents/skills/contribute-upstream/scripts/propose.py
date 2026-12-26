@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from prepare import Database, fill, written  # type: ignore[import-not-found]
+from prepare import Database, Unread, fill, written  # type: ignore[import-not-found]
 
 TEMPLATE = Path(".github/PULL_REQUEST_TEMPLATE/data-addition.md")
 #: The terms the operator accepted, for every pull request this sends. Of any other version the box is left empty.
@@ -125,17 +125,21 @@ def propose(database: Database, records: list[dict[str, Any]], before: set[str])
         path = database.paths.get(record["filament"])
         if path and path not in before and path.split("/")[1] not in signed and (database.root / path).is_file():
             makers.setdefault(record["brand"], []).append(record)
+    read = 0
     for maker, theirs in makers.items():
         done = []
         for record in theirs:
             try:
                 done.append(fill(database, record, clear_only=True))
-            except Exception as error:  # a sheet that cannot be had or read now waits for another week
-                print(f"{maker} {record['name']}: passed over: {type(error).__name__}: {error}")
+            except Unread as error:  # it waits for another week
+                print(f"{maker} {record['name']}: passed over: {error}")
+        read += len(done)
         count = sum(len(each["added"]) + len(each["entries"]) for each in done)
         print(f"{maker}: {count} values clear, {sum(len(each['held']) for each in done)} held", flush=True)
         if count:
             return maker, done
+    if makers and not read:
+        raise SystemExit("no sheet could be read: this is no quiet week")
     return "", []
 
 
