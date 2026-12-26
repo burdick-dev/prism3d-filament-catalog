@@ -14,8 +14,9 @@ on:
   # sheet budget, so a day may fetch up to four runs' worth of stale sheets.
   schedule:
     - cron: "17 */6 * * *"
-  # Run by hand, a run can check every sheet at once, e.g. after a reader or a matching rule
-  # changed: stale-days 0 makes every sheet due, and the budgets bound how many are fetched.
+  # Run by hand, a run can fetch every sheet at once: stale-days 0 makes every sheet due, and the
+  # budgets bound how many are fetched. A changed reader needs no such run: every run reads the
+  # sheets it does not fetch again from its cache.
   workflow_dispatch:
     inputs:
       stale-days:

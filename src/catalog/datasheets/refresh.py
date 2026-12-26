@@ -5,7 +5,7 @@ Each sheet a filament links is checked again once its last check is ``STALE_DAYS
 so a run stays short and the whole set is spread over the days. Each site's sheets are fetched in
 turn, and up to ``SITES_AT_ONCE`` sites at once, so a store asked slowly (catalog.datasheets.pdf.SLOW_SITES) does not
 hold up the rest. Every sheet checked is read again by its maker's reader, and every value runs through
-the checks, so a reader or check that changed reaches each sheet the next time it is checked. A reading that
+the checks; the records of the others are read again from the cache (catalog.datasheets.recheck). A reading that
 is the filament's record apart from the day it was read leaves the record as it is: only the day it
 was checked changes. A store page is pinned by its specifications' sha256, since the rest of the page
 changes daily (catalog.datasheets.pdf.fingerprint). A store page that lists no specifications gives

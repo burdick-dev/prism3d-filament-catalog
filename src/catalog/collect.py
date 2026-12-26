@@ -10,8 +10,8 @@ keeps each snapshot. Each is checked against its source's shape (catalog.feeds) 
 The sheets are those the Open Filament Database snapshot links for a brand with a reader, and those
 in targets/; the ones last checked ``--stale-days`` ago or more are fetched again, at most
 ``--sheet-budget`` of them, and read again (catalog.datasheets.refresh). Every other published record
-is checked again against its cached sheet with the checks as they are now, and a value that now
-fails is held back (catalog.datasheets.recheck), so a stricter check reaches every record in the
+is read again from its cached sheet with the readers and checks as they are now
+(catalog.datasheets.recheck), so a changed reader or a stricter check reaches every record in the
 next run, not only the sheets due; and every sheet held back whole is read again from the cache
 (catalog.datasheets.refresh.reread_held), so a reader or OCR that came since reaches it as soon.
 ``--no-sheets`` fetches none and merges the records catalog.db has. An entry a source no longer lists
@@ -47,7 +47,7 @@ from typing import Any
 
 from catalog import errata
 from catalog.datasheets import refresh
-from catalog.datasheets.recheck import recheck
+from catalog.datasheets.recheck import linked, recheck
 from catalog.datasheets.record import DatasheetRecord
 from catalog.datasheets.targets import Snapshot as SheetSnapshot
 from catalog.feeds import download, ofdb, openprinttag
@@ -138,8 +138,8 @@ def _check_sheets(db: Connection, sheets: Sheets, today: str) -> list[refresh.Ch
 @dataclass(frozen=True)
 class _SheetWork:
     """What a run did with the sheets: those checked, every one the snapshot's filaments link
-    (``None`` for a run that checks no sheets), and the other records a check now fails, their
-    values held back."""
+    (``None`` for a run that checks no sheets), and the other records whose reader now
+    reads them otherwise, or that a check now fails, their values held back."""
 
     checked: list[refresh.Checked] = field(default_factory=list)
     current: set[refresh.Key] | None = None
@@ -148,14 +148,15 @@ class _SheetWork:
 
 def _sheets_of(db: Connection, sheets: Sheets | None, today: str) -> _SheetWork:
     """The sheets checked this run, every sheet the snapshot's filaments link, and every other record
-    checked again; none of any for a run that checks no sheets."""
+    read and checked again; none of any for a run that checks no sheets."""
     if sheets is None:
         return _SheetWork()
-    current = {refresh.key(t) for t in refresh.every_target(sheets.snapshot)}
+    every = refresh.every_target(sheets.snapshot)
+    current = {refresh.key(t) for t in every}
     checked = _check_sheets(db, sheets, today) if sheets.fetch else []
     read = {each.target.filament for each in checked if each.failure is None}
     others = [record for record in records(db) if record["filament"] not in read]
-    return _SheetWork(checked, current, recheck(others, by_id(sheets.snapshot)))
+    return _SheetWork(checked, current, recheck(others, by_id(sheets.snapshot), sheets=linked(every)))
 
 
 #: A snapshot that unlinks more than this share of the checked sheets, and more than ``MOST_UNLINKED``
@@ -215,8 +216,8 @@ def _merge(db: Connection, snapshots: Snapshots, work: _SheetWork, today: str, f
     is rolled back: it is not committed, so a day on which nothing else changed opens no pull request.
     The next run that changes something records its own day; the sheets checked today are due again,
     and are taken in another order. With ``work.current``, every sheet the snapshot's filaments link,
-    the checks of sheets no filament links any more are forgotten. The records ``work.rechecked``
-    holds values back in replace their published ones."""
+    the checks of sheets no filament links any more are forgotten. The records of
+    ``work.rechecked`` replace their published ones."""
     migrate(db)
     retired = tables.drop_retired(db)
     known = _known(db)
