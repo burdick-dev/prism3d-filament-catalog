@@ -1,0 +1,32 @@
+name: dependabot-merge
+# Lets Dependabot's minor and patch updates merge themselves once their checks pass
+# (scripts/dependabot_merge.py). Major updates, and DoltLite's, wait for a person.
+on:
+  # Daily, at an hour that isn't on the hour, when GitHub's scheduler is busiest. On a schedule, not on
+  # the pull request: a run Dependabot starts is given no secrets, so it could not act as the App.
+  schedule:
+    - cron: "37 11 * * *"
+  workflow_dispatch:
+concurrency: dependabot-merge
+permissions:
+  contents: read
+jobs:
+  merge:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The merge is the collect App's: one made with the workflow's own token starts no workflows on
+      # main. GitHub lets an App merge a change to a workflow only with its Workflows permission;
+      # without it, an update to an action is left for a person, and the summary says so.
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.COLLECT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.COLLECT_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: python3 -m scripts.dependabot_merge "$GITHUB_REPOSITORY" | tee -a "$GITHUB_STEP_SUMMARY"

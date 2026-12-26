@@ -528,6 +528,12 @@ uv run --locked pytest --cov --cov-report=lcov:coverage.lcov
 messages for agent credits on opening, reopening, editing or pushing to a pull request. Keep human
 co-author and data source credits. CodeRabbit puts its summary in the walkthrough comment.
 
+[Dependabot](.github/dependabot.yml) proposes an update once its release is a week old.
+[dependabot-merge](.github/workflows/dependabot-merge.yml) runs daily and lets its minor and patch
+updates merge themselves once their checks pass. Major updates wait for a person, as do DoltLite's,
+since it writes `catalog.db`. An update to a GitHub Action waits too, unless the collect App has the
+Workflows permission.
+
 [Semgrep](.github/workflows/semgrep.yml) scans pull requests, pushes to `main`, and daily. Set the
 `SEMGREP_APP_TOKEN` Actions secret to use the organization's Semgrep policies and dashboard. Runs
 without that secret, including fork pull requests, use the Python and GitHub Actions registry
